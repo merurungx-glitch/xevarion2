@@ -389,7 +389,7 @@
     const s = B.load(), made = [];
     lines.forEach((l) => {
       const id = "t" + at.toString(36) + Math.random().toString(36).slice(2, 7);
-      const tk = { id: id, rid: r.rid, nm: r.nm, date: r.date, post: r.post, place: r.place, surf: r.surf, dist: r.dist, at: at,
+      const tk = { id: id, rid: r.rid, nm: r.nm, gr: r.gr || undefined, date: r.date, post: r.post, place: r.place, surf: r.surf, dist: r.dist, at: at,   /* ★★ 2026-11-30 gr＝格付け（GⅠ 以外の注目馬のレース） */
         type: l.type, mode: l.mode || "norm", sel: l.sel || {}, cb: l.cb, u: l.u, cost: l.cb.length * l.u, bo: bo, st: "open", pay: 0, hits: [], ref: 0 };
       /* ★★ 2026-10-28 オフラインで買った券：dw＝そのときの端末の時計（精算のときに、いまのずれで測り直す） */
       if (off) { tk.off = 1; tk.dw = Date.now(); }
@@ -437,7 +437,7 @@
   B.fixPending = async function (idx) {
     const s = B.load(), want = {};
     Object.keys(s.tk).forEach((id) => { const tk = s.tk[id]; if (tk.pm && !tk.pf && (tk.st === "open" || tk.st === "ready")) want[tk.rid] = 1; });
-    const byRid = {}; ((idx && idx.races) || []).forEach((r) => { if (r.rid) byRid[r.rid] = r; });
+    const byRid = {}; N.allRaces(idx).forEach((r) => { if (r.rid) byRid[r.rid] = r; });   /* ★★ 2026-11-30 注目馬のレースも */
     let n = 0;
     for (const rid of Object.keys(want)) {
       const r = byRid[rid]; if (!r || r.st === "entry" || r.st === "sched") continue;
@@ -480,7 +480,7 @@
       const open = Object.values(B.load().tk).filter((t) => t.st === "open");
       if (!open.length) return [];
       let idx; try { idx = await N.index(); } catch (e) { return []; }
-      const byRid = {}; (idx.races || []).forEach((r) => { if (r.rid) byRid[r.rid] = r; });
+      const byRid = {}; N.allRaces(idx).forEach((r) => { if (r.rid) byRid[r.rid] = r; });   /* ★★ 2026-11-30 注目馬のレースも */
       const t0 = B.clock.now();
       const due = open.filter((tk) => { const r = byRid[tk.rid]; return r && r.st === "result" && t0 >= N.payAt(r); });
       if (!due.length) return [];

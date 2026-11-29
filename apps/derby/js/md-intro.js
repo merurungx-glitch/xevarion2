@@ -173,7 +173,9 @@
       if (!t || !t.isConnected) return;
       _cv = _cv || document.createElement("canvas");
       const g = _cv.getContext("2d"); g.font = EMB_FONT; g.textAlign = "center";
-      const m = g.measureText("GI");
+      const txt = t.textContent || "GI", fs = Number(t.getAttribute("font-size")) || 40;   /* ★★ 2026-11-30 GⅠ 以外（注目馬のレース）は格付けの字 */
+      g.font = EMB_FONT.replace("40px", fs + "px");
+      const m = g.measureText(txt);
       if (!m || !isFinite(m.actualBoundingBoxRight) || !isFinite(m.actualBoundingBoxLeft)) return;
       /* textAlign center の基準点から見た、見えている字のまん中のずれ（右が＋） */
       const off = (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
@@ -198,6 +200,9 @@
     if (cur) close(true);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nm = r.nm, inf = D.info ? D.info(nm) : {};
+    /* ★★ 2026-11-30 注目馬のレース（GⅠ 以外）は、紋章の字をそのレースの格付けに（GII・GIII・L・OP・新馬・1勝…） */
+    const grx = r.gr ? ({ G1: "GI", G2: "GII", G3: "GIII", L: "L", OP: "OP" }[r.gr] || String(r.gr).replace("クラス", "")) : "GI";
+    const gfs = grx.length <= 2 ? 40 : grx.length === 3 ? 31 : 25;
     const ed = edition(nm, r.date), th = TH[nm] || ["#04281a", "#ffd65c"];
     const chars = Array.from(nm);
     const dir = race && race.dir ? String(race.dir).replace(/\s*[A-D]$/, "") : ((D.COURSES && D.COURSES[r.place]) || {}).dir || COURSE_DIR[r.place] || "";
@@ -227,7 +232,7 @@
           '<circle cx="60" cy="60" r="49" fill="url(#g1iG)"/><circle cx="60" cy="60" r="43" fill="url(#g1iC)"/>' +
           '<path d="M60 22 L64 31 L74 31 L66 37 L69 47 L60 41 L51 47 L54 37 L46 31 L56 31Z" fill="url(#g1iG)" opacity=".92" transform="translate(0,-3)"/>' +
           /* ★★ 2026-10-28 「GⅠ」は明朝の G と I（I はセリフつき）。下の centerInk で見えている字の真ん中を 60 に */
-          '<text class="g1i-gt" x="60" y="86" text-anchor="middle" font-family="\'Shippori Mincho B1\',\'Noto Serif JP\',\'Yu Mincho\',\'Hiragino Mincho ProN\',serif" font-weight="800" font-size="40" fill="url(#g1iG)">GI</text>' +
+          '<text class="g1i-gt" x="60" y="86" text-anchor="middle" font-family="\'Shippori Mincho B1\',\'Noto Serif JP\',\'Yu Mincho\',\'Hiragino Mincho ProN\',serif" font-weight="800" font-size="' + gfs + '" fill="url(#g1iG)">' + esc(grx) + "</text>" +
         "</svg></div>" +
         (ed ? '<div class="g1i-ed">第<b>' + ed + "</b>回</div>" : '<div class="g1i-ed">' + esc(String(r.date || "").slice(0, 4)) + "</div>") +
         '<h1 class="g1i-nm">' + chars.map((c, i) => '<span style="--i:' + i + '">' + esc(c) + "</span>").join("") + "</h1>" +

@@ -93,6 +93,24 @@
   /* ★★ 2026-11-02 過去の GⅠ（derby.py の archive/<年>.json）。確定したものなので6時間は取り直さない */
   N.archive = (y, force) => getJSON("archive/" + y + ".json", force ? 0 : 6 * 3600000, true);
   N.peekIndex = () => N.peek("index.json");
+  /* ══ ★★ 2026-11-30 ご指定「GⅠ レースの他に、レジューノワールが出場するレースも購入できるように」══
+     derby.py が index.json に "follow"（注目馬の出るレース・GⅠ 以外）と "followH"（注目馬の一覧）を置く。
+     GⅠ（races）といっしょに探すとき（精算・枠順の差し替え・レースを開く）は N.allRaces。GⅠ に出るときは races 側に fh（注目馬の名前） */
+  N.allRaces = function (idx) {
+    const a = (idx && idx.races) || [], f = (idx && idx.follow) || [];
+    if (!f.length) return a;
+    const have = {}; a.forEach((r) => { if (r.rid) have[r.rid] = 1; });
+    return a.concat(f.filter((r) => r && r.rid && !have[r.rid]));
+  };
+  /* 格付けの札（GⅠ は "G1"）と、券面に書く日本語（GⅠ・GⅡ・GⅢ・リステッド・オープン・1勝クラス…） */
+  N.grade = function (r) {
+    const g = r && r.gr; if (!g) return "G1";
+    return { G1: "G1", G2: "G2", G3: "G3", L: "L", OP: "OP", "オープン": "OP" }[g] || String(g).replace("クラス", "");
+  };
+  N.gradeJa = function (r) {
+    const g = r && r.gr; if (!g) return "GⅠ";
+    return { G1: "GⅠ", G2: "GⅡ", G3: "GⅢ", L: "リステッド", OP: "オープン" }[g] || String(g);
+  };
 
   /* ══════════ 時刻（JST） ══════════ */
   const JST = 9 * 3600000;

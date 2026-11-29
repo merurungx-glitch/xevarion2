@@ -915,3 +915,11 @@ html::-webkit-scrollbar-track,.race::-webkit-scrollbar-track{background:linear-g
 .tbl.rcsum tr[data-a]{cursor:pointer}
 .tbl.rcsum td small{display:block;font-size:10.5px;color:var(--sub)}
 .tbl.rcsum td.plus{color:var(--g3);font-weight:900}.tbl.rcsum td.minus{color:var(--red);font-weight:900}
+
+/* ★★ 2026-11-30 注目馬のレース（GⅠ 以外）：格付けの札は青・節の見出しの下に説明・GⅠ に出るときの一言 */
+.g1.gx{background:linear-gradient(180deg,#9fd0ff,#3b82f6);color:#fff;font-size:11px;padding:1px 6px;vertical-align:1px}
+.season.follow h3{margin-top:14px}
+.sr-d small{display:block;font-size:10.5px;font-weight:700;color:var(--sub);letter-spacing:0}
+.srow .sr-nm b .g1{margin-right:2px;font-size:10px}
+.fo-none{margin:0 4px 10px;padding:10px 12px;border-radius:12px;background:#fff;box-shadow:0 1px 0 var(--line);font-size:12.5px;line-height:1.7;color:var(--sub)}
+.fo-g1{display:block;width:100%;text-align:left;margin:0 0 6px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#fff7d6,#fff);box-shadow:0 1px 0 var(--line);font-size:13px;font-weight:800;color:#5a4300}

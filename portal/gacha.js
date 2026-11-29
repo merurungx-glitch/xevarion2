@@ -15,6 +15,16 @@ import { headHTML, decoHTML } from './shell.js';
 store.define('gachaSel', { scope: 'device', def: null });
 
 const pct = (p) => (Math.round(p * 10000) / 100).toFixed(2).replace(/\.?0+$/, '') + '%';
+/** ピックアップの板に出す、その子のひとこと（第7回で決めた性格） */
+const PROF = {
+  miduki: '少しからかうのが好きな、大人のお姉さん。',
+  yuzuha: '元気いっぱい。思ったことはすぐ口に出るタイプ。',
+  minase: 'おっとりした照れ屋。ほめられると、すぐ赤くなる。',
+  sui: 'ていねいな言葉で話す、夏のお嬢さま。',
+  mana: '面倒見のいいしっかり者。みんなのお姉さん役。',
+  'miduki-xmas': '聖なる夜の美月。星の髪かざりで、いつもより少し甘め。',
+  'mana-xmas': '赤いリボンのクリスマスの愛菜。プレゼントを配る係。',
+};
 const when = (at) => new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const untilStr = gacha.untilStr;
 /** ★ 2026-11-25 第7回：GRAND DEBUT に新しく参戦した子（翠・愛菜）の札。バナーの絵は3人のままなので、顔と名前を重ねる */
@@ -48,6 +58,7 @@ export async function mount(el, { params, go }) {
       <div class="gc-ban"></div>
       <div class="gc-name"></div>
       <div class="gc-chips"></div>
+      <div class="gc-pu"></div>
       <div class="gc-pity"><div class="gc-bar"><i></i></div><small><span data-v="orbit"></span><span data-v="toPity"></span></small><div data-v="pityBtn"></div></div>
       <div class="gc-btns">
         <button type="button" class="x-btn white" data-act="pull" data-n="1">${t('gacha.one')}<small data-v="c1"></small></button>
@@ -90,8 +101,26 @@ export async function mount(el, { params, go }) {
     q('.gc-chips').innerHTML = `<span>${t('gacha.chipChar', { p: Math.round(G.charRate * 100) })}</span><span>${t('gacha.chipEach', { p: pct(each) })}</span><span>${t('gacha.chipTenth', { p: Math.round(G.tenthRate * 100) })}</span><span>${t('gacha.chipPity', { n: G.pity })}</span>`
       + (G.kind === 'fest' ? `<span class="who">${G.chars.map(chara.byId).filter(Boolean).map((c) => `<img src="${chara.art(c.id, 'face-96')}" alt="">${esc(c.name)}`).join('<i></i>')}</span>` : '');
   }
+  /** ★ 2026-11-30 ご指定「そのガチャでピックアップされているキャラの所持状況やデザインを見られるように」：
+   *  ピックアップの子（顔・持っているか・凸・完凸は光る）。押すとその子の絵（LD なしの絵）を大きく見る板 */
+  let puSig = '';
+  function paintPickup() {
+    const cs = G.chars.map(chara.byId).filter(Boolean);
+    const sig = G.id + ':' + cs.map((c) => chara.copies(c.id)).join();
+    if (sig === puSig) return;
+    puSig = sig;
+    const fresh = gacha.newChars(G);
+    q('.gc-pu').innerHTML = `<div class="gc-puh"><b>${t('gacha.pickup')}</b><small>${t('gacha.pickupNote')}</small></div>
+      <div class="gc-pul${cs.length <= 2 ? ' two' : ''}">${cs.map((c) => {
+        const own = chara.owned(c.id), max = chara.isMax(c.id);
+        return `<button type="button" class="gc-puc ${c.el}${own ? '' : ' no'}" data-act="peek" data-id="${c.id}">
+          <span class="pic${max ? ' p-mx x-fx' : ''}"><img src="${chara.art(c.id, 'face-256')}" alt="" loading="lazy">${fresh.includes(c.id) ? '<em>NEW</em>' : ''}</span>
+          <b>${esc(c.name)}</b><small>${max ? t('chara.max') : own ? (chara.awk(c.id) ? t('gacha.puOwn', { n: chara.awk(c.id) }) : t('gacha.puHave')) : t('chara.notOwned')}</small></button>`;
+      }).join('')}</div>`;
+  }
   function paint() {
     paintGacha();
+    paintPickup();
     const w = wallet.get();
     for (const k of ['gem', 'ticket']) if (!v(k).dataset.hold) v(k).textContent = fmt(w[k]); // 入手の演出中は描きなおさない
     const o = gacha.orbit();
@@ -143,6 +172,25 @@ export async function mount(el, { params, go }) {
         if (!res) { toast(t('gacha.short', { n: gacha.shortBy(n, G) })); return; }
         await showResult(res);
       } finally { busy = false; }
+    },
+    /** ピックアップの子をくわしく：絵を大きく・属性・持っているか・凸。図鑑へ／ロビーで会う */
+    peek(b) {
+      const c = chara.byId(b.dataset.id);
+      if (!c) return;
+      const own = chara.owned(c.id), max = chara.isMax(c.id);
+      const pipsH = `<span class="x-pips">${Array.from({ length: chara.MAX_AWK }, (_, i) => `<i class="${i < chara.awk(c.id) ? 'on' : ''}"></i>`).join('')}</span>`;
+      const s = openSheet({
+        title: c.name,
+        body: `<div class="gc-pv ${c.el}">
+            <div class="gc-pva${own ? '' : ' no'}${max ? ' p-mx x-fx' : ''}"><img src="${chara.art(c.id, 'banner-940')}" alt="${esc(c.name)}"></div>
+            <div class="gc-pvi"><small>${t('chara.no', { n: c.no })}　${c.en}</small><b>${esc(c.name)}</b>
+              <div class="row"><span class="x-chip x-el ${c.el}">${chara.ELEMENTS[c.el].en}</span><span class="x-chip">${chara.ELEMENTS[c.el].ja}</span>${own ? pipsH : ''}<span class="x-chip">${max ? t('chara.max') : own ? (chara.awk(c.id) ? t('gacha.puOwn', { n: chara.awk(c.id) }) : t('gacha.puHave')) : t('chara.notOwned')}</span></div>
+              ${PROF[c.id] ? `<p>${esc(PROF[c.id])}</p>` : ''}
+              <p class="gc-pvn">${own ? (max ? t('gacha.puMaxNote') : t('gacha.puToMax', { n: chara.MAX_COPIES - chara.copies(c.id) })) : t('gacha.puNotNote')}</p></div>
+          </div>`,
+        actions: [{ label: t('gacha.puDex'), value: 'dex' }, ...(own ? [{ label: t('chara.lobby'), kind: 'primary', value: 'lobby' }] : [])],
+      });
+      s.closed.then((v) => { if (v === 'dex') go('chara/' + c.id); else if (v === 'lobby') go('lobby/' + c.id); });
     },
     rates() {
       const R = gacha.rates(G);

@@ -32,7 +32,7 @@
     $("#toasts").appendChild(t); setTimeout(() => t.classList.add("out"), 2600); setTimeout(() => t.remove(), 3200);
   }
   function raceOf(rid) {
-    const r = ((U.idx && U.idx.races) || []).find((x) => x.rid === rid);
+    const r = N.allRaces(U.idx).find((x) => x.rid === rid);   /* ★★ 2026-11-30 注目馬のレース（follow）も */
     if (r) return r;
     for (const y of Object.keys(U.arch)) { const a = (U.arch[y].races || []).find((x) => x.rid === rid); if (a) return a; }
     return null;
@@ -210,6 +210,31 @@
       (at ? "<br>最終更新 " + esc(N.dateStr(N.ymd(at), false)) + " " + esc(N.hm(at)) + "（" + esc(agoStr(at)) + "）" : "") + "</p><p>馬券は XEVA（1 XEVA ＝ 1円）で、払い戻しは実際の払戻金どおりです。発売は" + D.SALE_TXT + " から、締切は発走の2分前（サーバーの時刻で判定）。結果と払い戻しは、この端末が結果のデータを受け取りしだい行います（" + PAY_NOTE + "）。</p>" +
       '<p class="foot-btns"><button class="btn" data-a="help">📘 使い方（アニメ）</button><button class="btn" data-a="helpTypes">🎫 馬券の種類</button></p></footer>';
   }
+  /* ══ ★★ 2026-11-30 ご指定「GⅠ レースの他に、レジューノワールが出場するレースも購入できるように」══
+     注目馬（derby.py の follow.json）の出るレース。GⅠ と同じく出馬表・オッズ・実際の払戻金で買える。GⅠ に出るときは GⅠ の節の上に一言 */
+  function gradeChip(r) { return r && r.gr ? '<span class="g1 gx">' + esc(N.grade(r)) + "</span>" : '<span class="g1">G1</span>'; }
+  function followHTML() {
+    const H = (U.idx && U.idx.followH) || [], fol = (U.idx && U.idx.follow) || [];
+    if (!H.length && !fol.length) return "";
+    const t = now();
+    const g1 = ((U.idx && U.idx.races) || []).filter((r) => r.fh && r.fh.length && r.st !== "result");
+    let h = '<section class="season follow"><h3>⭐ 注目馬のレース<small>' + H.map((x) => esc(x.nm) + (x.note ? "（" + esc(x.note) + "）" : "")).join("・") + " が出るレース。GⅠ と同じく、実際のオッズと払戻金で買えます</small></h3>";
+    const rows = fol.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.post || "").localeCompare(String(a.post || "")));
+    if (!rows.length && !g1.length) h += '<p class="fo-none">次に出るレースは、まだ決まっていません。出馬表が出しだい（特別レースは1週前の日曜ごろ・ふつうのレースは木曜）、ここに出て買えるようになります。</p>';
+    g1.forEach((r) => { h += '<button class="fo-g1" data-race="' + r.rid + '">⭐ ' + esc(r.fh.join("・")) + " は " + esc(D.info(r.nm).alias || r.nm) + "（" + esc(N.dateStr(r.date)) + "）に出ます ›</button>"; });
+    rows.forEach((r) => {
+      const st = N.status(r, t);
+      let right;
+      if (st === "final" && r.win) right = '<span class="sr-win"><b>' + esc(r.win.nm) + "</b><small>単勝 " + (r.pay && r.pay.win ? yen(r.pay.win) : "–") + (r.pay && r.pay.tri ? "・3連単 " + yen(r.pay.tri) : "") + "</small></span>";
+      else if (st === "sale") right = '<span class="sr-buy" data-bet="' + r.rid + '">発売中<b>買う ›</b></span>';
+      else right = statusChip(st);
+      const mine = myTicketsFor(r.rid), ms = mine.length ? tkSum(mine) : null;
+      const my = ms ? '<em class="sr-my' + (ms.sc ? (ms.pl > 0 ? " plus" : ms.pl < 0 ? " minus" : "") : "") + '">🎫' + ms.n + "枚" + (ms.sc ? " " + plStr(ms.pl) : ms.pend ? " 結果待ち" : "") + "</em>" : "";
+      h += '<button class="srow ' + surfCls(r) + " s-" + st + '" data-race="' + r.rid + '"><span class="sr-d">' + esc(N.dateStr(r.date)) + "<small>" + esc(r.place || "") + (r.rno ? r.rno + "R" : "") + "</small></span>" +
+        '<span class="sr-nm"><b>' + gradeChip(r) + " " + esc(r.nm) + "</b><small>" + courseStr(r) + "・" + esc(r.cond || "") + "・⭐" + esc((r.fh || []).join("・")) + "</small>" + my + "</span>" + right + "</button>";
+    });
+    return h + "</section>";
+  }
   /* ★★ 2026-10-21 ご指定「新しい GⅠ が買えるようになったら、ボタンをわかりやすく」：発売中のレースは、いちばん上に大きな札 */
   function saleBar(races) {
     const t = now();
@@ -233,7 +258,8 @@
     /* ★★ 2026-10-24 結果が出て、まだ確かめていない馬券があれば、いちばん上に札（押すと馬券タブ） */
     const rdy = B.readyList();
     const rv = rdy.length ? '<button class="rvbar" data-tab="tickets"><span class="rv-ic">🎫</span><span class="rv-tx"><b>結果が出た馬券が ' + rdy.length + " 枚あります</b><small>馬券タブで1枚ずつ押して確認（押したときに払い戻し）</small></span><em>確認する ›</em></button>" : "";
-    return rv + resultBar(races) + saleBar(races) + heroHTML(N.focusRace(races, now())) + myMini() + seasonHTML(races) + footHTML();
+    const all = N.allRaces(U.idx);   /* ★★ 2026-11-30 注目馬のレースも、発売中・結果の札に出す */
+    return rv + resultBar(all) + saleBar(all) + heroHTML(N.focusRace(races, now())) + myMini() + followHTML() + seasonHTML(races) + footHTML();
   }
 
   /* ══════════ 馬券タブ ══════════
@@ -338,9 +364,9 @@
       '<div class="jt-p">' +
         '<div class="jt-l">' +
           '<div class="jt-kai">' + esc(K.y) + "年" + (K.kai ? K.kai + "回" + K.day + "日" : "") + "</div>" +
-          '<div class="jt-pl"><b>' + esc(K.pl) + '</b><span class="jt-gr">GⅠ</span></div>' +
+          '<div class="jt-pl"><b>' + esc(K.pl) + '</b><span class="jt-gr">' + esc(N.gradeJa(tk)) + '</span></div>' +
           '<div class="jt-rno"><b>' + esc(K.rno) + "</b><span>レース</span></div>" +
-          '<div class="jt-nm"><small>（GⅠ）</small><b><span class="fit">' + esc(D.shortName(tk.nm)) + "</span></b></div>" +
+          '<div class="jt-nm"><small>（' + esc(N.gradeJa(tk)) + '）</small><b><span class="fit">' + esc(D.shortName(tk.nm)) + "</span></b></div>" +
           '<div class="jt-is"><b>MagiDerby</b> <span class="jt-isx">XEVARION II</span><br>' + (bought.getUTCMonth() + 1) + "月" + bought.getUTCDate() + "日</div>" +
         "</div>" +
         '<div class="jt-band" aria-hidden="true"></div>' +
@@ -463,7 +489,7 @@
     all.forEach((t) => { if (!t || !B.TYPE[t.type]) return; (by[t.rid] = by[t.rid] || { rid: t.rid, nm: t.nm, date: t.date || "", L: [] }).L.push(t); });
     const rows = Object.values(by).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     if (!rows.length) return "";
-    return '<section class="card"><h3>GⅠ ごと<small>押すとそのレースの馬券</small></h3><div class="tbl-wrap"><table class="tbl rcsum"><thead><tr><th>レース</th><th>枚</th><th>買った額</th><th>払戻</th><th>収支</th></tr></thead><tbody>' +
+    return '<section class="card"><h3>レースごと<small>押すとそのレースの馬券</small></h3><div class="tbl-wrap"><table class="tbl rcsum"><thead><tr><th>レース</th><th>枚</th><th>買った額</th><th>払戻</th><th>収支</th></tr></thead><tbody>' +
       rows.map((o) => { const s = tkSum(o.L); return '<tr data-a="tkRace" data-rid="' + esc(o.rid) + '"><td><b>' + esc(D.shortName(o.nm || "")) + "</b><small>" + esc(N.dateStr(o.date, false)) + "</small></td><td>" + s.n + "</td><td>" + fmt(s.cost) + "</td><td>" + fmt(s.pay) + '</td><td class="' + (s.sc ? (s.pl > 0 ? "plus" : s.pl < 0 ? "minus" : "") : "") + '">' + (s.sc ? plStr(s.pl) : "結果待ち") + (s.sc && s.pend ? "<small>ほか待ち " + s.pend + "</small>" : "") + "</td></tr>"; }).join("") +
       "</tbody></table></div></section>";
   }
@@ -612,7 +638,7 @@
     const t = now(), st = N.status(r, t), inf = D.info(r.nm);
     const tabs = RT.filter((x) => (x[0] !== "result" || r.st === "result") && !(r.arch && (x[0] === "past" || x[0] === "odds")));   /* ★★ 2026-11-02 過去のレースは馬柱・オッズなし */
     return '<header class="rc-hd ' + surfCls(r) + '"><button class="rc-back" data-a="closeRace" aria-label="もどる">‹</button>' +
-      '<div class="rc-ttl"><span class="g1">G1</span><b>' + esc(inf.alias || r.nm) + "</b></div>" + statusChip(st) + "</header>" +
+      '<div class="rc-ttl">' + gradeChip(r) + '<b>' + esc(inf.alias || r.nm) + "</b></div>" + statusChip(st) + "</header>" +
       '<div class="rc-info ' + surfCls(r) + '"><div class="rc-i1">' + esc(N.dateStr(r.date)) + " " + esc(r.post || "") + " 発走・" + courseStr(r) + (race && race.dir ? "（" + esc(race.dir.replace(/\s*[A-D]$/, "")) + "）" : "") + "</div>" +
       '<div class="rc-i2">' + esc(r.cond || "") + "・" + esc(r.rule || "") + (race && race.heads ? "・" + race.heads + "頭" : "") + (race && race.prize ? "・本賞金 1着 " + esc(prizeStr(race.prize)) : "") +
       (race && race.weather ? "・天候 " + esc(race.weather) : "") + (race && race.going ? "・馬場 " + esc(N.going(race.going)) : "") + "</div>" + cdBlock(r, st) + "</div>" +

@@ -97,6 +97,9 @@ const ja = {
   'gacha.rates': '提供割合', 'gacha.pity': '天井で交換', 'gacha.log': 'ひいた記録',
   'gacha.orbit': 'オービット {n} / {max}', 'gacha.toPity': '天井まで あと {n}回', 'gacha.pityReady': '天井で好きな子と交換できます',
   'gacha.chipChar': 'キャラ {p}%', 'gacha.chipEach': '1人 {p}', 'gacha.chipTenth': '10回目 {p}%', 'gacha.chipPity': '天井 {n}',
+  // ★ 2026-11-30 ピックアップの子（持っているか・絵を大きく）
+  'gacha.pickup': 'ピックアップ', 'gacha.pickupNote': '押すと、その子の絵と持っているかを見られます', 'gacha.puOwn': '持っている・{n}凸', 'gacha.puHave': '持っている',
+  'gacha.puMaxNote': '完凸しています（これから出ると、ジェムに変わります）。', 'gacha.puToMax': '完凸まで、あと{n}人。', 'gacha.puNotNote': 'まだ会っていません。このガチャで出会えます。', 'gacha.puDex': '図鑑で見る',
   'gacha.confirmT': '{n}回ひきますか？',
   'gacha.payTicket': 'ガチャチケット {n}枚', 'gacha.payGem': 'ジェム {n}',
   'gacha.short': 'ジェムが足りません（あと {n}）', 'gacha.toExchange': '両替する',
@@ -129,6 +132,8 @@ const ja = {
   'chara.f.all': 'すべて', 'chara.f.own': '持っている', 'chara.f.not': 'まだ', 'chara.f.max': '完凸',
   'chara.s.no': '番号順', 'chara.s.name': '名前順', 'chara.s.awk': '凸の多い順', 'chara.s.label': '並び替え',
   'chara.count': '{n}人 / {all}人',
+  // ★ 2026-11-30 絞り込みはボタン＋板に
+  'chara.filter': '絞り込み・並び替え', 'chara.fOwn': '持っているか', 'chara.fEl': '属性', 'chara.fReset': 'リセット', 'chara.fShow': '{n}人を見る',
   'chara.icon': 'アイコンにする', 'chara.iconOn': 'アイコン', 'chara.iconNow': 'アイコンに設定中', 'chara.iconSet': '{name} をアイコンにしました',
   'chara.main': 'メイン', 'chara.sub': 'サブ{n}', 'chara.lobbySet': 'ロビー設定', 'chara.toSub': 'サブ{n}にする',
   'chara.mainSet': '{name} をホームのメインにしました', 'chara.subSet': '{name} をホームのサブ{n}にしました',

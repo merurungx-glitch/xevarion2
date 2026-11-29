@@ -21,7 +21,9 @@ const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 let mode = 'balanced';
 let why = '';
 let battery = null;
-let dropped = false;
+let dropped = 0;        // コマ落ちで省電力に下げた時刻（0＝下げていない）。★ 2026-11-30 から5分だけ（前はその起動のあいだずっと）
+const DROP_MS = 5 * 60000;
+let dropTimer = 0;
 
 const weakDevice = () => {
   const m = navigator.deviceMemory;
@@ -39,7 +41,8 @@ function decide() {
     why = 'ふつう';
     if (weakDevice()) { mode = 'saver'; why = '端末の性能'; }
     if (battery && !battery.charging && battery.level <= 0.2) { mode = 'saver'; why = '電池が少ない'; }
-    if (dropped) { mode = 'saver'; why = 'コマ落ち'; }
+    if (dropped && performance.now() - dropped < DROP_MS) { mode = 'saver'; why = 'コマ落ち'; }
+    else dropped = 0;
   }
   const root = document.documentElement;
   root.dataset.power = mode;
@@ -48,7 +51,7 @@ function decide() {
 }
 
 export const setting = () => store.get('power') || 'auto';
-export function setSetting(v) { store.set('power', v); dropped = false; decide(); }
+export function setSetting(v) { store.set('power', v); dropped = 0; decide(); }
 export const currentMode = () => mode;
 export const reason = () => why;
 export const profile = () => PROFILES[mode];
@@ -77,6 +80,7 @@ function kick() {
   if (!raf && loops.size && !document.hidden) {
     last = fpsT = performance.now();
     frames = 0;
+    slow = 0;   // ★ 2026-11-30 回ごとに数え直す（前はガチャを何回もひくと、別々の演出の遅いところが積み上がった）
     raf = requestAnimationFrame(tick);
   }
 }
@@ -100,11 +104,24 @@ function tick(now) {
   }
   raf = requestAnimationFrame(tick);
 }
-// 自動のとき：5秒続けて上限の6割を下回ったら省電力へ
+// 自動のとき：5秒続けて「この端末で出せるコマ数」の6割を下回ったら、5分だけ省電力へ
+// ★ 2026-11-30 ご報告「ホームのパートナーの動くキャラが表示されないことがある」の真因の1つ：
+//   前は上限（60）の6割＝36 を下回ると「コマ落ち」とみなし、その起動のあいだずっと省電力（パートナーは止めた絵）にしていた。
+//   iPhone の低電力モードは requestAnimationFrame が 30 コマまでなので、ガチャの演出を何回か見ると（遅い秒が回をまたいで積み上がり）
+//   省電力に落ちて、パートナーが動かなくなっていた。→ 出せたいちばん多いコマ数（peak・30 より下には見ない）とくらべる・回ごとに数え直す・5分でもどす
+let peak = 0;
 function watch(cap) {
+  peak = Math.max(peak, fps);
   if (setting() !== 'auto' || mode === 'saver') { slow = 0; return; }
-  slow = fps < cap * 0.6 ? slow + 1 : 0;
-  if (slow >= 5) { dropped = true; slow = 0; decide(); }
+  const ref = Math.min(cap, Math.max(30, peak));
+  slow = fps < ref * 0.6 ? slow + 1 : 0;
+  if (slow >= 5) {
+    dropped = performance.now();
+    slow = 0;
+    decide();
+    clearTimeout(dropTimer);
+    dropTimer = setTimeout(decide, DROP_MS + 500);   // 5分たったら元のモードにもどす（動作モードの知らせ→パートナーがまた動く）
+  }
 }
 
 // ---- 見えていない間は止める ----

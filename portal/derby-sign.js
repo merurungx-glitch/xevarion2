@@ -51,9 +51,12 @@ async function refresh(force) {
   emit();
 }
 
-/** 発売中の GⅠ（無ければ null）。index＝derby/index.json・t＝いまの時刻（ms） */
+/** GⅠ（races）と注目馬のレース（follow・★ 2026-11-30 ご指定「レジューノワールが出場するレースも購入できるように」） */
+const allRaces = (index) => [...((index && index.races) || []), ...((index && index.follow) || [])];
+
+/** 発売中の GⅠ・注目馬のレース（無ければ null）。index＝derby/index.json・t＝いまの時刻（ms） */
 export function saleOf(index, t) {
-  for (const r of (index && index.races) || []) {
+  for (const r of allRaces(index)) {
     if (!r || !r.rid || (r.st !== 'draw' && r.st !== 'entry') || !r.date) continue;   // 枠順の発表前（entry）も馬名で買える
     const d = String(r.date).split('-').map(Number);
     const p = String(r.post || '15:40').split(':').map(Number);
@@ -61,7 +64,7 @@ export function saleOf(index, t) {
     const close = day0 + (p[0] * 60 + p[1]) * 60000 - 120000;                          // 締切＝発走の2分前
     const wd = new Date(Date.UTC(d[0], d[1] - 1, d[2])).getUTCDay();
     const back = ((wd - 3 + 7) % 7) || 7;                                               // レースの前の水曜 0:00 から
-    if (t >= day0 - back * 86400000 && t < close) return { nm: r.nm, short: SHORT[r.nm] || r.nm, soon: close - t <= SOON, left: close - t };
+    if (t >= day0 - back * 86400000 && t < close) return { nm: r.nm, short: r.gr && r.fh && r.fh.length ? `⭐${r.fh[0]}` : SHORT[r.nm] || r.nm, soon: close - t <= SOON, left: close - t };
   }
   return null;
 }
@@ -82,7 +85,7 @@ function tickets() {
 export function resultsOf(tk, index) {
   if (!tk || typeof tk !== 'object') return 0;
   const byRid = {};
-  for (const r of (index && index.races) || []) if (r && r.rid) byRid[r.rid] = r;
+  for (const r of allRaces(index)) if (r && r.rid) byRid[r.rid] = r;
   let n = 0;
   for (const k of Object.values(tk)) {
     if (!k) continue;

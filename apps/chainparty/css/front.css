@@ -222,3 +222,5 @@ html[data-power="saver"] .bgfx i { animation: none; }
 #front .t-online b { display: block; font-size: 15px; font-weight: 900; line-height: 1.3; }
 #front .t-online small { display: block; color: var(--sub); font-size: 11.5px; font-weight: 800; }
 #front .t-online:disabled { opacity: .55; }
+/* ★ 2026-11-30 顔のアイコンは II と同じ「角の丸い四角」に（ご提案「全てのアプリでアイコン表示を角が取れた四角に統一」・丸だと顔のはしが切れることがあった）。角の丸みは II の --r-face と同じ 30% */
+#front .st-av, #front .gav, #front .fpim { border-radius: 30%; }

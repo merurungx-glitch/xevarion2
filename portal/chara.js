@@ -12,6 +12,7 @@ import * as gacha from '../core/gacha.js';
 import { ico } from '../ui/icons.js';
 import { esc, bindActs } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
+import { openSheet } from '../ui/sheet.js';
 import { headHTML, decoHTML } from './shell.js';
 
 store.define('charaView', { scope: 'device', def: null });
@@ -45,13 +46,11 @@ function list(el, go) {
         <label class="ch-q">${ico('search')}<input type="search" placeholder="${t('chara.search')}" autocomplete="off" enterkeyhint="search" aria-label="${t('chara.search')}"></label>
         <button type="button" class="ch-lsb" data-act="lobbySet">${ico('swap')}<span>${t('chara.lobbySet')}</span></button>
       </div>
-      <div class="ch-fl x-scroll" role="toolbar"></div>
-      <div class="ch-so"></div>
+      <div class="ch-bar"></div>
       <div class="ch-list"></div>
     </div>`;
   const box = el.querySelector('.ch-list');
-  const flEl = el.querySelector('.ch-fl');
-  const soEl = el.querySelector('.ch-so');
+  const barEl = el.querySelector('.ch-bar');
   const qIn = el.querySelector('.ch-q input');
 
   const pick = () => {
@@ -68,16 +67,59 @@ function list(el, go) {
     else if (V.s === 'awk') xs = xs.slice().sort((a, b) => chara.copies(b.id) - chara.copies(a.id) || a.no - b.no);
     return xs;
   };
+  // ★ 2026-11-30 ご指定「絞り込みボタンを押して選択して絞り込めるように（いまは画面の外に出てしまうことがある）」：
+  //   前は 4つ＋属性5つの札を1行に並べて横にすべらせていた（せまい画面では右の札が見えなかった）→
+  //   1行目の「絞り込み・並び替え」ボタンで板を開いて選ぶ。いまの絞り込みは、ボタンの横に小さな札（× で外せる）
+  const nOn = () => (V.f !== 'all' ? 1 : 0) + (V.el ? 1 : 0);
   const paintTools = () => {
-    flEl.innerHTML = ['all', 'own', 'not', 'max'].map((k) => `<button type="button" class="ch-chip${V.f === k ? ' on' : ''}" data-f="${k}">${t('chara.f.' + k)}</button>`).join('')
-      + '<i class="ch-sep"></i>'
-      + EL_KEYS.map((k) => `<button type="button" class="ch-chip el ${k}${V.el === k ? ' on' : ''}" data-el="${k}" aria-label="${chara.ELEMENTS[k].ja}" title="${chara.ELEMENTS[k].ja}">${ico(k)}</button>`).join('');
+    const act = [];
+    if (V.f !== 'all') act.push(`<button type="button" class="ch-on" data-off="f">${t('chara.f.' + V.f)}${ico('close')}</button>`);
+    if (V.el) act.push(`<button type="button" class="ch-on el ${V.el}" data-off="el">${ico(V.el)}${chara.ELEMENTS[V.el].ja}${ico('close')}</button>`);
+    barEl.innerHTML = `<button type="button" class="ch-fbtn${nOn() ? ' on' : ''}" data-act="filter">${ico('filter')}<span>${t('chara.filter')}</span>${nOn() ? `<em>${nOn()}</em>` : ''}</button>
+      <span class="ch-ons">${act.join('')}${V.s !== 'no' ? `<span class="ch-sortnow">${t('chara.s.' + V.s)}</span>` : ''}</span>
+      <span class="ch-cnt"></span>`;
+  };
+  /** 絞り込み・並び替えの板（選ぶとすぐ一覧に出る・下のボタンで閉じる） */
+  const openFilter = () => {
+    const opt = (k, v, on, label, cls = '') => `<button type="button" class="chf-o${on ? ' on' : ''} ${cls}" data-${k}="${v}" aria-pressed="${on}">${label}</button>`;
+    const body = () => `<div class="chf">
+      <div class="chf-h">${t('chara.fOwn')}</div>
+      <div class="chf-g g4">${['all', 'own', 'not', 'max'].map((k) => opt('f', k, V.f === k, t('chara.f.' + k))).join('')}</div>
+      <div class="chf-h">${t('chara.fEl')}</div>
+      <div class="chf-g g3">${opt('el', '', !V.el, t('chara.f.all'))}${EL_KEYS.map((k) => opt('el', k, V.el === k, `${ico(k)}<span><b>${chara.ELEMENTS[k].ja}</b><small>${chara.ELEMENTS[k].en}</small></span>`, 'el ' + k)).join('')}</div>
+      <div class="chf-h">${t('chara.s.label')}</div>
+      <div class="chf-g g3">${['no', 'name', 'awk'].map((k) => opt('s', k, V.s === k, t('chara.s.' + k))).join('')}</div>
+    </div>`;
+    const s = openSheet({ title: t('chara.filter'), body: body(), actions: [{ label: t('chara.fReset'), value: 'reset' }, { label: t('chara.fShow', { n: pick().length }), kind: 'primary', value: true }],
+      onAction: (a, api) => {
+        if (a.value === 'reset') { V.f = 'all'; V.el = ''; V.s = 'no'; apply(); return; }
+        api.close();
+      } });
+    const b = s.el.querySelector('.x-sheet-b');
+    const apply = () => {
+      save();
+      paintTools();
+      paint();
+      b.innerHTML = body();
+      const go = s.el.querySelector('.x-sheet-f .primary');
+      if (go) go.textContent = t('chara.fShow', { n: pick().length });
+    };
+    b.addEventListener('click', (e) => {
+      const f = e.target.closest('[data-f]');
+      const ek = e.target.closest('[data-el]');
+      const sk = e.target.closest('[data-s]');
+      if (f) V.f = f.dataset.f;
+      else if (ek) V.el = ek.dataset.el;
+      else if (sk) V.s = sk.dataset.s;
+      else return;
+      apply();
+    });
   };
   const paint = () => {
     const xs = pick();
     const icon = chara.iconChar()?.id;
-    soEl.innerHTML = `<span class="ch-sl">${t('chara.s.label')}</span>${['no', 'name', 'awk'].map((k) => `<button type="button" class="ch-chip sm${V.s === k ? ' on' : ''}" data-s="${k}">${t('chara.s.' + k)}</button>`).join('')}
-      <span class="ch-cnt">${t('chara.count', { n: xs.length, all: chara.CHARS.length })}</span>`;
+    const cnt = barEl.querySelector('.ch-cnt');
+    if (cnt) cnt.textContent = t('chara.count', { n: xs.length, all: chara.CHARS.length });
     box.innerHTML = xs.length ? xs.map((c) => {
       const own = chara.owned(c.id);
       const sl = own ? slotOf(c.id) : '';
@@ -93,14 +135,11 @@ function list(el, go) {
   };
   paintTools();
   paint();
+  // いまの絞り込みの札の × で、その絞り込みだけ外す
   const onTools = (e) => {
-    const f = e.target.closest('[data-f]');
-    const ek = e.target.closest('[data-el]');
-    const sk = e.target.closest('[data-s]');
-    if (f) V.f = f.dataset.f;
-    else if (ek) V.el = V.el === ek.dataset.el ? '' : ek.dataset.el;   // もう一度押すと外れる
-    else if (sk) V.s = sk.dataset.s;
-    else return;
+    const off = e.target.closest('[data-off]');
+    if (!off) return;
+    if (off.dataset.off === 'f') V.f = 'all'; else V.el = '';
     save();
     paintTools();
     paint();
@@ -109,6 +148,7 @@ function list(el, go) {
   qIn.addEventListener('input', () => { V.q = qIn.value; paint(); });
   const offs = [chara.onChange(paint), bindActs(el, {
     open: (b) => go('chara/' + b.dataset.id),
+    filter: () => openFilter(),
     lobbySet: () => import('./lobbyset.js').then((m) => m.openLobbySet()),
   })];
   return () => { el.removeEventListener('click', onTools); offs.forEach((f) => f()); };

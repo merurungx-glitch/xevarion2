@@ -1750,3 +1750,5 @@ html:not(.ready) .main { opacity: 0; }
 .optreveal:active { transform: scale(.99); }
 .opts.revealed { animation: mclOptIn .28s ease both; }
 @keyframes mclOptIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* ★ 2026-11-30 顔のアイコンは II と同じ「角の丸い四角」に（ご提案「全てのアプリでアイコン表示を角が取れた四角に統一」・丸だと顔のはしが切れることがあった）。角の丸みは II の --r-face と同じ 30% */
+.mascot.nav .nv-ring, .mascot.nav .nv-ring img, .hero-nv, .nv-ph, .nv-ph img { border-radius: 30%; }

@@ -30,6 +30,7 @@ function bustW(x, y, b) {
   return w;
 }
 const loadImg = (src) => new Promise((ok, ng) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ng; i.src = src; });
+const IDLE_MS = 3 * 60000;   // さわらないで動かしつづける長さ（★ 2026-11-30 1分 → 3分）
 const reduced = () => { try { return power.shortFx() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
 class Live {
@@ -37,6 +38,7 @@ class Live {
     this.stage = stage; this.id = id; this.def = RIGS[id]; this.rig = this.def.rig;
     this.view = o.view || 'normal'; this.padT = o.padT ?? 20; this.padB = o.padB ?? 16;
     this.grid = o.grid || 8; this.fpsCap = o.fps || 60; this.dprMax = o.dpr || 2;
+    this.tex = o.tex || 'full-1024';   // ★ 2026-11-30 ロビーは大きく映すので 'full-1672'（いただいた絵の大きさそのまま）
     this.t = Math.random() * 10; this.seed = Math.random() * 100;
     this.hop = { y: 0, v: 0 }; this.jolt = { x: 0, v: 0 }; this.bs = { x: 0, y: 0, vx: 0, vy: 0 }; this.prevHopV = 0;
     this.talkUntil = 0; this.frame = null; this.frameTo = null; this.dead = false; this.visible = true; this.on = false;
@@ -301,7 +303,9 @@ class Live {
     this.talkUntil = performance.now() + talkMs;
   }
 
-  canRun() { return !this.dead && this.on && this.visible && !document.hidden && power.idleMs() < 60000; }
+  // ★ 2026-11-30 ご報告「ホームのパートナーの動くキャラが表示されないことがある」：さわらずに見ているだけで1分たつと止まる（止めた絵）のも
+  //   「動かない」と見えていた → 止まるまでを3分に（電池のための決まりは残す・押せばすぐ動き出す）
+  canRun() { return !this.dead && this.on && this.visible && !document.hidden && power.idleMs() < IDLE_MS; }
 
   /** 動かし始める（同時に2回呼ばれても1回だけ＝動作モードの知らせと重なったとき canvas が2枚になっていた） */
   start() {
@@ -313,7 +317,7 @@ class Live {
   async start1() {
     try {
       if (!this.px) {
-        const img = await loadImg(chara.art(this.id, 'full-1024'));
+        const img = await loadImg(chara.art(this.id, this.tex));
         if (this.dead) return false;
         const IW = img.naturalWidth, IH = img.naturalHeight;
         const c = document.createElement('canvas'); c.width = IW; c.height = IH;
@@ -384,7 +388,7 @@ class Live {
 }
 
 /** stage（position:relative の箱）の中でキャラを動かす。stage には止めた絵（img.still）を先に置いておく。
- *  opts：view（'panel'|'normal'|'up'|'full'）・padT・padB（上下のあき px）・grid（格子の目・既定 8）・fps（上限）・dpr（上限）
+ *  opts：view（'panel'|'normal'|'up'|'full'）・padT・padB（上下のあき px）・grid（格子の目・既定 8）・fps（上限）・dpr（上限）・tex（絵の大きさ・既定 'full-1024'・ロビーは 'full-1672'）
  *  返すもの：{ poke(ms), hitAt(x, y), setView(v), destroy() } */
 export function mountLive(stage, id, opts = {}) {
   if (!RIGS[id]) return null;
