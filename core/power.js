@@ -115,8 +115,13 @@ document.addEventListener('visibilitychange', () => {
 export function onVisible(fn) { visListeners.add(fn); return () => visListeners.delete(fn); }
 
 // ---- 最後にさわってからの時間（ロビーを止めるのに使う） ----
+// ★ 2026-11-29：アプリの窓（iframe）の中で押したのも数える（portal/app-host.js が noteInput を付ける）。
+//   画面が見えるようになったとき（裏からもどったとき）も「さわった」とみなす（前は、アプリで1分以上遊んでもどると
+//   ホームのパートナーが「さわっていない」あつかいで止まったまま始まり、絵が出ないことがあった）
 let lastInput = performance.now();
-for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { lastInput = performance.now(); }, { passive: true, capture: true });
+export function noteInput() { lastInput = performance.now(); }
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, noteInput, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) noteInput(); });
 export const idleMs = () => performance.now() - lastInput;
 
 // ---- 中身の色（自動／明るい／暗い） ----

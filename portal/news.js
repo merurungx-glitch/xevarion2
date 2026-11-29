@@ -36,6 +36,7 @@ function norm(id, x) {
     title: x.title.slice(0, 80),
     body: typeof x.body === 'string' ? x.body.slice(0, 2000) : '',
     act: ACTS.includes(x.act) ? x.act : '',
+    g: typeof x.g === 'string' && /^[a-z0-9-]{1,40}$/.test(x.g) ? x.g : '',   // ★ 2026-11-29 act 'gacha' でひらくガチャ（例 'holy-night'）
     until: Number(x.until) || 0,
   };
 }
@@ -93,7 +94,7 @@ const dateOf = (at) => {
 function actHTML(x) {
   if (!x.act) return '';
   if (x.act === 'veteran' && vet.mark()) return `<span class="nw-st">${t('news.act.vetDone')}</span>`;
-  return `<button type="button" class="x-btn secondary small" data-nw-act="${x.act}">${t('news.act.' + x.act)}</button>`;
+  return `<button type="button" class="x-btn secondary small" data-nw-act="${x.act}"${x.g ? ` data-nw-g="${x.g}"` : ''}>${t('news.act.' + x.act)}</button>`;
 }
 function listHTML(tab, list, seenAt) {
   const xs = list.filter((x) => x.tab === tab);
@@ -132,7 +133,7 @@ export function openNews(tab = 'news') {
     const ab = e.target.closest('[data-nw-act]');
     if (!ab) return;
     const a = ab.dataset.nwAct;
-    if (a === 'gacha') { sheet.close(null); router.go('gacha'); }
+    if (a === 'gacha') { sheet.close(null); router.go(ab.dataset.nwG ? 'gacha/' + ab.dataset.nwG : 'gacha'); }
     else if (a === 'missions') import('./missions.js').then((m) => m.openMissions());
     else if (a === 'logbo') import('./logbo.js').then((m) => m.openLogbo());
     else if (a === 'veteran') import('./veteran.js').then((m) => m.openVeteran());

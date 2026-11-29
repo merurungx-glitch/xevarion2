@@ -8,6 +8,7 @@
 import { t } from '../core/i18n.js';
 import * as store from '../core/store.js';
 import * as chara from '../core/chara.js';
+import * as gacha from '../core/gacha.js';
 import { ico } from '../ui/icons.js';
 import { esc, bindActs } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
@@ -61,7 +62,7 @@ function list(el, go) {
       if (V.f === 'not' && own) return false;
       if (V.f === 'max' && !chara.isMax(c.id)) return false;
       if (V.el && c.el !== V.el) return false;
-      return !q || [c.name, c.kana, c.en, 'no' + c.no, String(c.no)].some((x) => fold(x).includes(q));
+      return !q || [c.name, c.kana, c.en, c.ver, c.alias, 'no' + c.no, String(c.no)].some((x) => x && fold(x).includes(q));
     });
     if (V.s === 'name') xs = xs.slice().sort((a, b) => a.kana.localeCompare(b.kana, 'ja') || a.no - b.no);
     else if (V.s === 'awk') xs = xs.slice().sort((a, b) => chara.copies(b.id) - chara.copies(a.id) || a.no - b.no);
@@ -127,13 +128,17 @@ function detail(el, id, go) {
     const sl = own ? slotOf(id) : '';
     artEl.innerHTML = `<img class="${own ? '' : 'no'}" src="${chara.art(id, 'banner-940')}" alt="${esc(c.name)}">`;
     const state = !own ? t('chara.notOwned') : max ? t('chara.max') : t('chara.toMax', { n: chara.MAX_COPIES - chara.copies(id) });
+    // ★ 2026-11-29 その子が出るガチャ（期間限定のフェスの子は札を出す・期間が終わっていたらガチャのボタンは出さない）
+    const g = gacha.gachaOf(id);
+    const gOpen = !!g && gacha.isOpen(g);
+    const festChip = g && g.kind === 'fest' ? `<span class="x-chip ch-fest">${esc(g.name)}</span>` : '';
     const slotBtn = (k, label) => `<button type="button" class="ch-slot${sl === k ? ' on' : ''}" data-act="slot" data-k="${k}" aria-pressed="${sl === k}">${label}</button>`;
     det.innerHTML = `
       <div class="en">${t('chara.no', { n: c.no })}　${c.en}　${esc(c.kana)}</div>
       <h2>${esc(c.name)}</h2>
-      <div class="row">${elChip(c)}<span class="x-chip">${chara.ELEMENTS[c.el].ja}</span>${own ? pips(chara.awk(id)) : ''}<span class="x-chip">${state}</span></div>
+      <div class="row">${elChip(c)}<span class="x-chip">${chara.ELEMENTS[c.el].ja}</span>${own ? pips(chara.awk(id)) : ''}<span class="x-chip">${state}</span>${festChip}</div>
       <div class="acts">
-        ${!own ? `<button type="button" class="x-btn primary" data-act="gacha">${ico('gacha')}${t('tab.gacha')}</button>`
+        ${!own ? (gOpen ? `<button type="button" class="x-btn primary" data-act="gacha">${ico('gacha')}${esc(g.kind === 'fest' ? g.name : t('tab.gacha'))}</button>` : `<p class="ch-note">${t('chara.festOver')}</p>`)
           : `<button type="button" class="x-btn secondary" data-act="lobby">${ico('door')}${t('chara.lobby')}</button>
              <button type="button" class="x-btn ${isIcon ? 'secondary' : 'primary'}" data-act="icon" ${isIcon ? 'disabled' : ''}>${ico('user')}${isIcon ? t('chara.iconNow') : t('chara.icon')}</button>`}
       </div>
@@ -147,7 +152,7 @@ function detail(el, id, go) {
     chara.onChange(paint),
     bindActs(el, {
       back: () => go('chara'),
-      gacha: () => go('gacha'),
+      gacha: () => { const g = gacha.gachaOf(id); go(g ? 'gacha/' + g.id : 'gacha'); },
       lobby: () => go('lobby/' + id),
       icon() { chara.setIcon(id); toast(t('chara.iconSet', { name: c.name })); },
       slot(b) {

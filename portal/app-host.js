@@ -9,6 +9,7 @@ import * as router from '../core/router.js';
 import { showLoading } from '../ui/loading.js';
 import { makeBridge } from './bridge.js';
 import * as daily from '../core/daily.js';
+import { noteInput } from '../core/power.js';
 
 export async function mount(el, { params, go }) {
   const a = APPS.find((x) => x.id === params[0]) || SITES.find((x) => x.id === params[0]);
@@ -46,6 +47,10 @@ export async function mount(el, { params, go }) {
   fr.title = a.name;
   fr.setAttribute('allow', 'autoplay; fullscreen');
   fr.addEventListener('load', () => setTimeout(ready, 2500), { once: true }); // アプリが ready を呼べなくても出す
+  // ★ 2026-11-29 アプリの中で押したのも「さわった」に数える（もどったときにホームのパートナーが止まったままにならないように・core/power.js）
+  fr.addEventListener('load', () => {
+    try { for (const t of ['pointerdown', 'keydown', 'wheel']) fr.contentWindow.addEventListener(t, noteInput, { passive: true, capture: true }); } catch { /* よその窓 */ }
+  });
   fr.src = a.path;
   el.appendChild(fr);
 

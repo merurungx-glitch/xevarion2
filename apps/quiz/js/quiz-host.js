@@ -20,13 +20,16 @@
 
   /* ── キャラの台帳：XEVARION II のキャラ。色は属性の色（ui/tokens.css の --flare・--tide・--terra・--void・--nova）── */
   const X2 = window.X2;
-  const C = (id, name, color, tone) => ({ id, name, color, tone, src: X2 ? X2.faceSrc(id) : "" });
+  const C = (id, name, color, tone, nm) => ({ id, name, color, tone, nm: nm || name, src: X2 ? X2.faceSrc(id) : "" });   /* nm＝セリフの中で自分を呼ぶ名前 */
   const CHARS = [
     C("yuzuha", "柚葉", "#ff5b4a", "genki"),
     C("minase", "水瀬", "#2e9bff", "shy"),
     C("miduki", "美月", "#25b871", "otona"),
     C("sui", "翠", "#8e5cff", "teinei"),
     C("mana", "愛菜", "#f0a91c", "sewa"),
+    /* ★ 2026-11-29 HOLY NIGHT FEST の別仕様の2人（話し方はもとの子のまま・色は属性＝美月:Christmas は NOVA・愛菜:Christmas は FLARE） */
+    C("miduki-xmas", "美月:Christmas", "#f0a91c", "otona", "美月"),
+    C("mana-xmas", "愛菜:Christmas", "#ff5b4a", "sewa", "愛菜"),
   ];
   const BY = {}; CHARS.forEach((c) => { BY[c.id] = c; });
 
@@ -211,7 +214,7 @@
   }
   function fill(s, v, c) {
     v = v || {};
-    return String(s).replace(/\{(\w+)\}/g, (m, k) => (k === "nm" ? c.name : v[k] != null ? v[k] : ""));
+    return String(s).replace(/\{(\w+)\}/g, (m, k) => (k === "nm" ? c.nm : v[k] != null ? v[k] : ""));
   }
 
   /* ══ 画面の部品 ══ */

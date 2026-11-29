@@ -99,16 +99,23 @@
   .hm-info .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .hm-info .who small { font-size: 11.5px; font-weight: 800; color: var(--text-3); }
   .hm-info .who b { font-size: 22px; font-weight: 900; line-height: 1; overflow: hidden; text-overflow: ellipsis; }
+  .hm-info .who b i { display: block; margin-top: 3px; font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: .02em; color: var(--text-3); }   /* ★ 2026-11-29 別仕様の衣装の名前（名前の下に小さく＝iPhone の幅でも名前を切らない） */
+  @media (max-width: 400px) { .hm-info .who small { display: none; } }   /* iPhone の幅では「パートナー」の字を外して名前を切らない（上に MY PARTNER がある） */
   .hm-info .x-btn { height: 40px; padding: 0 14px 0 18px; font-size: 14px; }
   .hm-info .x-btn svg.x-i { width: 15px; height: 15px; }
   .hm-info .hm-set { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
   .hm-info .hm-set .x-i { width: 19px; height: 19px; }
   .hm-side { display: contents; }
-  .hm-ev { order: 3; display: flex; align-items: center; gap: 10px; margin: 10px 14px 0; padding: 6px 10px 6px 6px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: var(--shadow); text-align: left; }
+  /* ★ 2026-11-29 イベントの札はいまひけるガチャごとに1枚（期間限定のフェスを先に）＝ .hm-evs に包んだ */
+  .hm-evs { order: 3; display: flex; flex-direction: column; gap: 8px; margin: 10px 14px 0; }
+  .hm-ev { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px 6px 6px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: var(--shadow); text-align: left; }
   .hm-ev img { width: 88px; height: 48px; flex: none; object-fit: cover; border-radius: 13px; }
   .hm-ev div { flex: 1; min-width: 0; line-height: 1.3; }
   .hm-ev em { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; background: var(--grad-tag); border-radius: 99px; padding: 2px 9px; }
   .hm-ev em.nw { margin-left: 4px; font-family: var(--font-disp); letter-spacing: .08em; background: var(--flare); }
+  .hm-ev.fest { border-color: rgba(224, 48, 63, .35); background: linear-gradient(100deg, rgba(255, 236, 238, .95), var(--glass) 55%); }
+  .hm-ev.fest em { background: linear-gradient(90deg, #e0303f, #b5121b); }
+  .hm-ev.fest small { display: block; font-size: 11px; font-weight: 800; color: #b5121b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hm-ev b { display: block; margin-top: 3px; font-size: 14px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hm-ev small { display: none; }
   .hm-ev > svg.x-i { width: 18px; height: 18px; color: var(--text-3); }
@@ -138,7 +145,8 @@
   .hm-app.ds-soon .x-appic { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--flare), 0 0 16px rgba(255, 91, 74, .55); }
   .hm-app .ds-tag { position: absolute; top: 49px; left: 50%; transform: translateX(-50%); z-index: 1; font: 900 10px/1 var(--font); font-style: normal; letter-spacing: .02em; white-space: nowrap; padding: 3px 7px; border-radius: 99px; color: #3a2600; background: linear-gradient(180deg, #ffe7a1, var(--xeva)); box-shadow: 0 1px 4px rgba(20, 26, 51, .25); pointer-events: none; }
   .hm-app.ds-soon .ds-tag { color: #fff; background: var(--flare); }
-  .hm-app .ds-res { position: absolute; top: -6px; left: calc(50% + 16px); z-index: 1; font: 900 10px/1 var(--font); font-style: normal; white-space: nowrap; padding: 3px 7px; border-radius: 99px; color: #fff; background: var(--terra); box-shadow: 0 1px 4px rgba(20, 26, 51, .25); pointer-events: none; }
+  /* ★ 2026-11-29 ご指定：「結果」の札はアイコンのまん中の上に（前は右にずれていた＝left: calc(50% + 16px)） */
+  .hm-app .ds-res { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 1; font: 900 10px/1 var(--font); font-style: normal; white-space: nowrap; padding: 3px 7px; border-radius: 99px; color: #fff; background: var(--terra); box-shadow: 0 1px 4px rgba(20, 26, 51, .25); pointer-events: none; }
 
   /* iPad 縦など（700px〜）：同じ並びを大きく・アプリはアイコン＋名前＋ひとこと */
   @media (min-width: 700px) {
@@ -158,6 +166,7 @@
     .hm-app b { font-size: 13.5px; }
     .hm-app small { display: block; max-width: 100%; padding: 0 4px; font-size: 11px; font-weight: 700; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hm-app .ds-tag { top: 70px; }
+    .hm-app .ds-res { top: 6px; }   /* アイコンが 14px 下から始まる（板の上のあき） */
     .hm-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
@@ -174,10 +183,15 @@
     .hm-head b { font-size: clamp(88px, 9.4vw, 132px); }
     .hm-info { grid-area: info; margin: 0; height: 58px; }
     .hm-side { grid-area: side; display: flex; flex-direction: column; gap: 12px; }
+    .hm-evs { margin: 0; gap: 10px; }
     .hm-ev { margin: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 6px; }
     .hm-ev img { width: 100%; height: auto; aspect-ratio: 1200 / 643; }
     .hm-ev div { padding: 8px 8px 4px; }
     .hm-ev > svg.x-i { display: none; }
+    .hm-ev + .hm-ev { flex-direction: row; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; }
+    .hm-ev + .hm-ev img { width: 104px; height: 56px; aspect-ratio: auto; flex: none; }
+    .hm-ev + .hm-ev div { padding: 0; }
+    .hm-ev + .hm-ev b { font-size: 14px; }
     .hm-rows { display: flex; margin: 0; }
     .hm-apps { grid-area: apps; margin: 2px 0 0; }
     .hm-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
@@ -212,6 +226,17 @@
   .gc { background: var(--page); color: var(--text); }
   .gc .p-stars { display: none; }
   .gc-body { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 4px 16px 26px; }
+  /* ★ 2026-11-29 ガチャの切りかえ（いまひけるガチャが2つ以上のとき）：バナーの小さな絵＋期間の札＋名前 */
+  .gc-tabs { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+  .gc-tabs[hidden] { display: none; }
+  .gc-tab { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 5px 5px 7px; border-radius: 16px; background: var(--glass); border: 2px solid var(--glass-line); box-shadow: var(--shadow-s); text-align: left; opacity: .72; transition: opacity var(--dur), border-color var(--dur), box-shadow var(--dur), transform var(--dur) var(--ease); }
+  .gc-tab img { display: block; width: 100%; aspect-ratio: 1200 / 643; object-fit: cover; border-radius: 11px; }
+  .gc-tab span { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 0 3px; }
+  .gc-tab em { flex: none; font-style: normal; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
+  .gc-tab.fest em { background: linear-gradient(90deg, #e0303f, #b5121b); color: #fff; }
+  .gc-tab b { min-width: 0; font-size: 11.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 420px) { .gc-tab b { display: none; } }   /* iPhone の幅では名前は絵の中のロゴで（札だけ残す） */
+  .gc-tab.on { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow); transform: translateY(-1px); }
   .gc-ban { position: relative; aspect-ratio: 1200 / 643; border: 5px solid #fff; background: #fff; box-shadow: var(--shadow-pan); }
   .gc-ban::after { content: ""; position: absolute; inset: 5px; border: 1.5px solid rgba(255, 255, 255, .95); pointer-events: none; }
   .gc-ban img { width: 100%; height: 100%; object-fit: cover; }
@@ -219,9 +244,15 @@
   .gc-ban .gc-new { position: absolute; left: 12px; bottom: 12px; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 5px; border-radius: 99px; background: rgba(255, 255, 255, .95); box-shadow: var(--shadow-s); font-size: 12.5px; font-weight: 900; color: var(--text); }
   .gc-new b { font: 900 11px/1 var(--font-disp); letter-spacing: .08em; color: #fff; background: var(--grad-tag); border-radius: 99px; padding: 5px 8px; }
   .gc-ban .gc-new img { width: 26px; height: 26px; border-radius: var(--r-face); object-fit: cover; box-shadow: 0 0 0 2px #fff; }
-  .gc-name { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 14px 2px 8px; }
+  .gc-name { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin: 14px 2px 8px; }
   .gc-name b { font-size: 16px; font-weight: 900; letter-spacing: .02em; }
   .gc-name small { font-size: 12px; font-weight: 700; color: var(--text-3); white-space: nowrap; }
+  .gc-term { display: flex; align-items: center; gap: 6px; flex: none; }
+  .gc-lim { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; padding: 2px 8px; border-radius: 99px; background: linear-gradient(90deg, #e0303f, #b5121b); }
+  .gc-term .gc-lim + small { color: #b5121b; font-weight: 800; }
+  .gc-chips span.who { display: inline-flex; align-items: center; gap: 5px; color: var(--text); }
+  .gc-chips .who img { width: 20px; height: 20px; border-radius: var(--r-face); object-fit: cover; }
+  .gc-chips .who i { width: 1px; height: 12px; margin: 0 3px; background: var(--line); }
   .gc-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
   .gc-chips span { font-size: 11.5px; font-weight: 800; padding: 4px 11px; border-radius: 99px; background: var(--glass); color: var(--accent); border: 1px solid var(--glass-line); box-shadow: var(--shadow-s); }
   .gc-pity { margin-bottom: 14px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; box-shadow: var(--shadow); }
@@ -245,10 +276,13 @@
   .gc-pick button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 18px; background: var(--surface); border: 2px solid var(--line); font-weight: 800; font-size: 13px; }
   .gc-pick button img { width: 64px; height: 64px; border-radius: var(--r-face); }
   .gc-pick button:disabled { opacity: .45; }
+  .gc-pick.two { grid-template-columns: repeat(2, 1fr); }
+  .x-chip.ch-fest { color: #fff; background: linear-gradient(90deg, #e0303f, #b5121b); border-color: transparent; }
   .gc-log { list-style: none; margin: 0; padding: 0; }
   .gc-log li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
   .gc-log li img { width: 30px; height: 30px; border-radius: var(--r-face); }
   .gc-log li span { flex: 1; }
+  .gc-log li span small { display: block; font-size: 11px; font-weight: 700; color: #b5121b; }
   .gc-log li time { font-size: 11px; color: var(--text-3); }
 
   /* ===== キャラ（図鑑）★ 2026-11-25 ご指定：初代の図鑑の II 版＝番号・検索・絞り込み・並び替え・アイコン・ロビー設定。絵は LD なし（banner） ===== */
@@ -344,8 +378,11 @@
   /* ===== ロビー（★ 2026-11-25 第7回 M2：テラス＋動くキャラ・持っている子ならだれでも。★ 同日ご指定：凸で見た目は変えない） ===== */
   .lb { background: #cfe3ff; }
   .lb-stage { position: absolute; inset: 0; background: #cfe3ff center / cover no-repeat; overflow: hidden; }
-  .lb-stage .still, .hm-live .still { position: absolute; max-width: none; transition: opacity .35s; }
-  .lv-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* ★ 2026-11-29 止めた絵（.still）は、canvas に1コマ描けてから隠す（.lv-on は live.js の showLive）。
+     動き出すときは一瞬で入れかえ（canvas が上）・止まるときは止めた絵を下に出してから canvas をうすくして消す */
+  .lb-stage .still, .hm-live .still { position: absolute; max-width: none; }
+  .lv-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .35s; }
+  .lv-on .lv-cv { opacity: 1; transition: none; }
   .lv-on .still { opacity: 0; }
   .lb-top { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: calc(var(--st) + 10px) 12px 30px; display: flex; align-items: center; gap: 10px; background: linear-gradient(rgba(30, 40, 100, .42), transparent); color: #fff; }
   .lb-top button { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(20, 26, 70, .45); }

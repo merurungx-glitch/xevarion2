@@ -1,35 +1,53 @@
-// XEVARION II — ガチャの画面（GRAND DEBUT GACHA）
+// XEVARION II — ガチャの画面（GRAND DEBUT GACHA ＋ 期間限定のフェス）
+// ★ 2026-11-29 HOLY NIGHT FEST を足した → 上の札（バナーの小さな絵）でガチャを切りかえる。#/gacha/<ガチャの id> で直接ひらける
+//   （ホームのイベントの札・まだ会っていない子を押したとき）。選んだガチャはこの端末に覚える（gachaSel）
 import { t } from '../core/i18n.js';
+import * as store from '../core/store.js';
 import * as gacha from '../core/gacha.js';
 import * as wallet from '../core/wallet.js';
 import * as chara from '../core/chara.js';
-import { ico } from '../ui/icons.js';
 import { fmt, esc, bindActs } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { showResult } from './gacha-result.js';
 import { headHTML, decoHTML } from './shell.js';
 
-const G = gacha.GRAND_DEBUT;
+store.define('gachaSel', { scope: 'device', def: null });
+
 const pct = (p) => (Math.round(p * 10000) / 100).toFixed(2).replace(/\.?0+$/, '') + '%';
 const when = (at) => new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-/** ★ 2026-11-25 第7回：新しく参戦した子（翠・愛菜）の札。バナーの絵は3人のままなので、顔と名前を重ねる */
-function newHTML() {
-  const cs = gacha.newChars().map(chara.byId).filter(Boolean);
+const untilStr = gacha.untilStr;
+/** ★ 2026-11-25 第7回：GRAND DEBUT に新しく参戦した子（翠・愛菜）の札。バナーの絵は3人のままなので、顔と名前を重ねる */
+function newHTML(G) {
+  const cs = gacha.newChars(G).map(chara.byId).filter(Boolean);
   if (!cs.length) return '';
   return `<div class="gc-new"><b>NEW</b>${cs.map((c) => `<img src="${chara.art(c.id, 'face-96')}" alt="">`).join('')}<span>${esc(t('gacha.newJoin', { names: cs.map((c) => c.name).join('・') }))}</span></div>`;
 }
+/** ガチャの期間の札（期間限定・いつでも） */
+const termHTML = (G) => (G.kind === 'fest'
+  ? `<em class="gc-lim">${t('gacha.limited')}</em><small>${esc(t('gacha.until', { t: untilStr(gacha.lastMinute(G)) }))}</small>`
+  : `<small>${t('gacha.always')}</small>`);
 
-export async function mount(el) {
+export async function mount(el, { params, go }) {
   el.classList.add('gc');
+  // 開くガチャ：#/gacha/<id> → 前に選んだガチャ → いちばん上（期間限定があればそれ）
+  const pick = () => {
+    const list = gacha.active();
+    const want = [params[0], store.get('gachaSel')].map(gacha.byId).find((g) => g && list.includes(g));
+    return want || list[0] || gacha.GRAND_DEBUT;
+  };
+  let G = pick();
+  if (params[0] && params[0] === G.id) store.set('gachaSel', G.id);
+
   el.innerHTML = `${decoHTML()}
     ${headHTML('gacha', `
       <button type="button" class="x-pill" data-act="wallet" data-earn="gem" aria-label="${t('cur.gem')}"><i class="x-cur gem"></i><span data-v="gem" data-num></span></button>
       <button type="button" class="x-pill" data-act="wallet" data-earn="ticket" aria-label="${t('cur.ticket')}"><i class="x-cur ticket"></i><span data-v="ticket" data-num></span></button>`)}
     <div class="p-body x-scroll"><div class="gc-body">
-      <div class="gc-ban"><img src="${G.banner}" alt="${G.name}">${newHTML()}</div>
-      <div class="gc-name"><b>${G.name}</b><small>${t('gacha.always')}</small></div>
-      <div class="gc-chips"><span>${t('gacha.chipChar', { p: Math.round(G.charRate * 100) })}</span><span>${t('gacha.chipTenth', { p: Math.round(G.tenthRate * 100) })}</span><span>${t('gacha.chipPity', { n: G.pity })}</span></div>
+      <div class="gc-tabs" role="tablist" aria-label="${t('gacha.list')}"></div>
+      <div class="gc-ban"></div>
+      <div class="gc-name"></div>
+      <div class="gc-chips"></div>
       <div class="gc-pity"><div class="gc-bar"><i></i></div><small><span data-v="orbit"></span><span data-v="toPity"></span></small><div data-v="pityBtn"></div></div>
       <div class="gc-btns">
         <button type="button" class="x-btn white" data-act="pull" data-n="1">${t('gacha.one')}<small data-v="c1"></small></button>
@@ -43,18 +61,41 @@ export async function mount(el) {
     </div></div>`;
 
   const v = (k) => el.querySelector(`[data-v="${k}"]`);
+  const q = (s) => el.querySelector(s);
   const costHTML = (n) => {
-    const c = gacha.cost(n);
+    const c = gacha.cost(n, G);
     const parts = [];
     if (c.tickets) parts.push(`<i class="x-cur ticket"></i>${c.tickets}`);
     if (c.gems) parts.push(`<i class="x-cur gem"></i>${c.gems}`);
     return parts.join(' ＋ ');
   };
+
+  /** ガチャの切りかえの札・バナー・名前・確率の札（選んだガチャが変わったとき・期間が終わったとき） */
+  let shownSig = '';
+  function paintGacha() {
+    const list = gacha.active();
+    if (!list.includes(G)) G = list[0] || gacha.GRAND_DEBUT;   // 開いているあいだにフェスが終わった
+    const sig = G.id + ':' + list.map((g) => g.id).join();
+    if (sig === shownSig) return;
+    shownSig = sig;
+    const tabs = q('.gc-tabs');
+    tabs.hidden = list.length < 2;
+    tabs.style.setProperty('--n', list.length);
+    tabs.innerHTML = list.map((g) => `<button type="button" class="gc-tab${g === G ? ' on' : ''}${g.kind === 'fest' ? ' fest' : ''}" role="tab" aria-selected="${g === G}" data-act="sel" data-g="${g.id}">
+        <img src="${g.bannerSmall}" alt="" decoding="async"><span><em>${g.kind === 'fest' ? t('gacha.limited') : t('gacha.always')}</em><b>${esc(g.name)}</b></span></button>`).join('');
+    q('.gc-ban').className = 'gc-ban' + (G.kind === 'fest' ? ' fest' : '');
+    q('.gc-ban').innerHTML = `<img src="${G.banner}" alt="${esc(G.name)}">${newHTML(G)}`;
+    q('.gc-name').innerHTML = `<b>${esc(G.name)}</b><span class="gc-term">${termHTML(G)}</span>`;
+    const each = gacha.rates(G).each;
+    q('.gc-chips').innerHTML = `<span>${t('gacha.chipChar', { p: Math.round(G.charRate * 100) })}</span><span>${t('gacha.chipEach', { p: pct(each) })}</span><span>${t('gacha.chipTenth', { p: Math.round(G.tenthRate * 100) })}</span><span>${t('gacha.chipPity', { n: G.pity })}</span>`
+      + (G.kind === 'fest' ? `<span class="who">${G.chars.map(chara.byId).filter(Boolean).map((c) => `<img src="${chara.art(c.id, 'face-96')}" alt="">${esc(c.name)}`).join('<i></i>')}</span>` : '');
+  }
   function paint() {
+    paintGacha();
     const w = wallet.get();
     for (const k of ['gem', 'ticket']) if (!v(k).dataset.hold) v(k).textContent = fmt(w[k]); // 入手の演出中は描きなおさない
     const o = gacha.orbit();
-    el.querySelector('.gc-bar i').style.width = Math.min(100, (o / G.pity) * 100) + '%';
+    q('.gc-bar i').style.width = Math.min(100, (o / G.pity) * 100) + '%';
     v('orbit').textContent = t('gacha.orbit', { n: o, max: G.pity });
     v('toPity').textContent = o >= G.pity ? t('gacha.pityReady') : t('gacha.toPity', { n: G.pity - o });
     v('pityBtn').innerHTML = o >= G.pity ? `<button type="button" class="x-btn primary small block" data-act="pity">${t('gacha.pity')}</button>` : '';
@@ -62,64 +103,87 @@ export async function mount(el) {
     v('c10').innerHTML = costHTML(10);
   }
   paint();
+  // 期間の終わり（フェスが 0:00 に終わる）を、開いたままでも反映する
+  const tick = setInterval(() => { if (!document.hidden) paint(); }, 30e3);
+
+  /** いま選んでいるガチャがまだひけるか（終わっていたら一覧を描きなおして知らせる） */
+  const stillOpen = () => {
+    if (gacha.isOpen(G)) return true;
+    toast(t('gacha.ended', { name: G.name }));
+    paint();
+    return false;
+  };
 
   let busy = false;
   const acts = {
     wallet() { import('./wallet-sheet.js').then((m) => m.openWallet()); },
+    sel(b) {
+      const g = gacha.byId(b.dataset.g);
+      if (!g || g === G || busy) return;
+      G = g;
+      store.set('gachaSel', g.id);
+      history.replaceState(null, '', '#/gacha/' + g.id);   // 履歴を増やさずに、いま見ているガチャを URL に
+      paint();
+    },
     async pull(b) {
-      if (busy) return;
+      if (busy || !stillOpen()) return;
       const n = +b.dataset.n;
-      const short = gacha.shortBy(n);
+      const short = gacha.shortBy(n, G);
       if (short > 0) {
         if (await ask({ title: t('gacha.short', { n: short }), text: t('wallet.exchangeLead'), ok: t('gacha.toExchange') })) acts.wallet();
         return;
       }
-      const c = gacha.cost(n);
+      const c = gacha.cost(n, G);
       const pay = [c.tickets ? t('gacha.payTicket', { n: c.tickets }) : '', c.gems ? t('gacha.payGem', { n: c.gems }) : ''].filter(Boolean).join(' ＋ ');
-      if (!(await ask({ title: t('gacha.confirmT', { n }), text: esc(pay), ok: n === 1 ? t('gacha.one') : t('gacha.ten') }))) return;
+      if (!(await ask({ title: t('gacha.confirmT', { n }), text: `${esc(G.name)}<br>${esc(pay)}`, ok: n === 1 ? t('gacha.one') : t('gacha.ten') }))) return;
+      if (!stillOpen()) return;
       busy = true;
       try {
-        const res = gacha.pull(n);
-        if (!res) { toast(t('gacha.short', { n: gacha.shortBy(n) })); return; }
+        const res = gacha.pull(n, G);
+        if (!res) { toast(t('gacha.short', { n: gacha.shortBy(n, G) })); return; }
         await showResult(res);
       } finally { busy = false; }
     },
     rates() {
-      const R = gacha.rates();
-      const rows = chara.CHARS.map((c) => `<tr><td><span class="who"><img src="${chara.art(c.id, 'face-96')}" alt="">${esc(c.name)}</span></td><td class="r">${pct(R.each)}</td><td class="r">${pct(R.eachTenth)}</td></tr>`).join('')
+      const R = gacha.rates(G);
+      const rows = G.chars.map(chara.byId).filter(Boolean).map((c) => `<tr><td><span class="who"><img src="${chara.art(c.id, 'face-96')}" alt="">${esc(c.name)}</span></td><td class="r">${pct(R.each)}</td><td class="r">${pct(R.eachTenth)}</td></tr>`).join('')
         + `<tr><td>${t('gacha.missRow')}</td><td class="r">${pct(R.miss)}</td><td class="r">${pct(R.missTenth)}</td></tr>`;
       openSheet({
-        title: t('gacha.rates'),
-        body: `<p style="margin:0 0 8px;font-size:13px;color:var(--text-2)">${t('gacha.ratesLead')}</p>
+        title: `${t('gacha.rates')}（${esc(G.name)}）`,
+        body: `<p style="margin:0 0 8px;font-size:13px;color:var(--text-2)">${t('gacha.ratesLead', { n: G.chars.length })}${G.kind === 'fest' ? t('gacha.ratesFest', { t: untilStr(gacha.lastMinute(G)) }) : ''}</p>
           <table class="gc-tbl"><tr><th></th><th class="r">ふつう</th><th class="r">10連の10回目</th></tr>${rows}</table>
-          <p style="margin:12px 0 4px;font-size:12.5px;color:var(--text-3);line-height:1.7">・1回ひくごとにオービットが1つたまり、${G.pity} で好きなキャラ1人と交換できます（なくなりません）。<br>・最初の10連は、キャラが1人かならず出ます。<br>・完凸（${chara.MAX_COPIES}人目）のあとに出たキャラは、ジェム ${G.overGem} に変わります。</p>`,
+          <p style="margin:12px 0 4px;font-size:12.5px;color:var(--text-3);line-height:1.7">・1回ひくごとにオービットが1つたまり、${G.pity} で好きなキャラ1人と交換できます（なくなりません・どのガチャでひいてもたまります。交換できるのは、そのガチャのキャラです）。<br>・最初の10連は、キャラが1人かならず出ます。<br>・完凸（${chara.MAX_COPIES}人目）のあとに出たキャラは、ジェム ${G.overGem} に変わります。</p>`,
       });
     },
     pity() {
+      if (!stillOpen()) return;
       const o = gacha.orbit();
       if (o < G.pity) { toast(t('gacha.toPity', { n: G.pity - o })); return; }
+      const g = G;
+      const cs = g.chars.map(chara.byId).filter(Boolean);
       const s = openSheet({
         title: t('gacha.pickT'),
-        body: `<p style="margin:0 0 12px;font-size:13.5px">${t('gacha.pickLead', { n: G.pity })}</p>
-          <div class="gc-pick">${chara.CHARS.map((c) => `<button type="button" data-id="${c.id}" ${chara.isMax(c.id) ? 'disabled' : ''}><img src="${chara.art(c.id, 'face-256')}" alt=""${chara.isMax(c.id) ? ' class="p-mx x-fx"' : ''}>${esc(c.name)}<small>${chara.isMax(c.id) ? t('gacha.maxed') : chara.owned(c.id) ? t('chara.awk', { n: chara.awk(c.id) }) : t('chara.notOwned')}</small></button>`).join('')}</div>`,
+        body: `<p style="margin:0 0 12px;font-size:13.5px">${t('gacha.pickLead', { n: g.pity })}<br><small style="color:var(--text-3)">${esc(g.name)}</small></p>
+          <div class="gc-pick${cs.length <= 2 ? ' two' : ''}">${cs.map((c) => `<button type="button" data-id="${c.id}" ${chara.isMax(c.id) ? 'disabled' : ''}><img src="${chara.art(c.id, 'face-256')}" alt=""${chara.isMax(c.id) ? ' class="p-mx x-fx"' : ''}>${esc(c.name)}<small>${chara.isMax(c.id) ? t('gacha.maxed') : chara.owned(c.id) ? t('chara.awk', { n: chara.awk(c.id) }) : t('chara.notOwned')}</small></button>`).join('')}</div>`,
       });
       s.el.addEventListener('click', async (e) => {
         const b = e.target.closest('.gc-pick button');
         if (!b || b.disabled) return;
         s.close();
-        const r = gacha.exchangePity(b.dataset.id);
+        const r = gacha.exchangePity(b.dataset.id, g);
         if (r) await showResult([r]);
+        else if (!gacha.isOpen(g)) stillOpen();
       });
     },
     log() {
       const L = gacha.log();
       const li = (r) => (r.type === 'char'
-        ? `<li><img src="${chara.art(r.id, 'face-96')}" alt=""><span>${esc(chara.byId(r.id)?.name || r.id)}${r.pity ? '（天井）' : ''}　${r.over ? t('gacha.over', { n: r.over }) : r.max ? t('gacha.max') : r.isNew ? t('gacha.new') : t('gacha.awk', { n: r.awk })}</span><time>${when(r.at)}</time></li>`
+        ? `<li><img src="${chara.art(r.id, 'face-96')}" alt=""><span>${esc(chara.byId(r.id)?.name || r.id)}${r.pity ? '（天井）' : ''}　${r.over ? t('gacha.over', { n: r.over }) : r.max ? t('gacha.max') : r.isNew ? t('gacha.new') : t('gacha.awk', { n: r.awk })}${r.g && gacha.byId(r.g)?.kind === 'fest' ? `<small>${esc(gacha.byId(r.g).name)}</small>` : ''}</span><time>${when(r.at)}</time></li>`
         : `<li><i class="x-cur xeva"></i><span>${t('gacha.itemXeva', { n: fmt(r.n) })}</span><time>${when(r.at)}</time></li>`);
       openSheet({ title: t('gacha.log'), body: L.length ? `<ul class="gc-log">${L.map(li).join('')}</ul>` : `<p>${t('gacha.logEmpty')}</p>` });
     },
   };
 
   const offs = [wallet.on(paint), chara.onChange(paint), bindActs(el, acts)];
-  return () => offs.forEach((f) => f());
+  return () => { clearInterval(tick); offs.forEach((f) => f()); };
 }

@@ -46,7 +46,7 @@ const ja = {
   'home.noPartner': 'ガチャでパートナーを迎えよう',
   // 第6回の刷新（2026-11-24）：日本語が先
   'home.play': 'あそぶ', 'home.partnerJa': 'パートナー', 'home.notYet': 'まだ', 'home.sitesSub': 'NGX・ISHIDA',
-  'home.evOn': '開催中', 'home.evSub': '5人そろって登場・10回目はキャラが出やすい', 'home.evSubNew': '{names}が新しく参戦！', 'home.evNew': 'NEW', 'home.talk': '{name} と話す',
+  'home.evOn': '開催中', 'home.evLimited': '期間限定', 'home.evSubFest': '{t} まで　{c}', 'home.evSub': '5人そろって登場・10回目はキャラが出やすい', 'home.evSubNew': '{names}が新しく参戦！', 'home.evNew': 'NEW', 'home.talk': '{name} と話す',
 
   // お知らせ（portal/news.js）・はじまり特典（portal/veteran.js・core/veteran.js）＝2026-11-24
   'news.title': 'お知らせ', 'news.tab.news': 'お知らせ', 'news.tab.update': '更新内容', 'news.tab.dev': '開発メモ',
@@ -92,11 +92,11 @@ const ja = {
   'derby.rowSale': '{name} 発売中', 'derby.rowSoon': '{name} 締切間近・あと{t}', 'derby.rowRes': '結果 {n}枚・押して確認',
 
   'gacha.title': 'GACHA',
-  'gacha.always': 'いつでも',
+  'gacha.always': 'いつでも', 'gacha.limited': '期間限定', 'gacha.until': '{t} まで', 'gacha.list': 'ガチャの一覧', 'gacha.ended': '{name} は終了しました',
   'gacha.one': '1回ひく', 'gacha.ten': '10回ひく',
   'gacha.rates': '提供割合', 'gacha.pity': '天井で交換', 'gacha.log': 'ひいた記録',
   'gacha.orbit': 'オービット {n} / {max}', 'gacha.toPity': '天井まで あと {n}回', 'gacha.pityReady': '天井で好きな子と交換できます',
-  'gacha.chipChar': 'キャラ {p}%', 'gacha.chipTenth': '10回目 {p}%', 'gacha.chipPity': '天井 {n}',
+  'gacha.chipChar': 'キャラ {p}%', 'gacha.chipEach': '1人 {p}', 'gacha.chipTenth': '10回目 {p}%', 'gacha.chipPity': '天井 {n}',
   'gacha.confirmT': '{n}回ひきますか？',
   'gacha.payTicket': 'ガチャチケット {n}枚', 'gacha.payGem': 'ジェム {n}',
   'gacha.short': 'ジェムが足りません（あと {n}）', 'gacha.toExchange': '両替する',
@@ -104,7 +104,7 @@ const ja = {
   'gacha.pickT': '天井で交換', 'gacha.pickLead': '好きなキャラを1人選んでください（オービット {n} を使います）',
   'gacha.maxed': '完凸ずみ',
   'gacha.logEmpty': 'まだひいていません',
-  'gacha.ratesLead': '5人とも同じ確率です。10連の10回目はキャラの確率が上がります。', 'gacha.newJoin': '{names}が参戦！',
+  'gacha.ratesLead': '{n}人とも同じ確率です。10連の10回目はキャラの確率が上がります。', 'gacha.ratesFest': '期間限定のガチャです（{t} まで）。', 'gacha.newJoin': '{names}が参戦！',
   'gacha.itemXeva': '{n} XEVA', 'gacha.itemOrbit': 'オービット +1', 'gacha.missRow': 'キャラ以外（オービット＋1 だけ）',
   'gacha.skip': 'スキップ ›',
   'gacha.tapNext': 'タップで次へ',
@@ -123,7 +123,7 @@ const ja = {
 
   'chara.title': 'CHARACTERS',
   'chara.notOwned': '未所持', 'chara.partner': 'パートナー',
-  'chara.setPartner': 'メインにする', 'chara.lobby': 'ロビーで会う',
+  'chara.setPartner': 'メインにする', 'chara.festOver': '期間限定のガチャで出会える子です（いまは開催していません）', 'chara.lobby': 'ロビーで会う',
   // ★ 2026-11-25 図鑑（番号・検索・絞り込み・並び替え・アイコン・ロビー設定）＝初代の図鑑の II 版
   'chara.no': 'No.{n}', 'chara.search': 'キャラの名前で検索', 'chara.none': '見つかりませんでした',
   'chara.f.all': 'すべて', 'chara.f.own': '持っている', 'chara.f.not': 'まだ', 'chara.f.max': '完凸',

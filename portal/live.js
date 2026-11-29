@@ -21,7 +21,12 @@ function bustW(x, y, b) {
   if (!b) return 0;
   if (b.cut && b.cut.some((c) => inBox(c, x, y))) return 0;
   let w = 0;
-  for (const c of [b.l, b.r]) { const d = Math.hypot((x - c[0]) / b.R, (y - c[1]) / (b.R * (b.ry || 1))); w = Math.max(w, 1 - smooth(0.3, 1, d)); }
+  // ★ 2026-11-29 円ごとの半径（3つ目）・縦の伸び（4つ目）・more（ほかの円）
+  for (const c of [b.l, b.r, ...(b.more || [])]) {
+    const R = c[2] || b.R, ry = c[3] || b.ry || 1;
+    const d = Math.hypot((x - c[0]) / R, (y - c[1]) / (R * ry));
+    w = Math.max(w, 1 - smooth(0.3, 1, d));
+  }
   return w;
 }
 const loadImg = (src) => new Promise((ok, ng) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ng; i.src = src; });
@@ -241,14 +246,16 @@ class Live {
     if (still) Object.assign(still.style, { left: this.frameTo.ox + 'px', top: this.frameTo.oy + 'px', width: RIG_SIZE[0] * s + 'px', height: 'auto', translate: 'none' });
   }
 
+  /** 1コマ描く。描けたら true（舞台の大きさがまだ 0・映す位置が決まっていない・GL が失われた → false） */
   draw(dt) {
     const gl = this.gl, cv = this.canvas;
+    if (!gl || !cv || gl.isContextLost()) return false;
     const dpr = Math.min(this.dprMax, window.devicePixelRatio || 1);
     const W = cv.clientWidth, H = cv.clientHeight;
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
-    if (!cw || !ch) return;
+    if (!cw || !ch) return false;
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; this.layout(); }
-    if (!this.frameTo) return;
+    if (!this.frameTo) return false;
     const F = this.frame, T = this.frameTo, q = 1 - Math.exp(-dt * 6);
     F.s += (T.s - F.s) * q; F.ox += (T.ox - F.ox) * q; F.oy += (T.oy - F.oy) * q;
     gl.viewport(0, 0, cw, ch);
@@ -261,6 +268,23 @@ class Live {
     gl.enableVertexAttribArray(this.loc.u); gl.vertexAttribPointer(this.loc.u, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.bIdx);
     gl.drawElements(gl.TRIANGLES, this.tris.length, this.tris instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+    // はじめの1コマだけ：絵が GL に載らなかった（大きな絵で失敗するなど）ら、止めた絵にもどす
+    if (!this.checked) {
+      this.checked = true;
+      const err = gl.getError();
+      if (err !== gl.NO_ERROR) { console.warn('live: 描けませんでした', err); this.stop(); return false; }
+    }
+    return true;
+  }
+
+  /** ★ 2026-11-29 ご報告「ホームのパートナーが表示されないことがある」の直し：
+   *  前は動き出す前（start のとき）に止めた絵を消していた → 1コマも描かないうち（1分さわっていない・裏にいる・見えていない）は、
+   *  canvas が空のまま絵が消えていた（アプリから II にもどったとき＝アプリの中で押したのは数えていなかった・iPhone で裏から戻ったとき など）。
+   *  いまは「描けたコマがあるときだけ canvas を見せる」。止まるとき（さわらない・裏・見えない）は止めた絵にもどす（.lv-on をはずす＝重ねて切りかえ） */
+  showLive(on) {
+    if (this.shownLive === on) return;
+    this.shownLive = on;
+    this.stage.classList.toggle('lv-on', on);
   }
 
   /** 押した所がキャラの上か（画面の座標） */
@@ -279,8 +303,14 @@ class Live {
 
   canRun() { return !this.dead && this.on && this.visible && !document.hidden && power.idleMs() < 60000; }
 
-  async start() {
-    if (this.dead || this.on || !this.def || !power.profile().lobbyMotion) return false;
+  /** 動かし始める（同時に2回呼ばれても1回だけ＝動作モードの知らせと重なったとき canvas が2枚になっていた） */
+  start() {
+    if (this.dead || this.on || !this.def || !power.profile().lobbyMotion) return Promise.resolve(false);
+    if (!this.starting) this.starting = this.start1().finally(() => { this.starting = null; });
+    return this.starting;
+  }
+
+  async start1() {
     try {
       if (!this.px) {
         const img = await loadImg(chara.art(this.id, 'full-1024'));
@@ -292,16 +322,17 @@ class Live {
         this.px = x.getImageData(0, 0, IW, IH).data;
         this.buildMesh();
       }
+      if (this.dead || !power.profile().lobbyMotion) return false;
       const cv = document.createElement('canvas');
       cv.className = 'lv-cv';
-      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.stop(); });
+      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = (this.lost || 0) + 1; this.stop(); });
       this.stage.appendChild(cv);
       this.canvas = cv;
+      this.checked = false;
       if (!this.initGL(cv)) { this.stop(); return false; }
       this.on = true;
       this.layout();
-      this.stage.classList.add('lv-on');
-      this.loop();
+      this.loop();   // ★ 止めた絵（.still）は、1コマ描けてから隠す（showLive）
       return true;
     } catch (e) {
       console.warn('live: 動かせませんでした', e);
@@ -315,10 +346,21 @@ class Live {
     const tick = (now) => {
       if (this.dead || !this.on) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (!this.canRun()) { this.sleepT = setTimeout(() => { last = performance.now(); this.raf = requestAnimationFrame(tick); }, 500); return; }
+      if (!this.canRun()) {
+        // 止まっているあいだは止めた絵を見せる（iPhone は裏にいるあいだに canvas の中身を捨てることがある）
+        this.showLive(false);
+        this.sleepT = setTimeout(() => { last = performance.now(); this.raf = requestAnimationFrame(tick); }, 500);
+        return;
+      }
       acc += dt;
       const minDt = 1 / Math.min(this.fpsCap, power.profile().fps || 60) - 0.004;
-      if (acc >= minDt) { this.update(acc); this.draw(acc); acc = 0; }
+      if (acc >= minDt || !this.shownLive) {
+        this.update(acc || 1 / 60);
+        const ok = this.draw(acc || 1 / 60);
+        acc = 0;
+        if (!this.on) return;   // 描けなかったので止めた（draw の中で stop）
+        this.showLive(ok);
+      }
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
@@ -331,13 +373,13 @@ class Live {
     try { this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* なし */ }
     this.gl = null;
     this.canvas?.remove(); this.canvas = null;
-    this.stage.classList.remove('lv-on');
+    this.showLive(false);
   }
 
   destroy() {
     this.stop();
     this.dead = true;
-    this.io?.disconnect(); this.offPower?.(); this.ro?.disconnect();
+    this.io?.disconnect(); this.offPower?.(); this.offVis?.(); this.ro?.disconnect();
   }
 }
 
@@ -347,8 +389,11 @@ class Live {
 export function mountLive(stage, id, opts = {}) {
   if (!RIGS[id]) return null;
   const L = new Live(stage, id, opts);
-  L.io = new IntersectionObserver((es) => { L.visible = es.some((e) => e.isIntersecting); }, { threshold: 0.01 });
+  // GL が失われた（iPhone で裏にいるあいだ・GL の数の上限など）ときは、また見えたときに3回まで動かし直す（そのあいだは止めた絵）
+  const retry = () => { if (!L.dead && !L.on && L.lost && L.lost <= 3 && power.profile().lobbyMotion) L.start(); };
+  L.io = new IntersectionObserver((es) => { L.visible = es.some((e) => e.isIntersecting); if (L.visible) retry(); }, { threshold: 0.01 });
   L.io.observe(stage);
+  L.offVis = power.onVisible((v) => { if (v) retry(); });
   L.ro = new ResizeObserver(() => L.layout());
   L.ro.observe(stage);
   // 動作モードが変わったら：省電力なら止めた絵に・もどったらまた動かす

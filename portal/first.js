@@ -1,7 +1,7 @@
 // XEVARION II — 最初の10連（リリース記念のチケット10枚で・キャラが1人かならず出る）
 import { t } from '../core/i18n.js';
 import * as gacha from '../core/gacha.js';
-import { CHARS, art, partner } from '../core/chara.js';
+import { byId, art, partner } from '../core/chara.js';
 import { toast } from '../ui/toast.js';
 import { esc } from '../ui/dom.js';
 import { earnCard } from '../ui/earn.js';
@@ -23,7 +23,7 @@ export async function mount(el, { go }) {
         <p>${t('first.gift')}</p>
         <button type="button" class="x-btn white small" data-recv style="margin-top:12px">${t('first.receive')}</button>
       </div>
-      <div class="fs-chars">${CHARS.map((c) => `<img src="${art(c.id, 'face-256')}" alt="${esc(c.name)}">`).join('')}</div>
+      <div class="fs-chars">${gacha.GRAND_DEBUT.chars.map(byId).filter(Boolean).map((c) => `<img src="${art(c.id, 'face-256')}" alt="${esc(c.name)}">`).join('')}</div>
       <p class="fs-lead">${t('first.lead')}</p>
       <button type="button" class="x-btn primary fs-go" data-pull disabled>${t('first.pull')}</button>
     </div>`;

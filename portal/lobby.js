@@ -8,16 +8,22 @@ import { t } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
 import { ico } from '../ui/icons.js';
 import { esc } from '../ui/dom.js';
+import * as router from '../core/router.js';
+import { ROUTES } from './routes.js';
 
 const BG = 'assets/lobby/terrace-940.webp';
 
 export async function mount(el, { params, go }) {
   el.classList.add('lb');
+  // ★ 2026-11-29 ご指定「キャラタブでロビーで会うを押して戻ると、ホームタブに行く」→ 開く前の画面にもどる
+  //   （キャラの詳細から開いたらキャラの詳細・ホームからならホーム。II の画面から開いたなら履歴をもどる＝ブラウザの「戻る」と同じ。直接開いたならホームへ）
+  const from = router.currentName();
+  const back = () => { if (ROUTES[from]?.tab) history.back(); else go('home', { replace: true }); };
   const id = params[0] || chara.partner()?.id;
   const c = chara.byId(id);
   if (!c || !chara.owned(id)) {
     el.innerHTML = `<div class="p-stars"></div><div class="lb-top"><button type="button" data-back aria-label="${t('btn.back')}">${ico('back')}</button><b>${t('lobby.lock')}</b></div>`;
-    el.querySelector('[data-back]').addEventListener('click', () => history.back());
+    el.querySelector('[data-back]').addEventListener('click', back);
     return;
   }
   el.style.setProperty('--lb-c', `var(--${c.el})`);
@@ -44,7 +50,7 @@ export async function mount(el, { params, go }) {
     hideT = setTimeout(() => bubble.classList.remove('show'), 5200);
   };
   el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-back]')) { go('home'); return; }
+    if (e.target.closest('[data-back]')) { back(); return; }
     if (live && live.hitAt(e.clientX, e.clientY)) live.poke(2400);
     say();
   });
