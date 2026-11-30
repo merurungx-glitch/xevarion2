@@ -13,7 +13,7 @@ import { byId, art, ELEMENTS } from '../core/chara.js';
 import { fmt, esc } from '../ui/dom.js';
 import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
 
-const ORB = 'assets/ui/orbit.svg';   // オービットの絵（第8回 案A クリスタル）
+const ORB = 'assets/ui/orbit-256.webp';   // オービットの絵（★ 2026-11-30 夜 いただいた絵・前は第8回 案A クリスタル orbit.svg）
 const EL = { flare: ['#ff5b4a', '#ffc3a0'], tide: ['#2e9bff', '#b6e8ff'], terra: ['#25b871', '#d4f7b0'], nova: ['#f0a91c', '#ffeaa8'], void: ['#8e5cff', '#dccbff'] };
 const RB = ['#ff6b9e', '#ffd56a', '#5df0ff', '#9a7bff', '#ffffff'];
 

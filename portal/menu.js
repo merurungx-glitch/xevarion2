@@ -16,6 +16,8 @@ import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { balancesHTML, openWallet } from './wallet-sheet.js';
 import { headHTML, decoHTML } from './shell.js';
+import * as bond from '../core/bond.js';
+import { openBirthday, birthdayText } from './bond-ui.js';
 
 const kb = (n) => (n >= 1024 * 1024 ? (n / 1048576).toFixed(1) + 'MB' : Math.round(n / 1024) + 'KB');
 
@@ -59,6 +61,7 @@ export async function mount(el, { go }) {
       <div class="mn-h">${t('menu.account')}</div>
       <div class="x-card">
         <div class="x-row">${ico('user')}<div><b>${esc(account.profile().name)}${vm ? `<i class="p-vet">${t('vet.badge')}</i>` : ''}</b><small>ID ${esc(u ? u.id : '')}</small></div><button type="button" class="x-btn secondary small" data-act="rename">変える</button></div>
+        <div class="x-row">${ico('gift')}<div><b>${t('bond.myBd')}</b><small>${birthdayText() ? esc(t('bond.myBdIs', { d: birthdayText() })) : t('bond.myBdNote')}</small></div><button type="button" class="x-btn secondary small" data-act="birthday">${birthdayText() ? '変える' : t('bond.myBdGo')}</button></div>
         <div class="x-row">${ico('lock')}<div><b>${t('menu.pass')}</b><small>${t('menu.passNote')}</small></div><button type="button" class="x-btn secondary small" data-act="pass">${t('menu.passGo')}</button></div>
         <div class="x-row">${ico('gift')}<div><b>${t('vet.title')}</b><small>${vm ? esc(t('menu.vetDone', { name: vm.name })) : t('menu.vetNote')}</small></div><button type="button" class="x-btn ${vm ? 'secondary' : 'primary'} small" data-act="veteran">${vm ? t('menu.vetSee') : t('menu.vetGo')}</button></div>
         <div class="x-row">${ico('out')}<div><b>${t('menu.signout')}</b></div><button type="button" class="x-btn secondary small" data-act="signout">${t('menu.signout')}</button></div>
@@ -125,6 +128,7 @@ export async function mount(el, { go }) {
 
   let stopFps = null;
   const acts = {
+    birthday() { openBirthday(); },   // ★ 2026-11-30 段階3：あなたの誕生日（月と日だけ）
     rename() {
       const s = openSheet({
         title: t('auth.name'),
@@ -231,7 +235,7 @@ export async function mount(el, { go }) {
     paint();
   };
   el.addEventListener('click', onSeg);
-  const offs = [bindActs(el, acts), wallet.on(paint), power.onChange(paint), sync.onStatus(paint), store.on('profile', paint), vet.onMark(paint), mail.onChange(paint), install.onChange(paint), swc.onState(paint)];
+  const offs = [bindActs(el, acts), wallet.on(paint), power.onChange(paint), sync.onStatus(paint), store.on('profile', paint), vet.onMark(paint), mail.onChange(paint), install.onChange(paint), swc.onState(paint), bond.onChange(paint)];
   let gone = false;
   mail.refresh();
   import('../core/admin.js').then((A) => A.isAdmin()).then((v) => { if (!gone && v !== admin) { admin = v; paint(); } }).catch(() => {});

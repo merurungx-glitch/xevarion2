@@ -186,6 +186,13 @@ class Live {
       lean: 0.25 * Math.sin(t * 0.41 + sd) * amp,
       bustX: 0, bustY: 0,
     };
+    if (this.mo) {   // 特別な動き（motion）：0→1→0 の山で足す
+      const M = this.mo; M.t += dt;
+      const k = Math.min(1, M.t / M.dur), env = Math.sin(Math.PI * k);
+      if (M.kind === 'shy') { o.tilt += 6 * env * amp; o.lean -= 1.4 * env * amp; o.hairX += 2.5 * env * Math.sin(t * 6) * amp; }
+      else { o.lean += 2.8 * env * Math.sin(M.t * 13) * amp; o.tilt += 1.6 * env * Math.sin(M.t * 13 + 0.6) * amp; o.hipX += 2 * env * Math.sin(M.t * 13) * amp; }
+      if (k >= 1) this.mo = null;
+    }
     const bd = this.def.bust;
     if (bd) {
       const B = this.bs, a = bd.amt == null ? 1 : bd.amt;
@@ -297,6 +304,14 @@ class Live {
     return i >= 0 && j >= 0 && i < this.hitW && j < this.hitH && !!this.hitMap[j * this.hitW + i];
   }
 
+  /** ★ 2026-11-30 段階3：なかよし度 Lv.7 の特別な動き。kind：'shy'（照れる＝首をかしげて身をよせる）・'wave'（手をふる＝うれしそうに体を左右にゆらす）
+   *  ★ 絵に動かせる腕が無いので、手をふるは体のゆれ＋手の印（lobby.js）で見せる */
+  motion(kind) {
+    this.mo = { kind: kind === 'shy' ? 'shy' : 'wave', t: 0, dur: kind === 'shy' ? 1.9 : 1.6 };
+    this.talkUntil = performance.now() + 1800;
+    if (kind !== 'shy') this.hop.v -= 70;
+  }
+
   /** 押したとき：小さくはずんで、話しているあいだ小さくうなずく */
   poke(talkMs = 1800) {
     this.hop.v -= 95; this.jolt.v += (Math.random() < 0.5 ? -1 : 1) * 26;
@@ -406,6 +421,7 @@ export function mountLive(stage, id, opts = {}) {
   L.start();
   return {
     poke: (ms) => L.poke(ms),
+    motion: (k) => L.motion(k),
     hitAt: (x, y) => L.hitAt(x, y),
     setView(v) { L.view = v; L.layout(); },
     destroy: () => L.destroy(),

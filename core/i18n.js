@@ -55,7 +55,10 @@ const ja = {
   'dn.title': 'デベロッパーノート', 'dn.note': '開発チームからの手紙（版ごとに1通）', 'dn.ver': '版 {v}', 'dn.why': 'なぜ？',
   'dn.sign': 'これからも XEVARION II をよろしくお願いします。', 'dn.from': 'XEVARION II 開発チーム（NGX × ISHIDA Production）',
   'dn.memo': '開発メモ', 'dn.memoNote': 'しくみの小さな話',
-  'news.act.gacha': 'ガチャへ', 'news.act.missions': 'ミッションを見る', 'news.act.logbo': 'ログインボーナス', 'news.act.veteran': '受け取る', 'news.act.vetDone': '受け取りずみ', 'news.act.install': '入れ方を見る',
+  'news.act.gacha': 'ガチャへ', 'news.act.missions': 'ミッションを見る', 'news.act.logbo': 'ログインボーナス', 'news.act.veteran': '受け取る', 'news.act.vetDone': '受け取りずみ', 'news.act.install': '入れ方を見る', 'news.act.mail': 'メールを見る',
+  // ★ 2026-11-30 段階3：なかよし度・誕生日
+  'bond.bdChip': '今日は{name}の誕生日', 'bond.pbChip': 'あなたの誕生日', 'bond.myBd': 'あなたの誕生日',
+  'bond.myBdNote': '入れておくと、その日にメインの子がお祝いしてくれます', 'bond.myBdIs': '{d}（その日にメインの子がお祝い・メールで 🎫5）', 'bond.myBdGo': '入れる',
   'vet.title': 'はじまり特典', 'vet.badge': '初代',
   'vet.lead': '初代 XEVARION のアカウントをお持ちの方へ。初代の表示名と4桁の PIN を確かめると、次のものをお渡しします。',
   'vet.markShort': '「初代」の印', 'vet.markNote': 'プロフィールに付く',

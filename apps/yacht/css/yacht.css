@@ -368,6 +368,24 @@ svg.ic .fl { fill: currentColor; stroke: none; }
 .rc b em { display: block; font-style: normal; font-size: 11px; color: var(--sub); font-weight: 700; }
 .rc > span { flex: none; display: flex; flex-direction: column; align-items: flex-end; color: var(--sub); font-size: 11px; line-height: 1.3; }
 .rc > span strong { color: var(--v2); font-size: 18px; font-family: var(--logo); }
+/* ★★ 2026-11-30 この端末の歴代（TOP3・ワースト）＝ setup.js の hofHTML */
+.hf-wrap { display: grid; gap: 10px; margin-bottom: 6px; }
+.hf-lead { margin: 4px 2px 0; color: var(--sub); font-size: 12px; font-weight: 800; }
+.hf { padding: 10px 12px 12px; border-radius: 16px; background: linear-gradient(180deg, #fff7dc, #fff 70%); box-shadow: inset 0 0 0 2px #ffe08a; }
+.hf-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; font-size: 14px; font-weight: 900; color: #7a5200; }
+.hf-h small { color: var(--sub); font-size: 11px; font-weight: 800; }
+.hf-none { margin: 2px 2px 0; color: var(--sub); font-size: 12.5px; }
+.hf-r { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, .85); }
+.hf-r + .hf-r { margin-top: 5px; }
+.hf-r > i { flex: none; min-width: 26px; font-style: normal; font-size: 19px; line-height: 1; text-align: center; }
+.hf-r b { flex: 1; min-width: 0; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hf-r b small { margin-left: 6px; color: var(--sub); font-size: 11px; font-weight: 700; }
+.hf-r strong { flex: none; color: var(--v2); font-size: 20px; font-family: var(--logo); }
+.hf-r strong small { margin-left: 1px; font-size: 11px; font-family: inherit; color: var(--sub); }
+.hf-r.t1 { background: linear-gradient(90deg, #fff1b8, #fff); box-shadow: inset 0 0 0 1.5px #ffd24d; }
+.hf-r.low { margin-top: 8px; background: #f1f2f8; }
+.hf-r.low > i { font-size: 10.5px; font-weight: 900; color: #fff; background: #8e95bd; border-radius: 8px; padding: 4px 5px; }
+.hf-r.low strong { color: #8e95bd; }
 .mn-l { display: flex; flex-direction: column; gap: 8px; }
 .mn { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px; background: var(--vs) !important; color: var(--ink) !important; text-align: left; }
 .mn svg.ic { color: var(--v2); }
@@ -437,6 +455,9 @@ svg.ic .fl { fill: currentColor; stroke: none; }
 .rs-nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 900; }
 .rs-nm b em { margin-left: 6px; padding: 0 7px; border-radius: 99px; background: #ece6ff; color: #6a55b8; font-style: normal; font-size: 10px; }
 .rs-nm small { font-size: 11px; color: var(--sub); }
+.rs-nm b em.rs-hof { background: linear-gradient(90deg, #ffd34d, #ffb21f); color: #4a3000; }
+.rs-nm b em.rs-hof.t1 { box-shadow: 0 0 0 1.5px #fff, 0 0 8px rgba(255, 190, 40, .8); }
+.rs-nm b em.rs-hof.low { background: #e4e6f2; color: #6b7299; }
 .rs-tt { flex: none; font-family: var(--logo); font-size: 24px; font-weight: 800; color: var(--v2); }
 .rs-pz { flex: none; display: flex; flex-direction: column; align-items: flex-end; min-width: 62px; font-style: normal; font-size: 14px; font-weight: 900; color: #b67a00; line-height: 1.2; }
 .rs-pz small { font-size: 9.5px; color: var(--sub); font-weight: 800; }

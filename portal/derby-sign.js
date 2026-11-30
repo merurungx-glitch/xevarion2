@@ -131,6 +131,124 @@ function stop() {
   offs = [];
 }
 
+// ══ ★ 2026-11-30 夜 ご指定「MagiDerby の結果はオフラインでも開けるように、オンライン時に II にログインした際に、
+//      MagiDerby を開いていなくても自動で取得できるように」══
+//   → サインインしていて通信できるとき（起動・サインイン・通信がもどったとき・30分ごと）に、MagiDerby の控え（x2a.derby.c:*）へ先に入れておく
+//     ・index.json（GⅠ と注目馬のレースの一覧）
+//     ・race/<id>.json … ① まだ精算していない馬券のレース ② 結果が出たレース（この3週間）③ これから9日のレース（出馬表）
+//     ・馬券を持っている人は、MagiDerby のアプリのファイルも端末に入れる（配った版の Service Worker の「app:derby」・まだなら）
+//   控えの形 { at, data }・大きさの上限（150万字・古いレースの控えから消す）・「確定したレース（全頭の結果）は取り直さない」は
+//   MagiDerby（apps/derby/js/md-net.js の cset・cMake・N.partial）と同じ。片方を変えたらもう一方も
+const CK = 'x2a.derby.c:';
+const CACHE_MAX = 1500000;
+const PF_EVERY = 30 * 60000;
+const DAY = 86400000;
+let pfBusy = false;
+let pfLast = 0;
+let pfStarted = false;
+
+const base = () => {
+  try { const o = localStorage.getItem('x2a.derby.base'); if (o) return String(o).replace(/\/?$/, '/'); } catch {}
+  return IDX_URL.replace(/index\.json$/, '');
+};
+function cget(k) { try { const r = localStorage.getItem(CK + k); return r ? JSON.parse(r) : null; } catch { return null; } }
+function cMake(need, keep) {
+  const L = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const x = localStorage.key(i);
+      if (!x || x.indexOf(CK) !== 0) continue;
+      const r = localStorage.getItem(x) || '', m = r.slice(0, 40).match(/"at":(\d+)/);
+      L.push({ key: x, len: r.length, at: m ? Number(m[1]) : 0 });
+    }
+  } catch {}
+  let over = L.reduce((t, x) => t + (x.key === keep ? 0 : x.len), 0) + need - CACHE_MAX;
+  if (over <= 0) return;
+  L.filter((x) => x.key !== keep && x.key.indexOf(CK + 'race/') === 0).sort((a, b) => a.at - b.at).forEach((x) => {
+    if (over <= 0) return;
+    try { localStorage.removeItem(x.key); over -= x.len; } catch {}
+  });
+}
+function cset(k, data) {
+  const s = JSON.stringify({ at: Date.now(), data });
+  cMake(s.length, CK + k);
+  try { localStorage.setItem(CK + k, s); return true; } catch {}
+  try { cMake(s.length + CACHE_MAX / 2, CK + k); localStorage.setItem(CK + k, s); return true; } catch { return false; }
+}
+const partial = (race) => { const res = race && race.result; if (!res) return false; if (res.part) return true; const need = race.heads || 0; return need > 0 && (res.rows || []).length < need; };
+const dayAt = (date) => { const d = String(date || '').split('-').map(Number); return Date.UTC(d[0], d[1] - 1, d[2]) - JST; };
+
+/** 先に取っておくレース：Map(rid → 結果が出ているか) */
+function wanted(index, tk, t) {
+  const out = new Map();
+  const by = {};
+  for (const r of allRaces(index)) if (r && r.rid) by[r.rid] = r;
+  if (tk) for (const k of Object.values(tk)) if (k && k.rid && (k.st === 'open' || k.st === 'ready')) out.set(k.rid, by[k.rid]?.st === 'result');
+  for (const r of Object.values(by)) {
+    if (!r.date) continue;
+    const d0 = dayAt(r.date);
+    if (r.st === 'result' && t - d0 < 21 * DAY) out.set(r.rid, true);
+    else if ((r.st === 'entry' || r.st === 'draw') && d0 - t < 9 * DAY && d0 + DAY > t) out.set(r.rid, false);
+  }
+  return out;
+}
+
+async function getJSON(name) {
+  const r = await fetch(base() + name + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+/** 先取り（1回）。force＝間をあけずに（サインインした・通信がもどった） */
+export async function prefetch({ force = false } = {}) {
+  if (pfBusy || !store.userId() || navigator.onLine === false) return false;
+  if (!force && Date.now() - pfLast < PF_EVERY - 5000) return false;
+  pfBusy = true;
+  pfLast = Date.now();
+  try {
+    const j = await getJSON('index.json');
+    if (!j || !Array.isArray(j.races)) return false;
+    idx = j;
+    cset('index.json', j);
+    emit();
+    const tk = tickets();
+    const now = serverNow();
+    for (const [rid, fin] of wanted(j, tk, now)) {
+      const c = cget('race/' + rid + '.json');
+      if (c && c.data && (fin ? c.data.result && !partial(c.data) : Date.now() - (c.at || 0) < 3600000)) continue;   // 確定した控え・1時間以内の控えはそのまま
+      try {
+        const d = await getJSON('race/' + rid + '.json');
+        if (d) cset('race/' + rid + '.json', d);
+      } catch { /* 出馬表がまだ（404）など：次の回に */ }
+      if (navigator.onLine === false) break;
+    }
+    if (tk && Object.keys(tk).length) appFiles();
+    return true;
+  } catch (e) {
+    console.warn('derby prefetch', e);
+    return false;
+  } finally { pfBusy = false; }
+}
+/** MagiDerby のアプリのファイルを端末に（配った版だけ・まだ全部は入っていないとき） */
+async function appFiles() {
+  try {
+    const swc = await import('../core/swc.js');
+    if (!swc.enabled()) return;
+    const s = await swc.ask({ t: 'status' });
+    const g = s && s.groups && s.groups['app:derby'];
+    if (g && g.have < g.n) await swc.ask({ t: 'get', groups: ['app:derby'] });
+  } catch (e) { console.warn('derby app files', e); }
+}
+/** 起動のあとに1回だけ呼ぶ（core/boot.js）：サインイン・通信がもどったとき・30分ごとに先取り */
+export function startPrefetch(onAccount) {
+  if (pfStarted) return;
+  pfStarted = true;
+  setTimeout(() => prefetch({ force: true }), 6000);   // 起動の読みこみとぶつけない
+  window.addEventListener('online', () => setTimeout(() => prefetch({ force: true }), 3000));
+  setInterval(() => { if (!document.hidden) prefetch(); }, PF_EVERY);
+  if (onAccount) onAccount((u) => { if (u) setTimeout(() => prefetch({ force: true }), 4000); });
+}
+
 /** 札が変わったら知らせる（すぐ1回呼ぶ）。止める関数を返す */
 export function onSign(fn) {
   subs.add(fn);

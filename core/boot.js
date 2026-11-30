@@ -17,6 +17,7 @@ import './news.js';    // お知らせの読んだ印（newsSeen）も同じく
 import './devnotes.js'; // デベロッパーノートの読んだ印（dnSeen）も同じく
 import './veteran.js'; // はじまり特典の記録（vet＝プロフィールの「初代」の印）も同じく
 import './mail.js';    // メール・コードの受け取った印（mailgot・codegot）も同じく
+import './bond-keys.js'; // ★ 2026-11-30 段階3：なかよし度・誕生日（bond・bondDay・bondGot・bday）も同じく（決まりとセリフの bond.js はホームなどを開いたときに読む）
 import { toast } from '../ui/toast.js';
 import { fmt } from '../ui/dom.js';
 import * as swc from './swc.js';
@@ -85,6 +86,10 @@ account.start().then(() => {
   if (!IS_DEV && store.get('analytics') !== false) setTimeout(() => account.analytics(true), 8000);
   // Service Worker は起動が落ちついてから（最初の画面の読みこみとぶつけない）
   setTimeout(() => swc.start((go) => { updGo = go; showUpdate(); }), 2500);
+  // ★ 2026-11-30 夜 ご指定：MagiDerby の一覧と結果を先に取っておく（開いていなくても・オフラインで見られるように）
+  import('../portal/derby-sign.js').then((m) => m.startPrefetch(account.onChange)).catch((e) => console.warn('derby prefetch', e));
+  // ★ 2026-11-30 段階3：なかよし度の Lv が上がったときの知らせ（Lv.10 は手紙）
+  import('../portal/bond-ui.js').then((m) => m.init()).catch((e) => console.warn('bond-ui', e));
 });
 
 // サインアウトしたら（別のタブ・期限切れなども）タイトルへ

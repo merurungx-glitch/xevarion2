@@ -17,6 +17,8 @@ import * as daily from '../core/daily.js';
 import { openLogbo } from './logbo.js';
 import { openMissions } from './missions.js';
 import * as mail from '../core/mail.js';
+import * as bond from '../core/bond.js';
+import { heartsHTML, gainFx } from './bond-ui.js';
 
 export async function mount(el, { go }) {
   el.classList.add('hm');
@@ -29,7 +31,7 @@ export async function mount(el, { go }) {
     ${decoHTML()}
     <div class="hm-scroll x-scroll"><div class="hm-wrap">
       <header class="hm-top">${topbarHTML()}</header>
-      <section class="hm-hero"><div class="hm-pans"></div><div class="hm-bubble" aria-live="polite"></div></section>
+      <section class="hm-hero"><div class="hm-pans"></div><div class="hm-day"></div><div class="hm-bubble" aria-live="polite"></div></section>
       <div class="hm-info"></div>
       <div class="hm-side">
         <div class="hm-evs">${activeGachas().map(evHTML).join('')}</div>
@@ -51,13 +53,14 @@ export async function mount(el, { go }) {
   const pansEl = el.querySelector('.hm-pans');
   const infoEl = el.querySelector('.hm-info');
   const bubble = el.querySelector('.hm-bubble');
+  const dayEl = el.querySelector('.hm-day');
   let shown = '';
 
   /** サブの小さな絵（★ 2026-11-25 ご指定：LD なしの絵＝banner の上の方＝顔が見えるところ）。まだ会っていない子は「まだ」の札（押すとガチャへ） */
   const side = (cls, c) => {
     const own = chara.owned(c.id);
     return `<button type="button" class="hm-pan ${cls} ${c.el}${own ? '' : ' no'}" data-act="other" data-id="${c.id}" aria-label="${esc(c.name)}">
-      <img class="ban" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async"><span class="nm">${esc(c.name)}</span>${own ? '' : `<span class="nw">${t('home.notYet')}</span>`}</button>`;
+      <img class="ban" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async"><span class="nm">${esc(c.name)}</span>${own ? '' : `<span class="nw">${t('home.notYet')}</span>`}${cake(c.id)}</button>`;
   };
 
   /** サブ2人：ロビー設定で選んだ子 → 空いている枠はおまかせ（開いているフェスの子・新しく参戦した子〔NEW のあいだ〕を先に、あとは日替わり） */
@@ -72,17 +75,28 @@ export async function mount(el, { go }) {
     return chosen.map((c) => c || auto.shift() || null);
   }
 
+  // ★ 2026-11-30 段階3：誕生日の子にケーキの印・季節の日と誕生日の小さな飾り（ポスターの左上）・パートナーのなかよし度（ハート）
+  const cake = (id) => (bond.isBirthday(id) ? '<i class="hm-cake" role="img" aria-label="誕生日">🎂</i>' : '');
+  function dayChips() {
+    const s = bond.seasonOf();
+    const bds = bond.birthdayChars().map((id) => chara.byId(id)).filter(Boolean);
+    return [
+      ...bds.map((c) => `<span class="hm-chip bd">🎂 ${esc(t('bond.bdChip', { name: c.name }))}</span>`),
+      ...(bond.isPlayerBirthday() ? [`<span class="hm-chip pb">🎉 ${t('bond.pbChip')}</span>`] : []),
+      ...(s ? [`<span class="hm-chip se">${s.icon} ${esc(s.name)}</span>`] : []),
+    ].join('');
+  }
   function paint() {
     const p = chara.partner();
     const rest = subs(p);
-    const key = (p ? p.id : 'none') + ':' + chara.CHARS.map((c) => (chara.owned(c.id) ? 1 : 0)).join('') + ':' + rest.map((c) => c?.id).join();
+    const key = (p ? p.id : 'none') + ':' + chara.CHARS.map((c) => (chara.owned(c.id) ? 1 : 0)).join('') + ':' + rest.map((c) => c?.id).join() + ':' + bond.dayKey() + ':' + bond.isPlayerBirthday();
     if (key === shown) return;
     shown = key;
     // ★ 2026-11-25 第7回 M2：メイン（パートナー）はテラス（LD背景）の上で動く（portal/live.js・止めた絵は img.still＝LD の全身）
     //   ★ 同日ご指定：凸で見た目は変えない（完凸の金のふち・札はやめた。完凸はアイコンが光る＝上のバーの顔）
     const main = !p
       ? `<div class="hm-pan m" data-act="gacha"><img class="ban" src="${GRAND_DEBUT.bannerSmall}" alt="" style="object-position:50% 50%"></div>`
-      : `<div class="hm-pan m ${p.el}" data-act="talk" role="button" aria-label="${esc(t('home.talk', { name: p.name }))}"><div class="hm-live"><img class="still" src="${chara.art(p.id, 'full-1024')}" alt="${esc(p.name)}"></div></div>`;
+      : `<div class="hm-pan m ${p.el}" data-act="talk" role="button" aria-label="${esc(t('home.talk', { name: p.name }))}"><div class="hm-live"><img class="still" src="${chara.art(p.id, 'full-1024')}" alt="${esc(p.name)}"></div>${cake(p.id)}</div>`;
     live?.destroy(); live = null;
     pansEl.innerHTML = `${rest[0] ? side('s1', rest[0]) : ''}${rest[1] ? side('s2', rest[1]) : ''}${main}
       <div class="hm-head"><small>${p ? 'MY PARTNER' : 'WELCOME'}</small><b>${p ? p.en : 'XEVARION'}</b></div>`;
@@ -94,8 +108,9 @@ export async function mount(el, { go }) {
       }).catch((e) => console.warn('live', e));
     }
     // ロビーは完凸を待たずに、持っている子ならだれでも（第7回 M2）
+    dayEl.innerHTML = dayChips();
     infoEl.innerHTML = p
-      ? `<div class="who"><small>${t('home.partnerJa')}</small><b>${esc(p.base ? chara.byId(p.base)?.name || p.name : p.name)}${p.ver ? `<i>${esc(p.ver)}</i>` : ''}</b><span class="x-chip x-el ${p.el}">${chara.ELEMENTS[p.el].en}</span></div>
+      ? `<div class="who"><small>${t('home.partnerJa')}</small><span class="hm-bond">${heartsHTML(p.id, { small: true })}<i>Lv.${bond.level(p.id)}</i></span><b>${esc(p.base ? chara.byId(p.base)?.name || p.name : p.name)}${p.ver ? `<i>${esc(p.ver)}</i>` : ''}</b><span class="x-chip x-el ${p.el}">${chara.ELEMENTS[p.el].en}</span></div>
         <button type="button" class="hm-set" data-act="lobbySet" aria-label="${t('ls.title')}" title="${t('ls.title')}">${ico('swap')}</button>
         <button type="button" class="x-btn primary" data-act="lobby">${t('home.lobby')}${ico('next')}</button>`
       : `<div class="who"><b style="font-size:16px">${t('home.noPartner')}</b></div><button type="button" class="x-btn primary" data-act="gacha">${t('tab.gacha')}${ico('next')}</button>`;
@@ -169,7 +184,24 @@ export async function mount(el, { go }) {
   }, 700);
 
   let hideT = 0;
+  // ★ 2026-11-30 段階3：その日のメインでログイン ＋2（1日1回）・時間と季節のあいさつ（この端末で、同じ子・同じ時間帯には1回）
+  const p0 = chara.partner();
+  if (p0) bond.login(p0.id);
+  const greetT = setTimeout(() => {
+    const p = chara.partner();
+    if (gone || !p || !bond.shouldGreet(p.id)) return;
+    bubble.textContent = bond.greetLine(p.id, { main: true });
+    bubble.classList.add('show');
+    clearTimeout(hideT);
+    hideT = setTimeout(() => bubble.classList.remove('show'), 4200);
+    live?.poke(2400);
+  }, 1100);
+  const paintBond = () => {
+    const p = chara.partner(), hb = infoEl.querySelector('.hm-bond');
+    if (p && hb) hb.innerHTML = `${heartsHTML(p.id, { small: true })}<i>Lv.${bond.level(p.id)}</i>`;
+  };
   const offs = [
+    bond.onChange(paintBond),
     bindTopbar(el.querySelector('.hm-top')),
     chara.onChange(paint),
     onSign(paintDerby),
@@ -179,7 +211,9 @@ export async function mount(el, { go }) {
       talk() {
         const p = chara.partner();
         if (!p) { go('gacha'); return; }
-        bubble.textContent = chara.randomLine(p.id);
+        const r = bond.talk(p.id, { main: true });   // ★ 2026-11-30 段階3：なかよし度（話す ＋1・誕生日 ＋10）
+        bubble.textContent = bond.talkLine(p.id, r);
+        if (r && r.gain) gainFx(el.querySelector('.hm-hero'), r.gain, { x: 46, y: 30 });
         bubble.classList.add('show');
         clearTimeout(hideT);
         hideT = setTimeout(() => bubble.classList.remove('show'), 3400);
@@ -205,5 +239,5 @@ export async function mount(el, { go }) {
       lobbySet() { import('./lobbyset.js').then((m) => m.openLobbySet()); },
     }),
   ];
-  return () => { gone = true; live?.destroy(); offNews?.(); clearTimeout(hideT); clearTimeout(lbT); offs.forEach((f) => f()); };
+  return () => { gone = true; live?.destroy(); offNews?.(); clearTimeout(hideT); clearTimeout(lbT); clearTimeout(greetT); offs.forEach((f) => f()); };
 }

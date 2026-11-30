@@ -4,12 +4,16 @@
 // ★ 同日ご指定：凸で見た目は変えない（完凸の金の光・きらきら・完凸バナーのボタンはやめた。完凸はアイコンが光るだけ）
 //   ロビーはホームのメインを大きく見る場所＝LD（全身・背景なし）の絵を使う数少ない画面
 // ★ 省電力では止めた絵。見えていない・1分さわらないときは止める（live.js）
+// ★ 2026-11-30 段階3：入ったときは時間と季節のあいさつ（誕生日は特別なあいさつ）・押すとなかよし度（話す ＋1・誕生日 ＋10）
+//   なかよし度 Lv.7 から、ときどき特別な動き（照れる＝首をかしげて身をよせる・手をふる＝うれしそうに体をゆらす）＋ 小さな印
 import { t } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
 import { ico } from '../ui/icons.js';
 import { esc } from '../ui/dom.js';
 import * as router from '../core/router.js';
 import { ROUTES } from './routes.js';
+import * as bond from '../core/bond.js';
+import { gainFx, emote } from './bond-ui.js';
 
 const BG = 'assets/lobby/terrace-940.webp';
 
@@ -31,7 +35,7 @@ export async function mount(el, { params, go }) {
     <div class="lb-stage" style="background-image:url(${BG})"><img class="still" src="${chara.art(id, 'full-1672')}" alt="${esc(c.name)}"></div>
     <div class="lb-top">
       <button type="button" data-back aria-label="${t('btn.back')}">${ico('back')}</button>
-      <b>${esc(c.name)}</b>
+      <b>${esc(c.name)}${bond.isBirthday(id) ? ' <i class="lb-cake" role="img" aria-label="誕生日">🎂</i>' : ''}</b>
     </div>
     <div class="lb-bubble" aria-live="polite"><small>${esc(c.name)}</small><span></span></div>
     <div class="lb-hint">${t('lobby.tap')}</div>`;
@@ -43,18 +47,24 @@ export async function mount(el, { params, go }) {
     live = L.mountLive(stage, id, { view: 'normal', padT: 70, padB: 96, grid: 8, tex: 'full-1672' });   // ★ 2026-11-30 ロビーはいただいた絵の大きさそのまま（画質）
   }).catch((e) => console.warn('live', e));
 
-  const say = () => {
-    bubble.querySelector('span').textContent = chara.randomLine(id);
+  const say = (text) => {
+    bubble.querySelector('span').textContent = text || bond.talkLine(id);
     bubble.classList.add('show');
     clearTimeout(hideT);
     hideT = setTimeout(() => bubble.classList.remove('show'), 5200);
   };
+  let mo = 'wave';
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-back]')) { back(); return; }
-    if (live && live.hitAt(e.clientX, e.clientY)) live.poke(2400);
-    say();
+    const r = bond.talk(id);
+    if (live && live.hitAt(e.clientX, e.clientY)) {
+      if (bond.level(id) >= 7 && Math.random() < 0.4) { mo = mo === 'shy' ? 'wave' : 'shy'; live.motion(mo); emote(el, mo); }
+      else live.poke(2400);
+    }
+    say(bond.talkLine(id, r));
+    if (r && r.gain) gainFx(el, r.gain, { x: 50, y: 22 });
   });
-  // はじめに1回あいさつ
-  const helloT = setTimeout(say, 700);
+  // はじめに1回あいさつ（時間・季節・誕生日）
+  const helloT = setTimeout(() => say(bond.greetLine(id, { main: chara.partner()?.id === id })), 700);
   return () => { gone = true; clearTimeout(hideT); clearTimeout(helloT); live?.destroy(); };
 }

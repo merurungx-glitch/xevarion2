@@ -17,12 +17,13 @@ import { serverNow } from '../core/clock.js';
 import { openSheet } from '../ui/sheet.js';
 import { esc } from '../ui/dom.js';
 import { NEWS } from './news-data.js';
+import { birthdayNews } from '../core/bond.js';
 
 store.define('newsRemote', { scope: 'device', sync: false }); // ②の写し（この端末だけ）
 
 export const TABS = ['news', 'update', 'dev'];   // 中身の種類（'dev'＝開発メモ）
 const BOARD = ['news', 'update'];               // この板のタブ
-const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install'];   // install＝アプリとして入れる（2026-11-28）
+const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install', 'mail'];   // install＝アプリとして入れる（2026-11-28）・mail＝メール（2026-11-30 誕生日）
 const subs = new Set();
 let remote = null;
 let lastFetch = 0;
@@ -45,6 +46,7 @@ function norm(id, x) {
 export function items() {
   const map = new Map();
   for (const x of NEWS) { const n = norm(x.id, x); if (n) map.set(x.id, n); }
+  for (const x of birthdayNews()) { const n = norm(x.id, x); if (n) map.set(x.id, n); }   // ★ 2026-11-30 段階3：誕生日のお知らせ（その日だけ）
   const r = remote || store.get('newsRemote') || {};
   for (const [id, x] of Object.entries(r)) { const n = norm(id, x); if (n) map.set(id, n); }
   const now = serverNow();
@@ -138,6 +140,7 @@ export function openNews(tab = 'news') {
     else if (a === 'logbo') import('./logbo.js').then((m) => m.openLogbo());
     else if (a === 'veteran') import('./veteran.js').then((m) => m.openVeteran());
     else if (a === 'install') import('./install.js').then((m) => m.openInstall());
+    else if (a === 'mail') import('./mail.js').then((m) => m.openMail());
   });
   // ②が届いたとき・特典を受け取ったときに描きなおす（読んだ印の変化では描きなおさない）
   const onItems = () => { paint(); readAll(); };

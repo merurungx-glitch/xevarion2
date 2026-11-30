@@ -21,6 +21,8 @@
   const T = { sel: null, tok: 0, cpuT: 0, plan: null, dInit: false, res: null, rep: null, bnT: 0, bnRes: null, lastWrite: '' };
   const cur = () => (G ? G.players[G.order[G.ti]] : null);
   const spd = (ms) => (G && G.speed === 'fast' ? ms * 0.45 : ms);
+  /* ★★ 2026-11-30 ご指定「通常3回振りますが、1回振るだけのモードも」：1回の番でふれる回数（G.max＝3 か 1・前に保存した試合は 3） */
+  const rmax = () => (G && G.max === 1 ? 1 : 3);
   const sleep = (ms) => new Promise((r) => { T.cpuT = setTimeout(r, ms); });
 
   /* ══ 保存 ══ */
@@ -79,7 +81,7 @@
     D.on('noFree', () => U.toast('5個ともキープしています。ふり直すなら、棚のサイコロをタップしてもどしてね'));
     D.on('tapDie', () => {
       const p = cur(); if (!p || p.cpu) return;
-      if (G.roll >= 3) U.toast('もうふれません。スコア表の欄をえらんで点を書こう');
+      if (G.roll >= rmax()) U.toast(rmax() === 1 ? '1回モードはふり直しなし。スコア表の欄をえらんで点を書こう' : 'もうふれません。スコア表の欄をえらんで点を書こう');
       else if (G.roll === 0) U.toast('まずはカップでふろう');
     });
   }
@@ -97,7 +99,7 @@
     opt = opt || {};
     T.tok++; clearTimeout(T.cpuT); T.sel = null; T.plan = null; T.rep = null;
     G = {
-      v: 1, id: 'y' + Date.now().toString(36), at: Date.now(), speed: opt.speed === 'fast' ? 'fast' : 'normal', draw: opt.order === 'draw',
+      v: 1, id: 'y' + Date.now().toString(36), at: Date.now(), speed: opt.speed === 'fast' ? 'fast' : 'normal', draw: opt.order === 'draw', max: opt.rolls === 1 ? 1 : 3,
       players: players.map((p) => ({ name: String(p.name || '?').slice(0, 8), color: p.color, img: p.img || '', uid: p.uid || '', owner: !!p.owner, cpu: p.cpu || 0, sc: {}, retired: false, yachts: 0 })),
       order: players.map((p, i) => i), ti: 0, roll: 0, dice: [1, 2, 3, 4, 5], keep: [false, false, false, false, false], log: []
     };
@@ -144,7 +146,7 @@
     });
   }
   function humanReady() {
-    const left = 3 - G.roll;
+    const left = rmax() - G.roll;
     D.allow({ throw: left > 0, keep: G.roll > 0 && left > 0 });
     D.hint(G.roll === 0);
     render();
@@ -216,7 +218,7 @@
     if (tok !== T.tok || !G) return;
     const p = cur(); if (!p || !p.cpu) return;
     if (!T.plan) T.plan = R.planner(p.sc);
-    const mv = R.cpuMove(p.sc, G.dice, 3 - G.roll, p.cpu, T.plan);
+    const mv = R.cpuMove(p.sc, G.dice, rmax() - G.roll, p.cpu, T.plan);
     if (mv.act === 'score') {
       T.sel = mv.id; D.highlight(R.usedDice(mv.id, G.dice)); AU.pick(); render();
       T.cpuT = setTimeout(() => { if (tok === T.tok) commit(mv.id); }, spd(1000));
@@ -287,7 +289,7 @@
     showResult(rows, true);
     let rep = null;
     try {
-      rep = await A.report(rows.map((x) => ({ name: x.p.name, uid: x.p.uid, owner: x.p.owner, cpu: !!x.p.cpu, rank: x.rank, total: x.t.total, retired: x.p.retired, yachts: x.p.yachts || 0 })), { gid: G.id });
+      rep = await A.report(rows.map((x) => ({ name: x.p.name, uid: x.p.uid, owner: x.p.owner, cpu: !!x.p.cpu, rank: x.rank, total: x.t.total, retired: x.p.retired, yachts: x.p.yachts || 0 })), { gid: G.id, one: rmax() === 1 });
     } catch (e) { rep = { prizes: [] }; }
     T.rep = rep;
     showResult(rows, false);
@@ -295,6 +297,13 @@
   function prizeOf(x) {
     if (!T.rep) return null;
     return (T.rep.prizes || []).find((z) => z.name === x.p.name && z.rank === x.rank) || null;
+  }
+  /* ★★ 2026-11-30 この端末の歴代（TOP3・ワースト）に入った人の札（A.report が返す hof） */
+  function hofTag(x) {
+    if (!T.rep || !T.rep.hof || x.p.retired) return '';
+    const h = T.rep.hof.find((z) => z.name === String(x.p.name).slice(0, 8));
+    if (!h) return '';
+    return h.top ? '<em class="rs-hof t' + h.top + '">歴代' + h.top + '位</em>' : h.low ? '<em class="rs-hof low">歴代ワースト</em>' : '';
   }
   function showResult(rows, first) {
     const el = $('result');
@@ -311,7 +320,7 @@
     };
     const list = rows.map((x, k) => '<li class="rs-r rk' + x.rank + (x.p.retired ? ' ret' : '') + '" style="--c:' + x.p.color + ';--d:' + ((rows.length - 1 - k) * 0.45 + 0.3) + 's">' +
       '<span class="rs-rk">' + (x.p.retired ? '—' : x.rank) + '</span>' + av(x.p, 'md') +
-      '<span class="rs-nm"><b>' + esc(x.p.name) + (x.p.cpu ? '<em>CPU</em>' : '') + '</b><small>上 ' + x.t.up + (x.t.bonus ? '＋35' : '') + '・下 ' + x.t.low + (x.p.yachts ? '・ヨット' + x.p.yachts : '') + '</small></span>' +
+      '<span class="rs-nm"><b>' + esc(x.p.name) + (x.p.cpu ? '<em>CPU</em>' : hofTag(x)) + '</b><small>上 ' + x.t.up + (x.t.bonus ? '＋35' : '') + '・下 ' + x.t.low + (x.p.yachts ? '・ヨット' + x.p.yachts : '') + '</small></span>' +
       '<span class="rs-tt">' + x.t.total + '<small>点</small></span>' + pz(x) + '</li>').join('');
     const note = solo ? 'ひとりのときは点数で XEVA（' + A.SOLO_MIN + '点から・最大 ' + A.SOLO_MAX + '）。'
       : '順位で XEVA（「この端末の本人」か連携した人。CPU・リタイアはなし）。';
@@ -332,7 +341,7 @@
   function again() {
     if (!G) return;
     const ps = G.players.map((p) => ({ name: p.name, color: p.color, img: p.img, uid: p.uid, owner: p.owner, cpu: p.cpu }));
-    start(ps, { order: G.draw ? 'draw' : 'fixed', speed: G.speed });
+    start(ps, { order: G.draw ? 'draw' : 'fixed', speed: G.speed, rolls: rmax() });
   }
   function confetti() {
     const box = $('result');
@@ -361,8 +370,8 @@
     $('gTurn').innerHTML = av(p, 'sm') + '<b>' + esc(p.name) + '</b><span>の番</span>' + (p.cpu ? '<em>CPU</em>' : '');
     $('gTurn').style.setProperty('--c', p.color);
     /* トレイの上の案内（転がっている間は、その1回も使ったものとして見せる） */
-    const left = 3 - G.roll - (T.rolling ? 1 : 0), cs = D.cupState();
-    $('gRolls').innerHTML = '<span>ふれる</span>' + [0, 1, 2].map((k) => '<i class="' + (k < left ? 'on' : '') + '"></i>').join('');
+    const left = rmax() - G.roll - (T.rolling ? 1 : 0), cs = D.cupState();
+    $('gRolls').innerHTML = '<span>' + (rmax() === 1 ? '1回モード' : 'ふれる') + '</span>' + Array.from({ length: rmax() }, (_, k) => k).map((k) => '<i class="' + (k < left ? 'on' : '') + '"></i>').join('');
     let tip = '';
     if (G.wrote) tip = 'つぎの人の番へ…';
     else if (!human) tip = '<b>' + esc(p.name) + '</b> がふっています…';

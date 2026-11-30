@@ -19,13 +19,13 @@
   const CPU_LV = [[1, 'よわい'], [2, 'ふつう'], [3, 'つよい']];
   const KEY = 'x2a.yacht.setup';
   const blank = (i) => ({ name: 'プレイヤー' + (i + 1), pic: '', link: null, owner: false, cpu: 0 });
-  const S = { n: 2, played: false, order: 'draw', speed: 'normal', all: COLORS.map((c, i) => blank(i)) };
+  const S = { n: 2, played: false, order: 'draw', speed: 'normal', rolls: 3, all: COLORS.map((c, i) => blank(i)) };   // rolls：★ 2026-11-30 1回の番でふれる回数（3＝ふつう・1＝1回モード）
   const seats = () => S.all.slice(0, S.n);
 
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({
-        n: S.n, played: S.played, order: S.order, speed: S.speed,
+        n: S.n, played: S.played, order: S.order, speed: S.speed, rolls: S.rolls,
         players: S.all.map((p) => ({ name: p.name, pic: p.pic || '', owner: !!p.owner, cpu: p.cpu || 0,
           link: p.link && p.link.uid ? { uid: p.link.uid, id: p.link.id || '', name: p.link.name, face: p.link.face || '' } : null }))
       }));
@@ -45,6 +45,7 @@
       S.played = !!d.played;
       if (d.order === 'fixed' || d.order === 'draw') S.order = d.order;
       if (d.speed === 'fast' || d.speed === 'normal') S.speed = d.speed;
+      S.rolls = d.rolls === 1 ? 1 : 3;
       if (Array.isArray(d.players)) d.players.slice(0, 8).forEach((sp, i) => {
         const p = S.all[i]; if (!sp) return;
         if (sp.name) p.name = String(sp.name).slice(0, 8);
@@ -154,7 +155,7 @@
     else {
       body = stepRules();
       const cpus = seats().filter((p) => p.cpu).length;
-      foot = '<p class="su-sum">' + S.n + '人' + (cpus ? '（CPU ' + cpus + '）' : '') + '・全 <b>12</b> ラウンド・順番は' + (S.order === 'draw' ? '<b>くじ引き</b>' : 'この並び') + '</p><button class="buzz wide" data-a="begin"><span>ゲームスタート</span></button>';
+      foot = '<p class="su-sum">' + S.n + '人' + (cpus ? '（CPU ' + cpus + '）' : '') + '・全 <b>12</b> ラウンド' + (S.rolls === 1 ? '・<b>1回モード</b>' : '') + '・順番は' + (S.order === 'draw' ? '<b>くじ引き</b>' : 'この並び') + '</p><button class="buzz wide" data-a="begin"><span>ゲームスタート</span></button>';
     }
     const y = ($('setupScr').querySelector('.su-body') || {}).scrollTop || 0;
     $('setupScr').innerHTML = head + '<div class="su-body">' + body + '</div><div class="su-foot">' + foot + '</div>';
@@ -200,9 +201,12 @@
     const cpus = seats().filter((p) => p.cpu).length;
     return '<h2 class="su-h">ルール</h2>' +
       '<section class="ru-c ru-sum"><div class="ru-dice" aria-hidden="true">' + [5, 5, 5, 3, 3].map((v) => MY.Howto ? MY.Howto.die(v) : '').join('') + '</div>' +
-        '<p class="ru-n">5個のサイコロを<b>1回の番で3回まで</b>ふれて、12の欄に1つずつ点を書きます。全員が12の欄をうめたら<b>合計点</b>で勝負。上の段（エース〜シックス）の合計が <b>63点以上で +35</b>。</p>' +
+        '<p class="ru-n">5個のサイコロを<b>1回の番で' + (S.rolls === 1 ? '1回だけ' : '3回まで') + '</b>ふれて、12の欄に1つずつ点を書きます。全員が12の欄をうめたら<b>合計点</b>で勝負。上の段（エース〜シックス）の合計が <b>63点以上で +35</b>。</p>' +
         '<button class="btn sm" data-a="how">' + IC.book + 'あそび方をアニメで見る</button></section>' +
       '<section class="ru-c">' +
+        /* ★★ 2026-11-30 ご指定「1回振るだけのモードも導入しても面白い」 */
+        '<div class="ru"><div class="ru-l">' + IC.dice + '<b>ふれる回数</b></div>' + seg([['3', '3回（ふつう）'], ['1', '1回モード']], String(S.rolls), 'rolls') +
+          '<p class="ru-n">' + (S.rolls === 1 ? '1回の番で<b>1回だけ</b>ふります（キープ・ふり直しなし）。出た目で、どの欄に書くかが勝負。記録は「1回モード」に分けてのこります。' : '1回の番で3回までふれます（キープしてふり直し）。') + '</p></div>' +
         '<div class="ru"><div class="ru-l">' + IC.shuffle + '<b>順番</b></div>' + seg([['draw', 'くじ引き'], ['fixed', 'この並び']], S.order, 'order') +
           '<p class="ru-n">' + (S.order === 'draw' ? 'ゲームのはじめに、くじで順番を決めます。' : '「① メンバー」の上から順に番がきます。') + '</p></div>' +
         (cpus ? '<div class="ru"><div class="ru-l">' + IC.robot + '<b>CPU の速さ</b></div>' + seg([['normal', 'ふつう'], ['fast', 'はやい']], S.speed, 'speed') + '</div>' : '') +
@@ -314,9 +318,22 @@
   function refreshProfiles() { /* なし */ }
 
   /* ══ 記録・設定 ══ */
+  /* ★★ 2026-11-30 ご指定「その端末で歴代の最高点数 TOP3 と、ワースト点数を見られるように（その点数それぞれのユーザー名も）」
+     → いちばん上に「この端末の歴代」（ふつう・1回モード）：TOP3（点・名前・日付）とワースト。その下に今までどおり人ごとの記録 */
+  function hofHTML(mode, label) {
+    const h = A.hof(mode);
+    if (!h.top.length) return '<div class="hf"><div class="hf-h">' + label + '</div><p class="hf-none">まだ記録がありません</p></div>';
+    const day = (at) => { const d = new Date(at || 0); return (d.getMonth() + 1) + '/' + d.getDate(); };
+    const row = (e, cls, mark) => '<div class="hf-r ' + cls + '"><i>' + mark + '</i><b>' + esc(e.name) + '<small>' + day(e.at) + '</small></b><strong>' + e.s + '<small>点</small></strong></div>';
+    return '<div class="hf"><div class="hf-h">' + label + '<small>' + h.n + '回の記録から</small></div>' +
+      h.top.map((e, i) => row(e, 't' + (i + 1), ['🥇', '🥈', '🥉'][i])).join('') +
+      (h.low && h.n >= 2 ? row(h.low, 'low', 'ワースト') : '') + '</div>';
+  }
   function openRecords() {
     const my = A.me(), st = A.stats(), rows = Object.keys(st).map((k) => Object.assign({ id: k }, st[k])).sort((a, b) => (b.best || 0) - (a.best || 0) || (b.wins || 0) - (a.wins || 0));
     sheet('<h3 class="sh-t">' + IC.trophy + '記録</h3>' +
+      '<div class="hf-wrap"><p class="hf-lead">この端末の歴代（CPU とリタイアはのぞく）</p>' + hofHTML('n3', 'ふつう（3回）') + hofHTML('n1', '1回モード') + '</div>' +
+      '<p class="hf-lead">人ごと（最高・平均は「ふつう」の試合だけ）</p>' +
       (rows.length ? '<div class="rc-l">' + rows.slice(0, 30).map((r, i) => '<div class="rc"><i>' + (i + 1) + '</i><b>' + esc(r.name) + (my && r.id === 'u:' + my.uid ? '<small>この端末の本人</small>' : r.id.indexOf('u:') === 0 ? '<small>連携</small>' : '') +
           '<em>' + (r.wins || 0) + '勝 / ' + (r.games || 0) + '試合' + (r.yachts ? '・ヨット ' + r.yachts + '回' : '') + '</em></b><span>最高 <strong>' + (r.best || 0) + '</strong><small>平均 ' + (r.fin ? Math.round(r.sum / r.fin) : 0) + '</small></span></div>').join('') + '</div>'
         : '<p class="sh-p center">まだ記録がありません。遊ぶと、最高点・平均・勝った数がここにたまります。</p>') +
@@ -348,7 +365,7 @@
     S.played = true; save();
     AU.unlock(); AU.tap();
     hide();
-    if (MY.Game) MY.Game.start(players(), { order: S.order, speed: S.speed });
+    if (MY.Game) MY.Game.start(players(), { order: S.order, speed: S.speed, rolls: S.rolls });
   }
   function confirmSheet(title, text, okLabel, fn, danger) {
     UI.confirmFn = fn;
@@ -386,6 +403,7 @@
     } else if (a === 'lv') { const p = S.all[i]; if (p) { p.cpu = +b.dataset.v || 2; save(); AU.tap(); repaint(); } }
     else if (a === 'order') { S.order = b.dataset.v === 'fixed' ? 'fixed' : 'draw'; save(); AU.tap(); repaint(); }
     else if (a === 'speed') { S.speed = b.dataset.v === 'fast' ? 'fast' : 'normal'; save(); AU.tap(); repaint(); }
+    else if (a === 'rolls') { S.rolls = b.dataset.v === '1' ? 1 : 3; save(); AU.tap(); repaint(); }
     else if (a === 'sound') { AU.setOn(b.dataset.v === 'on'); AU.tap(); if ($('sheet').classList.contains('opt') && !$('sheetOv').classList.contains('hidden')) openOpts(); else repaint(); if (MY.Game) MY.Game.syncOpts(); }
     else if (a === 'vib') { AU.setVib(b.dataset.v === 'on'); AU.tap(); openOpts(); }
     else if (a === 'bgm') { const v = b.dataset.v; if (v === 'mine' && MY.Bgm && !MY.Bgm.info().has) { $('bgmFile').click(); return; } if (MY.Bgm) { MY.Bgm.kick(); MY.Bgm.setMode(v); } AU.tap(); bgmRepaint(); if (MY.Game) MY.Game.syncOpts(); }

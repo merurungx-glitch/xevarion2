@@ -14,6 +14,8 @@ import { esc, bindActs } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { openSheet } from '../ui/sheet.js';
 import { headHTML, decoHTML } from './shell.js';
+import * as bond from '../core/bond.js';
+import * as bondUI from './bond-ui.js';
 
 store.define('charaView', { scope: 'device', def: null });
 
@@ -126,7 +128,7 @@ function list(el, go) {
       return `<button type="button" class="ch-card ${c.el}${own ? '' : ' no'}" data-act="open" data-id="${c.id}">
         <div class="pic${chara.isMax(c.id) ? ' p-mx x-fx' : ''}"><img src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async" loading="lazy">
           <i class="ch-no">${t('chara.no', { n: c.no })}</i><span class="ch-elm">${ico(c.el)}</span>
-          ${own ? '' : `<span class="ch-lock">${ico('lock')}</span>`}
+          ${own ? '' : `<span class="ch-lock">${ico('lock')}</span>`}${bond.isBirthday(c.id) ? '<i class="ch-cake" role="img" aria-label="誕生日">🎂</i>' : ''}
           <span class="ch-tags">${sl ? `<em>${slotTag(sl)}</em>` : ''}${own && icon === c.id ? `<em class="ic">${t('chara.iconOn')}</em>` : ''}</span></div>
         <div class="inf"><small>${c.en}</small><b>${esc(c.name)}</b>
           <div class="row">${own ? pips(chara.awk(c.id)) : ''}<span class="x-chip">${stateOf(c.id)}</span></div></div>
@@ -185,13 +187,16 @@ function detail(el, id, go) {
       ${own ? `<div class="ch-h">LOBBY</div>
         <div class="ch-slots" role="group" aria-label="${t('chara.lobbySet')}">${slotBtn('main', t('chara.main'))}${slotBtn('sub1', t('chara.sub', { n: 1 }))}${slotBtn('sub2', t('chara.sub', { n: 2 }))}</div>
         <p class="ch-note">${t('chara.lsNote')}</p>
-        <div class="ch-h">TALK</div><ul class="ch-lines">${chara.lines(id).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}`;
+        <div class="ch-h">TALK</div><ul class="ch-lines">${bond.talkList(id).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+      ${bondUI.sectionHTML(id)}`;   // ★ 2026-11-30 段階3：なかよし度（FRIENDSHIP）・プロフィール（誕生日・Lv.5 で好きなもの／苦手なもの）
   };
   paint();
   const offs = [
     chara.onChange(paint),
+    bond.onChange(paint),
     bindActs(el, {
       back: () => go('chara'),
+      letter: () => bondUI.openLetter(id),
       gacha: () => { const g = gacha.gachaOf(id); go(g ? 'gacha/' + g.id : 'gacha'); },
       lobby: () => go('lobby/' + id),
       icon() { chara.setIcon(id); toast(t('chara.iconSet', { name: c.name })); },

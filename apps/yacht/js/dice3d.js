@@ -470,7 +470,9 @@
        ・出しきったら少し止まってから、ゆっくり起き上がって去る */
   const POUR = { dur: 0.8, max: 2.2, hold: 0.22, leave: 0.8 };
   /* ★★ 2026-11-19 こぼれた直後の落ち方（t 秒かけて、重力を g0 倍から本来の重さへ）。releaseOne が b.fall = 0 を付ける */
-  const FALL = { t: 0.42, g0: 0.28 };
+  const FALL = { t: 0.5, g0: 0.24 };
+  /* ★★ 2026-11-30 口から出る勢い（releaseOne）：h＝かたむけた向きの横の速さ・up＝上向きの速さ（重さ PH.g 140 に合わせた数） */
+  const OUT = { h: [5.4, 7.4], up: [3.4, 4.8] };
   function startPour(dir) {
     cup.want = false; cup.auto = null;
     const axis = norm(cross([0, 1, 0], dir));
@@ -485,14 +487,19 @@
   }
   /* 1個こぼす（ここから物理） */
   function releaseOne(b) {
-    const P = cup.pour, R = qmat(cup.q), mouth = mv(R, [0, 1, 0]), pv = P ? P.vel : [0, 0, 0];
+    const P = cup.pour, pv = P ? P.vel : [0, 0, 0];
     /* 口のふちに沿って左右に散らす（同じところに積み重ならないように） */
     const s = CUP_SLOTS[(b.cs < 0 ? 0 : b.cs) % 5], d = P ? P.dir : [0, 0, -1], perp = [-d[2], 0, d[0]];
     const side = (s[0] * perp[0] + s[2] * perp[2]) * 2.4 + rnd(-0.9, 0.9);
     b.mode = 'dyn'; b.asleep = false; b.st = 0; b.thrown = true; b.nudges = 0; b.cs = -1;
     b.fall = 0;   /* ★★ 2026-11-19 はじめは軽く落ちる（substep の FALL） */
-    /* ★★ 2026-11-19 口から出る勢いは少しおさえ、下向きの速さを足さない（すとんと落ちて見えないように） */
-    b.v = add(add(add(mul(mouth, rnd(2.6, 4.0)), mul([pv[0], 0, pv[2]], 0.45)), mul(perp, side)), [rnd(-0.6, 0.6), rnd(-0.1, 0.4), rnd(-0.6, 0.6)]);
+    /* ★★ 2026-11-30 ご指定「サイコロの落ち方が直下したりすることがあるので、より弧を描いて落ちる自然な形に」
+       前は出る向きを「カップの口の向き」で決めていた → 深くかたむいてから出たサイコロ（あとの方・押さえたままのとき）は
+       口が下を向いていて、下向きに出て真下へ落ちていた。
+       → 出る勢いは口の向きによらず「かたむけた向き（水平）＋少し上」：口からふわっと浮いて、放物線をえがいてトレイへ
+         （横の速さ OUT.h・上の速さ OUT.up。カップを動かしていた勢いも少し乗る。口のふちに沿った左右の散らしは前のまま） */
+    const fwd = clamp(pv[0] * d[0] + pv[2] * d[2], -4, 8) * 0.3;
+    b.v = add(add(add(mul(d, rnd(OUT.h[0], OUT.h[1]) + fwd), [0, rnd(OUT.up[0], OUT.up[1]), 0]), mul(perp, side * 0.8)), [rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4)]);
     b.w = add(mul(norm([rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]), rnd(8, 15)), mul(P ? P.axis : [1, 0, 0], rnd(2.5, 6)));
     b.R = qmat(b.q);
     if (!S.throwing) { S.throwing = true; S.throwT = 0; S.settleWait = 0; emit('throw', S.bodies.filter((o) => o.mode === 'cup').length + 1); }
@@ -1316,6 +1323,41 @@
     cupState: () => cup.mode,
     inCup: () => S.bodies.filter((b) => b.mode === 'cup').length,
     get mode() { return S.mode; },
+    /* テスト用（★ 2026-11-30 ご指定「サイコロが直下に落ちることがある」）：_bench と同じ投げ方で、こぼれたサイコロの落ち方を数える
+       → { dice, upward（上向きに出た数）, rise（出た所からの上がり・平均）, flight（床に着くまでの秒）, dist（床に着くまでに横へ進んだ長さ）, straight（横に 0.8 未満＝ほぼ真下に落ちた数） }
+       （11-30 に 750個で比べた：前＝上向き 42%・上がり 0.03・横 1.50・ほぼ真下 17%／後＝上向き 100%・上がり 0.23・横 2.24・ほぼ真下 5%〔近くの壁ではね返ったもの〕） */
+    _trace(n) {
+      const rows = [];
+      S.silent = true;
+      for (let k = 0; k < n; k++) {
+        S.bodies.forEach((b) => { b.kept = false; b.anim = null; b.mode = 'rest'; b.cs = -1; });
+        cup.c = [rnd(-S.tw * 0.25, S.tw * 0.25), CUP.hover + CUP.piv, rnd(-S.td * 0.15, S.td * 0.3)]; cup.q = [0, 0, 0, 1]; cup.mode = 'hold';
+        scoop(true);
+        S.bodies.forEach((b) => { b.cq = qrand(); placeInCup(b, 0, 0); });
+        const ang = rnd(-Math.PI, Math.PI), dir = [Math.sin(ang), 0, -Math.cos(ang)];
+        cup.vel = mul(dir, rnd(0, 14)); startPour(dir);
+        const rec = new Map();
+        let t = 0;
+        while ((S.throwing || cup.mode === 'pour') && t < 12) {
+          for (let j = 0; j < 5; j++) substep(PH.sub); stepCup(PH.sub * 5); stepAnim(PH.sub * 5); settleCheck(PH.sub * 5); t += PH.sub * 5;
+          S.bodies.forEach((b, i) => {
+            if (b.mode !== 'dyn') return;
+            let r = rec.get(i);
+            if (!r) { r = { t0: t, p0: b.p.slice(), vy0: b.v[1], ymax: b.p[1], land: null }; rec.set(i, r); }
+            r.ymax = Math.max(r.ymax, b.p[1]);
+            if (!r.land && lowY(b) < 0.05) r.land = { t: t - r.t0, d: Math.hypot(b.p[0] - r.p0[0], b.p[2] - r.p0[2]) };
+          });
+        }
+        S.bodies.forEach((b) => { if (b.mode === 'anim' && b.anim) { b.p = b.anim.p1; b.q = b.anim.q1; b.mode = 'rest'; b.anim = null; } });
+        S.throwing = false; autoP = null; cup.mode = 'off'; cup.c = [0, 14, 0];
+        rec.forEach((r) => rows.push(r));
+      }
+      S.silent = false; kick();
+      const L = rows.filter((r) => r.land), avg = (a, f) => +(a.reduce((s2, r) => s2 + f(r), 0) / Math.max(1, a.length)).toFixed(2);
+      return { dice: rows.length, upward: rows.filter((r) => r.vy0 > 0.5).length, rise: avg(rows, (r) => r.ymax - r.p0[1]), flight: avg(L, (r) => r.land.t), dist: avg(L, (r) => r.land.d), straight: L.filter((r) => r.land.d < 0.8).length };
+    },
+    /* テスト用（★ 2026-11-30）：いまのサイコロの場所と速さ（読むだけ）。落ち方が弧をえがいているかを数で見る */
+    _peek: () => S.bodies.map((b) => ({ m: b.mode, p: b.p.slice(), v: b.v ? b.v.slice() : null })),
     /* テスト用：物理だけを速く回して、目の出かたを数える（描かない・合図も出さない） */
     _bench(n) {
       const cnt = [0, 0, 0, 0, 0, 0, 0]; let maxT = 0, sumT = 0, nud = 0;

@@ -4,12 +4,16 @@
 // ・閉じたら iframe ごと捨てる → アプリの描画・音・タイマーが全部止まる（電池）
 // ・読みこみのあいだは II のロード画面（C）。アプリが X2.ready() を呼んだら消す
 // ★ 2026-11-28 公式サイト（routes.js の SITES）もこの窓で開く。サイトはミッション「アプリで1回あそぶ」に数えない
+// ★ 2026-11-30 段階3「アプリで応援」：アプリが出たとき・遊び終えたとき（パーティーの結果・MagiLex で10問ごと・MagiDerby の払い戻し）に、
+//   メインの子が上に小さくひとこと（2.5秒・portal/bond-ui.js の cheer）。遊び終えたときは、メインの子のなかよし度 ＋3（1日3回まで・core/bond.js）
 import { APPS, SITES, ROUTES } from './routes.js';
 import * as router from '../core/router.js';
 import { showLoading } from '../ui/loading.js';
 import { makeBridge } from './bridge.js';
 import * as daily from '../core/daily.js';
 import { noteInput } from '../core/power.js';
+import * as store from '../core/store.js';
+import * as bond from '../core/bond.js';
 
 export async function mount(el, { params, go }) {
   const a = APPS.find((x) => x.id === params[0]) || SITES.find((x) => x.id === params[0]);
@@ -27,19 +31,36 @@ export async function mount(el, { params, go }) {
   const fr = document.createElement('iframe');
   const L = showLoading({ delay: 200 });
   let shown = false;
+  const cheer = (kind) => import('./bond-ui.js').then((m) => m.cheer(kind, a.id)).catch(() => {});
   const ready = () => {
     if (shown) return;
     shown = true;
     L.done();
     fr.classList.add('on');
+    if (!a.site) setTimeout(() => { if (fr.isConnected) cheer('open'); }, 700);
   };
+  // 遊び終えた（同じ終わりで何度も呼ばれても 20秒に1回＝MagiDerby は馬券ごとに払い戻す）
+  let lastDone = 0;
+  const done = () => {
+    if (a.site || Date.now() - lastDone < 20000) return;
+    lastDone = Date.now();
+    bond.appPlayed();
+    cheer('done');
+  };
+  // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex の days[今日]＝ミッションと同じ数え方）
+  let offLex = null;
+  if (a.id === 'lex') {
+    const cnt = () => { const v = store.get('lex'); const d = v && typeof v === 'object' && v.days; return d ? Number(d[daily.dayKey()]) || 0 : 0; };
+    let tens = Math.floor(cnt() / 10);
+    offLex = store.on('lex', () => { const k = Math.floor(cnt() / 10); if (k > tens) { tens = k; done(); } });
+  }
   // II の画面へ切りかえる（公式サイトの「XEVARION II のアプリ」などのリンク）。ホームやタブの画面・ほかのアプリへ
   const goTo = (route) => {
     const r = String(route || '').replace(/^#?\/?/, '');
     if (!r) { exit(); return; }
     go(r, { replace: true });
   };
-  const bridge = makeBridge(a, { exit, ready, go: goTo });
+  const bridge = makeBridge(a, { exit, ready, go: goTo, done });
   window.X2 = bridge.api;
   if (!a.site) daily.note('app');   // ミッション「アプリで1回あそぶ」（公式サイトは数えない）
 
@@ -55,6 +76,7 @@ export async function mount(el, { params, go }) {
   el.appendChild(fr);
 
   return () => {
+    offLex?.();
     bridge.leave();
     if (window.X2 === bridge.api) delete window.X2;
     L.done();

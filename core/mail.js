@@ -48,6 +48,9 @@ function parse(prefix, obj) {
 }
 
 // ── メール ──
+// ★ 2026-11-30 段階3：この端末で作るメール（誕生日）。core/bond.js が読みこまれたときに addLocal で渡す（起動の読みこみを軽くするため、ここからは読まない）
+let local = () => [];
+export function addLocal(fn) { if (typeof fn === 'function') { local = fn; emit(); } }
 const subs = new Set();
 let raw = null; // { all, to }（読めたもの）
 let rawUid = null;
@@ -62,7 +65,8 @@ export function list() {
   const r = rawUid === uid && raw ? raw : store.get('mailCache') || {};
   const got = store.get('mailgot');
   const now = serverNow();
-  return [...parse('a', r.all), ...parse('t', r.to)]
+  // ★ 2026-11-30 段階3：誕生日のメール（その子の誕生日・あなたの誕生日）はこの端末で作って混ぜる（key は 'b:<子>-<年>'・'p:<年>'）
+  return [...parse('a', r.all), ...parse('t', r.to), ...local(now)]
     .filter((m) => !m.until || m.until > now)
     .map((m) => ({ ...m, claimed: !!got[m.key] }))
     .sort((a, b) => b.at - a.at);

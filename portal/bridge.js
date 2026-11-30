@@ -85,7 +85,8 @@ function saverDpr(win) {
   } catch (e) { console.warn('bridge: devicePixelRatio', e); }
 }
 
-export function makeBridge(app, { exit, ready, go }) {
+// ★ 2026-11-30 段階3：done＝遊び終えた（パーティーの結果・MagiDerby の払い戻し）→ メインの子の応援とアプリのなかよし度（portal/app-host.js）
+export function makeBridge(app, { exit, ready, go, done }) {
   const offs = [];
   const leaves = new Set();
   let room = null;   // 部屋（使うアプリだけ・はじめて X2.rooms にさわったときに作る）
@@ -136,6 +137,7 @@ export function makeBridge(app, { exit, ready, go }) {
         const n = Math.min(cap[f], Math.floor(Number((items || {})[f]) || 0));
         if (n > 0) { wallet.add(f, n); out[f] = n; }
       }
+      if (done && app.id === 'derby' && /払い戻し/.test(String(why || '')) && out.xeva) done('derby');   // 当たった
       return out;
     },
     /** アプリでの支払い（MagiDerby の馬券）：全部払えるときだけ減らして true。足りなければ何も減らさず false */
@@ -167,7 +169,7 @@ export function makeBridge(app, { exit, ready, go }) {
       verify: (id, pass) => party.verify(id, pass),
       recent: () => party.recent().map((r) => ({ ...r, faceSrc: faceSrc(r.face) })),
       forget: (uid) => party.forget(uid),
-      award: (list) => { daily.note('party'); return party.award(list, { app: app.id }); },   // 1回の賞金＝パーティーゲーム1回（ミッション「パーティーゲームで3回」）
+      award: (list) => { daily.note('party'); if (done) done('party'); return party.award(list, { app: app.id }); },   // 1回の賞金＝パーティーゲーム1回（ミッション「パーティーゲームで3回」）
     }),
     power: Object.freeze({
       mode: () => power.currentMode(),

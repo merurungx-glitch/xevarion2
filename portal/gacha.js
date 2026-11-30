@@ -59,7 +59,7 @@ export async function mount(el, { params, go }) {
       <div class="gc-name"></div>
       <div class="gc-pu"></div>
       <div class="gc-pity">
-        <div class="gc-ring"><img src="assets/ui/orbit.svg" alt=""></div>
+        <div class="gc-ring"><img src="assets/ui/orbit-128.webp" alt=""></div>
         <div class="gc-pt"><b data-v="orbit"></b><small data-v="toPity"></small></div>
         <div class="gc-pbtn" data-v="pityBtn"></div>
       </div>
@@ -106,6 +106,9 @@ export async function mount(el, { params, go }) {
   /** ★ 2026-11-30 ご指定「そのガチャでピックアップされているキャラの所持状況やデザインを見られるように」→ 第8回 案1 ショーケース：
    *  ピックアップの子を全身の絵のカードで（属性の色・持っているか・凸・完凸は金に光る・NEW）。押すとその子の絵（LD なしの絵）を大きく見る板 */
   let puSig = '';
+  // ★ 2026-11-30 夜 ご指定「ピックアップの絵は LD のついていない方に・ガチャによってキャラの絵の大きさなどが違うので統一」
+  //   → 絵は banner-470（LD なし）を同じ倍率で・カードはどのガチャも同じ大きさ（1列5枚の幅・少ないときはまん中に寄せる）・名前の板も同じ形
+  //     （前は 2〜3人のガチャだけ大きなカードに属性の名前も出していた＝.wide）。別の衣装の子は、名前の下に小さく衣装の名前
   function paintPickup() {
     const cs = G.chars.map(chara.byId).filter(Boolean);
     const sig = G.id + ':' + cs.map((c) => chara.copies(c.id)).join();
@@ -113,14 +116,14 @@ export async function mount(el, { params, go }) {
     puSig = sig;
     const fresh = gacha.newChars(G);
     const R = gacha.rates(G);
-    const wide = cs.length <= 3;   // 2〜3人：大きなカードに属性の名前も
     q('.gc-pu').innerHTML = `<div class="gc-puh"><b>${t('gacha.pickup')}</b><small>${t('gacha.puRate', { p: pct(R.each), q: pct(R.eachTenth) })}</small></div>
-      <div class="gc-pul" style="--n:${cs.length}">${cs.map((c) => {
+      <div class="gc-pul">${cs.map((c) => {
         const own = chara.owned(c.id), max = chara.isMax(c.id);
         const st = max ? t('chara.max') : own ? (chara.awk(c.id) ? t('chara.awk', { n: chara.awk(c.id) }) : t('gacha.puHave')) : t('chara.notOwned');
-        return `<button type="button" class="gc-puc ${c.el}${own ? ' own' : ' no'}${max ? ' mx' : ''}${wide ? ' wide' : ''}" data-act="peek" data-id="${c.id}" aria-label="${esc(c.name)}">
-          <img src="${chara.art(c.id, 'full-512')}" alt="" loading="lazy" decoding="async">${fresh.includes(c.id) ? '<em>NEW</em>' : ''}
-          <span class="nm"><b>${esc(c.name)}</b><i>${wide ? chara.ELEMENTS[c.el].en + '・' : ''}${st}</i></span></button>`;
+        const nm = c.base ? chara.byId(c.base)?.name || c.name : c.name;
+        return `<button type="button" class="gc-puc ${c.el}${own ? ' own' : ' no'}${max ? ' mx' : ''}" data-act="peek" data-id="${c.id}" aria-label="${esc(c.name)}">
+          <img src="${chara.art(c.id, 'banner-470')}" alt="" loading="lazy" decoding="async">${fresh.includes(c.id) ? '<em>NEW</em>' : ''}
+          <span class="nm"><b>${esc(nm)}</b>${c.ver ? `<small>${esc(c.ver)}</small>` : ''}<i>${st}</i></span></button>`;
       }).join('')}</div>`;
   }
   function paint() {
