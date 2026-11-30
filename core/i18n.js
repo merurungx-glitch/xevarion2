@@ -96,9 +96,10 @@ const ja = {
   'gacha.one': '1回ひく', 'gacha.ten': '10回ひく',
   'gacha.rates': '提供割合', 'gacha.pity': '天井で交換', 'gacha.log': 'ひいた記録',
   'gacha.orbit': 'オービット {n} / {max}', 'gacha.toPity': '天井まで あと {n}回', 'gacha.pityReady': '天井で好きな子と交換できます',
-  'gacha.chipChar': 'キャラ {p}%', 'gacha.chipEach': '1人 {p}', 'gacha.chipTenth': '10回目 {p}%', 'gacha.chipPity': '天井 {n}',
+  // ★ 2026-11-30 第8回 案1 ショーケース：確率はピックアップの見出しと10回ひくの札に・天井は丸いメーター
+  'gacha.puRate': '1人 {p}（10回目 {q}）', 'gacha.tenBadge': '10回目 キャラ{p}%', 'gacha.toPityLong': '天井まで あと{n}回・好きな子と交換',
   // ★ 2026-11-30 ピックアップの子（持っているか・絵を大きく）
-  'gacha.pickup': 'ピックアップ', 'gacha.pickupNote': '押すと、その子の絵と持っているかを見られます', 'gacha.puOwn': '持っている・{n}凸', 'gacha.puHave': '持っている',
+  'gacha.pickup': 'ピックアップ', 'gacha.puOwn': '持っている・{n}凸', 'gacha.puHave': '持っている',
   'gacha.puMaxNote': '完凸しています（これから出ると、ジェムに変わります）。', 'gacha.puToMax': '完凸まで、あと{n}人。', 'gacha.puNotNote': 'まだ会っていません。このガチャで出会えます。', 'gacha.puDex': '図鑑で見る',
   'gacha.confirmT': '{n}回ひきますか？',
   'gacha.payTicket': 'ガチャチケット {n}枚', 'gacha.payGem': 'ジェム {n}',
@@ -108,7 +109,7 @@ const ja = {
   'gacha.maxed': '完凸ずみ',
   'gacha.logEmpty': 'まだひいていません',
   'gacha.ratesLead': '{n}人とも同じ確率です。10連の10回目はキャラの確率が上がります。', 'gacha.ratesFest': '期間限定のガチャです（{t} まで）。', 'gacha.newJoin': '{names}が参戦！',
-  'gacha.itemXeva': '{n} XEVA', 'gacha.itemOrbit': 'オービット +1', 'gacha.missRow': 'キャラ以外（オービット＋1 だけ）',
+  'gacha.itemXeva': '{n} XEVA', 'gacha.itemOrbit': 'オービット +1', 'gacha.missRow': 'キャラ以外（オービット＋1 だけ）', 'gacha.sumOrbit': 'オービット +{n}',
   'gacha.skip': 'スキップ ›',
   'gacha.tapNext': 'タップで次へ',
 

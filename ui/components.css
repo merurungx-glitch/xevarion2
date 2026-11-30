@@ -118,19 +118,40 @@
   .x-head h1 { margin: 0; flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; font-size: 25px; font-weight: 900; letter-spacing: .04em; line-height: 1.2; white-space: nowrap; }
   .x-head h1 small { font-family: var(--font-disp); font-weight: 800; font-stretch: condensed; font-size: 16px; letter-spacing: .16em; color: var(--accent); }
 
-  /* 下のタブ（iPhone・iPad 縦）／左のメニュー（PC・iPad 横＝D1） */
+  /* 下のタブ（iPhone・iPad 縦）／左のメニュー（PC・iPad 横＝D1）
+     ★ 2026-11-30 第8回 案A 初代風カラフル：タブごとの色（--p 塗り・--s 2つ目の色・--k 線と字）の塗りのアイコン（shell.js の TAB_ICO）。
+       えらんだタブは色の丸がぽんと盛り上がり、アイコンが白く浮く。高さ 74px（--tab-h）・字 10.5px の太字 */
+  .x-tab[data-tab="chara"] { --p: #ff6fa8; --s: #ffd1e4; --k: #b0245f; }
+  .x-tab[data-tab="apps"] { --p: #4cc35a; --s: #c8f2b8; --k: #22712d; }
+  .x-tab[data-tab="home"] { --p: #3d8bff; --s: #ffd84a; --k: #1d4fb0; }
+  .x-tab[data-tab="gacha"] { --p: #ff9a2a; --s: #ffd56a; --k: #b55a00; }
+  .x-tab[data-tab="menu"] { --p: #8a7bff; --s: #d6cfff; --k: #4b3fb8; }
   .x-tabbar {
-    flex: none; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
-    height: calc(var(--tab-h) + var(--sb)); padding: 0 8px var(--sb);
-    background: var(--tab-bg); border-radius: 22px 22px 0 0; box-shadow: 0 -4px 18px rgba(110, 100, 220, .12);
+    flex: none; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start;
+    height: calc(var(--tab-h) + var(--sb)); padding: 0 4px var(--sb);
+    background: var(--bar-bg); box-shadow: 0 -2px 0 var(--bar-hi), 0 -4px 0 var(--bar-edge), 0 -8px 18px rgba(60, 70, 120, .12);
     position: relative; z-index: 50;
   }
-  .x-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 48px; margin: 0 3px; border-radius: 15px; color: var(--text-3); font-size: 11px; font-weight: 900; }
-  .x-tab svg.x-i { width: 23px; height: 23px; }
-  .x-tab span { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+  .x-tab { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 66px; padding-top: 8px; color: var(--bar-text); font-size: 10.5px; font-weight: 900; }
+  .x-tab::before { content: ""; position: absolute; left: 50%; top: -14px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; background: var(--p);
+    box-shadow: 0 0 0 4px var(--bar-hi), 0 6px 14px rgba(0, 0, 0, .18); transform: scale(0); transition: transform .22s cubic-bezier(.3, 1.5, .5, 1); }
+  .x-tab svg.x-ti { position: relative; z-index: 1; width: 32px; height: 32px; flex: none; transition: transform .2s var(--ease); }
+  .x-tab span { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
   .x-tab span small { display: none; }
-  .x-tab.on { background: var(--grad-tab); color: #fff; box-shadow: 0 4px 12px rgba(120, 110, 240, .35); }
-  .x-tab .x-dot { position: absolute; top: 4px; right: calc(50% - 18px); }
+  .x-tab.on { color: var(--k); }
+  .x-tab.on::before { transform: scale(1); }
+  .x-tab.on svg.x-ti { transform: translateY(-12px) scale(1.05); }
+  .x-tab:active svg.x-ti { transform: scale(.9); }
+  .x-tab.on:active svg.x-ti { transform: translateY(-12px) scale(.96); }
+  .x-ti .p { fill: var(--p); }
+  .x-ti .s { fill: var(--s); }
+  .x-ti .w { fill: #fff; }
+  .x-ti .k { stroke: var(--k); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .x-tab.on .x-ti .p, .x-tab.on .x-ti .s { fill: #fff; }
+  .x-tab.on .x-ti .k { stroke: #fff; }
+  .x-tab.on .x-ti .w { fill: var(--p); }
+  :root[data-theme="dark"] .x-tab.on { color: color-mix(in srgb, var(--p) 65%, #fff); }
+  .x-tab .x-dot { position: absolute; z-index: 2; top: 4px; right: calc(50% - 20px); }
   .x-side-logo, .x-side-me { display: none; }
   /* iPad 縦など：5つのタブが離れすぎないように、まん中 620px に寄せる */
   @media (min-width: 700px) { .x-tabbar { padding-left: max(8px, calc(50% - 310px)); padding-right: max(8px, calc(50% - 310px)); } }
@@ -142,7 +163,14 @@
       margin: calc(var(--st) + 16px) 0 calc(var(--sb) + 16px) 16px; padding: 22px 14px 14px !important; border-radius: 26px; box-shadow: var(--shadow);
       background: var(--glass); border: 1px solid var(--glass-line);
     }
-    .x-tab { flex-direction: row; justify-content: flex-start; gap: 12px; height: auto; margin: 0; padding: 10px 14px; border-radius: 16px; font-size: 15.5px; }
+    /* 左のメニュー：アイコンは色のまま・えらんだ行はうすい色の地＋アイコンのうしろに色の丸（★ 2026-11-30 下のバーの案A にそろえた） */
+    .x-tab { flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; height: auto; margin: 0; padding: 8px 12px; border-radius: 16px; font-size: 15.5px; color: var(--text-2); }
+    .x-tab::before { left: 8px; top: 50%; width: 44px; height: 44px; margin: -22px 0 0;box-shadow: 0 4px 10px color-mix(in srgb, var(--p) 40%, transparent); }
+    .x-tab svg.x-ti { width: 30px; height: 30px; margin: 0 3px; }
+    .x-tab.on { background: color-mix(in srgb, var(--p) 13%, transparent); }
+    .x-tab.on svg.x-ti { transform: scale(.86); }
+    .x-tab:active svg.x-ti, .x-tab.on:active svg.x-ti { transform: scale(.8); }
+    .x-tab:hover:not(.on) { background: color-mix(in srgb, var(--p) 7%, transparent); }
     /* ★ 2026-11-25 左のメニューはホームが上（下のタブはまん中＝shell.js の TABS の順） */
     .x-side-logo { order: -2; }
     .x-tab[data-tab="home"] { order: -1; }

@@ -1,21 +1,21 @@
-// XEVARION II — ガチャの演出（第3回で決定）
-// ・A オービット・サモン：軌道の輪がだんだん速く回る → 光の粒が中心へ → はじけて結果へ（約2.3秒）
-// ・レア度の色：最初はいつも青。キャラがいると途中で金、2人以上か完凸なら虹に変わる（昇格）
-// ・キャラの登場：出るたびに毎回（属性の色の光＋キャラの絵のカード＋名前＋NEW／凸／完凸の印・タップで次へ）
-//   ★ 2026-11-25 ご指定：絵は LD なしの絵（banner-940）を白いふちのカードで（LD はホームで動かすときだけ）
-// ・「スキップ」で結果まで。省電力・「演出を短く」では演出も登場もとばして結果へ（粒は出さない）
+// XEVARION II — ガチャの演出
+// ★ 2026-11-30 第8回で C グランド・カード に作り直した（前は A オービット・サモン＝軌道の輪が回る）
+// ・カードが舞台に並ぶ（10連＝5×2・1回＝1枚）→ キャラ以外のカードが順にめくれる（中はオービット）
+// ・レア度の色（昇格）：舞台の光とカードの裏はいつも青から。キャラがいると、めくっている途中で金、2人以上か完凸なら虹に変わる（光の輪＋ゆれ）
+// ・キャラのカードはふるえて光る → 前へ飛び出して回り → くだけて、キャラが登場（第3回：出るたびに毎回・タップで次へ・4秒で自動）
+//   ★ 2026-11-25 ご指定：キャラの絵は LD なしの絵（banner-940）
+// ・「スキップ」で結果まで。省電力・「演出を短く」では演出も登場もとばして結果へ
+// ・動きは Web Animations だけ（毎コマ描くループは使わない＝電池にやさしく、動作モードのコマ落ちの判定にもかからない）
 import { t } from '../core/i18n.js';
 import * as power from '../core/power.js';
+import * as gacha from '../core/gacha.js';
 import { byId, art, ELEMENTS } from '../core/chara.js';
 import { fmt, esc } from '../ui/dom.js';
-import { anim, orbitSVG, recolorOrbit, runner, canvasLayer, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
+import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
 
+const ORB = 'assets/ui/orbit.svg';   // オービットの絵（第8回 案A クリスタル）
 const EL = { flare: ['#ff5b4a', '#ffc3a0'], tide: ['#2e9bff', '#b6e8ff'], terra: ['#25b871', '#d4f7b0'], nova: ['#f0a91c', '#ffeaa8'], void: ['#8e5cff', '#dccbff'] };
-const LV = {
-  1: { ring: ['#22e4ff', '#3a6bff', '#9a3dff', '#e35bff'], glow: 'rgba(58,107,255,.55)', dot: '#9fe9ff' },
-  2: { ring: ['#fff4c2', '#ffd56a', '#ff9f2e', '#ffd56a'], glow: 'rgba(255,190,70,.6)', dot: '#ffe08a' },
-  3: { ring: ['#ff6b9e', '#ffd56a', '#5df0ff', '#9a7bff'], glow: 'rgba(255,255,255,.6)', dot: '#ffffff' },
-};
+const RB = ['#ff6b9e', '#ffd56a', '#5df0ff', '#9a7bff', '#ffffff'];
 
 /** 1＝キャラなし（青）・2＝キャラ1人（金）・3＝2人以上か完凸（虹） */
 export function level(results) {
@@ -24,6 +24,9 @@ export function level(results) {
   return chars.length ? 2 : 1;
 }
 const tagOf = (r) => (r.over ? t('gacha.over', { n: r.over }) : r.max ? t('gacha.max') : r.isNew ? t('gacha.new') : t('gacha.awk', { n: r.awk }));
+const rnd = (a, b) => a + Math.random() * (b - a);
+/** 光の粒・かけらの数（高画質 1・バランス 0.5） */
+const many = (n) => Math.max(4, Math.round(n * power.profile().particles));
 
 function add(host, cls, html = '') {
   const e = document.createElement('div');
@@ -37,7 +40,8 @@ function add(host, cls, html = '') {
 export async function showResult(results, { okLabel } = {}) {
   const host = add(document.body, 'gx', '<div class="p-stars"></div>');
   const chars = results.filter((r) => r.type === 'char');
-  await preloadAll(chars.flatMap((r) => [art(r.id, 'face-256'), art(r.id, 'banner-940')]), 1500);
+  await preloadAll([ORB, 'assets/brand/mark-256.webp', ...chars.flatMap((r) => [art(r.id, 'face-256'), art(r.id, 'banner-940')])], 1500);
+  let played = false;
   if (!short()) {
     const R = runner();
     const skip = document.createElement('button');
@@ -51,8 +55,13 @@ export async function showResult(results, { okLabel } = {}) {
     });
     host.appendChild(skip);
     try {
-      if (!results.every((r) => r.pity)) await summon(host, R, level(results), results.length === 1 ? 0.75 : 1);
-      for (const r of chars) await cutIn(host, R, r);
+      if (results.every((r) => r.pity)) {   // 天井の交換：カードは並べず、すぐ登場
+        flash(host);
+        for (const r of chars) await reveal(host, R, r);
+      } else {
+        await deal(host, R, results, level(results));
+      }
+      played = true;
     } catch (e) {
       if (e !== SKIP && e !== STOP) console.error(e);
     }
@@ -60,101 +69,129 @@ export async function showResult(results, { okLabel } = {}) {
   }
   host.getAnimations?.({ subtree: true }).forEach((a) => a.cancel());
   host.innerHTML = '<div class="p-stars"></div>';
-  await grid(host, results, okLabel);
+  await grid(host, results, okLabel, played);
   host.remove();
 }
 
-/** A オービット・サモン */
-async function summon(host, R, lv, k) {
-  const wrap = add(host, '', '');
-  wrap.style.cssText = 'position:absolute;inset:0';
-  const glow = add(wrap, 'gx-glow');
-  glow.style.setProperty('--g', LV[1].glow);
-  const ring = add(wrap, 'gx-ring', orbitSVG({ w: 430, stroke: 4, colors: LV[1].ring }));
-  anim(ring, [{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], { d: 420 });
-  const [g1, g2] = ring.querySelectorAll('g');
-  const D = 2100 * k;
-  anim(g1, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(1080deg)' }], { d: D, ease: 'cubic-bezier(.55,0,.9,.5)' });
-  anim(g2, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-900deg)' }], { d: D, ease: 'cubic-bezier(.55,0,.9,.5)' });
+/** C グランド・カード：並べる → めくる（とちゅうで昇格）→ キャラのカードを1枚ずつ */
+async function deal(host, R, results, lv) {
+  const one = results.length === 1;
+  const st = add(host, 'gx-st lv1', '<i class="gx-spot l"></i><i class="gx-spot r"></i><i class="gx-floor"></i>');
+  const deck = add(st, 'gx-deck' + (one ? ' one' : ''));
+  const cards = results.map((r, i) => {
+    const c = add(deck, 'gx-c' + (r.type === 'char' ? ' char ' + (byId(r.id)?.el || '') : ''), `<div class="f bk"></div><div class="f fr">${front(r)}</div>`);
+    anim(c, [{ transform: `translateY(${one ? 180 : 260}px) rotate(${rnd(-30, 30).toFixed(1)}deg) scale(.6)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 420, delay: i * 55 });
+    return c;
+  });
+  await R.wait(420 + results.length * 55 + 220);
 
-  // 光の粒（数は動作モードしだい：高画質70・バランス35・省電力0）
-  const N = Math.round(70 * power.profile().particles);
-  let col = LV[1].dot;
-  let stopLoop = null;
-  if (N > 0) {
-    const { g, w, h } = canvasLayer(wrap);
-    const cx = w / 2;
-    const cy = h * 0.46;
-    const R0 = Math.min(w, 520) * 0.45;
-    const ps = Array.from({ length: N }, () => ({ a: Math.random() * 6.283, r: R0 * (0.55 + Math.random() * 0.45), s: 0.6 + Math.random() * 0.9, z: 1 + Math.random() * 2 }));
-    const t0 = performance.now();
-    stopLoop = power.loop((dt, now) => {
-      const kk = Math.min(1, (now - t0) / D);
-      const f = dt / 16.7;
-      g.clearRect(0, 0, w, h);
-      g.fillStyle = col;
-      for (const p of ps) {
-        p.a += 0.03 * p.s * (1 + kk * 3) * f;
-        p.r *= 1 - 0.012 * p.s * (1 + kk * 2) * f;
-        if (p.r < 6) p.r = R0 * (0.55 + Math.random() * 0.45);
-        g.globalAlpha = 0.4 + 0.6 * (1 - p.r / R0);
-        g.beginPath();
-        g.arc(cx + Math.cos(p.a) * p.r, cy + Math.sin(p.a) * p.r * 0.55, p.z, 0, 6.283);
-        g.fill();
-      }
-      g.globalAlpha = 1;
-    });
+  let now = 1;
+  const promote = async (to) => {   // 昇格：舞台の光とカードの裏の色が変わる（光の輪＋ゆれ）
+    if (to <= now) return;
+    now = to;
+    st.classList.remove('lv1', 'lv2', 'lv3');
+    st.classList.add('lv' + to);
+    const p = add(st, 'gx-pulse');
+    p.style.setProperty('--pc', to === 3 ? '#ffffff' : '#ffd56a');
+    anim(p, [{ scale: 1, opacity: 1 }, { scale: 12, opacity: 0 }], { d: 700, ease: 'ease-out' }).then(() => p.remove());
+    anim(deck, [{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { d: 380 });
+    await R.wait(540);
+  };
+
+  // キャラ以外を順にめくる。10連は3枚めくったら金・6枚めくったら虹（その色まで上がるときだけ）
+  const miss = results.map((r, i) => i).filter((i) => results[i].type !== 'char');
+  if (one) { if (lv >= 2) await promote(2); if (lv >= 3) await promote(3); }
+  for (let k = 0; k < miss.length; k++) {
+    if (k === 3 && lv >= 2) await promote(2);
+    if (k === 6 && lv >= 3) await promote(3);
+    cards[miss[k]].classList.add('flip');
+    await R.wait(one ? 380 : 120);
   }
-  try {
-    await R.wait(1000 * k);
-    if (lv >= 2) { // 昇格
-      recolorOrbit(ring.querySelector('svg'), LV[lv].ring);
-      col = LV[lv].dot;
-      glow.style.setProperty('--g', LV[lv].glow);
-      const pulse = add(wrap, 'gx-pulse');
-      pulse.style.setProperty('--pc', lv === 3 ? '#ffffff' : '#ffd56a');
-      anim(pulse, [{ scale: 1, opacity: 1 }, { scale: 9, opacity: 0 }], { d: 650, ease: 'ease-out' });
-      if (lv === 3) anim(ring, [{ filter: 'hue-rotate(0deg)' }, { filter: 'hue-rotate(360deg)' }], { d: 900, it: 2, ease: 'linear' });
-    }
-    await R.wait(Math.max(300, D - 1000 * k));
-    anim(ring, [{ scale: 1, opacity: 1 }, { scale: 0.1, opacity: 0 }], { d: 300, ease: 'ease-in' });
-    const core = add(wrap, 'gx-core');
-    await anim(core, [{ scale: 0.2 }, { scale: 18 }], { d: 420, ease: 'ease-in' });
-    const fl = add(wrap, 'gx-flash');
-    await anim(fl, [{ opacity: 0 }, { opacity: 1 }], { d: 120 });
-    await R.wait(80);
-  } finally {
-    stopLoop?.();
+  await promote(lv);   // めくるカードが少ないとき（キャラが多いとき）も、ここまでに上げる
+
+  // キャラのカード（出た順に1枚ずつ）
+  for (let i = 0; i < results.length; i++) {
+    if (results[i].type === 'char') await burst(host, deck, cards[i], R, results[i], lv);
   }
-  wrap.remove();
+  await R.wait(results.some((r) => r.type === 'char') ? 380 : 700);
 }
 
-/** キャラの登場（タップで次へ・4秒で自動） */
-async function cutIn(host, R, r) {
+/** カードの表（めくったときに見えるもの） */
+function front(r) {
+  if (r.type === 'char') return `<img class="who" src="${art(r.id, 'face-256')}" alt="">`;
+  if (r.type === 'orbit') return `<img class="ob" src="${ORB}" alt="">`;
+  return '<i class="x-cur xeva"></i>';
+}
+
+/** 光るカード：ふるえる → 前へ飛び出して回る → くだける → キャラの登場 → 舞台にもどる（表になったカード） */
+async function burst(host, deck, card, R, r, lv) {
+  card.classList.add('glow');
+  card.classList.toggle('rb', lv === 3);
+  deck.classList.add('dim');
+  await anim(card, [{ transform: 'none' }, { transform: 'rotate(-5deg) scale(1.04)' }, { transform: 'rotate(5deg) scale(1.07)' }, { transform: 'rotate(-4deg) scale(1.07)' }, { transform: 'rotate(4deg) scale(1.04)' }, { transform: 'none' }], { d: 720, ease: 'ease-in-out', fill: 'none' });
+  await R.wait(0);   // スキップされていたらここで止まる
+  const hr = host.getBoundingClientRect();
+  const cr = card.getBoundingClientRect();
+  const ghost = card.cloneNode(true);
+  ghost.classList.add('ghost');
+  host.appendChild(ghost);
+  Object.assign(ghost.style, { left: cr.left - hr.left + 'px', top: cr.top - hr.top + 'px', width: cr.width + 'px', height: cr.height + 'px' });
+  card.style.visibility = 'hidden';
+  const dx = hr.width / 2 - (cr.left - hr.left) - cr.width / 2;
+  const dy = hr.height * 0.45 - (cr.top - hr.top) - cr.height / 2;
+  const sc = Math.max(1.2, Math.min(2.8, (hr.height * 0.3) / cr.height));
+  await anim(ghost, [{ transform: 'perspective(900px)' }, { transform: `perspective(900px) translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${sc.toFixed(2)}) rotateY(360deg)` }], { d: 880, ease: 'cubic-bezier(.5,0,.2,1)' });
+  await R.wait(0);
+  // くだける（かけらが飛び散る）＋白い光
+  const n = many(16);
+  for (let i = 0; i < n; i++) {
+    const sh = add(host, 'gx-shard' + (lv === 3 ? ' rb' : ''));
+    const a = (i / n) * Math.PI * 2 + rnd(-0.2, 0.2);
+    anim(sh, [{ transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1 }, { transform: `translate(calc(-50% + ${(Math.cos(a) * rnd(120, 210)).toFixed(0)}px), calc(-50% + ${(Math.sin(a) * rnd(120, 230)).toFixed(0)}px)) rotate(${rnd(-320, 320).toFixed(0)}deg)`, opacity: 0 }], { d: 820 }).then(() => sh.remove());
+  }
+  flash(host);
+  ghost.remove();
+  await reveal(host, R, r);
+  // 舞台にもどる：そのカードは表（キャラの顔）に
+  card.style.visibility = '';
+  card.classList.remove('glow', 'rb');
+  card.classList.add('flip');
+  deck.classList.remove('dim');
+  await R.wait(260);
+}
+
+function flash(host) {
+  const fl = add(host, 'gx-flash');
+  anim(fl, [{ opacity: 1 }, { opacity: 0 }], { d: 520 }).then(() => fl.remove());
+}
+
+/** 光の粒が降る（虹のときは5色） */
+function sparkles(host, n, col) {
+  for (let i = 0; i < n; i++) {
+    const s = add(host, 'gx-sp');
+    s.style.left = rnd(4, 96).toFixed(1) + '%';
+    s.style.background = col === 'rb' ? RB[i % RB.length] : col;
+    anim(s, [{ transform: 'translateY(-20px) rotate(45deg) scale(.4)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translateY(${rnd(380, 640).toFixed(0)}px) rotate(45deg) scale(1)`, opacity: 0 }], { d: rnd(1400, 2600), delay: rnd(0, 900), ease: 'linear' }).then(() => s.remove());
+  }
+}
+
+/** キャラの登場：まん中の大きなカード（LD なしの絵・名前の板・NEW／凸／完凸の印）。タップで次へ・4秒で自動 */
+async function reveal(host, R, r) {
   const c = byId(r.id);
   if (!c) return;
   const [c1, c2] = EL[c.el] || EL.void;
-  const ov = add(host, 'gx-cut');
+  const ov = add(host, 'gx-rv');
   ov.style.setProperty('--c', c1);
   ov.style.setProperty('--c2', c2);
-  anim(ov, [{ opacity: 0 }, { opacity: 1 }], { d: 220 });
-  for (let i = 0; i < 2; i++) {
-    const b = add(ov, 'gx-band');
-    b.style.top = 18 + i * 34 + '%';
-    b.style.height = 46 - i * 22 + 'px';
-    anim(b, [{ transform: 'skewY(-14deg) translateX(-60%)' }, { transform: 'skewY(-14deg) translateX(60%)' }], { d: 700, delay: 80 + i * 120, ease: 'ease-out' });
-  }
-  const im = new Image();
-  im.src = art(r.id, 'banner-940');
-  im.className = 'gx-art';
-  im.alt = c.name;
-  ov.appendChild(im);
-  anim(im, [{ opacity: 0, transform: 'translateX(70px) rotate(8deg) scale(1.06)' }, { opacity: 1, transform: 'rotate(3deg)' }], { d: 520, delay: 120 });
-  const nm = add(ov, 'gx-cname', `<small>${c.en}</small><b>${esc(c.name)}</b><span>${ELEMENTS[c.el].en}</span>`);
-  anim(nm, [{ opacity: 0, transform: 'translateX(-30px)' }, { opacity: 1, transform: 'none' }], { d: 450, delay: 260 });
   const tag = tagOf(r);
-  const st = add(ov, 'gx-stamp' + (r.max ? ' rb' : '') + (/[^\x00-\x7F]/.test(tag) ? ' jp' : ''), esc(tag));
-  anim(st, [{ opacity: 0, transform: 'rotate(-8deg) scale(1.7)' }, { opacity: 1, transform: 'rotate(-8deg) scale(1)' }], { d: 380, delay: 640, ease: 'cubic-bezier(.3,1.6,.5,1)' });
+  const hero = add(ov, 'gx-hero' + (r.max ? ' rb' : ''), `<img src="${art(r.id, 'banner-940')}" alt="${esc(c.name)}">
+    <div class="gx-plate"><small>${c.en}</small><b>${esc(c.name)}</b><i>${ELEMENTS[c.el].en}</i></div>
+    <span class="gx-stamp${/[^\x00-\x7F]/.test(tag) ? ' jp' : ''}">${esc(tag)}</span><i class="gx-hshine"></i>`);
+  anim(ov, [{ opacity: 0 }, { opacity: 1 }], { d: 220 });
+  await anim(hero, [{ scale: 1.35, opacity: 0 }, { scale: 1, opacity: 1 }], { d: 560 });
+  await R.wait(0);
+  hero.classList.add('on');
+  sparkles(ov, many(30), r.max ? 'rb' : c2);
   add(ov, 'gx-hint', t('gacha.tapNext'));
   await R.tapOr(ov, 4000);
   await anim(ov, [{ opacity: 1 }, { opacity: 0 }], { d: 220 });
@@ -166,17 +203,22 @@ function card(r) {
     const c = byId(r.id);
     return `<div class="gx-card char ${c.el}"><img src="${art(c.id, 'face-256')}" alt=""><span class="tag">${esc(tagOf(r))}</span><span class="lab">${esc(c.name)}</span></div>`;
   }
-  if (r.type === 'orbit') return `<div class="gx-card orbit"><img src="assets/brand/mark-512.webp" alt=""><b>${t('gacha.itemOrbit')}</b></div>`;   // キャラ以外（2026-11-24〜）
+  if (r.type === 'orbit') return `<div class="gx-card orbit"><img src="${ORB}" alt=""><b>${t('gacha.itemOrbit')}</b></div>`;   // キャラ以外（2026-11-24〜）
   return `<div class="gx-card xeva"><i class="x-cur xeva"></i><b>${fmt(r.n)}</b></div>`;
 }
 
-/** 結果の一覧（カードが順に返る） */
-async function grid(host, results, okLabel) {
+/** 結果の一覧。played＝カードの演出を最後まで見たとき（もうめくったので、ふわっと出すだけ） */
+async function grid(host, results, okLabel, played) {
+  const orbs = results.filter((r) => !r.pity).length;   // オービットは1回ひくごとに +1（キャラが出た回も・core/gacha.js の pull）。天井の交換（pity）ではふえない
+  const pity = gacha.GRAND_DEBUT.pity;   // 天井はどのガチャも同じ数（オービットはガチャ共通）
+  const o = gacha.orbit();
+  const sum = orbs ? `<p class="gx-sum"><img src="${ORB}" alt=""><b>${t('gacha.sumOrbit', { n: orbs })}</b><small>${o >= pity ? t('gacha.pityReady') : t('gacha.toPity', { n: pity - o })}</small></p>` : '';
   const box = add(host, 'gx-res', `<h2>${t('gacha.result')}</h2>
-    <div class="gx-grid ${results.length === 1 ? 'one' : ''}">${results.map(card).join('')}</div>
+    <div class="gx-grid ${results.length === 1 ? 'one' : ''}">${results.map(card).join('')}</div>${sum}
     <div class="gx-foot"><button type="button" class="x-btn primary" data-ok>${esc(okLabel || t('btn.ok'))}</button></div>`);
   const fast = short();
-  box.querySelectorAll('.gx-card').forEach((c, i) => anim(c, [{ opacity: 0, transform: 'perspective(500px) rotateY(90deg)' }, { opacity: 1, transform: 'none' }], { d: fast ? 120 : 380, delay: fast ? 0 : i * 70 }));
+  if (played) anim(box, [{ opacity: 0 }, { opacity: 1 }], { d: 260 });
+  else box.querySelectorAll('.gx-card').forEach((c, i) => anim(c, [{ opacity: 0, transform: 'perspective(500px) rotateY(90deg)' }, { opacity: 1, transform: 'none' }], { d: fast ? 120 : 380, delay: fast ? 0 : i * 70 }));
   const ok = box.querySelector('[data-ok]');
   await new Promise((res) => ok.addEventListener('click', res, { once: true }));
 }

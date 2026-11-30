@@ -73,7 +73,7 @@
     /* 画面の端（--sb は core/viewport.js が実測で上書きする） */
     --st: env(safe-area-inset-top, 0px);
     --sb: env(safe-area-inset-bottom, 0px);
-    --tab-h: 60px;
+    --tab-h: 74px;     /* ★ 2026-11-30 第8回 案A 初代風カラフル（前は 60px） */
     --side-w: 232px;   /* PC・iPad 横の左のメニュー（D1） */
 
     /* 中身 */
@@ -90,8 +90,12 @@
     --shadow-s: 0 3px 10px rgba(110, 100, 220, .16);
     --shadow-pan: 0 14px 28px rgba(100, 80, 210, .30);
     --accent: #7b68ee;
-    --tab-bg: rgba(255, 255, 255, .94);
-    --chrome: #fbfaff;                     /* iPhone の下の帯（下のタブの色と同じ） */
+    /* 下のバー（★ 2026-11-30 第8回 案A 初代風カラフル：白 → うすい灰の地・上のふちに白と灰の線） */
+    --bar-bg: linear-gradient(180deg, #ffffff 0, #f5f7fc 30px, #eceff7 100%);
+    --bar-hi: #ffffff;                     /* 上のふちの白い線・えらんだ丸のまわりの白 */
+    --bar-edge: #d3d8e6;
+    --bar-text: #5a6380;
+    --chrome: #eceff7;                     /* iPhone の下の帯（下のバーのいちばん下の色と同じ） */
   }
 
   /* 暗い（設定で「暗い」を選んだときだけ）。E2 の暗い見た目は見本で相談してから作り直す */
@@ -110,8 +114,11 @@
     --shadow: 0 8px 22px rgba(0, 0, 0, .3);
     --shadow-s: 0 3px 10px rgba(0, 0, 0, .3);
     --accent: #a99cff;
-    --tab-bg: rgba(20, 23, 58, .96);
-    --chrome: #14173a;
+    --bar-bg: linear-gradient(180deg, #282d61 0, #1f2353 30px, #191c46 100%);
+    --bar-hi: #282d61;
+    --bar-edge: rgba(0, 0, 0, .35);
+    --bar-text: #b4bce0;
+    --chrome: #191c46;
   }
 
   /* 省電力・動きを減らす：うつりかわりを短く（core/power.js が data-power を付ける） */

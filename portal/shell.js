@@ -1,7 +1,6 @@
 // XEVARION II — 画面の枠（下のタブ／左のメニュー）と、上のバー（アイコン・名前・お金）
 // ★ 2026-11-24 第6回の刷新（D1 幅で組みかえる）：iPhone・iPad 縦＝下のタブ／PC・iPad 横＝左に縦のメニュー（ロゴ・タブ・プロフィール）
 //   どちらも同じ <nav>。形は ui/components.css の幅の決まり（1024px 以上の横向き・または 1200px 以上）で変わる
-import { ico } from '../ui/icons.js';
 import { fmt, esc } from '../ui/dom.js';
 import { t } from '../core/i18n.js';
 import * as router from '../core/router.js';
@@ -15,13 +14,22 @@ import * as vet from '../core/veteran.js';
 //   PC・iPad 横の左のメニューはホームが上（ホーム・キャラ・アプリ・ガチャ・メニュー）＝ components.css の order で並べかえる
 const TABS = ['chara', 'apps', 'home', 'gacha', 'menu'];
 const EN = { home: 'HOME', apps: 'APPS', gacha: 'GACHA', chara: 'CHARA', menu: 'MENU' };
+// ★ 2026-11-30 第8回 案A 初代風カラフル：塗りのアイコン（p＝タブの色・s＝2つ目の色・w＝白・k＝線）。色は components.css の .x-tab[data-tab]
+const TAB_ICO = {
+  chara: '<circle class="s k" cx="12" cy="8.2" r="4.3"/><path class="p k" d="M4 20.6c.7-4.6 3.8-7.2 8-7.2s7.3 2.6 8 7.2Z"/>',
+  apps: '<rect class="p k" x="3.4" y="3.4" width="7.6" height="7.6" rx="2.2"/><rect class="s k" x="13" y="3.4" width="7.6" height="7.6" rx="2.2"/><rect class="s k" x="3.4" y="13" width="7.6" height="7.6" rx="2.2"/><rect class="p k" x="13" y="13" width="7.6" height="7.6" rx="2.2"/>',
+  home: '<path class="s k" d="M15.4 4.6h2.8v4.2l-2.8-2.4Z"/><path class="p k" d="M3.4 11.2 12 4l8.6 7.2v8.4a1.4 1.4 0 0 1-1.4 1.4H4.8a1.4 1.4 0 0 1-1.4-1.4Z"/><path class="w k" d="M9.6 21v-5.6h4.8V21Z"/>',
+  gacha: '<path class="s k" d="M3.4 12a8.6 8.6 0 0 1 17.2 0Z"/><path class="w k" d="M3.4 12a8.6 8.6 0 0 0 17.2 0Z"/><path class="p k" d="M3 10.9h18v2.4H3z"/><circle class="w k" cx="12" cy="12.1" r="2.4"/>',
+  menu: '<rect class="p k" x="3.6" y="4.4" width="16.8" height="3.8" rx="1.9"/><rect class="s k" x="3.6" y="10.1" width="16.8" height="3.8" rx="1.9"/><rect class="p k" x="3.6" y="15.8" width="11" height="3.8" rx="1.9"/>',
+};
+const tabIco = (k) => `<svg class="x-ti" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICO[k]}</svg>`;
 let bar = null;
 
 export function buildShell(app) {
   app.innerHTML = `<main id="screen"></main>
     <nav class="x-tabbar" id="tabbar" hidden>
       <div class="x-side-logo"><img class="mk" src="assets/brand/mark-256.webp" alt=""><img class="wm" src="assets/brand/wordmark-navy-560.webp" alt="XEVARION II"></div>
-      ${TABS.map((k) => `<button type="button" class="x-tab" data-tab="${k}">${ico(k)}<span>${t('tab.' + k)}<small>${EN[k]}</small></span></button>`).join('')}
+      ${TABS.map((k) => `<button type="button" class="x-tab" data-tab="${k}">${tabIco(k)}<span>${t('tab.' + k)}<small>${EN[k]}</small></span></button>`).join('')}
       <button type="button" class="x-side-me" data-tab="menu"><img alt="" data-sm="ava" hidden><div><b data-sm="name"></b><small><i class="p-vet" data-sm="vet" hidden>${t('vet.badge')}</i><span data-sm="id"></span></small></div></button>
     </nav>`;
   bar = app.querySelector('#tabbar');

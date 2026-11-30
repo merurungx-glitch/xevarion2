@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- オービットの小さい版（28px より小さく出すとき・光とキラキラなし・結晶を大きく・輪を太く）。大きいときは orbit.svg -->
+  <defs>
+    <linearGradient id="f1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9fbff"/><stop offset="1" stop-color="#5fd6ff"/></linearGradient>
+    <linearGradient id="f2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fb4ff"/><stop offset="1" stop-color="#4560ff"/></linearGradient>
+    <linearGradient id="f3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d86ff"/><stop offset="1" stop-color="#9152ff"/></linearGradient>
+    <linearGradient id="f4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8050ff"/><stop offset="1" stop-color="#e04fbf"/></linearGradient>
+    <linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2fc8ff"/><stop offset=".5" stop-color="#9aa8ff"/><stop offset="1" stop-color="#ff69c9"/></linearGradient>
+  </defs>
+  <g transform="rotate(-16 50 58)">
+    <path d="M2 58 A48 16 0 0 1 98 58" fill="none" stroke="url(#r)" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M50 2 L22 36 L50 46Z" fill="url(#f1)"/>
+    <path d="M50 2 L78 36 L50 46Z" fill="url(#f2)"/>
+    <path d="M22 36 L50 98 L50 46Z" fill="url(#f3)"/>
+    <path d="M78 36 L50 98 L50 46Z" fill="url(#f4)"/>
+  </g>
+  <g transform="rotate(-16 50 58)">
+    <path d="M98 58 A48 16 0 0 1 2 58" fill="none" stroke="url(#r)" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

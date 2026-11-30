@@ -226,52 +226,63 @@
   .gc { background: var(--page); color: var(--text); }
   .gc .p-stars { display: none; }
   .gc-body { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 4px 16px 26px; }
-  /* ★ 2026-11-29 ガチャの切りかえ（いまひけるガチャが2つ以上のとき）：バナーの小さな絵＋期間の札＋名前 */
-  .gc-tabs { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+  /* ★ 2026-11-30 第8回 案1 ショーケース：切りかえは小さな札・金のふちのバナー（光が流れる）・ピックアップは全身の絵のカード・
+       天井は丸いメーター（まん中にオービット）・10回ひくは金のボタン。光の流れは省電力・動きを減らすでは止める */
+  /* ガチャの切りかえ（いまひけるガチャが2つ以上のとき）：バナーの小さな絵＋期間の札＋名前 */
+  .gc-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
   .gc-tabs[hidden] { display: none; }
-  .gc-tab { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 5px 5px 7px; border-radius: 16px; background: var(--glass); border: 2px solid var(--glass-line); box-shadow: var(--shadow-s); text-align: left; opacity: .72; transition: opacity var(--dur), border-color var(--dur), box-shadow var(--dur), transform var(--dur) var(--ease); }
-  .gc-tab img { display: block; width: 100%; aspect-ratio: 1200 / 643; object-fit: cover; border-radius: 11px; }
-  .gc-tab span { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 0 3px; }
-  .gc-tab em { flex: none; font-style: normal; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
+  .gc-tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; height: 52px; padding: 4px 10px 4px 4px; border-radius: 15px; background: rgba(255, 255, 255, .72); border: 1.5px solid rgba(255, 255, 255, .95); box-shadow: var(--shadow-s); text-align: left; color: var(--text-2); transition: background var(--dur), box-shadow var(--dur), transform var(--dur) var(--ease); }
+  .gc-tab img { flex: none; height: 36px; width: auto; aspect-ratio: 1200 / 643; object-fit: cover; border-radius: 9px; }
+  .gc-tab span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .gc-tab em { align-self: flex-start; font-style: normal; font-size: 9.5px; font-weight: 900; line-height: 1.5; padding: 0 7px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
   .gc-tab.fest em { background: linear-gradient(90deg, #e0303f, #b5121b); color: #fff; }
-  .gc-tab b { min-width: 0; font-size: 11.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 420px) { .gc-tab b { display: none; } }   /* iPhone の幅では名前は絵の中のロゴで（札だけ残す） */
-  .gc-tab.on { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow); transform: translateY(-1px); }
-  .gc-ban { position: relative; aspect-ratio: 1200 / 643; border: 5px solid #fff; background: #fff; box-shadow: var(--shadow-pan); }
-  .gc-ban::after { content: ""; position: absolute; inset: 5px; border: 1.5px solid rgba(255, 255, 255, .95); pointer-events: none; }
-  .gc-ban img { width: 100%; height: 100%; object-fit: cover; }
+  .gc-tab b { font-size: 11.5px; font-weight: 900; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .gc-tab.on { background: linear-gradient(90deg, #4f9dff, #8f7bff); color: #fff; border-color: rgba(255, 255, 255, .9); box-shadow: 0 6px 16px rgba(100, 90, 230, .35); }
+  .gc-tab.fest.on { background: linear-gradient(90deg, #e0303f, #ff5f6d); box-shadow: 0 6px 16px rgba(210, 40, 60, .35); }
+  .gc-tab.on em { background: rgba(255, 255, 255, .92); color: var(--accent); }
+  .gc-tab.fest.on em { color: #c41a2a; }
+  .gc-tab:active { transform: scale(.97); }
+  /* バナー：金のふち（白い線＋金の帯）・左上に LIMITED のリボン（期間限定）・右下に期間・左下に新しく参戦した子 */
+  .gc-ban { position: relative; padding: 4px; border-radius: 20px; background: linear-gradient(135deg, #fff6cf, #ffd25a 26%, #fff1b8 48%, #e9a51e 72%, #fff3c4); box-shadow: 0 0 0 1.5px #fff, 0 14px 30px rgba(90, 60, 200, .28); }
+  .gc-bi { position: relative; aspect-ratio: 1200 / 643; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .95); }
+  .gc-bi .gc-bimg { width: 100%; height: 100%; object-fit: cover; }
+  .gc-rib { position: absolute; left: -36px; top: 16px; z-index: 2; width: 136px; padding: 4px 0; transform: rotate(-35deg); text-align: center; background: linear-gradient(90deg, #e0303f, #ff6b6b); color: #fff; font: 900 10.5px/1.2 var(--font-en); letter-spacing: .16em; box-shadow: 0 2px 8px rgba(120, 0, 20, .35); }
+  .gc-shine { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+  .gc-shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 30%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); transform: translateX(-160%) skewX(-18deg); animation: gc-shine 4.2s ease-in-out 1s infinite; }
+  @keyframes gc-shine { 0% { transform: translateX(-160%) skewX(-18deg); } 36%, 100% { transform: translateX(460%) skewX(-18deg); } }
+  :root[data-power="saver"] .gc-shine, :root[data-motion="reduced"] .gc-shine { display: none; }
   /* ★ 2026-11-25 新しく参戦した子の札（バナーの左下） */
-  .gc-ban .gc-new { position: absolute; left: 12px; bottom: 12px; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 5px; border-radius: 99px; background: rgba(255, 255, 255, .95); box-shadow: var(--shadow-s); font-size: 12.5px; font-weight: 900; color: var(--text); }
+  .gc-ban .gc-new { position: absolute; left: 10px; bottom: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 5px; border-radius: 99px; background: rgba(255, 255, 255, .95); box-shadow: var(--shadow-s); font-size: 12.5px; font-weight: 900; color: var(--text); }
   .gc-new b { font: 900 11px/1 var(--font-disp); letter-spacing: .08em; color: #fff; background: var(--grad-tag); border-radius: 99px; padding: 5px 8px; }
   .gc-ban .gc-new img { width: 26px; height: 26px; border-radius: var(--r-face); object-fit: cover; box-shadow: 0 0 0 2px #fff; }
-  .gc-name { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin: 14px 2px 8px; }
-  .gc-name b { font-size: 16px; font-weight: 900; letter-spacing: .02em; }
+  .gc-name { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin: 14px 4px 4px; }
+  .gc-name b { font-size: 17px; font-weight: 900; letter-spacing: .02em; }
   .gc-name small { font-size: 12px; font-weight: 700; color: var(--text-3); white-space: nowrap; }
   .gc-term { display: flex; align-items: center; gap: 6px; flex: none; }
   .gc-lim { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; padding: 2px 8px; border-radius: 99px; background: linear-gradient(90deg, #e0303f, #b5121b); }
   .gc-term .gc-lim + small { color: #b5121b; font-weight: 800; }
-  .gc-chips span.who { display: inline-flex; align-items: center; gap: 5px; color: var(--text); }
-  .gc-chips .who img { width: 20px; height: 20px; border-radius: var(--r-face); object-fit: cover; }
-  .gc-chips .who i { width: 1px; height: 12px; margin: 0 3px; background: var(--line); }
-  .gc-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-  .gc-chips span { font-size: 11.5px; font-weight: 800; padding: 4px 11px; border-radius: 99px; background: var(--glass); color: var(--accent); border: 1px solid var(--glass-line); box-shadow: var(--shadow-s); }
-  /* ★ 2026-11-30 ピックアップの子（持っているか・押すと絵を大きく） */
-  .gc-pu { margin: -2px 0 14px; padding: 12px 12px 10px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; box-shadow: var(--shadow); }
-  .gc-puh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 9px; }
-  .gc-puh b { font-size: 14px; font-weight: 900; }
-  .gc-puh small { font-size: 11px; font-weight: 700; color: var(--text-3); text-align: right; }
-  .gc-pul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .gc-pul.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gc-puc { --c: var(--accent); display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 0; background: none; text-align: center; }
+  /* ピックアップ：全身の絵のカード（上半身が見えるように絵を大きく）。2〜3人は大きく・属性の名前も */
+  .gc-pu { margin: 10px 0 14px; }
+  .gc-puh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 4px 8px; }
+  .gc-puh b { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 900; }
+  .gc-puh b::before { content: ""; width: 5px; height: 15px; border-radius: 3px; background: var(--grad-btn); }
+  .gc-puh small { font-size: 11.5px; font-weight: 800; color: var(--text-2); text-align: right; }
+  .gc-pul { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 8px; }
+  .gc-puc { --c: var(--accent); position: relative; display: block; min-width: 0; height: clamp(132px, 26vw, 180px); padding: 0; border-radius: 14px; overflow: hidden; text-align: center;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 34%, #fff), #fff 78%); box-shadow: 0 0 0 2px #fff, 0 6px 14px rgba(80, 60, 200, .18); transition: transform .12s; }
+  .gc-puc.wide { height: clamp(178px, 34vw, 260px); }
   .gc-puc.flare { --c: var(--flare); } .gc-puc.tide { --c: var(--tide); } .gc-puc.terra { --c: var(--terra); } .gc-puc.nova { --c: var(--nova); } .gc-puc.void { --c: var(--void); }
-  .gc-puc .pic { position: relative; display: block; width: 100%; max-width: 76px; aspect-ratio: 1; border-radius: var(--r-face); box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--c); overflow: visible; }
-  .gc-pul.two .gc-puc .pic { max-width: 92px; }
-  .gc-puc .pic img { width: 100%; height: 100%; border-radius: var(--r-face); object-fit: cover; }
-  .gc-puc.no .pic img { filter: grayscale(.85) brightness(.95); opacity: .7; }
-  .gc-puc .pic em { position: absolute; right: -6px; top: -7px; padding: 1px 6px; border-radius: 99px; background: var(--grad-tag, var(--grad-btn)); color: #fff; font: 900 9px/1.4 var(--font-en); font-style: normal; letter-spacing: .06em; box-shadow: 0 0 0 1.5px #fff; }
-  .gc-puc b { max-width: 100%; margin-top: 4px; font-size: 12px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gc-puc small { font-size: 10px; font-weight: 800; color: var(--text-3); white-space: nowrap; }
-  .gc-puc:not(.no) small { color: var(--c); }
+  /* 絵は少なくともカードの2倍の高さ（上半身が見える）・カードが広いときは幅いっぱい（左右に地が出ないように） */
+  .gc-puc img { position: absolute; left: 0; top: 6px; width: 100%; height: auto; min-height: 200%; max-width: none; object-fit: cover; object-position: 50% 0; }
+  .gc-puc .nm { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: 18px 4px 6px; background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .96) 48%); }
+  .gc-puc .nm b { max-width: 100%; font-size: 12px; font-weight: 900; line-height: 1.3; color: #26305c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gc-puc .nm i { font-style: normal; font-size: 10px; font-weight: 900; line-height: 1.3; color: var(--c); white-space: nowrap; }
+  .gc-puc.wide .nm b { font-size: 13.5px; }
+  .gc-puc.wide .nm i { font-size: 11px; }
+  .gc-puc.no .nm i { color: #8e95bd; }
+  .gc-puc em { position: absolute; right: 5px; top: 5px; z-index: 1; padding: 0 6px; border-radius: 99px; background: linear-gradient(90deg, #ff4f7b, #ff9a3c); color: #fff; font: 900 9px/1.6 var(--font-en); font-style: normal; letter-spacing: .06em; box-shadow: 0 0 0 1.5px #fff; }
+  .gc-puc.mx { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffcf4d, 0 0 16px rgba(255, 196, 60, .65); }
+  .gc-puc:active { transform: scale(.96); }
   .gc-pv { --c: var(--accent); display: flex; flex-direction: column; gap: 12px; }
   .gc-pv.flare { --c: var(--flare); } .gc-pv.tide { --c: var(--tide); } .gc-pv.terra { --c: var(--terra); } .gc-pv.nova { --c: var(--nova); } .gc-pv.void { --c: var(--void); }
   .gc-pva { position: relative; align-self: center; width: min(100%, 300px); aspect-ratio: 941 / 1672; max-height: 52vh; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--c), 0 14px 30px rgba(40, 30, 120, .25); }
@@ -282,17 +293,34 @@
   .gc-pvi .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 4px; }
   .gc-pvi p { margin: 6px 2px 0; font-size: 13.5px; line-height: 1.65; }
   .gc-pvi .gc-pvn { font-size: 12.5px; font-weight: 800; color: var(--c); }
-  .gc-pity { margin-bottom: 14px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; box-shadow: var(--shadow); }
-  .gc-bar { height: 9px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
-  .gc-bar i { display: block; height: 100%; width: 0; background: var(--grad-soft); border-radius: 99px; transition: width .4s var(--ease); }
-  .gc-pity small { display: flex; justify-content: space-between; margin-top: 7px; font-size: 12px; font-weight: 700; color: var(--text-3); }
-  .gc-pity .x-btn { margin-top: 10px; }
-  .gc-btns { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; }
-  .gc-btns .x-btn { height: 64px; flex-direction: column; gap: 3px; font-size: 16px; border-radius: 22px; }
-  .gc-btns .x-btn small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; opacity: .95; }
-  .gc-btns .white { border: 1.5px solid var(--line); }
+  /* 天井：丸いメーター（たまったぶんだけ色が回る・まん中にオービット）。100 たまると光って「天井で交換」 */
+  .gc-pity { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 12px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; box-shadow: var(--shadow); }
+  .gc-ring { --pct: 0%; position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
+    background: conic-gradient(#4fd8ff 0, #8f7bff calc(var(--pct) * .6), #ff86c4 var(--pct), color-mix(in srgb, var(--accent) 14%, transparent) 0); }
+  .gc-ring::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 1px 3px rgba(80, 60, 200, .15); }
+  .gc-ring img { position: relative; width: 38px; height: 38px; }
+  .gc-ring.full { box-shadow: 0 0 0 3px #fff, 0 0 16px rgba(143, 123, 255, .7); animation: gc-ready 1.6s ease-in-out infinite; }
+  @keyframes gc-ready { 50% { box-shadow: 0 0 0 3px #fff, 0 0 26px rgba(255, 134, 196, .85); } }
+  :root[data-power="saver"] .gc-ring.full, :root[data-motion="reduced"] .gc-ring.full { animation: none; }
+  .gc-pt { flex: 1; min-width: 0; }
+  .gc-pt b { display: block; font-size: 15.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .gc-pt small { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-3); line-height: 1.5; }
+  .gc-pbtn:empty { display: none; }
+  .gc-pbtn { flex: none; }
+  /* ひくボタン：1回＝白い立体・10回＝金の立体（右上に「10回目 キャラ○%」の札・光が流れる） */
+  .gc-btns { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
+  .gc-pull { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 66px; border-radius: 20px; font-weight: 900; transition: transform .08s, box-shadow .08s; }
+  .gc-pull b { font-size: 17px; letter-spacing: .04em; }
+  .gc-pull small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; opacity: .92; }
+  .gc-pull.one { background: linear-gradient(180deg, #fff, #eef0ff); color: #26305c; box-shadow: 0 4px 0 #c9c3ff, 0 10px 18px rgba(80, 60, 200, .18); }
+  .gc-pull.ten { background: linear-gradient(180deg, #ffe48a, #ffb520 55%, #ff8a1f); color: #3b2600; box-shadow: 0 4px 0 #c96a00, 0 12px 22px rgba(255, 150, 40, .4); }
+  .gc-pull:active { transform: translateY(3px); }
+  .gc-pull.one:active { box-shadow: 0 1px 0 #c9c3ff, 0 4px 10px rgba(80, 60, 200, .18); }
+  .gc-pull.ten:active { box-shadow: 0 1px 0 #c96a00, 0 5px 12px rgba(255, 150, 40, .4); }
+  .gc-pull .gc-shine { border-radius: inherit; }
+  .gc-pull em { position: absolute; right: -4px; top: -11px; z-index: 2; padding: 2px 8px; border-radius: 99px; background: #e0303f; color: #fff; font-size: 10.5px; font-style: normal; font-weight: 900; white-space: nowrap; box-shadow: 0 0 0 2px #fff; }
   .gc-links { display: flex; justify-content: center; gap: 4px 18px; flex-wrap: wrap; margin-top: 16px; }
-  .gc-links button { padding: 6px 2px; font-size: 13px; font-weight: 800; color: var(--text-2); }
+  .gc-links button { padding: 6px 2px; font-size: 13px; font-weight: 800; color: var(--accent); }
   .gc-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .gc-tbl th, .gc-tbl td { padding: 9px 4px; border-bottom: 1px solid var(--line); text-align: left; }
   .gc-tbl th { font-size: 11.5px; color: var(--text-3); font-weight: 800; }

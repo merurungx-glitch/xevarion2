@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- XEVARION II のオービット（天井のアイテム）：輪をまとった結晶。2026-11-30 第8回 案A クリスタル。小さく出すとき（28px より小さい）は orbit-s.svg -->
+  <defs>
+    <radialGradient id="g" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#bfe9ff" stop-opacity=".5"/>
+      <stop offset=".6" stop-color="#9a8bff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#9a8bff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="f1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6fdff"/><stop offset="1" stop-color="#6fdcff"/></linearGradient>
+    <linearGradient id="f2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#97bbff"/><stop offset="1" stop-color="#4a66ff"/></linearGradient>
+    <linearGradient id="f3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7590ff"/><stop offset="1" stop-color="#9857ff"/></linearGradient>
+    <linearGradient id="f4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8656ff"/><stop offset="1" stop-color="#e655c4"/></linearGradient>
+    <linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3fd3ff"/><stop offset=".5" stop-color="#b3bdff"/><stop offset="1" stop-color="#ff79d2"/></linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="49" fill="url(#g)"/>
+  <g transform="rotate(-16 50 56)">
+    <path d="M3 56 A47 14 0 0 1 97 56" fill="none" stroke="url(#r)" stroke-width="2.8" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <path d="M50 5 L27 36 L50 93 L73 36Z" fill="none" stroke="#6a5cff" stroke-width="5" stroke-linejoin="round" opacity=".22"/>
+  <g stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M50 5 L27 36 L50 45Z" fill="url(#f1)"/>
+    <path d="M50 5 L73 36 L50 45Z" fill="url(#f2)"/>
+    <path d="M27 36 L50 93 L50 45Z" fill="url(#f3)"/>
+    <path d="M73 36 L50 93 L50 45Z" fill="url(#f4)"/>
+  </g>
+  <path d="M50 5 L27 36 L50 93 L73 36Z" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M44 18 L35 31 L41.5 33.5Z" fill="#ffffff" opacity=".85"/>
+  <g transform="rotate(-16 50 56)">
+    <path d="M97 56 A47 14 0 0 1 3 56" fill="none" stroke="url(#r)" stroke-width="3.8" stroke-linecap="round"/>
+  </g>
+  <g fill="#ffffff" stroke="#9d8cff" stroke-width=".9" stroke-linejoin="round">
+    <path d="M84 7 l2.3 5.8 5.8 2.3 -5.8 2.3 -2.3 5.8 -2.3 -5.8 -5.8 -2.3 5.8 -2.3z"/>
+    <path d="M16 24 l1.4 3.5 3.5 1.4 -3.5 1.4 -1.4 3.5 -1.4 -3.5 -3.5 -1.4 3.5 -1.4z"/>
+  </g>
+</svg>

@@ -57,12 +57,15 @@ export async function mount(el, { params, go }) {
       <div class="gc-tabs" role="tablist" aria-label="${t('gacha.list')}"></div>
       <div class="gc-ban"></div>
       <div class="gc-name"></div>
-      <div class="gc-chips"></div>
       <div class="gc-pu"></div>
-      <div class="gc-pity"><div class="gc-bar"><i></i></div><small><span data-v="orbit"></span><span data-v="toPity"></span></small><div data-v="pityBtn"></div></div>
+      <div class="gc-pity">
+        <div class="gc-ring"><img src="assets/ui/orbit.svg" alt=""></div>
+        <div class="gc-pt"><b data-v="orbit"></b><small data-v="toPity"></small></div>
+        <div class="gc-pbtn" data-v="pityBtn"></div>
+      </div>
       <div class="gc-btns">
-        <button type="button" class="x-btn white" data-act="pull" data-n="1">${t('gacha.one')}<small data-v="c1"></small></button>
-        <button type="button" class="x-btn primary" data-act="pull" data-n="10">${t('gacha.ten')}<small data-v="c10"></small></button>
+        <button type="button" class="gc-pull one" data-act="pull" data-n="1"><b>${t('gacha.one')}</b><small data-v="c1"></small></button>
+        <button type="button" class="gc-pull ten" data-act="pull" data-n="10"><em data-v="tenth"></em><b>${t('gacha.ten')}</b><small data-v="c10"></small><i class="gc-shine"></i></button>
       </div>
       <div class="gc-links">
         <button type="button" data-act="rates">${t('gacha.rates')}</button>
@@ -89,20 +92,19 @@ export async function mount(el, { params, go }) {
     const sig = G.id + ':' + list.map((g) => g.id).join();
     if (sig === shownSig) return;
     shownSig = sig;
+    // ★ 2026-11-30 第8回 案1 ショーケース：上の切りかえは小さな札（バナーの小さな絵＋名前）・バナーは金のふち（光が流れる）
     const tabs = q('.gc-tabs');
     tabs.hidden = list.length < 2;
-    tabs.style.setProperty('--n', list.length);
     tabs.innerHTML = list.map((g) => `<button type="button" class="gc-tab${g === G ? ' on' : ''}${g.kind === 'fest' ? ' fest' : ''}" role="tab" aria-selected="${g === G}" data-act="sel" data-g="${g.id}">
         <img src="${g.bannerSmall}" alt="" decoding="async"><span><em>${g.kind === 'fest' ? t('gacha.limited') : t('gacha.always')}</em><b>${esc(g.name)}</b></span></button>`).join('');
-    q('.gc-ban').className = 'gc-ban' + (G.kind === 'fest' ? ' fest' : '');
-    q('.gc-ban').innerHTML = `<img src="${G.banner}" alt="${esc(G.name)}">${newHTML(G)}`;
+    const ban = q('.gc-ban');
+    ban.className = 'gc-ban' + (G.kind === 'fest' ? ' fest' : '');
+    ban.innerHTML = `<div class="gc-bi"><img class="gc-bimg" src="${G.banner}" alt="${esc(G.name)}">
+      ${G.kind === 'fest' ? '<span class="gc-rib">LIMITED</span>' : ''}${newHTML(G)}<i class="gc-shine"></i></div>`;   // 期間は下の名前の行に
     q('.gc-name').innerHTML = `<b>${esc(G.name)}</b><span class="gc-term">${termHTML(G)}</span>`;
-    const each = gacha.rates(G).each;
-    q('.gc-chips').innerHTML = `<span>${t('gacha.chipChar', { p: Math.round(G.charRate * 100) })}</span><span>${t('gacha.chipEach', { p: pct(each) })}</span><span>${t('gacha.chipTenth', { p: Math.round(G.tenthRate * 100) })}</span><span>${t('gacha.chipPity', { n: G.pity })}</span>`
-      + (G.kind === 'fest' ? `<span class="who">${G.chars.map(chara.byId).filter(Boolean).map((c) => `<img src="${chara.art(c.id, 'face-96')}" alt="">${esc(c.name)}`).join('<i></i>')}</span>` : '');
   }
-  /** ★ 2026-11-30 ご指定「そのガチャでピックアップされているキャラの所持状況やデザインを見られるように」：
-   *  ピックアップの子（顔・持っているか・凸・完凸は光る）。押すとその子の絵（LD なしの絵）を大きく見る板 */
+  /** ★ 2026-11-30 ご指定「そのガチャでピックアップされているキャラの所持状況やデザインを見られるように」→ 第8回 案1 ショーケース：
+   *  ピックアップの子を全身の絵のカードで（属性の色・持っているか・凸・完凸は金に光る・NEW）。押すとその子の絵（LD なしの絵）を大きく見る板 */
   let puSig = '';
   function paintPickup() {
     const cs = G.chars.map(chara.byId).filter(Boolean);
@@ -110,12 +112,15 @@ export async function mount(el, { params, go }) {
     if (sig === puSig) return;
     puSig = sig;
     const fresh = gacha.newChars(G);
-    q('.gc-pu').innerHTML = `<div class="gc-puh"><b>${t('gacha.pickup')}</b><small>${t('gacha.pickupNote')}</small></div>
-      <div class="gc-pul${cs.length <= 2 ? ' two' : ''}">${cs.map((c) => {
+    const R = gacha.rates(G);
+    const wide = cs.length <= 3;   // 2〜3人：大きなカードに属性の名前も
+    q('.gc-pu').innerHTML = `<div class="gc-puh"><b>${t('gacha.pickup')}</b><small>${t('gacha.puRate', { p: pct(R.each), q: pct(R.eachTenth) })}</small></div>
+      <div class="gc-pul" style="--n:${cs.length}">${cs.map((c) => {
         const own = chara.owned(c.id), max = chara.isMax(c.id);
-        return `<button type="button" class="gc-puc ${c.el}${own ? '' : ' no'}" data-act="peek" data-id="${c.id}">
-          <span class="pic${max ? ' p-mx x-fx' : ''}"><img src="${chara.art(c.id, 'face-256')}" alt="" loading="lazy">${fresh.includes(c.id) ? '<em>NEW</em>' : ''}</span>
-          <b>${esc(c.name)}</b><small>${max ? t('chara.max') : own ? (chara.awk(c.id) ? t('gacha.puOwn', { n: chara.awk(c.id) }) : t('gacha.puHave')) : t('chara.notOwned')}</small></button>`;
+        const st = max ? t('chara.max') : own ? (chara.awk(c.id) ? t('chara.awk', { n: chara.awk(c.id) }) : t('gacha.puHave')) : t('chara.notOwned');
+        return `<button type="button" class="gc-puc ${c.el}${own ? ' own' : ' no'}${max ? ' mx' : ''}${wide ? ' wide' : ''}" data-act="peek" data-id="${c.id}" aria-label="${esc(c.name)}">
+          <img src="${chara.art(c.id, 'full-512')}" alt="" loading="lazy" decoding="async">${fresh.includes(c.id) ? '<em>NEW</em>' : ''}
+          <span class="nm"><b>${esc(c.name)}</b><i>${wide ? chara.ELEMENTS[c.el].en + '・' : ''}${st}</i></span></button>`;
       }).join('')}</div>`;
   }
   function paint() {
@@ -123,13 +128,17 @@ export async function mount(el, { params, go }) {
     paintPickup();
     const w = wallet.get();
     for (const k of ['gem', 'ticket']) if (!v(k).dataset.hold) v(k).textContent = fmt(w[k]); // 入手の演出中は描きなおさない
+    // 天井：丸いメーター（まん中にオービットの絵）
     const o = gacha.orbit();
-    q('.gc-bar i').style.width = Math.min(100, (o / G.pity) * 100) + '%';
+    const ring = q('.gc-ring');
+    ring.style.setProperty('--pct', Math.min(100, (o / G.pity) * 100) + '%');
+    ring.classList.toggle('full', o >= G.pity);
     v('orbit').textContent = t('gacha.orbit', { n: o, max: G.pity });
-    v('toPity').textContent = o >= G.pity ? t('gacha.pityReady') : t('gacha.toPity', { n: G.pity - o });
-    v('pityBtn').innerHTML = o >= G.pity ? `<button type="button" class="x-btn primary small block" data-act="pity">${t('gacha.pity')}</button>` : '';
+    v('toPity').textContent = o >= G.pity ? t('gacha.pityReady') : t('gacha.toPityLong', { n: G.pity - o });
+    v('pityBtn').innerHTML = o >= G.pity ? `<button type="button" class="x-btn primary small" data-act="pity">${t('gacha.pity')}</button>` : '';
     v('c1').innerHTML = costHTML(1);
     v('c10').innerHTML = costHTML(10);
+    v('tenth').textContent = t('gacha.tenBadge', { p: Math.round(G.tenthRate * 100) });
   }
   paint();
   // 期間の終わり（フェスが 0:00 に終わる）を、開いたままでも反映する
