@@ -56,6 +56,7 @@ let raw = null; // { all, to }（読めたもの）
 let rawUid = null;
 let last = 0;
 let fetching = null;
+let failUid = null; // ★ 2026-12-01 段階5：読めなかった（通信できない）アカウント
 const emit = () => { for (const fn of [...subs]) fn(); };
 
 /** 受け取れる期間のメール（新しい順）。claimed＝受け取りずみ */
@@ -70,6 +71,13 @@ export function list() {
     .filter((m) => !m.until || m.until > now)
     .map((m) => ({ ...m, claimed: !!got[m.key] }))
     .sort((a, b) => b.at - a.at);
+}
+/** ★ 2026-12-01 段階5：メールの板の見せ方。'loading'＝はじめて読んでいる（写しもない）・'off'＝読めなかった（写しもない）・'ok' */
+export function state() {
+  const uid = store.userId();
+  if (!uid || rawUid === uid || store.get('mailCache')) return 'ok';
+  if (fetching) return 'loading';
+  return failUid === uid ? 'off' : 'ok';
 }
 /** 受け取れる（まだ受け取っていない）数 */
 export const ready = (l = list()) => l.filter((m) => !m.claimed).length;
@@ -95,14 +103,16 @@ export function refresh({ force = false } = {}) {
       if (store.userId() !== uid) return false;
       raw = { all: all || {}, to: to || {} };
       rawUid = uid;
+      failUid = null;
       last = Date.now();
       store.set('mailCache', raw);
       emit();
       return true;
     } catch (e) {
       console.warn('mail: 読めませんでした', e);
+      failUid = uid;
       return false;
-    } finally { fetching = null; }
+    } finally { fetching = null; emit(); }
   })();
   return fetching;
 }

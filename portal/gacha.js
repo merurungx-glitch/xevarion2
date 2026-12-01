@@ -6,11 +6,12 @@ import * as store from '../core/store.js';
 import * as gacha from '../core/gacha.js';
 import * as wallet from '../core/wallet.js';
 import * as chara from '../core/chara.js';
-import { fmt, esc, bindActs } from '../ui/dom.js';
+import { fmt, esc, bindActs, loadCSS } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { showResult } from './gacha-result.js';
 import { headHTML, decoHTML } from './shell.js';
+import { emptyHTML } from './empty.js';
 
 store.define('gachaSel', { scope: 'device', def: null });
 
@@ -39,6 +40,7 @@ const termHTML = (G) => (G.kind === 'fest'
   : `<small>${t('gacha.always')}</small>`);
 
 export async function mount(el, { params, go }) {
+  await loadCSS('portal/gacha.css');   // ★ 2026-12-01 段階5：ガチャの見た目は開くときに読む（起動を軽く）
   el.classList.add('gc');
   // 開くガチャ：#/gacha/<id> → 前に選んだガチャ → いちばん上（期間限定があればそれ）
   const pick = () => {
@@ -96,10 +98,10 @@ export async function mount(el, { params, go }) {
     const tabs = q('.gc-tabs');
     tabs.hidden = list.length < 2;
     tabs.innerHTML = list.map((g) => `<button type="button" class="gc-tab${g === G ? ' on' : ''}${g.kind === 'fest' ? ' fest' : ''}" role="tab" aria-selected="${g === G}" data-act="sel" data-g="${g.id}">
-        <img src="${g.bannerSmall}" alt="" decoding="async"><span><em>${g.kind === 'fest' ? t('gacha.limited') : t('gacha.always')}</em><b>${esc(g.name)}</b></span></button>`).join('');
+        <img class="x-sk" src="${g.bannerSmall}" alt="" decoding="async"><span><em>${g.kind === 'fest' ? t('gacha.limited') : t('gacha.always')}</em><b>${esc(g.name)}</b></span></button>`).join('');
     const ban = q('.gc-ban');
     ban.className = 'gc-ban' + (G.kind === 'fest' ? ' fest' : '');
-    ban.innerHTML = `<div class="gc-bi"><img class="gc-bimg" src="${G.banner}" alt="${esc(G.name)}">
+    ban.innerHTML = `<div class="gc-bi"><img class="gc-bimg x-sk" src="${G.banner}" alt="${esc(G.name)}">
       ${G.kind === 'fest' ? '<span class="gc-rib">LIMITED</span>' : ''}${newHTML(G)}<i class="gc-shine"></i></div>`;   // 期間は下の名前の行に
     q('.gc-name').innerHTML = `<b>${esc(G.name)}</b><span class="gc-term">${termHTML(G)}</span>`;
   }
@@ -122,7 +124,7 @@ export async function mount(el, { params, go }) {
         const st = max ? t('chara.max') : own ? (chara.awk(c.id) ? t('chara.awk', { n: chara.awk(c.id) }) : t('gacha.puHave')) : t('chara.notOwned');
         const nm = c.base ? chara.byId(c.base)?.name || c.name : c.name;
         return `<button type="button" class="gc-puc ${c.el}${own ? ' own' : ' no'}${max ? ' mx' : ''}" data-act="peek" data-id="${c.id}" aria-label="${esc(c.name)}">
-          <img src="${chara.art(c.id, 'banner-470')}" alt="" loading="lazy" decoding="async">${fresh.includes(c.id) ? '<em>NEW</em>' : ''}
+          <img class="x-sk" src="${chara.art(c.id, 'banner-470')}" alt="" loading="lazy" decoding="async">${fresh.includes(c.id) ? '<em>NEW</em>' : ''}
           <span class="nm"><b>${esc(nm)}</b>${c.ver ? `<small>${esc(c.ver)}</small>` : ''}<i>${st}</i></span></button>`;
       }).join('')}</div>`;
   }
@@ -240,7 +242,7 @@ export async function mount(el, { params, go }) {
       const li = (r) => (r.type === 'char'
         ? `<li><img src="${chara.art(r.id, 'face-96')}" alt=""><span>${esc(chara.byId(r.id)?.name || r.id)}${r.pity ? '（天井）' : ''}　${r.over ? t('gacha.over', { n: r.over }) : r.max ? t('gacha.max') : r.isNew ? t('gacha.new') : t('gacha.awk', { n: r.awk })}${r.g && gacha.byId(r.g)?.kind === 'fest' ? `<small>${esc(gacha.byId(r.g).name)}</small>` : ''}</span><time>${when(r.at)}</time></li>`
         : `<li><i class="x-cur xeva"></i><span>${t('gacha.itemXeva', { n: fmt(r.n) })}</span><time>${when(r.at)}</time></li>`);
-      openSheet({ title: t('gacha.log'), body: L.length ? `<ul class="gc-log">${L.map(li).join('')}</ul>` : `<p>${t('gacha.logEmpty')}</p>` });
+      openSheet({ title: t('gacha.log'), body: L.length ? `<ul class="gc-log">${L.map(li).join('')}</ul>` : emptyHTML('log', t('gacha.logEmpty')) });   // ★ 2026-12-01 段階5：空のときはメインの子のひとこと
     },
   };
 

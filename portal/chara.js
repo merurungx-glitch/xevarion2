@@ -10,12 +10,13 @@ import * as store from '../core/store.js';
 import * as chara from '../core/chara.js';
 import * as gacha from '../core/gacha.js';
 import { ico } from '../ui/icons.js';
-import { esc, bindActs } from '../ui/dom.js';
+import { esc, bindActs, loadCSS } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { openSheet } from '../ui/sheet.js';
 import { headHTML, decoHTML } from './shell.js';
 import * as bond from '../core/bond.js';
 import * as bondUI from './bond-ui.js';
+import { emptyHTML } from './empty.js';
 
 store.define('charaView', { scope: 'device', def: null });
 
@@ -27,6 +28,7 @@ const fold = (s) => String(s || '').toLowerCase().replace(/[ァ-ヶ]/g, (ch) => 
 const EL_KEYS = Object.keys(chara.ELEMENTS);
 
 export async function mount(el, { params, go }) {
+  await loadCSS('portal/chara.css');   // ★ 2026-12-01 段階5：図鑑の見た目は開くときに読む（起動を軽く）
   const id = params[0];
   return id && chara.byId(id) ? detail(el, id, go) : list(el, go);
 }
@@ -126,14 +128,14 @@ function list(el, go) {
       const own = chara.owned(c.id);
       const sl = own ? slotOf(c.id) : '';
       return `<button type="button" class="ch-card ${c.el}${own ? '' : ' no'}" data-act="open" data-id="${c.id}">
-        <div class="pic${chara.isMax(c.id) ? ' p-mx x-fx' : ''}"><img src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async" loading="lazy">
+        <div class="pic${chara.isMax(c.id) ? ' p-mx x-fx' : ''}"><img class="x-sk" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async" loading="lazy">
           <i class="ch-no">${t('chara.no', { n: c.no })}</i><span class="ch-elm">${ico(c.el)}</span>
           ${own ? '' : `<span class="ch-lock">${ico('lock')}</span>`}${bond.isBirthday(c.id) ? '<i class="ch-cake" role="img" aria-label="誕生日">🎂</i>' : ''}
           <span class="ch-tags">${sl ? `<em>${slotTag(sl)}</em>` : ''}${own && icon === c.id ? `<em class="ic">${t('chara.iconOn')}</em>` : ''}</span></div>
         <div class="inf"><small>${c.en}</small><b>${esc(c.name)}</b>
           <div class="row">${own ? pips(chara.awk(c.id)) : ''}<span class="x-chip">${stateOf(c.id)}</span></div></div>
       </button>`;
-    }).join('') : `<p class="ch-none">${t('chara.none')}</p>`;
+    }).join('') : `<div class="ch-none">${emptyHTML('none', t('chara.none'))}</div>`;   // ★ 2026-12-01 段階5：メインの子のひとこと
   };
   paintTools();
   paint();
@@ -168,7 +170,7 @@ function detail(el, id, go) {
     const max = chara.isMax(id);
     const isIcon = chara.iconChar()?.id === id;
     const sl = own ? slotOf(id) : '';
-    artEl.innerHTML = `<img class="${own ? '' : 'no'}" src="${chara.art(id, 'banner-940')}" alt="${esc(c.name)}">`;
+    artEl.innerHTML = `<img class="x-sk${own ? '' : ' no'}" src="${chara.art(id, 'banner-940')}" alt="${esc(c.name)}">`;
     const state = !own ? t('chara.notOwned') : max ? t('chara.max') : t('chara.toMax', { n: chara.MAX_COPIES - chara.copies(id) });
     // ★ 2026-11-29 その子が出るガチャ（期間限定のフェスの子は札を出す・期間が終わっていたらガチャのボタンは出さない）
     const g = gacha.gachaOf(id);

@@ -10,7 +10,7 @@ import { t } from '../core/i18n.js';
 import * as power from '../core/power.js';
 import * as gacha from '../core/gacha.js';
 import { byId, art, ELEMENTS } from '../core/chara.js';
-import { fmt, esc } from '../ui/dom.js';
+import { fmt, esc, loadCSS } from '../ui/dom.js';
 import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
 
 const ORB = 'assets/ui/orbit-256.webp';   // オービットの絵（★ 2026-11-30 夜 いただいた絵・前は第8回 案A クリスタル orbit.svg）
@@ -38,6 +38,7 @@ function add(host, cls, html = '') {
 
 /** 演出 → 登場 → 結果。結果の OK で閉じたら終わる */
 export async function showResult(results, { okLabel } = {}) {
+  await loadCSS('portal/gacha.css');   // ★ 2026-12-01 段階5：演出の見た目（最初の10連から開くときも）
   const host = add(document.body, 'gx', '<div class="p-stars"></div>');
   const chars = results.filter((r) => r.type === 'char');
   await preloadAll([ORB, 'assets/brand/mark-256.webp', ...chars.flatMap((r) => [art(r.id, 'face-256'), art(r.id, 'banner-940')])], 1500);

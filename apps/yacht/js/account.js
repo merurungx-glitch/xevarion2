@@ -101,6 +101,14 @@
       jset(STATS, st);
       out.hof = hofAdd(rows.filter((p) => !p.cpu && !p.retired).map((p) => ({ total: p.total, name: p.name })), !!opt.one);
     } catch (e) { /* 記録が書けなくても賞金は配る */ }
+    try {   /* ★ 2026-12-01 II の段階4：本人（この端末でサインインしている人）の記録を II の実績へ（最高点・ヨットの数） */
+      const mine = my && X2.record ? rows.find((p) => p.owner && !p.cpu) : null;
+      if (mine) {
+        X2.record('game', 1);
+        if (!mine.retired) X2.record(opt.one ? 'best1' : 'best', mine.total || 0);
+        if (mine.yachts) X2.record('yacht', mine.yachts);
+      }
+    } catch (e) { /* なし */ }
 
     const P = PRIZES();
     const pay = rows.map((p, k) => {

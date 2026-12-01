@@ -9,6 +9,7 @@ import { earnCard } from '../ui/earn.js';
 import { toast } from '../ui/toast.js';
 import { ico } from '../ui/icons.js';
 import { esc, fmt } from '../ui/dom.js';
+import { emptyHTML } from './empty.js';
 
 const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp' };
 const reward = (items) => Object.entries(items).map(([k, n]) => `<span class="ml-rw"><img class="${k}" src="${ICON[k]}" alt="">${k === 'xeva' ? fmt(n) : '×' + fmt(n)}</span>`).join('');
@@ -31,6 +32,14 @@ function card(m) {
     </article>`;
 }
 
+/** ★ 2026-12-01 段階5：空のとき＝はじめて読んでいるあいだは灰色の仮の板・読めなかったら「通信できません」・ほんとうに無いときはメインの子のひとこと */
+function mailEmpty() {
+  const st = mail.state();
+  if (st === 'loading') return '<i class="x-sk x-skb" style="height:118px;margin-bottom:10px"></i><i class="x-sk x-skb" style="height:118px"></i>';
+  if (st === 'off') return emptyHTML('off', '通信できないため、メールを読めませんでした。つながったら、もう一度ひらいてください。');
+  return emptyHTML('mail', t('ml.empty'));
+}
+
 let open = null;
 /** メールの板を開く */
 export function openMail() {
@@ -40,7 +49,7 @@ export function openMail() {
     const n = mail.ready(l);
     return `<div class="ml">
         ${n >= 2 ? `<button type="button" class="x-btn primary block ml-all" data-ml-all>${t('ml.recvAll', { n })}</button>` : ''}
-        ${l.length ? l.map(card).join('') : `<p class="ml-empty">${t('ml.empty')}</p>`}
+        ${l.length ? l.map(card).join('') : mailEmpty()}
         <p class="ml-note">${t('ml.note')}</p>
       </div>`;
   };

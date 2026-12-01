@@ -12,7 +12,7 @@ import * as vet from '../core/veteran.js';
 
 // ★ 2026-11-25 第7回：下のタブは「キャラ・アプリ・ホーム・ガチャ・メニュー」（同じ大きさ）。
 //   PC・iPad 横の左のメニューはホームが上（ホーム・キャラ・アプリ・ガチャ・メニュー）＝ components.css の order で並べかえる
-const TABS = ['chara', 'apps', 'home', 'gacha', 'menu'];
+export const TABS = ['chara', 'apps', 'home', 'gacha', 'menu'];   // ★ 2026-12-01 段階5：画面の切りかわりの向き（左右）にも使う（boot.js）
 const EN = { home: 'HOME', apps: 'APPS', gacha: 'GACHA', chara: 'CHARA', menu: 'MENU' };
 // ★ 2026-11-30 第8回 案A 初代風カラフル：塗りのアイコン（p＝タブの色・s＝2つ目の色・w＝白・k＝線）。色は components.css の .x-tab[data-tab]
 const TAB_ICO = {
@@ -30,10 +30,12 @@ export function buildShell(app) {
     <nav class="x-tabbar" id="tabbar" hidden>
       <div class="x-side-logo"><img class="mk" src="assets/brand/mark-256.webp" alt=""><img class="wm" src="assets/brand/wordmark-navy-560.webp" alt="XEVARION II"></div>
       ${TABS.map((k) => `<button type="button" class="x-tab" data-tab="${k}">${tabIco(k)}<span>${t('tab.' + k)}<small>${EN[k]}</small></span></button>`).join('')}
-      <button type="button" class="x-side-me" data-tab="menu"><img alt="" data-sm="ava" hidden><div><b data-sm="name"></b><small><i class="p-vet" data-sm="vet" hidden>${t('vet.badge')}</i><span data-sm="id"></span></small></div></button>
+      <button type="button" class="x-side-me" data-go="profile" aria-label="${t('pf.title')}"><img alt="" data-sm="ava" hidden><div><b data-sm="name"></b><small><i class="p-vet" data-sm="vet" hidden>${t('vet.badge')}</i><i class="p-ttl" data-sm="ttl" hidden></i><span data-sm="id"></span></small></div></button>
     </nav>`;
   bar = app.querySelector('#tabbar');
   bar.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-go]');
+    if (g) { router.go(g.dataset.go); return; }   // ★ 2026-12-01 段階4：左のメニューの自分の札 → プロフィール（ID カード）
     const b = e.target.closest('[data-tab]');
     if (b) router.go(b.dataset.tab);
   });
@@ -44,13 +46,49 @@ export function buildShell(app) {
     q('name').textContent = u ? account.profile().name : '';
     q('id').textContent = u ? 'ID ' + u.id : '';
     q('vet').hidden = !vet.mark();
+    paintTitle(q('ttl'), q('id'));
     paintAva(q('ava'));
+    paintDot();
   };
   paintMe();
   chara.onChange(paintMe);
   store.on('profile', paintMe);
   account.onChange(paintMe);
   vet.onMark(paintMe);
+  onAch(paintMe);
+}
+
+// ★ 2026-12-01 段階4：称号（飾っている称号の名前）と、受け取れる実績の印（メニューのタブの赤い点）
+//   決まりの core/achieve.js は起動では読まない（重い）→ はじめて使うときに読む。読み終えたら描き直す
+let A = null;
+let aP = null;
+const aSubs = new Set();
+function loadAch() {
+  if (A || aP) return;
+  aP = import('../core/achieve.js').then((m) => {
+    A = m;
+    m.onChange(() => aSubs.forEach((fn) => fn()));
+    aSubs.forEach((fn) => fn());
+  }).catch((e) => { aP = null; console.warn('achieve', e); });
+}
+function onAch(fn) { aSubs.add(fn); return () => aSubs.delete(fn); }
+/** 称号があれば ID の代わりに称号を出す */
+function paintTitle(ttl, id) {
+  if (!account.current()) { ttl.hidden = true; return; }
+  if (!A) { loadAch(); return; }
+  const c = A.current();
+  ttl.hidden = !c;
+  ttl.textContent = c ? c.name : '';
+  ttl.className = 'p-ttl' + (c ? ' r-' + c.r : '');
+  id.hidden = !!c;
+}
+function paintDot() {
+  const tab = bar && bar.querySelector('.x-tab[data-tab="menu"]');
+  if (!tab) return;
+  const n = account.current() && A ? A.readyCount() : 0;
+  let d = tab.querySelector('.x-dot');
+  if (n && !d) { d = document.createElement('i'); d.className = 'x-dot'; tab.appendChild(d); }
+  if (!n && d) d.remove();
 }
 
 export function onRoute(name, R) {
@@ -71,13 +109,13 @@ export const headHTML = (tab, right = '') =>
 
 export const topbarHTML = () => `
   <div class="p-topbar">
-    <div class="p-me">
+    <button type="button" class="p-me" data-me aria-label="${t('pf.title')}">
       <img class="p-ava" data-tb="ava" alt="" hidden>
-      <div class="p-who"><b data-tb="name"></b><small><i class="p-vet" data-tb="vet" hidden>${t('vet.badge')}</i><span data-tb="id"></span></small></div>
-    </div>
+      <div class="p-who"><b data-tb="name"></b><small><i class="p-vet" data-tb="vet" hidden>${t('vet.badge')}</i><i class="p-ttl" data-tb="ttl" hidden></i><span data-tb="id"></span></small></div>
+    </button>
     <span class="p-gap"></span>
-    <button type="button" class="x-pill" data-wallet data-earn="xeva" aria-label="${t('cur.xeva')}"><i class="x-cur xeva"></i><span data-tb="xeva" data-num>0</span></button>
-    <button type="button" class="x-pill" data-wallet data-earn="gem" aria-label="${t('cur.gem')}"><i class="x-cur gem"></i><span data-tb="gem" data-num>0</span></button>
+    <button type="button" class="x-pill" data-wallet data-earn="xeva" aria-label="${t('cur.xeva')}"><i class="x-cur xeva"></i><span data-tb="xeva" data-num></span></button>
+    <button type="button" class="x-pill" data-wallet data-earn="gem" aria-label="${t('cur.gem')}"><i class="x-cur gem"></i><span data-tb="gem" data-num></span></button>
   </div>`;
 
 /** プロフィールの顔（★ 2026-11-25 図鑑の「アイコンにする」で選んだ子・選んでいなければメイン）。完凸の子は光る（.p-mx） */
@@ -92,22 +130,39 @@ function paintAva(ava) {
   ava.classList.toggle('x-fx', mx);
 }
 
+/** 数字を今の表示から to まで数えあがらせる（0.65秒・はじめ速く終わりゆっくり）。演出を短く・省電力・動きを減らすでは、すぐ */
+function countTo(el, to) {
+  const from = Number(String(el.textContent).replace(/[^0-9-]/g, '')) || 0;
+  cancelAnimationFrame(el._cnt || 0);
+  const ds = document.documentElement.dataset;
+  if (from === to || !el.isConnected || store.get('shortFx') || ds.power === 'saver' || ds.motion === 'reduced' || !el.textContent.trim()) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 650);
+    el.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+    if (k < 1) el._cnt = requestAnimationFrame(step);
+  };
+  el._cnt = requestAnimationFrame(step);
+}
+
 /** 上のバーの数字を最新に保つ。片づけの関数を返す */
 export function bindTopbar(root) {
   const q = (k) => root.querySelector(`[data-tb="${k}"]`);
   const paint = () => {
     const w = wallet.get();
     const u = account.current();
-    // 入手の演出で数え上げているあいだ（data-hold）は描きなおさない
-    for (const k of ['xeva', 'gem']) if (!q(k).dataset.hold) q(k).textContent = fmt(w[k]);
+    // 入手の演出で数え上げているあいだ（data-hold）は描きなおさない。★ 2026-12-01 段階5：変わったときは数えあがる（減るときも）
+    for (const k of ['xeva', 'gem']) if (!q(k).dataset.hold) countTo(q(k), w[k]);
     q('name').textContent = account.profile().name;
     q('id').textContent = u ? 'ID ' + u.id : '';
     q('vet').hidden = !vet.mark(); // はじまり特典の「初代」の印
+    paintTitle(q('ttl'), q('id'));   // ★ 2026-12-01 段階4：飾っている称号
     paintAva(q('ava'));
   };
   paint();
-  const offs = [wallet.on(paint), chara.onChange(paint), store.on('profile', paint), account.onChange(paint), vet.onMark(paint)];
+  const offs = [wallet.on(paint), chara.onChange(paint), store.on('profile', paint), account.onChange(paint), vet.onMark(paint), onAch(paint)];
   const open = () => import('./wallet-sheet.js').then((m) => m.openWallet());
   root.querySelectorAll('[data-wallet]').forEach((b) => b.addEventListener('click', open));
+  root.querySelector('[data-me]')?.addEventListener('click', () => router.go('profile'));   // ★ 2026-12-01 段階4：自分の札 → プロフィール（ID カード）
   return () => offs.forEach((f) => f());
 }

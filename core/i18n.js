@@ -55,10 +55,12 @@ const ja = {
   'dn.title': 'デベロッパーノート', 'dn.note': '開発チームからの手紙（版ごとに1通）', 'dn.ver': '版 {v}', 'dn.why': 'なぜ？',
   'dn.sign': 'これからも XEVARION II をよろしくお願いします。', 'dn.from': 'XEVARION II 開発チーム（NGX × ISHIDA Production）',
   'dn.memo': '開発メモ', 'dn.memoNote': 'しくみの小さな話',
-  'news.act.gacha': 'ガチャへ', 'news.act.missions': 'ミッションを見る', 'news.act.logbo': 'ログインボーナス', 'news.act.veteran': '受け取る', 'news.act.vetDone': '受け取りずみ', 'news.act.install': '入れ方を見る', 'news.act.mail': 'メールを見る',
+  'news.act.gacha': 'ガチャへ', 'news.act.missions': 'ミッションを見る', 'news.act.logbo': 'ログインボーナス', 'news.act.veteran': '受け取る', 'news.act.vetDone': '受け取りずみ', 'news.act.install': '入れ方を見る', 'news.act.mail': 'メールを見る', 'news.act.profile': 'ID カードを見る',
   // ★ 2026-11-30 段階3：なかよし度・誕生日
   'bond.bdChip': '今日は{name}の誕生日', 'bond.pbChip': 'あなたの誕生日', 'bond.myBd': 'あなたの誕生日',
   'bond.myBdNote': '入れておくと、その日にメインの子がお祝いしてくれます', 'bond.myBdIs': '{d}（その日にメインの子がお祝い・メールで 🎫5）', 'bond.myBdGo': '入れる',
+  // ★ 2026-12-01 段階4：ID カード・称号と実績（プロフィール画面だけの言葉は portal/profile.js の T＝起動を軽く）
+  'pf.title': 'プロフィール', 'pf.idRow': 'ID カード', 'pf.achRow': '称号と実績', 'pf.achRowNote': 'アプリをまたいだやりこみ。段に届くとごほうびと称号', 'pf.achRowReady': '受け取れる実績が {n} つあります',
   'vet.title': 'はじまり特典', 'vet.badge': '初代',
   'vet.lead': '初代 XEVARION のアカウントをお持ちの方へ。初代の表示名と4桁の PIN を確かめると、次のものをお渡しします。',
   'vet.markShort': '「初代」の印', 'vet.markNote': 'プロフィールに付く',

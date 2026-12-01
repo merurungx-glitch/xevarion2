@@ -9,6 +9,7 @@ export const ROUTES = {
   chara: { tab: 'chara', load: () => import('./chara.js') },
   menu: { tab: 'menu', load: () => import('./menu.js') },
   lobby: { load: () => import('./lobby.js') },
+  profile: { load: () => import('./profile.js') }, // ★ 2026-12-01 段階4：ID カード・称号と実績（#/profile・/title・/rec）
   admin: { load: () => import('./admin.js') }, // 運営の管理画面（運営のアカウントだけ・メニューの「運営」から）
   app: { app: true, load: () => import('./app-host.js') }, // #/app/<id>（アプリの窓）
 };

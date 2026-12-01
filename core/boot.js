@@ -18,11 +18,13 @@ import './devnotes.js'; // デベロッパーノートの読んだ印（dnSeen�
 import './veteran.js'; // はじまり特典の記録（vet＝プロフィールの「初代」の印）も同じく
 import './mail.js';    // メール・コードの受け取った印（mailgot・codegot）も同じく
 import './bond-keys.js'; // ★ 2026-11-30 段階3：なかよし度・誕生日（bond・bondDay・bondGot・bday）も同じく（決まりとセリフの bond.js はホームなどを開いたときに読む）
+import './achieve-keys.js'; // ★ 2026-12-01 段階4：称号と実績（achGot・myTitle・recMax・recN）も同じく（実績の表の achieve.js はメニューなどを開いたときに読む）
 import { toast } from '../ui/toast.js';
 import { fmt } from '../ui/dom.js';
 import * as swc from './swc.js';
 import './install.js'; // アプリとして入れる：Chrome の「インストール」の出し方は起動のときにしか来ないので、先に受け取っておく（2026-11-28）
-import { buildShell, onRoute } from '../portal/shell.js';
+import { buildShell, onRoute, TABS } from '../portal/shell.js';
+import '../ui/feel.js'; // ★ 2026-12-01 段階5：押した所の光の輪・読みこみ中の仮の板・通信できないときの札
 import { ROUTES, appById } from '../portal/routes.js';
 
 installIconDefs();
@@ -37,6 +39,24 @@ if (IS_DEV) {
   document.body.appendChild(bar);
 }
 
+/** ★ 2026-12-01 段階5：画面の切りかわりの向き。深さ＝タブの画面 0・図鑑の詳細／ロビー／プロフィールなど 1・アプリの窓 2（タイトルなどは -1＝フェード）
+ *  深くなる＝fwd（右から）・浅くなる＝back（左から）・となりのタブ＝下のタブの並びで right／left */
+function depth(name, params) {
+  const R = ROUTES[name];
+  if (!R || R.public || name === 'first') return -1;
+  if (R.app) return 2;
+  if (R.tab) return params.length ? 1 : 0;
+  return 1;
+}
+function motion(a, ap, b, bp) {
+  const da = depth(a, ap), db = depth(b, bp);
+  if (da < 0 || db < 0) return 'fade';
+  if (db > da) return 'fwd';
+  if (db < da) return 'back';
+  if (da === 0 && a !== b) return TABS.indexOf(ROUTES[b].tab) > TABS.indexOf(ROUTES[a].tab) ? 'right' : 'left';
+  return a === b ? '' : 'fade';
+}
+
 router.configure({
   routes: ROUTES,
   onShow: (name, R) => {
@@ -44,6 +64,7 @@ router.configure({
     if (updGo) setTimeout(showUpdate, 600); // 新しい版の知らせ：アプリからもどったときなどに
   },
   loading: () => showLoading({ delay: 400 }), // 画面の読みこみが 0.4 秒をこえたらロード画面（C）
+  motion, // ★ 2026-12-01 段階5：画面の切りかわりの向き
   guard(name, params) {
     const R = ROUTES[name];
     const signed = !!account.current();

@@ -14,6 +14,33 @@ import * as daily from '../core/daily.js';
 import { noteInput } from '../core/power.js';
 import * as store from '../core/store.js';
 import * as bond from '../core/bond.js';
+import { BUILD, IS_DEV } from '../core/config.js';
+import { esc } from '../ui/dom.js';
+
+/** ★ 2026-12-01 段階5：アプリのファイルがこの端末に入っているか（Service Worker の置き場） */
+async function hasApp(a) {
+  try { return 'caches' in window && !!(await caches.match(new URL(a.path, document.baseURI).href)); } catch { return false; }
+}
+/** ★ 2026-12-01 段階5「通信できないときの画面」（第7回 Q3）：通信できず、アプリもまだダウンロードしていないとき。もどる／もう一度（つながったら自動で開く）
+ *  手元の試験では localStorage の x2dev.offApp に何か入れると、この画面になる */
+async function offline(el, a, exit, retry) {
+  const { emptyHTML } = await import('./empty.js');
+  el.classList.add('ah-off');
+  const icon = `assets/apps/${a.id}-192.webp`;
+  el.innerHTML = `<div class="ah-offb">
+      <img class="x-appic" src="${icon}" alt="">
+      <h2>${esc(a.name)}</h2>
+      ${emptyHTML('off', 'このアプリはまだこの端末に入っていないため、通信できないときは開けません。')}
+      <p class="ah-offn">通信できるときに「メニュー → この端末の状態 → 更新とダウンロード」でダウンロードしておくと、電波がなくても遊べます。つながったら自動で開きます。</p>
+      <div class="ah-offa"><button type="button" class="x-btn secondary" data-x="back">もどる</button><button type="button" class="x-btn primary" data-x="retry">もう一度</button></div>
+    </div>`;
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-x]');
+    if (b) (b.dataset.x === 'back' ? exit : retry)();
+  });
+  addEventListener('online', retry);
+  return () => removeEventListener('online', retry);
+}
 
 export async function mount(el, { params, go }) {
   const a = APPS.find((x) => x.id === params[0]) || SITES.find((x) => x.id === params[0]);
@@ -22,6 +49,11 @@ export async function mount(el, { params, go }) {
   // もどる先：II の画面から開いたなら履歴をもどる（ブラウザの「戻る」と同じ）。直接開いたならホームへ
   const from = router.currentName();
   const exit = () => { if (ROUTES[from]?.tab) history.back(); else go('home', { replace: true }); };
+  let devOff = false;
+  try { devOff = IS_DEV && !!localStorage.getItem('x2dev.offApp'); } catch {}
+  if (devOff || (navigator.onLine === false && BUILD !== 'dev' && !(await hasApp(a)))) {
+    return offline(el, a, exit, () => go('app/' + a.id, { replace: true }));
+  }
 
   const de = document.documentElement;
   de.dataset.app = a.id;

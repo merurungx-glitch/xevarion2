@@ -11,13 +11,14 @@ import * as mail from '../core/mail.js';
 import * as install from '../core/install.js';
 import * as swc from '../core/swc.js';
 import { ico } from '../ui/icons.js';
-import { esc, fmt, bindActs } from '../ui/dom.js';
+import { esc, fmt, bindActs, loadCSS } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { balancesHTML, openWallet } from './wallet-sheet.js';
 import { headHTML, decoHTML } from './shell.js';
 import * as bond from '../core/bond.js';
 import { openBirthday, birthdayText } from './bond-ui.js';
+import * as chara from '../core/chara.js';
 
 const kb = (n) => (n >= 1024 * 1024 ? (n / 1048576).toFixed(1) + 'MB' : Math.round(n / 1024) + 'KB');
 
@@ -40,12 +41,14 @@ function startupBytes() {
 const seg = (key, cur, opts) => `<div class="x-seg" data-seg="${key}">${opts.map(([v, label, sub]) => `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}">${label}${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>`;
 
 export async function mount(el, { go }) {
+  await loadCSS('portal/profile.css');   // ★ 2026-12-01 段階4：アカウントの自分の札（.mn-me）の見た目
   el.innerHTML = `${decoHTML()}${headHTML('menu')}<div class="p-body x-scroll"><div class="mn-body"></div></div>`;
   const body = el.querySelector('.mn-body');
   let fpsText = '—';
   let news = null; // portal/news.js（あとから読む：NEW の印に使う）
   let notes = null; // portal/devnotes.js（同じく）
   let admin = false; // 運営のアカウントか（core/admin.js であとから聞く）
+  let ach = null; // core/achieve.js（あとから読む：称号・受け取れる実績の数）★ 2026-12-01 段階4
 
   function paint() {
     const u = account.current();
@@ -57,10 +60,19 @@ export async function mount(el, { go }) {
     const inst = install.standalone();          // ホーム画面から開いているか（★ 2026-11-28）
     const updReady = swc.info().waiting;         // 新しい版が待っているか
     const syncText = account.backendName() === 'local' ? t('menu.sync.local') : t('menu.sync.' + sync.getStatus());
+    const ic = chara.iconChar();
+    const tt = ach ? ach.current() : null;          // 飾っている称号
+    const achN = ach ? ach.readyCount() : 0;        // 受け取れる実績の段
     body.innerHTML = `
       <div class="mn-h">${t('menu.account')}</div>
       <div class="x-card">
-        <div class="x-row">${ico('user')}<div><b>${esc(account.profile().name)}${vm ? `<i class="p-vet">${t('vet.badge')}</i>` : ''}</b><small>ID ${esc(u ? u.id : '')}</small></div><button type="button" class="x-btn secondary small" data-act="rename">変える</button></div>
+        <button type="button" class="mn-me" data-act="profile">
+          ${ic ? `<img class="mn-me-ava${chara.isMax(ic.id) ? ' p-mx x-fx' : ''}" src="${chara.art(ic.id, 'face-96')}" alt="">` : `<span class="mn-me-ava">${ico('user')}</span>`}
+          <div><b>${esc(account.profile().name)}${vm ? `<i class="p-vet">${t('vet.badge')}</i>` : ''}</b>${tt ? `<span class="p-ttl r-${tt.r}">${esc(tt.name)}</span>` : ''}<small>ID ${esc(u ? u.id : '')}</small></div>
+          <span class="mn-me-go">${t('pf.idRow')}${ico('next')}</span>
+        </button>
+        <div class="x-row">${ico('star')}<div><b>${t('pf.achRow')}</b><small>${achN ? `<em class="mn-upd">${esc(t('pf.achRowReady', { n: achN }))}</em>` : t('pf.achRowNote')}</small></div>${achN ? `<em class="p-new">${achN}</em>` : ''}<button type="button" class="x-btn ${achN ? 'primary' : 'secondary'} small" data-act="profile">${t('menu.open')}</button></div>
+        <div class="x-row">${ico('user')}<div><b>${t('auth.name')}</b><small>${esc(account.profile().name)}</small></div><button type="button" class="x-btn secondary small" data-act="rename">変える</button></div>
         <div class="x-row">${ico('gift')}<div><b>${t('bond.myBd')}</b><small>${birthdayText() ? esc(t('bond.myBdIs', { d: birthdayText() })) : t('bond.myBdNote')}</small></div><button type="button" class="x-btn secondary small" data-act="birthday">${birthdayText() ? '変える' : t('bond.myBdGo')}</button></div>
         <div class="x-row">${ico('lock')}<div><b>${t('menu.pass')}</b><small>${t('menu.passNote')}</small></div><button type="button" class="x-btn secondary small" data-act="pass">${t('menu.passGo')}</button></div>
         <div class="x-row">${ico('gift')}<div><b>${t('vet.title')}</b><small>${vm ? esc(t('menu.vetDone', { name: vm.name })) : t('menu.vetNote')}</small></div><button type="button" class="x-btn ${vm ? 'secondary' : 'primary'} small" data-act="veteran">${vm ? t('menu.vetSee') : t('menu.vetGo')}</button></div>
@@ -129,6 +141,7 @@ export async function mount(el, { go }) {
   let stopFps = null;
   const acts = {
     birthday() { openBirthday(); },   // ★ 2026-11-30 段階3：あなたの誕生日（月と日だけ）
+    profile() { go('profile'); },     // ★ 2026-12-01 段階4：ID カード・称号と実績
     rename() {
       const s = openSheet({
         title: t('auth.name'),
@@ -235,7 +248,7 @@ export async function mount(el, { go }) {
     paint();
   };
   el.addEventListener('click', onSeg);
-  const offs = [bindActs(el, acts), wallet.on(paint), power.onChange(paint), sync.onStatus(paint), store.on('profile', paint), vet.onMark(paint), mail.onChange(paint), install.onChange(paint), swc.onState(paint), bond.onChange(paint)];
+  const offs = [bindActs(el, acts), wallet.on(paint), power.onChange(paint), sync.onStatus(paint), store.on('profile', paint), vet.onMark(paint), mail.onChange(paint), install.onChange(paint), swc.onState(paint), bond.onChange(paint), chara.onChange(paint)];
   let gone = false;
   mail.refresh();
   import('../core/admin.js').then((A) => A.isAdmin()).then((v) => { if (!gone && v !== admin) { admin = v; paint(); } }).catch(() => {});
@@ -246,6 +259,12 @@ export async function mount(el, { go }) {
     offs.push(N.onChange(paint));
     N.refresh();
   }).catch((e) => console.warn('news', e));
+  import('../core/achieve.js').then((M) => {   // ★ 2026-12-01 段階4：称号・受け取れる実績
+    if (gone) return;
+    ach = M;
+    paint();
+    offs.push(M.onChange(paint));
+  }).catch((e) => console.warn('achieve', e));
   import('./devnotes.js').then((D) => {
     if (gone) return;
     notes = D;

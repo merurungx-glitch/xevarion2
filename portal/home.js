@@ -25,8 +25,8 @@ export async function mount(el, { go }) {
   const evNew = newChars().map(chara.byId).filter(Boolean);   // ★ 2026-11-25 新しく参戦した子（イベントの札に NEW）
   // ★ 2026-11-29 イベントの札＝いまひけるガチャごとに1枚（期間限定のフェスを先に・押すとそのガチャをひらく）
   const evHTML = (g) => (g.kind === 'fest'
-    ? `<button type="button" class="hm-ev fest" data-act="gacha" data-g="${g.id}"><img src="${g.bannerSmall}" alt="" decoding="async"><div><em>${t('home.evLimited')}</em><b>${esc(g.name)}</b><small>${esc(t('home.evSubFest', { t: untilStr(lastMinute(g)), c: g.catch || '' }))}</small></div>${ico('next')}</button>`
-    : `<button type="button" class="hm-ev" data-act="gacha" data-g="${g.id}"><img src="${g.bannerSmall}" alt="" decoding="async"><div><em>${t('home.evOn')}</em>${evNew.length ? `<em class="nw">${t('home.evNew')}</em>` : ''}<b>${esc(g.name)}</b><small>${evNew.length ? esc(t('home.evSubNew', { names: evNew.map((c) => c.name).join('・') })) : t('home.evSub')}</small></div>${ico('next')}</button>`);
+    ? `<button type="button" class="hm-ev fest" data-act="gacha" data-g="${g.id}"><img class="x-sk" src="${g.bannerSmall}" alt="" decoding="async"><div><em>${t('home.evLimited')}</em><b>${esc(g.name)}</b><small>${esc(t('home.evSubFest', { t: untilStr(lastMinute(g)), c: g.catch || '' }))}</small></div>${ico('next')}</button>`
+    : `<button type="button" class="hm-ev" data-act="gacha" data-g="${g.id}"><img class="x-sk" src="${g.bannerSmall}" alt="" decoding="async"><div><em>${t('home.evOn')}</em>${evNew.length ? `<em class="nw">${t('home.evNew')}</em>` : ''}<b>${esc(g.name)}</b><small>${evNew.length ? esc(t('home.evSubNew', { names: evNew.map((c) => c.name).join('・') })) : t('home.evSub')}</small></div>${ico('next')}</button>`);
   el.innerHTML = `
     ${decoHTML()}
     <div class="hm-scroll x-scroll"><div class="hm-wrap">
@@ -60,7 +60,7 @@ export async function mount(el, { go }) {
   const side = (cls, c) => {
     const own = chara.owned(c.id);
     return `<button type="button" class="hm-pan ${cls} ${c.el}${own ? '' : ' no'}" data-act="other" data-id="${c.id}" aria-label="${esc(c.name)}">
-      <img class="ban" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async"><span class="nm">${esc(c.name)}</span>${own ? '' : `<span class="nw">${t('home.notYet')}</span>`}${cake(c.id)}</button>`;
+      <img class="ban x-sk" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async"><span class="nm">${esc(c.name)}</span>${own ? '' : `<span class="nw">${t('home.notYet')}</span>`}${cake(c.id)}</button>`;
   };
 
   /** サブ2人：ロビー設定で選んだ子 → 空いている枠はおまかせ（開いているフェスの子・新しく参戦した子〔NEW のあいだ〕を先に、あとは日替わり） */

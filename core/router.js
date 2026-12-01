@@ -4,6 +4,7 @@ let routes = {};
 let guard = null;
 let onShow = null;
 let loadingFn = null;
+let motionFn = null;   // ★ 2026-12-01 段階5：画面の切りかわりの向き（boot.js）
 let cur = null;
 let seq = 0;
 let pending = '';
@@ -21,6 +22,7 @@ export function configure(o) {
   guard = o.guard || null;
   onShow = o.onShow || null;
   loadingFn = o.loading || null; // 画面の読みこみが長いときのロード画面
+  motionFn = o.motion || null;   // (前の画面, 前の params, 次の画面, 次の params) → 'fwd'|'back'|'right'|'left'|'fade'|''
 }
 
 export function parse() {
@@ -57,6 +59,8 @@ async function render() {
   const el = document.createElement('section');
   el.className = 'x-page';
   el.dataset.screen = name;
+  const dir = cur && motionFn ? motionFn(cur.name, cur.params || [], name, params) || '' : '';
+  if (dir) el.dataset.in = dir;
   screen.appendChild(el);
   if (onShow) onShow(name, R);
 
@@ -65,10 +69,17 @@ async function render() {
   if (my !== seq) { try { cleanup?.(); } catch {} el.remove(); return; }
 
   const old = cur;
-  cur = { name, el, cleanup };
+  cur = { name, params, el, cleanup };
   if (old) {
     try { old.cleanup?.(); } catch (e) { console.error(e); }
-    old.el.remove();
+    // ★ 2026-12-01 段階5：前の画面はすぐ消さず、うすくなって消える（新しい画面が上からすべりこむ）。省電力・動きを減らすでは、すぐ消す
+    const ds = document.documentElement.dataset;
+    if (dir && ds.power !== 'saver' && ds.motion !== 'reduced') {
+      old.el.dataset.out = dir;
+      old.el.classList.add('x-leave');
+      old.el.inert = true;
+      setTimeout(() => old.el.remove(), 240);
+    } else old.el.remove();
   }
 }
 

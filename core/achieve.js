@@ -1,0 +1,246 @@
+// XEVARION II — 称号と実績（★ 2026-12-01 段階4・第7回の N3「アプリをまたいだやりこみの記録・称号を ID カードやメニューに飾る」）
+//
+// ・実績：アプリをまたいだやりこみ（ログイン・キャラ・ガチャ・MagiLex・MagiDerby・パーティー・MagiYacht）。1つの実績に3〜4段
+//   段に届くと「受け取る」→ ごほうび（REWARD）とその段の称号。受けとった印は achGot（flags・同期）
+// ・数はアカウントで同期している記録からその場で数える（2台で遊んでも同じ数になる）。アプリの記録は core/achieve-keys.js
+// ・称号：実績の段（受け取ったもの）＋ なかよし度 Lv.10 の「○○の親友」（段階3）＋ はじまり特典の「初代からの仲間」。飾れるのは1つ（myTitle）
+// ・ID カードのランク：受け取った段の数で NORMAL → BRONZE → SILVER → GOLD → XEVARION（カードのふちの色）
+// ★ 数（段・ごほうび・ランク）は叩き台のまま決定（2026-12-01 ご回答「このままでよい」）。変えるときはこのファイルの表だけ直す
+// 記録のキー（core/achieve-keys.js が起動で登録＝同期の最初の読みこみより前）：
+//     achGot  flags   … 受け取った段 'a:<実績>:<段>'（段は 1 から）
+//     myTitle lww     … 飾っている称号の id（null＝飾らない）
+//     recMax  max     … アプリから届いた「いちばん高い」記録 { yachtBest: ふつうの最高点, yachtBest1: 1回モードの最高点 }（ヨットの満点は 375 ほど）
+//     recN    counter … アプリから届いた回数 { partyWin: パーティーゲームの1位, yachtYacht: ヨット（5つそろい）, yachtGame: MagiYacht の試合 }
+//     joined          … アカウントを作った時刻の控え（クラウドの profile/createdAt を1回読んで、この端末に覚える）
+//   ★ Firebase のキーに「.」は使えない → 項目の名前は英字だけ。アプリからは本人（この端末でサインインしている人）の結果だけを送る
+import * as store from './store.js';
+import * as chara from './chara.js';
+import * as wallet from './wallet.js';
+import * as sync from './sync.js';
+import * as account from './account.js';
+import * as vet from './veteran.js';
+import * as bond from './bond.js';
+import { backend } from './backend/index.js';
+import './achieve-keys.js';
+
+// ── 表 ──
+/** 段ごとのごほうび（1段目・2段目・3段目・4段目） */
+export const REWARD = [{ gem: 3 }, { gem: 10 }, { ticket: 3 }, { ticket: 5 }];
+/** 段ごとの称号の色（b＝銅・s＝銀・g＝金・r＝虹）。特別な称号：h＝親友（桃）・v＝初代（紺と金） */
+export const RARITY = ['b', 's', 'g', 'r'];
+
+/** 実績の分け方（並び＝画面の順） */
+export const CATS = [
+  { id: 'day', name: 'まいにち', en: 'DAILY', ico: 'star' },
+  { id: 'chara', name: 'キャラ', en: 'CHARACTER', ico: 'heart' },
+  { id: 'gacha', name: 'ガチャ', en: 'GACHA', ico: 'gacha' },
+  { id: 'lex', name: 'MagiLex', en: 'MAGILEX', app: 'lex' },
+  { id: 'derby', name: 'MagiDerby', en: 'MAGIDERBY', app: 'derby' },
+  { id: 'party', name: 'パーティーゲーム', en: 'PARTY', ico: 'apps' },
+  { id: 'yacht', name: 'MagiYacht', en: 'MAGIYACHT', app: 'yacht' },
+];
+
+/** 実績（name＝実績の名前・how＝数え方・unit＝数のあとの字・at＝段の数・titles＝段ごとの称号・v＝数え方の名前） */
+export const ACH = [
+  { id: 'login', cat: 'day', name: 'まいにちログイン', how: 'ログインボーナスを受け取った日', unit: '日', v: 'login', at: [7, 30, 100, 365], titles: ['かけだしの旅人', 'いつもの顔ぶれ', '百日の常連', '一年の相棒'] },
+  { id: 'daily', cat: 'day', name: '今日のミッション', how: '今日のミッションを3つとも達成して受け取った日', unit: '日', v: 'daily', at: [5, 30, 100], titles: ['コツコツ屋さん', '日課の達人', '継続は力なり'] },
+  { id: 'meet', cat: 'chara', name: '出会い', how: '持っているキャラ', unit: '人', v: 'meet', at: [3, 5, 7], titles: ['にぎやかな毎日', 'みんなの仲間', '全員集合'] },
+  { id: 'max', cat: 'chara', name: '完凸', how: '完凸したキャラ', unit: '人', v: 'max', at: [1, 3, 5], titles: ['推しの極み', '完凸コレクター', '極めし者'] },
+  { id: 'bond', cat: 'chara', name: 'なかよし度', how: '持っている子のなかよし度 Lv の合計（美月:Christmas などはもとの子と同じ）', unit: '', pre: 'Lv.', v: 'bond', at: [10, 25, 50], titles: ['なかよしさん', 'みんなの人気者', 'XEVARION の絆'] },
+  { id: 'pull', cat: 'gacha', name: 'ガチャ', how: 'ガチャをひいた回数（どのガチャも）', unit: '回', v: 'pull', at: [10, 100, 500], titles: ['ガチャデビュー', '百連の挑戦者', 'オービットの申し子'] },
+  { id: 'lexQ', cat: 'lex', name: 'とけた問題', how: 'MagiLex でといた問題の数（同じ問題も1回ずつ数える）', unit: '問', v: 'lexQ', at: [100, 1000, 5000], titles: ['学びのはじまり', '千問の努力家', '知の探究者'] },
+  { id: 'lexM', cat: 'lex', name: '習得', how: 'MagiLex で習得した問題（日をあけて2回正解）', unit: '問', v: 'lexM', at: [30, 200, 500], titles: ['覚えたて', '物知り', '博識'] },
+  { id: 'derbyHit', cat: 'derby', name: '的中', how: 'MagiDerby で当たった馬券', unit: '枚', v: 'derbyHit', at: [1, 10, 50], titles: ['はじめての的中', '勝負師', '名予想家'] },
+  { id: 'derbyBig', cat: 'derby', name: '大きな払い戻し', how: 'MagiDerby のいちばん大きい払い戻し', unit: ' XEVA', v: 'derbyBig', at: [10000, 100000, 1000000], titles: ['ちょっとした当たり', '大穴ハンター', '伝説の馬券師'] },
+  { id: 'party', cat: 'party', name: 'あそんだ回数', how: 'パーティーゲーム（MagiQuiz・Shift・ChainParty・GuraPlate・Yacht）で結果が出た回数', unit: '回', v: 'party', at: [5, 30, 100], titles: ['パーティー好き', '盛り上げ役', 'パーティーの主役'] },
+  { id: 'win', cat: 'party', name: '1位', how: 'パーティーゲームであなたが1位になった回数（この端末でサインインしている人）', unit: '回', v: 'win', at: [1, 10, 50], titles: ['はじめての1位', '勝ち上手', '無敵のチャンピオン'] },
+  { id: 'yacht', cat: 'yacht', name: '最高点', how: 'MagiYacht のふつう（3回ふる）であなたが出した最高点', unit: '点', v: 'yacht', at: [200, 250, 300], titles: ['サイコロ好き', 'ダイスの名手', 'ヨットの王者'] },
+  { id: 'yachtY', cat: 'yacht', name: 'ヨット', how: 'MagiYacht であなたが出したヨット（5つそろい）', unit: '回', v: 'yachtY', at: [1, 10, 30], titles: ['ヨット！', 'そろえの名人', 'ゾロ目の神さま'] },
+];
+export const achById = (id) => ACH.find((a) => a.id === id) || null;
+/** 段の数の合計（ID カードの「実績 n / N」） */
+export const TOTAL = ACH.reduce((s, a) => s + a.at.length, 0);
+
+/** ID カードのランク（受け取った段の数） */
+export const RANKS = [
+  { id: 'normal', name: 'NORMAL', ja: 'ノーマル', at: 0 },
+  { id: 'bronze', name: 'BRONZE', ja: 'ブロンズ', at: 5 },
+  { id: 'silver', name: 'SILVER', ja: 'シルバー', at: 15 },
+  { id: 'gold', name: 'GOLD', ja: 'ゴールド', at: 28 },
+  { id: 'xeva', name: 'XEVARION', ja: 'XEVARION', at: 40 },
+];
+
+// ── 数える ──
+const num = (v) => Math.max(0, Number(v) || 0);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const flagCount = (o, re) => Object.keys(o || {}).filter((k) => o[k] && re.test(k)).length;
+/** counter の「足した合計」（引いたぶんを引かない＝ひいた回数など） */
+function plusTotal(name, field) {
+  const r = store.rec(name);
+  let n = 0;
+  for (const f of Object.values((r && r.v) || {})) n += num(f && f[field] && f[field][0]);
+  return n;
+}
+function lexNums() {
+  const v = store.get('lex');
+  if (!v || typeof v !== 'object') return { q: 0, m: 0 };
+  let q = 0, m = 0, byQ = 0;
+  for (const n of Object.values(v.days || {})) q += num(n);
+  for (const r of Object.values(v.q || {})) {
+    if (!r || typeof r !== 'object') continue;
+    byQ += num(r.n);
+    if (num(r.lv) >= 2 && r.last) m++;
+  }
+  return { q: Math.max(q, byQ), m };
+}
+function derbyNums() {
+  let v = store.get('derby');
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } }
+  const st = (v && v.st) || {};
+  return { hit: num(st.hit), big: num(st.best && st.best.pay), n: num(st.n) };
+}
+/** いまの数（ID カード・記録の画面・実績の判定で使う） */
+export function stats() {
+  const base = chara.CHARS.filter((c) => !c.base);
+  const lx = lexNums(), dy = derbyNums();
+  const mx = store.get('recMax') || {}, rn = store.get('recN') || {};
+  const mc = store.get('mcount') || {};
+  const partyN = Object.entries(mc).reduce((s, [k, n]) => (k.startsWith('party:') ? s + num(n) : s), 0);
+  return {
+    login: flagCount(store.get('logbo'), DAY_RE),
+    daily: flagCount(store.get('mclaim'), /^d:\d{4}-\d{2}-\d{2}:all$/),
+    meet: chara.CHARS.filter((c) => chara.owned(c.id)).length,
+    charsAll: chara.CHARS.length,
+    max: chara.CHARS.filter((c) => chara.isMax(c.id)).length,
+    bond: base.filter((c) => bond.ownsAny(c.id)).reduce((s, c) => s + bond.level(c.id), 0),
+    bondTop: base.reduce((s, c) => Math.max(s, bond.ownsAny(c.id) ? bond.level(c.id) : 0), 0),
+    pull: plusTotal('orbit', 'pt'),   // オービットは1回ひくごとに +1（天井の交換で引いたぶんは数えない）＝はじめからのひいた回数
+    lexQ: lx.q,
+    lexM: lx.m,
+    derbyHit: dy.hit,
+    derbyBig: dy.big,
+    derbyN: dy.n,
+    party: partyN,
+    win: num(rn.partyWin),
+    yacht: num(mx.yachtBest),
+    yacht1: num(mx.yachtBest1),
+    yachtY: num(rn.yachtYacht),
+    yachtG: num(rn.yachtGame),
+  };
+}
+
+// ── 実績 ──
+const gotFlags = () => store.get('achGot') || {};
+const key = (id, tier) => `a:${id}:${tier}`;
+/** 実績ごとの今：[{ ...実績, val, tiers:[{ tier, at, title, r, items, got, ready }], done（受け取った段の数）, next（次の段 or null）, ready（受け取れる段の数） }] */
+export function list(S = stats()) {
+  const f = gotFlags();
+  return ACH.map((a) => {
+    const val = num(S[a.v]);
+    const tiers = a.at.map((at, i) => {
+      const got = !!f[key(a.id, i + 1)];
+      return { tier: i + 1, at, title: a.titles[i], r: RARITY[i], items: REWARD[i], got, ready: !got && val >= at };
+    });
+    return { ...a, val, tiers, done: tiers.filter((x) => x.got).length, next: tiers.find((x) => !x.got) || null, ready: tiers.filter((x) => x.ready).length };
+  });
+}
+/** 受け取れる段の数（メニューの印） */
+export const readyCount = () => list().reduce((s, a) => s + a.ready, 0);
+/** 受け取った段の数 */
+export const gotCount = () => flagCount(gotFlags(), /^a:/);
+/** ID カードのランク */
+export function rank(n = gotCount()) {
+  let r = RANKS[0];
+  for (const x of RANKS) if (n >= x.at) r = x;
+  const i = RANKS.indexOf(r);
+  return { ...r, i, n, next: RANKS[i + 1] || null };
+}
+
+/** 受け取る（1つの実績の、届いている段を全部）。→ { items, titles:[称号の名前] } か null */
+export async function claim(id) {
+  return claimWhere((a) => a.id === id);
+}
+/** 受け取れるものを全部 */
+export async function claimAll() {
+  return claimWhere(() => true);
+}
+async function claimWhere(pick) {
+  await sync.pullNow().catch(() => false);
+  if (!store.userId()) return null;
+  const items = {}, titles = [];
+  for (const a of list()) {
+    if (!pick(a)) continue;
+    for (const x of a.tiers) {
+      if (!x.ready) continue;
+      store.flag('achGot', key(a.id, x.tier));
+      for (const [k, n] of Object.entries(x.items)) { wallet.add(k, n); items[k] = (items[k] || 0) + n; }
+      titles.push({ id: `${a.id}:${x.tier}`, name: x.title, r: x.r });
+    }
+  }
+  if (!titles.length) return null;
+  if (!current()) {   // まだ何も飾っていなければ、いま受け取った称号のうち、いちばん上の色（銅＜銀＜金＜虹）のものを飾る
+    const best = titles.reduce((b, x) => (RARITY.indexOf(x.r) > RARITY.indexOf(b.r) ? x : b), titles[0]);
+    store.set('myTitle', best.id);
+  }
+  sync.pushNow().catch(() => {});
+  return { items, titles };
+}
+
+// ── 称号 ──
+/** すべての称号 [{ id, name, r, from（手に入れ方）, got, cat }]。並び＝実績の順 → 親友 → 初代 */
+export function titles() {
+  const f = gotFlags();
+  const out = [];
+  for (const a of ACH) {
+    a.at.forEach((at, i) => out.push({ id: `${a.id}:${i + 1}`, name: a.titles[i], r: RARITY[i], cat: a.cat, from: `${a.name}　${a.pre || ''}${at.toLocaleString('ja-JP')}${a.unit}`, got: !!f[key(a.id, i + 1)] }));
+  }
+  for (const c of chara.CHARS.filter((x) => !x.base)) {
+    out.push({ id: 'bond:' + c.id, name: `${c.name}の親友`, r: 'h', cat: 'bond', from: `${c.name}のなかよし度 Lv.10`, got: !!bond.titleOf(c.id) });
+  }
+  out.push({ id: 'vet', name: '初代からの仲間', r: 'v', cat: 'vet', from: 'はじまり特典（初代 XEVARION のアカウント）を受け取る', got: !!vet.mark() });
+  return out;
+}
+export const titleById = (id) => (id ? titles().find((x) => x.id === id) || null : null);
+/** 飾っている称号（手に入れていないものは飾れない）か null */
+export function current() {
+  const t = titleById(store.get('myTitle'));
+  return t && t.got ? t : null;
+}
+/** 飾る（null で外す） */
+export function setTitle(id) {
+  if (id && !titleById(id)?.got) return false;
+  store.set('myTitle', id || null);
+  return true;
+}
+
+// ── はじめた日 ──
+/** アカウントを作った時刻（ms）。クラウドの profile/createdAt を1回読んでこの端末に覚える。読めなければ最初のログボの日 */
+export async function joinedAt() {
+  const c = Number(store.get('joined'));
+  if (c > 0) return c;
+  const u = account.current();
+  if (!u) return null;
+  try {
+    const be = await backend();
+    const p = await be.getProfile(u.uid);
+    const at = Number(p && p.createdAt);
+    if (at > 0) { store.set('joined', at); return at; }
+  } catch (e) { console.warn('achieve: はじめた日を読めませんでした', e); }
+  const days = Object.keys(store.get('logbo') || {}).filter((k) => DAY_RE.test(k)).sort();
+  return days.length ? Date.parse(days[0] + 'T00:00:00+09:00') : null;
+}
+/** 「2026.11.23」（日本の日付） */
+export function dateStr(ms) {
+  if (!ms) return '—';
+  const d = new Date(ms + 9 * 3600e3);
+  return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** どれかが変わったら知らせる（ほかの端末から同期で届いたときも）。止める関数を返す */
+export function onChange(fn) {
+  let tm = 0;
+  const later = () => { clearTimeout(tm); tm = setTimeout(fn, 60); };   // 受け取りで続けて書くので、まとめて1回
+  const keys = ['achGot', 'myTitle', 'recMax', 'recN', 'logbo', 'mclaim', 'mcount', 'copies', 'bond', 'bondGot', 'lex', 'derby', 'orbit', 'vet', 'profile', 'partner', 'icon'];
+  const offs = keys.map((k) => store.on(k, later));
+  return () => { clearTimeout(tm); offs.forEach((f) => f()); };
+}

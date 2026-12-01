@@ -24,8 +24,26 @@ function countUp(el, from, to, ms, fmtFn) {
   });
 }
 
+/** ★ 2026-12-01 段階5「入手の光」：もらった所から、きらきらがはじける（相談の見本と同じ）。演出を短く・省電力・動きを減らすでは出さない */
+export function sparkle(x, y, n = 12) {
+  const ds = document.documentElement.dataset;
+  if (short() || ds.power === 'saver' || ds.motion === 'reduced') return;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i');
+    s.className = 'fx-spark' + (i % 3 === 0 ? ' st' : '');
+    document.body.appendChild(s);
+    const a = Math.random() * 6.283, d = 44 + Math.random() * 66, h = i % 3 === 0 ? 7 : 4.5;
+    s.animate([
+      { transform: `translate(${x - h}px,${y - h}px) scale(1) rotate(0deg)`, opacity: 1 },
+      { transform: `translate(${x - h + Math.cos(a) * d}px,${y - h + Math.sin(a) * d}px) scale(.2) rotate(120deg)`, opacity: 0 },
+    ], { duration: 620 + Math.random() * 240, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished.then(() => s.remove(), () => s.remove());
+  }
+}
+
 /** A：お財布へ飛ぶ */
 export async function earnFly(items, { from } = {}) {
+  const f0 = from || { x: innerWidth / 2, y: innerHeight * 0.55 };
+  if (Object.values(items || {}).some((n) => n > 0)) sparkle(f0.x, f0.y);
   const jobs = [];
   for (const [k, n] of Object.entries(items)) {
     if (!n || !ICON[k]) continue;
@@ -85,6 +103,7 @@ export async function earnCard(items, { sub = '' } = {}) {
   const card = wrap.firstElementChild;
   anim(wrap, [{ opacity: 0 }, { opacity: 1 }], { d: 200 });
   anim(card, [{ opacity: 0, transform: 'scale(.88)' }, { opacity: 1, transform: 'none' }], { d: 380, ease: 'cubic-bezier(.3,1.4,.5,1)' });
+  setTimeout(() => { const h = card.querySelector('h3')?.getBoundingClientRect(); if (h) sparkle(h.left + h.width / 2, h.top + h.height / 2, 16); }, 220);   // ★ 段階5 GET! のまわりにきらきら
   for (const row of card.querySelectorAll('.fx-get-row')) {
     anim(row, [{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { d: 300 });
     await countUp(row.querySelector('b'), 0, +row.dataset.n, short() ? 0 : 450, (v) => '+' + fmt(v));

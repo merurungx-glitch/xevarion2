@@ -5,6 +5,7 @@
 //   counter … 端末ごとの「足した合計 p」と「引いた合計 n」を持ち、端末ごとに大きいほうを残す。
 //             値は Σ(p − n)。★ 2台で同時に増やしても減らしても、どちらも消えない（XEVA・ジェム・凸など）
 //   flags   … 一度 true になったら戻らない印の集まり（最初の10連をひいた・特典を受け取った など）
+//   max     … 項目ごとに大きいほうを残す数（MagiYacht の最高点など・★ 2026-12-01 段階4）
 //   lex     … MagiLex（初代 MagiChemLex）の学習の記録。新しく書いたほうを土台に、問題ごと・印ごとに合わせる（下の mergeLex）
 //   derby   … MagiDerby の馬券の記録。★ 値は JSON の文字のまま（Firebase が買い目の配列や空の配列を崩さない）。
 //             新しく書いたほうを土台に、馬券ごとに合わせる（下の mergeDerby）
@@ -50,6 +51,12 @@ export function mergeRec(kind, a, b) {
   if (kind === 'flags') {
     const v = { ...(isObj(a.v) ? a.v : {}) };
     for (const [k, on] of Object.entries(isObj(b.v) ? b.v : {})) if (on) v[k] = true;
+    return { v, t: Math.max(a.t || 0, b.t || 0) };
+  }
+  // max（★ 2026-12-01 段階4）：項目ごとに大きいほう（MagiYacht の最高点など。2台で別々に記録しても下がらない）
+  if (kind === 'max') {
+    const v = { ...(isObj(a.v) ? a.v : {}) };
+    for (const [k, n] of Object.entries(isObj(b.v) ? b.v : {})) if (Number(n) > (Number(v[k]) || 0)) v[k] = Number(n);
     return { v, t: Math.max(a.t || 0, b.t || 0) };
   }
   // lww：時刻が同じなら a（手元）を残す

@@ -1,0 +1,39 @@
+/* XEVARION II — アプリの中を II の形にそろえる（★ 2026-12-01 段階5・第7回 Q4「7本のアプリの上のバー・戻るボタン・字を II の形に」）
+   ・橋（portal/bridge.js の attach）が7本のアプリに自動で読みこませる（アプリの CSS のあと＝同じ強さならこちらが勝つ）。公式サイトには読ませない
+   ・字：本文は II と同じ端末の字（ui/tokens.css の --font と同じ並び）。アプリの顔になる字（ロゴの Baloo・MagiDerby の明朝と数字の字）はそのまま
+   ・XEVARION II へもどる（5本の前画面の .t-home・MagiLex と MagiDerby の上のバーの .hd-back）：II の白い札＋もどる矢印＋ロゴの輪＋「XEVARION II」
+   ・設定（.t-gear・.hd-gear）：II の白い丸。押すと II と同じように沈む
+   ★ アプリの中のゲームの画面（遊んでいるときのボタンなど）はアプリの見た目のまま */
+:root {
+  --x2-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --x2-disp: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "Avenir Next", "Segoe UI", sans-serif;
+  --font: var(--x2-font) !important;
+}
+html body { font-family: var(--x2-font); }
+
+/* XEVARION II へもどる */
+html body .t-home, html body .hd-back {
+  display: inline-flex !important; align-items: center; gap: 4px; width: auto !important; height: 36px; padding: 0 13px 0 8px !important; border-radius: 99px;
+  background: rgba(255, 255, 255, .95) !important; color: #26305c !important; border: 1px solid #fff;
+  box-shadow: 0 3px 0 rgba(38, 48, 92, .12), 0 6px 16px rgba(30, 20, 100, .22);
+  -webkit-backdrop-filter: none; backdrop-filter: none; text-decoration: none; cursor: pointer;
+  font: 800 12px/1 var(--x2-disp); font-stretch: condensed; letter-spacing: .08em; white-space: nowrap;
+  transition: transform .12s cubic-bezier(.2, .8, .2, 1), box-shadow .12s;
+  -webkit-tap-highlight-color: transparent;
+}
+html body .t-home svg, html body .hd-back svg { order: -2; flex: none; width: 14px !important; height: 14px !important; }
+html body .t-home svg *, html body .hd-back svg * { fill: none !important; stroke: currentColor !important; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+html body .t-home::before, html body .hd-back::before { content: ""; order: -1; flex: none; width: 21px; height: 21px; margin-right: 2px; background: url("../assets/brand/mark-256.webp") center / contain no-repeat; }
+html body .t-home span, html body .hd-back span { font: inherit; }
+html body .t-home:active, html body .hd-back:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(38, 48, 92, .12), 0 3px 8px rgba(30, 20, 100, .2); }
+
+/* 設定の丸いボタン */
+html body .t-gear, html body .hd-gear {
+  background: rgba(255, 255, 255, .95) !important; color: #26305c !important; border: 1px solid #fff; border-radius: 50%;
+  box-shadow: 0 3px 0 rgba(38, 48, 92, .12), 0 6px 16px rgba(30, 20, 100, .22);
+  -webkit-backdrop-filter: none; backdrop-filter: none; transition: transform .12s cubic-bezier(.2, .8, .2, 1);
+}
+html body .t-gear:active, html body .hd-gear:active { transform: translateY(2px); }
+
+/* 動きを減らす・省電力 */
+:root[data-power="saver"] .t-home, :root[data-power="saver"] .hd-back, :root[data-power="saver"] .t-gear, :root[data-power="saver"] .hd-gear { transition: none; }

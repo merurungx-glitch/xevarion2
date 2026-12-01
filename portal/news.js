@@ -18,12 +18,13 @@ import { openSheet } from '../ui/sheet.js';
 import { esc } from '../ui/dom.js';
 import { NEWS } from './news-data.js';
 import { birthdayNews } from '../core/bond.js';
+import { emptyHTML } from './empty.js';
 
 store.define('newsRemote', { scope: 'device', sync: false }); // ②の写し（この端末だけ）
 
 export const TABS = ['news', 'update', 'dev'];   // 中身の種類（'dev'＝開発メモ）
 const BOARD = ['news', 'update'];               // この板のタブ
-const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install', 'mail'];   // install＝アプリとして入れる（2026-11-28）・mail＝メール（2026-11-30 誕生日）
+const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install', 'mail', 'profile'];   // ★ 2026-12-01 profile＝ID カード（プロフィール）   // install＝アプリとして入れる（2026-11-28）・mail＝メール（2026-11-30 誕生日）
 const subs = new Set();
 let remote = null;
 let lastFetch = 0;
@@ -100,7 +101,7 @@ function actHTML(x) {
 }
 function listHTML(tab, list, seenAt) {
   const xs = list.filter((x) => x.tab === tab);
-  if (!xs.length) return `<p class="nw-empty">${t('news.empty')}</p>`;
+  if (!xs.length) return emptyHTML('news', t('news.empty'));   // ★ 2026-12-01 段階5：空のときはメインの子のひとこと
   return xs.map((x) => `<article class="nw-i${x.at > seenAt ? ' new' : ''}">
       <div class="nw-d">${dateOf(x.at)}${x.at > seenAt ? `<em>${t('news.new')}</em>` : ''}</div>
       <h3>${esc(x.title)}</h3>
@@ -141,6 +142,7 @@ export function openNews(tab = 'news') {
     else if (a === 'veteran') import('./veteran.js').then((m) => m.openVeteran());
     else if (a === 'install') import('./install.js').then((m) => m.openInstall());
     else if (a === 'mail') import('./mail.js').then((m) => m.openMail());
+    else if (a === 'profile') { sheet.close(null); router.go('profile'); }
   });
   // ②が届いたとき・特典を受け取ったときに描きなおす（読んだ印の変化では描きなおさない）
   const onItems = () => { paint(); readAll(); };

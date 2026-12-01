@@ -25,6 +25,9 @@
 //   X2.party.verify(id, pass) → { acc } | { error }   連携（合言葉は保存しない）
 //   X2.party.recent() / forget(uid)                     この端末で連携したことのある人
 //   X2.party.award([{ uid, amt, why, key }]) → [{ uid, amt, kind:'me'|'cloud'|'wait' }]
+//                         ★ 2026-12-01 段階4：本人（この端末でサインインしている人）の why が「1位」で始まれば、実績「1位」に1つ数える
+//   X2.record(name, value) 本人の記録を実績へ（★ 2026-12-01 段階4・名前はアプリごとに決まったものだけ＝core/achieve-keys.js の REC）
+//                         MagiYacht：best（ふつうの点）・best1（1回モードの点）・yacht（その試合のヨットの数）・game（試合が終わった）
 //   X2.power.mode() / profile() / onChange(fn)
 //   X2.rooms              部屋（別々の端末で1つの部屋に入る）：create(opts)・join(code)・watchRoom/watchState/watchConnected(cb)・
 //                         setReady・setOptions・startGame(state, slots)・pushState・finish（終わりの印・ホスト）・leave・forget（部屋が消えたとき：書かずに手を放す）・awardOnce・isHost・myUid・code・inRoom
@@ -39,6 +42,7 @@ import * as wallet from '../core/wallet.js';
 import * as appdata from '../core/appdata.js';
 import * as sync from '../core/sync.js';
 import * as daily from '../core/daily.js';
+import * as achKeys from '../core/achieve-keys.js';
 
 /** アプリのごほうび（X2.earn）の1回の上限（まちがいで大きな数を入れないように）。アプリごとに広げるときは routes.js の APPS の earnCap */
 const EARN_CAP = { xeva: 20000, gem: 50, ticket: 20 };
@@ -112,6 +116,20 @@ export function makeBridge(app, { exit, ready, go, done }) {
       offs.push(power.onChange(mode));
       limitFrames(win);
       saverDpr(win);
+      // ★ 2026-12-01 段階5：アプリの中を II の形に（字・XEVARION II へもどる・設定のボタン＝ui/app.css）。アプリの CSS のあとに読む（公式サイトには読ませない）
+      if (!app.site) {
+        const doc = win.document;
+        const skin = () => {
+          if (doc.getElementById('x2-skin')) return;
+          const l = doc.createElement('link');
+          l.id = 'x2-skin';
+          l.rel = 'stylesheet';
+          l.href = abs('ui/app.css');
+          doc.head.appendChild(l);
+        };
+        if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', skin, { once: true });
+        else skin();
+      }
     },
     ready: () => ready(),
     exit: () => exit(),
@@ -154,6 +172,8 @@ export function makeBridge(app, { exit, ready, go, done }) {
     },
     /** サーバーの時刻（ms）。手元の試験（裏方 local）では端末の時計 */
     now: () => rooms.serverNow(),
+    /** 本人の記録を実績へ（★ 2026-12-01 段階4）。書けたら true */
+    record: (name, value) => achKeys.record(app.id, String(name || ''), value),
     /** アプリが持つ、アカウントごとの同期する記録（MagiLex の学習・MagiDerby の馬券）。JSON の文字で load()／save(json)・on(fn)。持たないアプリは null
      *  pull()：クラウドの最新を今すぐ読んで合わせる（読めたら true）・flush()：書いたものを今すぐ送る */
     appData: appdata.keyOf(app.id) ? Object.freeze({
@@ -169,7 +189,13 @@ export function makeBridge(app, { exit, ready, go, done }) {
       verify: (id, pass) => party.verify(id, pass),
       recent: () => party.recent().map((r) => ({ ...r, faceSrc: faceSrc(r.face) })),
       forget: (uid) => party.forget(uid),
-      award: (list) => { daily.note('party'); if (done) done('party'); return party.award(list, { app: app.id }); },   // 1回の賞金＝パーティーゲーム1回（ミッション「パーティーゲームで3回」）
+      award: (list) => {   // 1回の賞金＝パーティーゲーム1回（ミッション「パーティーゲームで3回」）
+        daily.note('party');
+        if (done) done('party');
+        const my = party.me();   // ★ 2026-12-01 段階4：本人が1位なら実績「1位」に1つ（ひとりで遊んだとき〔why が「ひとりで」〕は数えない）
+        if (my && (list || []).some((x) => x && x.uid === my.uid && /^\s*1位/.test(String(x.why || '')))) achKeys.partyWin();
+        return party.award(list, { app: app.id });
+      },
     }),
     power: Object.freeze({
       mode: () => power.currentMode(),

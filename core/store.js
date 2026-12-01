@@ -28,7 +28,7 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 /**
  * キーを登録する。
  * @param {string} name
- * @param {{scope?:'user'|'device', sync?:boolean, kind?:'lww'|'counter'|'flags'|'lex'|'derby', def?:any}} o
+ * @param {{scope?:'user'|'device', sync?:boolean, kind?:'lww'|'counter'|'flags'|'max'|'lex'|'derby', def?:any}} o
  */
 export function define(name, o = {}) {
   const scope = o.scope || 'user';
@@ -59,7 +59,7 @@ export function get(name) {
   const d = def(name);
   const r = read(d);
   if (d.kind === 'counter') return counterTotals(r);
-  if (d.kind === 'flags') return (r && r.v) || {};
+  if (d.kind === 'flags' || d.kind === 'max') return { ...((r && r.v) || {}) };
   return r && r.v !== undefined ? clone(r.v) : clone(d.def); // ★ Firebase は null を保存しない（v が無い記録もある）
 }
 
@@ -95,6 +95,19 @@ export function flag(name, key) {
   r.v[key] = true;
   r.t = Date.now();
   write(d, r, true);
+}
+
+/** max のキーに書く：いまより大きいときだけ（★ 2026-12-01 段階4：MagiYacht の最高点など） */
+export function max(name, field, value) {
+  const d = def(name);
+  if (d.kind !== 'max') throw new Error('store.max は max だけ: ' + name);
+  const n = Math.floor(Number(value) || 0);
+  const r = read(d) || { v: {}, t: 0 };
+  if (n <= (Number(r.v[field]) || 0)) return false;
+  r.v[field] = n;
+  r.t = Date.now();
+  write(d, r, true);
+  return true;
 }
 
 /** 同期用：生の記録 */
