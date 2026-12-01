@@ -90,15 +90,12 @@ party.onGift(({ sum, apps }) => {
 // ★ アプリで遊んでいるあいだ・タイトルより前は聞かない（もどったときに聞く）。「あとで」なら、この起動のあいだはもう聞かない
 let updGo = null;
 let updAsked = false;
+// ★ 2026-12-01 ご指定：板に「アプリもまとめてダウンロード」のスイッチ（portal/device.js の openUpdate）。押したら swc.applyUpdate({ apps })
 function showUpdate() {
   const name = router.currentName();
   if (!updGo || updAsked || name === 'app' || name === 'title' || name === 'auth' || name === '') return;
   updAsked = true;
-  import('../ui/sheet.js').then(({ openSheet }) => openSheet({
-    title: t('upd.title'),
-    body: `<p style="margin:2px 0 6px;font-size:14.5px;line-height:1.7">${t('upd.body')}</p>`,
-    actions: [{ label: t('upd.later'), kind: 'secondary', value: false }, { label: t('upd.go'), kind: 'primary', value: true }],
-  }).closed).then((v) => { if (v === true) updGo(); });
+  import('../portal/device.js').then((m) => m.openUpdate()).catch((e) => { console.warn('update', e); updAsked = false; });
 }
 
 router.start();
@@ -106,11 +103,16 @@ account.start().then(() => {
   // 利用状況の送信は、起動が落ちついてから（公開版で、設定がオンのときだけ）
   if (!IS_DEV && store.get('analytics') !== false) setTimeout(() => account.analytics(true), 8000);
   // Service Worker は起動が落ちついてから（最初の画面の読みこみとぶつけない）
-  setTimeout(() => swc.start((go) => { updGo = go; showUpdate(); }), 2500);
+  setTimeout(() => swc.start((go) => { updGo = go; showUpdate(); }, {
+    // ★ 2026-12-01：更新のときに「アプリもまとめてダウンロード」を選んでいたら、新しい版でダウンロードする（下に進みぐあいの札）
+    onApps: () => import('../portal/device.js').then((m) => m.downloadApps({ auto: true })).catch((e) => console.warn('apps dl', e)),
+  }), 2500);
   // ★ 2026-11-30 夜 ご指定：MagiDerby の一覧と結果を先に取っておく（開いていなくても・オフラインで見られるように）
   import('../portal/derby-sign.js').then((m) => m.startPrefetch(account.onChange)).catch((e) => console.warn('derby prefetch', e));
   // ★ 2026-11-30 段階3：なかよし度の Lv が上がったときの知らせ（Lv.10 は手紙）
   import('../portal/bond-ui.js').then((m) => m.init()).catch((e) => console.warn('bond-ui', e));
+  // ★ 2026-12-01 ⑥：運営の名簿（dir/<uid>）に自分の行を書く（1日1回・表示名や版が変わったとき）
+  import('./dir.js').then((m) => m.start()).catch((e) => console.warn('dir', e));
 });
 
 // サインアウトしたら（別のタブ・期限切れなども）タイトルへ

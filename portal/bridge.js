@@ -28,6 +28,8 @@
 //                         ★ 2026-12-01 段階4：本人（この端末でサインインしている人）の why が「1位」で始まれば、実績「1位」に1つ数える
 //   X2.record(name, value) 本人の記録を実績へ（★ 2026-12-01 段階4・名前はアプリごとに決まったものだけ＝core/achieve-keys.js の REC）
 //                         MagiYacht：best（ふつうの点）・best1（1回モードの点）・yacht（その試合のヨットの数）・game（試合が終わった）
+//   X2.tops.get(name) / submit(name, mode, score)   ★ 2026-12-01 ⑧：全端末の最高記録（名前は出さない・点と時刻だけ＝core/tops.js）
+//                         get → { n:{ s, at }|null, h:…, cached }・submit → { best, rec（自分の点で更新した）} か null。名前は core/tops.js の TOPS だけ（いまは MagiLex の lexRoute）
 //   X2.power.mode() / profile() / onChange(fn)
 //   X2.rooms              部屋（別々の端末で1つの部屋に入る）：create(opts)・join(code)・watchRoom/watchState/watchConnected(cb)・
 //                         setReady・setOptions・startGame(state, slots)・pushState・finish（終わりの印・ホスト）・leave・forget（部屋が消えたとき：書かずに手を放す）・awardOnce・isHost・myUid・code・inRoom
@@ -196,6 +198,11 @@ export function makeBridge(app, { exit, ready, go, done }) {
         if (my && (list || []).some((x) => x && x.uid === my.uid && /^\s*1位/.test(String(x.why || '')))) achKeys.partyWin();
         return party.award(list, { app: app.id });
       },
+    }),
+    /** ★ 2026-12-01 ⑧ 全端末の最高記録（使うときに core/tops.js を読む＝起動を軽く） */
+    tops: Object.freeze({
+      get: (name) => import('../core/tops.js').then((m) => m.get(app.id, String(name || ''))).catch(() => null),
+      submit: (name, mode, score) => import('../core/tops.js').then((m) => m.submit(app.id, String(name || ''), String(mode || ''), score)).catch(() => null),
     }),
     power: Object.freeze({
       mode: () => power.currentMode(),

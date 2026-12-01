@@ -33,4 +33,41 @@
   .ad-row input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; }
   .ad-err { min-height: 18px; margin: 0 2px; font-size: 13px; font-weight: 800; line-height: 1.5; color: #ff4f7b; }
   .ad-pass { display: flex; flex-direction: column; gap: 10px; }
+  .ad-steps b { color: var(--text); }
+
+  /* ★ 2026-12-01 ⑥ ユーザー（名簿の一覧・くわしい状況） */
+  .ad-tools { display: flex; align-items: center; gap: 8px; }
+  .ad-q { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+  .ad-cnt { margin: 2px 2px 0; font-size: 12px; font-weight: 800; color: var(--text-3); }
+  .ad-ul { display: flex; flex-direction: column; gap: 8px; }
+  .ad-u { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; }
+  .ad-u > svg.x-i { flex: none; width: 18px; height: 18px; color: var(--text-3); }
+  .ad-ut { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .ad-ut b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ad-ut small { font-size: 11.5px; font-weight: 700; color: var(--text-3); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ad-fc { flex: none; width: 40px; height: 40px; border-radius: var(--r-face); object-fit: cover; display: grid; place-items: center; background: var(--surface-2); color: var(--text-3); }
+  .ad-fc svg.x-i { width: 20px; height: 20px; }
+  .ad-fc.mx { box-shadow: 0 0 0 2px rgba(240, 192, 64, .9); }
+  .ad-u-pass .x-btn { flex: none; }
+  .ad-ud { display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+  .ad-hint { padding: 9px 11px; border-radius: 12px; background: var(--surface-2); }
+  .ad-h { margin: 10px 2px 2px; font-size: 13.5px; font-weight: 900; }
+  .ad-dl { display: grid; gap: 1px; border-radius: 12px; overflow: hidden; background: var(--line); }
+  .ad-dl > div { display: flex; align-items: baseline; gap: 10px; padding: 8px 11px; background: var(--surface); }
+  .ad-dl span { flex: none; width: 8.5em; font-size: 12px; font-weight: 800; color: var(--text-3); }
+  .ad-dl b { flex: 1; min-width: 0; font-size: 13px; line-height: 1.55; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ad-dl b small { font-weight: 700; color: var(--text-3); }
+  .ad-dl code { font: 600 11.5px/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .ad-dl2 { grid-template-columns: 1fr 1fr; }
+  .ad-dl2 span { width: auto; }
+  .ad-cp { margin-left: 8px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface-2); color: var(--text-2); font: inherit; font-size: 11px; font-weight: 800; vertical-align: 1px; }
+  .ad-chs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .ad-ch { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
+  .ad-ch .ad-fc { width: 44px; height: 44px; }
+  .ad-ch b { font-size: 12px; line-height: 1.3; }
+  .ad-ch b i { display: block; font-style: normal; font-size: 10.5px; color: var(--text-3); }
+  .ad-ch small { font-size: 11px; font-weight: 800; color: var(--text-2); }
+  .ad-ch em { font-style: normal; font-size: 10.5px; font-weight: 900; color: var(--accent); }
+  .ad-ch.no { opacity: .45; }
+  .ad-ch.no .ad-fc { filter: grayscale(1); }
 }

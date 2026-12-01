@@ -4,8 +4,16 @@
 // ・絵は chara.art(id, 'full-1024')。格子と骨組みは元の絵（941×1672）の座標で持ち、読んだ絵の画素はその割合で引く
 // ・電池：見えていない（IntersectionObserver）・タブが裏・1分さわらない → 止める。省電力（power の lobbyMotion が false）→ 動かさない
 // ・WebGL が使えない・失敗した・とちゅうで失われた → 止めた絵のまま（呼ぶ側が stage の中に img.still を置いておく。動き出すと stage に .lv-on）
+// ★ 2026-12-01 ご指定「ホームのメインの子の LD の絵が出ないことがある → どの設定でも出す」：止めた絵（img.still）を隠すのは、
+//   canvas に絵が描けたと「確かめられた」ときだけにした（守りを3つ）：
+//   ① 確かめ（probe）：描いたコマの中から、キャラの不透明な所（顔・胸・腰のあたり）の画素を読んで、透明なら止めた絵のまま（3回続けば GL をやめる）。
+//      はじめのコマ・止まっていたあとに動き出したコマ・裏からもどったコマ・その後は4秒ごとに確かめる
+//   ② 見張り（watchdog）：canvas を見せているのに 1.2 秒コマが描かれていない（iPhone のホーム画面アプリで、裏からもどったあと
+//      requestAnimationFrame が止まったままになる・canvas の中身が捨てられる）→ 止めた絵にもどして、描くのをやり直す
+//   ③ 裏に回ったとき・画面の外に出たときは、すぐ止めた絵にもどす（前は次のコマまで canvas を見せたままだった＝もどった瞬間に空の canvas）
 import * as chara from '../core/chara.js';
 import * as power from '../core/power.js';
+import { IS_DEV } from '../core/config.js';
 import { RIGS, RIG_SIZE } from './live-rigs.js';
 
 const smooth = (e0, e1, x) => { let t = (x - e0) / (e1 - e0); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
@@ -147,6 +155,41 @@ class Live {
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) hit[j * gw + i] = this.alphaAt(Math.min(W - 1, i * 16 + 8), Math.min(H - 1, j * 16 + 8)) > 40 ? 1 : 0;
     this.hitMap = hit; this.hitW = gw; this.hitH = gh;
     this.vcount = n;
+    this.pickProbes();
+  }
+
+  /** ★ 2026-12-01 描けたか確かめる点（元の絵でまわり ±24px も不透明な所＝ゆれても外れない）：顔・胸・腰のあたりから近い所を探す */
+  pickProbes() {
+    const r = this.rig;
+    const want = [r.face || [r.neck[0], r.neck[1] - 100], [r.neck[0], r.shoulderY + 70], [r.centerX ?? r.neck[0], r.waistY - 40]];
+    const ring = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]];
+    const solid = (x, y) => ring.every(([a, b]) => this.alphaAt(x + a, y + b) > 230);
+    this.probes = [];
+    for (const [x0, y0] of want) {
+      let hit = null;
+      for (let d = 0; d <= 120 && !hit; d += 8) {
+        for (const [dx, dy] of [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, -d], [d, -d], [-d, d]]) {
+          if (solid(x0 + dx, y0 + dy)) { hit = [x0 + dx, y0 + dy]; break; }
+        }
+      }
+      if (hit) this.probes.push(hit);
+    }
+  }
+
+  /** 描いたばかりのコマの画素を読んで、キャラが写っているか（true＝写っている・false＝透明・null＝確かめる点が画面の外） */
+  probe(dpr, cw, ch) {
+    const gl = this.gl, F = this.frame;
+    if (!this.probes || !this.probes.length) return null;
+    const px = this.probeBuf || (this.probeBuf = new Uint8Array(4));
+    let seen = 0;
+    for (const [x, y] of this.probes) {
+      const X = Math.round((F.ox + x * F.s) * dpr), Y = Math.round((F.oy + y * F.s) * dpr);
+      if (X < 0 || Y < 0 || X >= cw || Y >= ch) continue;
+      seen++;
+      gl.readPixels(X, ch - 1 - Y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      if (px[3] >= 40) return true;
+    }
+    return seen ? false : null;
   }
 
   deform(x, y, w, o) {
@@ -283,6 +326,19 @@ class Live {
       const err = gl.getError();
       if (err !== gl.NO_ERROR) { console.warn('live: 描けませんでした', err); this.stop(); return false; }
     }
+    // ★ 2026-12-01 ①：はじめ・動き出したとき・4秒ごとに、描けた画素を確かめる（透明なら、止めた絵のまま）
+    if (this.needProbe || performance.now() - (this.probedAt || 0) > 4000) {
+      const ok = this.probe(dpr, cw, ch);
+      this.probedAt = performance.now();
+      if (ok === false) {
+        this.blank = (this.blank || 0) + 1;
+        if (this.blank >= 3) { console.warn('live: 描いた絵が写りません（止めた絵にします）'); this.gaveUp = true; this.stop(); }
+        return false;   // needProbe はそのまま＝次のコマでまた確かめる
+      }
+      this.blank = 0;
+      this.needProbe = false;
+    }
+    this.lastDraw = performance.now();
     return true;
   }
 
@@ -322,9 +378,28 @@ class Live {
   //   「動かない」と見えていた → 止まるまでを3分に（電池のための決まりは残す・押せばすぐ動き出す）
   canRun() { return !this.dead && this.on && this.visible && !document.hidden && power.idleMs() < IDLE_MS; }
 
+  /** ★ 2026-12-01 ③：裏に回った・画面の外に出た → すぐ止めた絵にもどす（もどったときは、確かめてから canvas を見せる） */
+  toStill() { this.showLive(false); this.needProbe = true; }
+
+  /** ★ 2026-12-01 ②：canvas を見せているのに 1.2 秒コマが描かれていない → 止めた絵にもどす。
+   *  見えているのに 1.5 秒くり返し（tick）が来ていない → くり返しをやり直す（止まったままにしない・来るまで何度でも） */
+  watch() {
+    if (!this.on || this.dead) return;
+    const now = performance.now();
+    if (this.shownLive && now - (this.lastDraw || 0) > 1200) this.toStill();
+    if (!document.hidden && now - (this.lastTick || 0) > 1500) this.kick();
+  }
+  kick() {
+    if (!this.tick) return;
+    cancelAnimationFrame(this.raf); clearTimeout(this.sleepT);
+    this.last = performance.now();
+    this.lastTick = this.last;   // やり直した時刻から数える（すぐ何度もやり直さない）
+    this.raf = requestAnimationFrame(this.tick);
+  }
+
   /** 動かし始める（同時に2回呼ばれても1回だけ＝動作モードの知らせと重なったとき canvas が2枚になっていた） */
   start() {
-    if (this.dead || this.on || !this.def || !power.profile().lobbyMotion) return Promise.resolve(false);
+    if (this.dead || this.on || this.gaveUp || !this.def || !power.profile().lobbyMotion) return Promise.resolve(false);
     if (!this.starting) this.starting = this.start1().finally(() => { this.starting = null; });
     return this.starting;
   }
@@ -350,8 +425,11 @@ class Live {
       this.checked = false;
       if (!this.initGL(cv)) { this.stop(); return false; }
       this.on = true;
+      this.needProbe = true;   // ★ 2026-12-01 はじめのコマは、写ったことを確かめてから止めた絵を隠す
       this.layout();
       this.loop();   // ★ 止めた絵（.still）は、1コマ描けてから隠す（showLive）
+      clearInterval(this.watchT);
+      this.watchT = setInterval(() => this.watch(), 600);
       return true;
     } catch (e) {
       console.warn('live: 動かせませんでした', e);
@@ -361,14 +439,16 @@ class Live {
   }
 
   loop() {
-    let last = performance.now(), acc = 0;
-    const tick = (now) => {
+    let acc = 0;
+    this.last = performance.now();
+    this.tick = (now) => {
       if (this.dead || !this.on) return;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      this.lastTick = performance.now();
+      const dt = Math.min(0.05, Math.max(0, now - this.last) / 1000); this.last = now;
       if (!this.canRun()) {
         // 止まっているあいだは止めた絵を見せる（iPhone は裏にいるあいだに canvas の中身を捨てることがある）
-        this.showLive(false);
-        this.sleepT = setTimeout(() => { last = performance.now(); this.raf = requestAnimationFrame(tick); }, 500);
+        this.toStill();
+        this.sleepT = setTimeout(() => { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); }, 500);
         return;
       }
       acc += dt;
@@ -380,15 +460,15 @@ class Live {
         if (!this.on) return;   // 描けなかったので止めた（draw の中で stop）
         this.showLive(ok);
       }
-      this.raf = requestAnimationFrame(tick);
+      this.raf = requestAnimationFrame(this.tick);
     };
-    this.raf = requestAnimationFrame(tick);
+    this.raf = requestAnimationFrame(this.tick);
   }
 
   /** 止めた絵にもどす（GL を捨てる・骨組みは残すので、また start できる） */
   stop() {
     this.on = false;
-    cancelAnimationFrame(this.raf); clearTimeout(this.sleepT);
+    cancelAnimationFrame(this.raf); clearTimeout(this.sleepT); clearInterval(this.watchT);
     try { this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* なし */ }
     this.gl = null;
     this.canvas?.remove(); this.canvas = null;
@@ -410,15 +490,17 @@ export function mountLive(stage, id, opts = {}) {
   const L = new Live(stage, id, opts);
   // GL が失われた（iPhone で裏にいるあいだ・GL の数の上限など）ときは、また見えたときに3回まで動かし直す（そのあいだは止めた絵）
   const retry = () => { if (!L.dead && !L.on && L.lost && L.lost <= 3 && power.profile().lobbyMotion) L.start(); };
-  L.io = new IntersectionObserver((es) => { L.visible = es.some((e) => e.isIntersecting); if (L.visible) retry(); }, { threshold: 0.01 });
+  // ★ 2026-12-01 ③：見えなくなったら・裏に回ったら、すぐ止めた絵に（もどったら、確かめてから canvas）
+  L.io = new IntersectionObserver((es) => { L.visible = es.some((e) => e.isIntersecting); if (L.visible) retry(); else L.toStill(); }, { threshold: 0.01 });
   L.io.observe(stage);
-  L.offVis = power.onVisible((v) => { if (v) retry(); });
+  L.offVis = power.onVisible((v) => { if (v) { retry(); if (L.on) L.kick(); } else L.toStill(); });
   L.ro = new ResizeObserver(() => L.layout());
   L.ro.observe(stage);
   // 動作モードが変わったら：省電力なら止めた絵に・もどったらまた動かす
   L.offPower = power.onChange(() => { if (!power.profile().lobbyMotion) L.stop(); else if (!L.on) L.start(); });
   L.layout();
   L.start();
+  if (IS_DEV) window.__x2live = L;   // 手元の試験だけ：いちばん新しく作った動くキャラ（docs/testing.md「パートナーの絵の守り」）
   return {
     poke: (ms) => L.poke(ms),
     motion: (k) => L.motion(k),

@@ -47,10 +47,30 @@ function parse(prefix, obj) {
   }).filter(Boolean);
 }
 
+// ── 版といっしょに配るメール（★ 2026-12-01 ⑦）──
+// ご指定「正式リリース記念に 7,000 XEVA と 200 ジェムを全員へ（メールで）」・ご回答「受け取り期限は 12/31（木）23:59 まで」
+// ・Firebase の mail/all に書かずに（運営が公開版でサインインしなくても）、どの端末でも同じメールができる（誕生日のメールと同じ作り）
+// ・key は 'e:<id>'（受け取った印は mailgot＝アカウントで同期・1つのアカウントで1回）。at より前は出さない・until を過ぎたら消える
+// ・期限までに新しく始めた人も受け取れる（「全員へ」）。★ at は送る版の公開の時刻にする（先の時刻にしない＝docs/release.md）
+const jst = (s) => Date.parse(s.replace(' ', 'T') + ':00+09:00');
+export const EVENT_MAILS = [
+  {
+    id: 'release-100', at: jst('2026-12-02 00:35'), until: jst('2027-01-01 00:00'),   // at＝VER 1.1.0（2026-12-02-1）を送った時刻
+    title: '正式リリース記念プレゼント',
+    body: 'XEVARION II は β版を終えて、正式版（VER 1.0.0）になりました。いつも遊んでくださって、ありがとうございます。\n記念に、みなさんへ 7,000 XEVA と 💎200 をお届けします。ガチャやショップで使ってください。\n受け取り期限は 12/31（木）23:59 です。\nNGX × ISHIDA Production',
+    items: { xeva: 7000, gem: 200 },
+  },
+];
+function eventMails(now) {
+  return EVENT_MAILS.filter((m) => now >= m.at && (!m.until || now < m.until))
+    .map((m) => ({ key: `e:${m.id}`, id: m.id, to: false, at: m.at, until: m.until || 0, title: m.title, body: m.body, items: normItems(m.items), from: null }));
+}
+
 // ── メール ──
 // ★ 2026-11-30 段階3：この端末で作るメール（誕生日）。core/bond.js が読みこまれたときに addLocal で渡す（起動の読みこみを軽くするため、ここからは読まない）
-let local = () => [];
-export function addLocal(fn) { if (typeof fn === 'function') { local = fn; emit(); } }
+// ★ 2026-12-01：作り手を1つから「いくつでも」に（版といっしょに配るメール eventMails ＋ 誕生日）
+const locals = new Set([eventMails]);
+export function addLocal(fn) { if (typeof fn === 'function') { locals.add(fn); emit(); } }
 const subs = new Set();
 let raw = null; // { all, to }（読めたもの）
 let rawUid = null;
@@ -67,7 +87,7 @@ export function list() {
   const got = store.get('mailgot');
   const now = serverNow();
   // ★ 2026-11-30 段階3：誕生日のメール（その子の誕生日・あなたの誕生日）はこの端末で作って混ぜる（key は 'b:<子>-<年>'・'p:<年>'）
-  return [...parse('a', r.all), ...parse('t', r.to), ...local(now)]
+  return [...parse('a', r.all), ...parse('t', r.to), ...[...locals].flatMap((f) => f(now))]
     .filter((m) => !m.until || m.until > now)
     .map((m) => ({ ...m, claimed: !!got[m.key] }))
     .sort((a, b) => b.at - a.at);

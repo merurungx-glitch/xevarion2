@@ -147,6 +147,14 @@ export async function oldAccounts(lower) {
   return out;
 }
 
+/** ★ 2026-12-01 ⑥ 運営の管理画面：ほかの人の記録を読む（本物は users/<uid> を読む＝ルールで運営だけ）。{ profile, data } か null */
+export async function readUser(uid) {
+  await wait(60);
+  if (!user || getAt(rtLoad(), `admins/${user.uid}`) !== true) throw new BackendError('denied');   // 本物のルールと同じく、運営だけ
+  const u = load().users[uid];
+  return u ? JSON.parse(JSON.stringify({ profile: u.profile || null, data: u.data || {} })) : null;
+}
+
 /** 試験用：このアカウントを消す */
 export async function deleteAccount(uid) {
   const d = load();
@@ -158,6 +166,7 @@ export async function deleteAccount(uid) {
   // はじまり特典の「受け取った初代アカウント」の記録も消す（試験をくり返せるように）
   const tree = rtLoad();
   for (const [old, r] of Object.entries(tree.veteran || {})) if (r && r.uid === uid) delete tree.veteran[old];
+  if (tree.dir) delete tree.dir[uid];   // ★ 2026-12-01 運営の名簿の行も
   rtSave(tree);
   setUser(null);
 }

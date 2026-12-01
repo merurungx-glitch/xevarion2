@@ -1,7 +1,7 @@
 // XEVARION II — デベロッパーノート（★ 2026-11-25 第7回 DN1）
 // ・開発チームから版ごとに1通の手紙（なにを変えたか・なぜ・次に作っていること・こぼれ話）。お知らせ・更新内容とは別のもの
 // ・「更新する」のあと、ホームに来たときに、まだ読んでいない新しい手紙が1回ひらく（ログボのあと＝portal/home.js）
-// ・メニューの「デベロッパーノート」に表紙つきの一覧。下に「開発メモ」（お知らせの tab:'dev'＝前からのメモと、管理画面で書くもの）
+// ・メニューの「デベロッパーノート」に表紙つきの一覧（★ 2026-12-01 ご指定：下にあった「開発メモ」＝お知らせの tab:'dev' は、更新していないので外した）
 // ・はじめての人（最初の10連）には、それまでの手紙を自動でひらかない（portal/first.js が markAllSeen）。メニューからは読める
 // ・中身は portal/devnotes-data.js・読んだ印は core/devnotes.js（dnSeen・アカウントで同期）・見た目は portal/devnotes.css（開いたときに読む）
 import { t } from '../core/i18n.js';
@@ -96,18 +96,15 @@ export async function autoOpen() {
 }
 
 let list = null;
-/** 一覧（表紙つきの手紙・その下に開発メモ） */
+/** 一覧（表紙つきの手紙だけ） */
 export async function openList() {
   if (list) return list;
   await loadCSS(CSS);
-  let memos = [];
   const html = () => `<div class="dn-list">
       ${NOTES.length ? NOTES.map((n) => `<button type="button" class="dn-it${dn.isSeen(n.id) ? '' : ' new'}" data-dn-open="${n.id}">
           ${coverHTML(n, 'sm')}
           <div class="dn-it-t"><small>${dateOf(n.at)}${dn.isSeen(n.id) ? '' : `<em>${t('news.new')}</em>`}</small><b>${esc(n.title)}</b>${n.sum ? `<span>${esc(n.sum)}</span>` : ''}</div>
         </button>`).join('') : `<p class="dn-empty">${t('news.empty')}</p>`}
-      ${memos.length ? `<div class="dn-mh">${t('dn.memo')}<small>${t('dn.memoNote')}</small></div>
-        ${memos.map((x) => `<article class="dn-memo"><div class="dn-memo-d">${dateOf(x.at)}</div><h3>${esc(x.title)}</h3>${x.body ? `<p>${txt(x.body)}</p>` : ''}</article>`).join('')}` : ''}
     </div>`;
   list = openSheet({ title: t('dn.title'), body: html() });
   const sheet = list;
@@ -118,15 +115,6 @@ export async function openList() {
     if (it) openNote(it.dataset.dnOpen);
   });
   const offSeen = dn.onSeen(paint);
-  // 開発メモ＝お知らせの tab:'dev'（版といっしょに配るぶん＋運営が Firebase に書くぶん）
-  let offNews = null;
-  import('./news.js').then((N) => {
-    if (list !== sheet) return;
-    const take = () => { memos = N.items().filter((x) => x.tab === 'dev'); paint(); };
-    take();
-    offNews = N.onChange(take);
-    N.refresh();
-  }).catch((e) => console.warn('news', e));
-  sheet.closed.then(() => { offSeen(); offNews?.(); list = null; });
+  sheet.closed.then(() => { offSeen(); list = null; });
   return sheet;
 }

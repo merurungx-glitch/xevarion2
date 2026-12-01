@@ -1,10 +1,14 @@
 // XEVARION II — 運営の管理画面（#/admin・段階2・2026-11-24）
 // ・運営のアカウント（admins/<uid> が true）だけ。ほかの人には「運営のアカウントではありません」と、自分の uid（運営の印を入れるのに使う）を出す
-// ・タブ：お知らせ（news を書く・直す・消す）／メール（みんなへ・ひとりへ・消す）／コード（作る・消す）／合言葉（PC の道具のコマンドを作る）
+// ・タブ：ユーザー（★ 2026-12-01 ⑥：一覧・検索・くわしい状況）／お知らせ（news を書く・直す・消す）／メール（みんなへ・ひとりへ・消す）／
+//   コード（作る・消す）／合言葉（PC の道具のコマンドを作る・★ 2026-12-01 ID を入れるとその人の名簿の行が出る＝本人か確かめてから）
+// ・★ 2026-12-01 ⑥ ご回答「一覧＋くわしく」「合言葉は PC の道具のまま」：名簿＝dir（core/dir.js が本人の端末で書く）・くわしく＝users/<uid>
+//   （ルールで運営だけ読める）。数は core/achieve.js の statsOf（本人の画面と同じ数え方）。その人へのメール・合言葉の再設定へもここから
 // ・書けるかどうかは Firebase のルールが決める（この画面は運営にしか出さないだけ）
 // ★ 運営だけが見る画面なので、言葉は i18n に入れずにここに置く（起動で読む i18n を軽く保つ・英語にしない）
 import * as store from '../core/store.js';
 import * as A from '../core/admin.js';
+import * as chara from '../core/chara.js';
 import { normItems, normCode, CODE_RE, refresh as refreshMail } from '../core/mail.js';
 import { serverNow } from '../core/clock.js';
 import { ID_RULE } from '../core/config.js';
@@ -14,19 +18,28 @@ import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 
 const DAY = 86400000;
-const TABS = { news: 'お知らせ', mail: 'メール', code: 'コード', pass: '合言葉' };
-const NEWS_TABS = { news: 'お知らせ', update: '更新内容', dev: '開発メモ' };   // 開発メモ＝デベロッパーノートの一覧の下に出る（手紙は portal/devnotes-data.js）
+const TABS = { users: 'ユーザー', news: 'お知らせ', mail: 'メール', code: 'コード', pass: '合言葉' };
+const NEWS_TABS = { news: 'お知らせ', update: '更新内容' };   // ★ 2026-12-01 ご指定で「開発メモ」（dev）はやめた（前に書いた 'dev' は画面に出ない＝一覧では「開発メモ（出ません）」・直すとお知らせに）
 const ACTS = { '': 'なし', gacha: 'ガチャへ', missions: 'ミッションを見る', logbo: 'ログインボーナス', veteran: 'はじまり特典' };
 const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: 'ガチャチケット' };
 const LIMITS = [[0, 'なし'], [7, '7日'], [14, '14日'], [30, '30日'], [60, '60日']];
 
 const pad = (n) => String(n).padStart(2, '0');
 const dateOf = (at) => { const d = new Date(Number(at) + 9 * 3600000); return `${d.getUTCFullYear()}.${pad(d.getUTCMonth() + 1)}.${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+const dayOf = (at) => (at ? dateOf(at).slice(0, 10) : '—');
+/** 「今日 14:05」「昨日」「3日前」「2026.11.23」 */
+function ago(at) {
+  if (!at) return '—';
+  const jd = (t) => Math.floor((Number(t) + 9 * 3600000) / DAY);
+  const n = jd(serverNow()) - jd(at);
+  return n <= 0 ? `今日 ${dateOf(at).slice(11)}` : n === 1 ? '昨日' : n < 30 ? `${n}日前` : dayOf(at);
+}
+const faceImg = (id, cls = '') => (id && chara.byId(id) ? `<img class="ad-fc ${cls}" src="${chara.art(id, 'face-96')}" alt="">` : `<span class="ad-fc ${cls}">${ico('user')}</span>`);
 const itemsText = (it) => Object.entries(normItems(it)).map(([k, n]) => `${ITEM_NAMES[k]} ${fmt(n)}`).join('・') || '—';
 const untilText = (u) => (u ? `${dateOf(u)} まで${u <= serverNow() ? '（過ぎた）' : ''}` : '期限なし');
 const bodyHTML = (s) => esc(s || '').replace(/\n/g, '<br>');
 const errText = (e) => (/permission|denied/i.test(String(e?.code || e?.message || ''))
-  ? '書けませんでした（Firebase のルールを貼ったか・admins に運営の印があるかを確かめてください）'
+  ? '読み書きできませんでした（Firebase のルールを貼り直したか・admins に運営の印があるかを確かめてください）'
   : `うまくいきませんでした（${String(e?.message || e)}）`);
 const seg = (name, cur, opts) => `<div class="x-seg ad-seg" data-seg="${name}">${Object.entries(opts).map(([v, l]) => `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 const select = (name, cur, opts) => `<select data-f="${name}">${opts.map(([v, l]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -92,10 +105,127 @@ export async function mount(el, { go }) {
     return () => { gone = true; };
   }
 
-  let tab = 'news';
+  let tab = 'users';
   root.innerHTML = `${seg('tab', tab, TABS)}<div class="ad-body"></div>`;
   const body = root.querySelector('.ad-body');
   let seq = 0;
+  /** タブを切りかえる（ほかのタブから：その人へのメール・合言葉の再設定へ） */
+  function setTab(k) {
+    tab = k;
+    root.querySelectorAll('[data-seg="tab"] button').forEach((x) => x.classList.toggle('on', x.dataset.v === k));
+    return paint();
+  }
+
+  // ── ユーザー（★ 2026-12-01 ⑥：名簿の一覧・検索・くわしい状況） ──
+  let users = null;   // 名簿（読んだもの）
+  let uq = '';        // 探す文字
+  async function loadUsers(force = false) {
+    if (!users || force) users = await A.listUsers();
+    return users;
+  }
+  function usersList() {
+    const q = uq.trim().toLowerCase();
+    const xs = users.filter((u) => !q || u.id.includes(q) || u.name.toLowerCase().includes(q) || u.uid.toLowerCase().includes(q));
+    if (!xs.length) return `<p class="ad-empty">${users.length ? '見つかりません' : 'まだだれもいません（この版のあとに XEVARION II をひらいた人から出ます）'}</p>`;
+    return `<p class="ad-cnt">${xs.length} 人${q ? `（${users.length} 人のうち）` : '・最後に開いた順'}</p>` + xs.map((u) => `<button type="button" class="ad-u" data-user="${esc(u.uid)}">
+        ${faceImg(u.face)}<div class="ad-ut"><b>${esc(u.name)}</b><small>ID ${esc(u.id)}</small><small>最後に開いた ${esc(ago(u.seen))}・はじめた日 ${dayOf(u.at)}${u.ver ? `・VER ${esc(u.ver)}` : ''}</small></div>${ico('next')}</button>`).join('');
+  }
+  async function usersView() {
+    await loadUsers(true);
+    return `<div class="ad-tools"><input class="ad-q" type="search" data-uq maxlength="24" placeholder="ID・表示名で探す" value="${esc(uq)}" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="button" class="x-btn secondary small" data-urefresh aria-label="読みなおす">${ico('sync')}</button></div>
+      <p class="ad-note">名簿に出るのは、VER 1.1.0 のあとに一度 XEVARION II をひらいた人です。押すと、その人のくわしい状況（お財布・キャラ・記録など）が見られます。合言葉を忘れた人の本人確認にも使えます。</p>
+      <div class="ad-ul">${usersList()}</div>`;
+  }
+
+  /** その人のくわしい状況（板） */
+  async function openUser(uid) {
+    const u = (users || []).find((x) => x.uid === uid) || { uid, id: '', name: '', face: '', at: 0, seen: 0, ver: '' };
+    const sheet = openSheet({
+      title: u.name || 'ユーザー',
+      body: '<div class="ad-ud"><p class="ad-wait">読んでいます…</p></div>',
+      actions: [{ label: 'メールを送る', kind: 'secondary', value: 'mail' }, { label: '合言葉を再設定', kind: 'secondary', value: 'pass' }],
+    });
+    sheet.closed.then((v) => {
+      if (v === 'mail') mailForm({ id: u.id });
+      if (v === 'pass') setTab('pass').then(() => setPassId(u.id));
+    });
+    sheet.el.addEventListener('click', (e) => { const c = e.target.closest('[data-copy]'); if (c) copy(c.dataset.copy); });
+    const box = sheet.el.querySelector('.ad-ud');
+    try {
+      const [raw, ach, bond] = await Promise.all([A.readUser(uid), import('../core/achieve.js'), import('../core/bond.js')]);
+      if (!box.isConnected) return;
+      box.innerHTML = raw ? userHTML(u, raw, ach, bond) : '<p class="ad-err">このアカウントの記録が見つかりません（消されたアカウントかもしれません）</p>';
+    } catch (e) { if (box.isConnected) box.innerHTML = `<p class="ad-err">${esc(errText(e))}</p>`; }
+  }
+  function userHTML(u, raw, ach, bond) {
+    const G = A.rawGetter(raw.data);
+    const P = raw.profile || {};
+    const S = ach.statsOf(G.get, G.rec);
+    const w = G.get('wallet') || {}, orbit = G.get('orbit') || {}, cp = G.get('copies') || {}, bp = G.get('bond') || {};
+    const partner = G.get('partner'), icon = G.get('icon'), vet = G.get('vet'), bday = G.get('bday');
+    const days = Object.keys(G.get('logbo') || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+    const got = G.get('achGot') || {};
+    let gotN = 0, readyN = 0;
+    for (const a of ach.ACH) a.at.forEach((at, i) => { const k = `a:${a.id}:${i + 1}`; if (got[k]) gotN++; else if ((Number(S[a.v]) || 0) >= at) readyN++; });
+    const rank = ach.RANKS.reduce((r, x) => (gotN >= x.at ? x : r), ach.RANKS[0]);
+    const tid = G.get('myTitle');
+    const titleName = !tid ? 'なし' : tid === 'vet' ? '初代からの仲間' : String(tid).startsWith('bond:') ? `${chara.byId(tid.slice(5))?.name || '?'}の親友` : (() => { const [aid, n] = String(tid).split(':'); return ach.achById(aid)?.titles[Number(n) - 1] || tid; })();
+    const mails = Object.keys(G.get('mailgot') || {}), codes = Object.keys(G.get('codegot') || {});
+    const glog = (Array.isArray(G.get('glog')) ? G.get('glog') : []).filter((x) => x && x.type === 'char').slice(0, 5);
+    const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+    const copyBtn = (v) => `<button type="button" class="ad-cp" data-copy="${esc(v)}">コピー</button>`;
+    const charsHTML = chara.CHARS.map((c) => {
+      const n = Math.max(0, Number(cp[c.id]) || 0);
+      const lv = bond.levelOf(Math.max(0, Number(bp[c.base || c.id]) || 0));
+      const st = !n ? 'まだ' : n >= chara.MAX_COPIES ? '完凸' : `${n - 1}凸`;
+      const tags = [partner === c.id ? 'メイン' : '', icon === c.id ? 'アイコン' : ''].filter(Boolean);
+      return `<div class="ad-ch${n ? '' : ' no'}">${faceImg(c.id, n >= chara.MAX_COPIES ? 'mx' : '')}<b>${esc(c.name)}</b><small>${st}${n && !c.base ? `・Lv.${lv}` : ''}</small>${tags.length ? `<em>${tags.join('・')}</em>` : ''}</div>`;
+    }).join('');
+    return `<p class="ad-note ad-hint">本人確認には、表示名・メインの子・持っている子・はじめたころ・だいたいの XEVA などを本人に聞いて、ここと照らし合わせてください（合言葉は聞きません）。</p>
+      <h3 class="ad-h">アカウント</h3>
+      <div class="ad-dl">
+        ${row('ID', `${esc(P.id || u.id)}${copyBtn(P.id || u.id)}`)}
+        ${row('表示名', esc(P.name || u.name || '—'))}
+        ${row('uid', `<code>${esc(u.uid)}</code>${copyBtn(u.uid)}`)}
+        ${row('はじめた日', P.createdAt ? dateOf(P.createdAt) : dayOf(u.at))}
+        ${row('最後に開いた', u.seen ? `${dateOf(u.seen)}（${esc(ago(u.seen))}）` : '—')}
+        ${row('最後に記録が届いた', G.last ? dateOf(G.last) : '—')}
+        ${row('使っている版', u.ver ? `VER ${esc(u.ver)}` : '—')}
+        ${row('はじまり特典', vet && vet.name ? `受け取りずみ（初代「${esc(vet.name)}」）` : 'まだ')}
+        ${row('あなたの誕生日', bday && bday.m ? `${Number(bday.m)}月${Number(bday.d)}日` : '入れていない')}
+      </div>
+      <h3 class="ad-h">お財布</h3>
+      <div class="ad-dl ad-dl2">
+        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('ガチャチケット', fmt(w.ticket))}${row('オービット', fmt(orbit.pt))}
+      </div>
+      <h3 class="ad-h">キャラ（${S.meet} / ${S.charsAll} 人・完凸 ${S.max} 人）</h3>
+      <div class="ad-chs">${charsHTML}</div>
+      <h3 class="ad-h">毎日・ガチャ</h3>
+      <div class="ad-dl">
+        ${row('ログインボーナス', `${days.length} 日${days.length ? `（最後 ${days[days.length - 1].replace(/-/g, '.')}）` : ''}`)}
+        ${row('今日のミッション3つとも', `${fmt(S.daily)} 日`)}
+        ${row('ガチャをひいた回数', `${fmt(S.pull)} 回`)}
+        ${row('最近出たキャラ', glog.length ? glog.map((x) => `${esc(chara.byId(x.id)?.name || x.id)}${x.pity ? '（天井）' : ''}<small> ${x.at ? dayOf(x.at) : ''}</small>`).join('<br>') : 'なし')}
+      </div>
+      <h3 class="ad-h">アプリ</h3>
+      <div class="ad-dl">
+        ${row('MagiLex', `といた問題 ${fmt(S.lexQ)}・習得 ${fmt(S.lexM)}`)}
+        ${row('MagiDerby', `的中 ${fmt(S.derbyHit)} 枚・いちばん大きい払い戻し ${fmt(S.derbyBig)} XEVA`)}
+        ${row('パーティーゲーム', `あそんだ ${fmt(S.party)} 回・1位 ${fmt(S.win)} 回`)}
+        ${row('MagiYacht', `最高点 ${fmt(S.yacht)}（1回モード ${fmt(S.yacht1)}）・ヨット ${fmt(S.yachtY)} 回`)}
+      </div>
+      <h3 class="ad-h">実績・称号</h3>
+      <div class="ad-dl">
+        ${row('受け取った段', `${gotN} / ${ach.TOTAL}（${rank.name}）${readyN ? `・受け取れる段 ${readyN}` : ''}`)}
+        ${row('飾っている称号', esc(titleName))}
+      </div>
+      <h3 class="ad-h">メール・コード</h3>
+      <div class="ad-dl">
+        ${row('受け取ったメール', `${mails.length} 通`)}
+        ${row('入れたコード', codes.length ? codes.map(esc).join('・') : 'なし')}
+      </div>`;
+  }
 
   async function paint() {
     const my = ++seq;
@@ -112,7 +242,7 @@ export async function mount(el, { go }) {
     return `<button type="button" class="x-btn primary block" data-new="news">${ico('plus')}お知らせを書く</button>
       <p class="ad-note">ここで書いたお知らせは、みんなの「お知らせ」に出ます（開いている人には10分以内）。版といっしょに配るお知らせ（更新内容など）は <code>src/portal/news-data.js</code>。</p>
       ${rows.length ? rows.map(([id, x]) => `<div class="ad-i">
-          <div class="ad-m"><span class="x-chip">${NEWS_TABS[x.tab] || 'お知らせ'}</span><small>${dateOf(x.at)}${x.until ? '・' + untilText(Number(x.until)) : ''}${x.act ? '・ボタン「' + (ACTS[x.act] || x.act) + '」' : ''}</small></div>
+          <div class="ad-m"><span class="x-chip">${NEWS_TABS[x.tab] || (x.tab === 'dev' ? '開発メモ（出ません）' : 'お知らせ')}</span><small>${dateOf(x.at)}${x.until ? '・' + untilText(Number(x.until)) : ''}${x.act ? '・ボタン「' + (ACTS[x.act] || x.act) + '」' : ''}</small></div>
           <b>${esc(x.title)}</b>${x.body ? `<p>${bodyHTML(x.body)}</p>` : ''}
           <div class="ad-b"><button type="button" class="x-btn secondary small" data-edit-news="${esc(id)}">直す</button><button type="button" class="x-btn secondary small" data-del="news/${esc(id)}" data-what="お知らせ「${esc(x.title)}」">消す</button></div>
         </div>`).join('') : '<p class="ad-empty">まだありません</p>'}`;
@@ -160,12 +290,14 @@ export async function mount(el, { go }) {
           <div class="ad-b"><button type="button" class="x-btn secondary small" data-del="${esc(r.path)}" data-what="メール「${esc(r.m.title)}」">消す</button></div>
         </div>`).join('') : '<p class="ad-empty">まだありません</p>'}`;
   }
-  function mailForm() {
+  /** pre.id：その人あて（★ 2026-12-01 ユーザーのくわしい状況から） */
+  function mailForm(pre = {}) {
+    const one = !!pre.id;
     formSheet({
       title: 'メールを送る',
       ok: '送る',
-      body: `<span class="ad-l">宛先</span>${seg('to', 'all', { all: 'みんな', one: 'ひとり（ID）' })}
-        <label class="x-field" data-when="one" hidden><span>相手の ID</span><input data-f="id" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false"><small>XEVARION II の ID（半角の英小文字・数字・_）</small></label>
+      body: `<span class="ad-l">宛先</span>${seg('to', one ? 'one' : 'all', { all: 'みんな', one: 'ひとり（ID）' })}
+        <label class="x-field" data-when="one"${one ? '' : ' hidden'}><span>相手の ID</span><input data-f="id" maxlength="16" value="${esc(pre.id || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><small>XEVARION II の ID（半角の英小文字・数字・_）</small></label>
         <label class="x-field"><span>題</span><input data-f="title" maxlength="80"></label>
         <label class="x-field"><span>本文</span><textarea data-f="body" maxlength="2000" rows="5"></textarea></label>
         <span class="ad-l">プレゼント（1つ以上）</span>${itemFields()}
@@ -234,11 +366,18 @@ export async function mount(el, { go }) {
     s.el.querySelector('[data-regen]').addEventListener('click', () => { s.el.querySelector('[data-f="code"]').value = A.randomCode(); });
   }
 
-  // ── 合言葉の再設定（PC の道具） ──
+  // ── 合言葉の再設定（PC の道具）。★ 2026-12-01 ⑥ ご回答「PC の道具のまま」：ID を入れると名簿の行（本人か確かめる）→ コマンド ──
   async function passView() {
+    loadUsers().catch(() => {});   // ID を入れたときに名簿の行を出す（読めなければ出さないだけ）
     return `<div class="ad-pass">
         <p class="ad-note">合言葉の再設定は、運営の PC の道具で行います（XEVARION II はサーバーのない作りなので、画面からは変えられません）。変えると、その人のほかの端末はサインアウトされます。</p>
+        <ol class="ad-ol ad-steps">
+          <li><b>本人か確かめる</b>：ID を入れると、その人の名簿の行が出ます。「くわしく見る」で、表示名・メインの子・持っている子・はじめたころなどを本人に聞いて照らし合わせてください（合言葉は聞きません）</li>
+          <li><b>コマンドを打つ</b>：下のコマンドをコピーして、運営の PC の XEVARION2 のフォルダで打つ</li>
+          <li><b>本人に伝える</b>：新しい合言葉は、XEVARION II の外（直接・ふだんの連絡の方法）で伝える（その人はサインインできないので、II のメールでは届きません）。サインインできたら、メニューの「合言葉を変える」で自分の合言葉に変えてもらう</li>
+        </ol>
         <label class="x-field"><span>合言葉を変える人の ID</span><input data-pass-id maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <div class="ad-who" data-pass-who></div>
         <span class="ad-l">XEVARION2 のフォルダで打つコマンド</span>
         <div class="ad-copy"><code data-pass-cmd>python -X utf8 tools/reset_pass.py ID</code><button type="button" class="x-btn secondary small" data-copy-cmd>コピー</button></div>
         <p class="ad-note">新しい合言葉を2回聞かれます（<code>--random</code> を足すと、道具が作って表示します）。新しい合言葉は本人に伝えてください。</p>
@@ -251,16 +390,33 @@ export async function mount(el, { go }) {
       </div>`;
   }
 
-  const VIEWS = { news: newsView, mail: mailView, code: codeView, pass: passView };
+  /** 合言葉のタブ：ID を入れた（または、くわしい状況から来た）→ コマンドと名簿の行 */
+  function passWho(id) {
+    const box = root.querySelector('[data-pass-who]');
+    if (!box) return;
+    if (!ID_RULE.test(id)) { box.innerHTML = ''; return; }
+    const u = (users || []).find((x) => x.id === id);
+    box.innerHTML = u
+      ? `<div class="ad-u ad-u-pass">${faceImg(u.face)}<div class="ad-ut"><b>${esc(u.name)}</b><small>ID ${esc(u.id)}</small><small>最後に開いた ${esc(ago(u.seen))}・はじめた日 ${dayOf(u.at)}</small></div>
+          <button type="button" class="x-btn secondary small" data-user="${esc(u.uid)}">くわしく見る</button></div>`
+      : `<p class="ad-note">名簿にこの ID はありません（ID のまちがい・まだ VER 1.1.0 のあとにひらいていない人は出ません）。コマンドは使えます。</p>`;
+  }
+  function setPassId(id) {
+    const inp = root.querySelector('[data-pass-id]');
+    if (!inp) return;
+    inp.value = id;
+    root.querySelector('[data-pass-cmd]').textContent = `python -X utf8 tools/reset_pass.py ${ID_RULE.test(id) ? id : 'ID'}`;
+    loadUsers().then(() => passWho(id)).catch(() => passWho(id));
+  }
+
+  const VIEWS = { users: usersView, news: newsView, mail: mailView, code: codeView, pass: passView };
 
   root.addEventListener('click', async (e) => {
     const tb = e.target.closest('[data-seg="tab"] button');
-    if (tb) {
-      tab = tb.dataset.v;
-      root.querySelectorAll('[data-seg="tab"] button').forEach((x) => x.classList.toggle('on', x === tb));
-      paint();
-      return;
-    }
+    if (tb) { setTab(tb.dataset.v); return; }
+    const us = e.target.closest('[data-user]');
+    if (us) { openUser(us.dataset.user); return; }
+    if (e.target.closest('[data-urefresh]')) { paint(); return; }
     const nw = e.target.closest('[data-new]');
     if (nw) { ({ news: () => newsForm(null, null), mail: mailForm, code: codeForm })[nw.dataset.new](); return; }
     const ed = e.target.closest('[data-edit-news]');
@@ -285,9 +441,16 @@ export async function mount(el, { go }) {
     if (e.target.closest('[data-copy-cmd]')) copy(root.querySelector('[data-pass-cmd]').textContent);
   });
   root.addEventListener('input', (e) => {
+    if (e.target.matches('[data-uq]')) {   // ユーザーを探す（一覧だけ描きなおす＝入力の欄はそのまま）
+      uq = e.target.value;
+      const ul = root.querySelector('.ad-ul');
+      if (ul && users) ul.innerHTML = usersList();
+      return;
+    }
     if (!e.target.matches('[data-pass-id]')) return;
     const id = e.target.value.trim().toLowerCase();
     root.querySelector('[data-pass-cmd]').textContent = `python -X utf8 tools/reset_pass.py ${ID_RULE.test(id) ? id : 'ID'}`;
+    passWho(id);
   });
 
   paint();

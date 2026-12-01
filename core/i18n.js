@@ -49,12 +49,11 @@ const ja = {
   'home.evOn': '開催中', 'home.evLimited': '期間限定', 'home.evSubFest': '{t} まで　{c}', 'home.evSub': '5人そろって登場・10回目はキャラが出やすい', 'home.evSubNew': '{names}が新しく参戦！', 'home.evNew': 'NEW', 'home.talk': '{name} と話す',
 
   // お知らせ（portal/news.js）・はじまり特典（portal/veteran.js・core/veteran.js）＝2026-11-24
-  'news.title': 'お知らせ', 'news.tab.news': 'お知らせ', 'news.tab.update': '更新内容', 'news.tab.dev': '開発メモ',
+  'news.title': 'お知らせ', 'news.tab.news': 'お知らせ', 'news.tab.update': '更新内容',
   'news.empty': 'まだありません', 'news.new': 'NEW',
   // デベロッパーノート（portal/devnotes.js）＝2026-11-25 第7回 DN1
   'dn.title': 'デベロッパーノート', 'dn.note': '開発チームからの手紙（版ごとに1通）', 'dn.ver': '版 {v}', 'dn.why': 'なぜ？',
   'dn.sign': 'これからも XEVARION II をよろしくお願いします。', 'dn.from': 'XEVARION II 開発チーム（NGX × ISHIDA Production）',
-  'dn.memo': '開発メモ', 'dn.memoNote': 'しくみの小さな話',
   'news.act.gacha': 'ガチャへ', 'news.act.missions': 'ミッションを見る', 'news.act.logbo': 'ログインボーナス', 'news.act.veteran': '受け取る', 'news.act.vetDone': '受け取りずみ', 'news.act.install': '入れ方を見る', 'news.act.mail': 'メールを見る', 'news.act.profile': 'ID カードを見る',
   // ★ 2026-11-30 段階3：なかよし度・誕生日
   'bond.bdChip': '今日は{name}の誕生日', 'bond.pbChip': 'あなたの誕生日', 'bond.myBd': 'あなたの誕生日',
@@ -89,6 +88,10 @@ const ja = {
   'party.got': '賞金 +{n} XEVA が届きました（{apps}）',
   'upd.title': '新しい版があります', 'upd.body': '更新すると、最新の XEVARION II になります（数秒で終わります）。',
   'upd.go': '更新する', 'upd.later': 'あとで',
+  // ★ 2026-12-01 更新のときに、アプリもまとめてダウンロード（portal/device.js）
+  'upd.apps': 'アプリも{n}本まとめてダウンロード', 'upd.appsNote': '更新のあと裏で入れます。電波がなくても遊べます',
+  'upd.appsSize': '更新のあと裏で入れます（あと {mb}）。電波がなくても遊べます', 'upd.appsIn': 'アプリはもう新しい版のまま入っています',
+  'upd.dlBusy': 'アプリ{n}本をダウンロード中', 'upd.dlDone': 'アプリ{n}本が入りました（電波がなくても遊べます）', 'upd.dlFail': 'ダウンロードできなかったものがあります（押して、もう一度）',
   'app.lex': '化学の問題集', 'app.quiz': '見えない爆弾・早押しバトルほか', 'app.derby': '実際の GⅠ を XEVA で予想',
   'app.shift': 'コマを押し出す対戦ボードゲーム', 'app.chain': '2〜5人の連鎖の陣取り', 'app.gura': '1台を囲むパーティーゲーム',
   'app.yacht': 'サイコロで役をそろえる', 'app.ngx': 'NGX の公式サイト', 'app.ishida': 'ISHIDA Production の公式サイト',
@@ -174,7 +177,11 @@ const ja = {
   'menu.settings': '設定',
   'menu.power': '動作モード', 'menu.power.auto': '自動', 'menu.power.high': '高画質', 'menu.power.balanced': 'バランス', 'menu.power.saver': '省電力',
   'menu.power.autoNote': 'いまは「{mode}」で動いています（{why}）',
-  'menu.power.note': '省電力：コマ数を30に・演出を短く・パートナーとロビーは止めた絵に',
+  // ★ 2026-12-01 ご指定：自動以外の説明が同じだった → えらんでいるモードの説明を出す（ちがいは core/power.js の PROFILES ほか）
+  'menu.power.note.auto': 'ふだんは「バランス」。端末の性能が低いとき・電池が 20% 以下で充電していないとき・動きがカクついたとき（5分だけ）は「省電力」に自動で切りかえます。',
+  'menu.power.note.high': '高画質：いちばん豪華に。1秒60コマ・ガチャの光の粒をすべて出し、ホームのパートナーとロビーのキャラも動きます。電池は多めに使います。',
+  'menu.power.note.balanced': 'バランス：1秒60コマのなめらかさと、パートナー・ロビーの動きはそのままに、ガチャの光の粒を半分にして電池を少し節約します。',
+  'menu.power.note.saver': '省電力：1秒30コマに・演出を短く（ガチャはすぐ結果へ）・画面の切りかわりや光の輪をなくし、パートナーとロビーは止めた絵に。アプリの中も1秒30コマ・細かさを下げて、電池を長持ちさせます。',
   'menu.theme': '中身の色', 'menu.theme.auto': '自動', 'menu.theme.light': '明るい', 'menu.theme.dark': '暗い',
   'menu.shortFx': '演出を短くする', 'menu.shortFxNote': 'ガチャなどの演出を短い版にします',
   'menu.device': 'この端末の状態',

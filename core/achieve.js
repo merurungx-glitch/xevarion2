@@ -74,15 +74,13 @@ export const RANKS = [
 const num = (v) => Math.max(0, Number(v) || 0);
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const flagCount = (o, re) => Object.keys(o || {}).filter((k) => o[k] && re.test(k)).length;
-/** counter の「足した合計」（引いたぶんを引かない＝ひいた回数など） */
-function plusTotal(name, field) {
-  const r = store.rec(name);
+/** counter の記録 r の「足した合計」（引いたぶんを引かない＝ひいた回数など） */
+function plusTotal(r, field) {
   let n = 0;
   for (const f of Object.values((r && r.v) || {})) n += num(f && f[field] && f[field][0]);
   return n;
 }
-function lexNums() {
-  const v = store.get('lex');
+function lexNums(v) {
   if (!v || typeof v !== 'object') return { q: 0, m: 0 };
   let q = 0, m = 0, byQ = 0;
   for (const n of Object.values(v.days || {})) q += num(n);
@@ -93,28 +91,34 @@ function lexNums() {
   }
   return { q: Math.max(q, byQ), m };
 }
-function derbyNums() {
-  let v = store.get('derby');
+function derbyNums(v) {
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } }
   const st = (v && v.st) || {};
   return { hit: num(st.hit), big: num(st.best && st.best.pay), n: num(st.n) };
 }
 /** いまの数（ID カード・記録の画面・実績の判定で使う） */
-export function stats() {
+export const stats = () => statsOf(store.get, store.rec);
+/** 記録を渡して数える（★ 2026-12-01 ⑥：運営の管理画面が、ほかの人のクラウドの記録で同じ数を出す＝core/admin.js の rawGetter）
+ *  get(名前)＝store.get と同じ形の値・rec(名前)＝記録そのまま { v, t } */
+export function statsOf(get, rec) {
   const base = chara.CHARS.filter((c) => !c.base);
-  const lx = lexNums(), dy = derbyNums();
-  const mx = store.get('recMax') || {}, rn = store.get('recN') || {};
-  const mc = store.get('mcount') || {};
+  const cp = get('copies') || {}, bp = get('bond') || {};
+  const has = (id) => num(cp[id]) > 0;
+  const lv = (id) => bond.levelOf(num(bp[id]));   // もとの子の点（美月:Christmas などはもとの子と同じ＝bond.js の baseId）
+  const ownsAny = (id) => chara.CHARS.some((c) => (c.id === id || c.base === id) && has(c.id));
+  const lx = lexNums(get('lex')), dy = derbyNums(get('derby'));
+  const mx = get('recMax') || {}, rn = get('recN') || {};
+  const mc = get('mcount') || {};
   const partyN = Object.entries(mc).reduce((s, [k, n]) => (k.startsWith('party:') ? s + num(n) : s), 0);
   return {
-    login: flagCount(store.get('logbo'), DAY_RE),
-    daily: flagCount(store.get('mclaim'), /^d:\d{4}-\d{2}-\d{2}:all$/),
-    meet: chara.CHARS.filter((c) => chara.owned(c.id)).length,
+    login: flagCount(get('logbo'), DAY_RE),
+    daily: flagCount(get('mclaim'), /^d:\d{4}-\d{2}-\d{2}:all$/),
+    meet: chara.CHARS.filter((c) => has(c.id)).length,
     charsAll: chara.CHARS.length,
-    max: chara.CHARS.filter((c) => chara.isMax(c.id)).length,
-    bond: base.filter((c) => bond.ownsAny(c.id)).reduce((s, c) => s + bond.level(c.id), 0),
-    bondTop: base.reduce((s, c) => Math.max(s, bond.ownsAny(c.id) ? bond.level(c.id) : 0), 0),
-    pull: plusTotal('orbit', 'pt'),   // オービットは1回ひくごとに +1（天井の交換で引いたぶんは数えない）＝はじめからのひいた回数
+    max: chara.CHARS.filter((c) => num(cp[c.id]) >= chara.MAX_COPIES).length,
+    bond: base.filter((c) => ownsAny(c.id)).reduce((s, c) => s + lv(c.id), 0),
+    bondTop: base.reduce((s, c) => Math.max(s, ownsAny(c.id) ? lv(c.id) : 0), 0),
+    pull: plusTotal(rec('orbit'), 'pt'),   // オービットは1回ひくごとに +1（天井の交換で引いたぶんは数えない）＝はじめからのひいた回数
     lexQ: lx.q,
     lexM: lx.m,
     derbyHit: dy.hit,

@@ -79,6 +79,13 @@ export async function getProfile(uid) {
 }
 export async function setProfile(uid, part) { await D.update(D.ref(db, `users/${uid}/profile`), part); }
 
+/** ★ 2026-12-01 ⑥ 運営の管理画面：ほかの人の記録を読む（ルールで運営＝admins/<uid> が true の人だけ読める）。{ profile, data } か null */
+export async function readUser(uid) {
+  const s = await D.get(D.ref(db, `users/${uid}`));
+  const v = s.val();
+  return v ? { profile: v.profile || null, data: v.data || {} } : null;
+}
+
 export async function pull(uid) {
   const s = await D.get(D.ref(db, `users/${uid}/data`));
   return s.val() || {};

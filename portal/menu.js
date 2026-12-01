@@ -105,7 +105,7 @@ export async function mount(el, { go }) {
       <div class="x-card">
         <span class="mn-seg-l">${t('menu.power')}</span>
         ${seg('power', power.setting(), [['auto', t('menu.power.auto'), 'おすすめ'], ['high', t('menu.power.high'), '60fps'], ['balanced', t('menu.power.balanced'), '60fps'], ['saver', t('menu.power.saver'), '30fps']])}
-        <p class="mn-note">${power.setting() === 'auto' ? t('menu.power.autoNote', { mode: modeNames[power.currentMode()], why: power.reason() }) + '<br>' : ''}${t('menu.power.note')}</p>
+        <p class="mn-note">${power.setting() === 'auto' ? t('menu.power.autoNote', { mode: modeNames[power.currentMode()], why: power.reason() }) + '<br>' : ''}${t('menu.power.note.' + power.setting())}</p>
         <span class="mn-seg-l">${t('menu.theme')}</span>
         ${seg('theme', power.theme(), [['auto', t('menu.theme.auto')], ['light', t('menu.theme.light')], ['dark', t('menu.theme.dark')]])}
         <div class="x-row" style="margin-top:8px"><div><b>${t('menu.shortFx')}</b><small>${t('menu.shortFxNote')}</small></div><button type="button" class="x-switch ${store.get('shortFx') ? 'on' : ''}" data-act="shortFx" aria-label="${t('menu.shortFx')}"></button></div>

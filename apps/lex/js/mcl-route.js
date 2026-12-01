@@ -564,6 +564,19 @@ html.xv-full .mclrt{position:absolute;top:0;bottom:auto;height:var(--xv-fullh)}
 .rt-rs small{display:block;font:400 .56rem "Press Start 2P",ui-monospace,monospace;color:#ff5fd2}
 .rt-rs b{display:block;font:400 1.7rem/1.3 "Press Start 2P",ui-monospace,monospace;color:#fff;letter-spacing:.06em}
 .rt-rs em{display:block;font-style:normal;color:#ffe14d;animation:rtBlink2 .8s steps(2) infinite}
+.rt-nx{margin:4px 0 0;font-size:.76rem;color:#9fb0ee}
+.rt-wb span{color:#4de8ff}
+.rt-wbr{text-align:center;border:2px solid #ff5fd2;border-radius:6px;background:rgba(10,14,42,.9);padding:7px 8px}
+.rt-wbr small{display:block;font-size:.7rem;color:#ff5fd2;letter-spacing:.06em}
+.rt-wbr b{display:block;font:400 1.1rem/1.4 "Press Start 2P",ui-monospace,monospace;color:#fff;letter-spacing:.06em}
+.rt-wbr i,.rt-rkt i{font-style:normal;margin-left:6px;padding:0 5px;background:#ffe14d;color:#0b1030}
+.rt-wbr em{display:block;font:400 .9rem/1.6 "Press Start 2P",ui-monospace,monospace;font-style:normal;color:#ffe14d;animation:rtBlink2 .8s steps(2) infinite}
+.rt-rkt table{width:100%;margin:8px 0 4px;border-collapse:collapse;color:#dbe6ff;font-size:.8rem;text-align:center}
+.rt-rkt th{font-weight:400;color:#ff5fd2;padding:3px 4px;border-bottom:1px solid #2b3a8c}
+.rt-rkt td{padding:4px;border-bottom:1px solid rgba(43,58,140,.6)}
+.rt-rkt td i{margin-left:0}
+.rt-rkt td i.rS{background:#fff}
+.rt-rkt p{margin:4px 0 0;font-size:.72rem;color:#9fb0ee}
 .rt-st{list-style:none;margin:0;padding:8px 12px;border:2px solid #2b3a8c;border-radius:6px;background:rgba(10,14,42,.9);display:flex;flex-direction:column;gap:4px;font-size:.9rem}
 .rt-st li{display:flex;justify-content:space-between;gap:10px}
 .rt-st span{color:#9fb0ee}
@@ -686,8 +699,45 @@ html.xv-lite .mclrt::after{display:none}
   const LIMIT = { n: 20, h: 12 };
   const pad6 = (n) => String(Math.max(0, Math.round(n || 0))).padStart(6, "0");
   function best() { let b = {}; try { b = M.get().best || {}; } catch (e) {} return { n: b.rtN || 0, h: b.rtH || 0, c: b.rtC || 0, p: b.rtP || 0, ok: b.rtOk || 0 }; }
-  /* ランク：HARD は得点 1.5倍ぶんを割りもどして、NORMAL と同じものさしで */
-  function rankOf(score, mode) { const v = mode === "h" ? score / SC.hardMul : score; return v >= 22000 ? "S" : v >= 17000 ? "A" : v >= 12000 ? "B" : v >= 7000 ? "C" : "D"; }
+  /* ランク：HARD は得点 1.5倍ぶんを割りもどして、NORMAL と同じものさしで（★ 2026-12-01 ⑧ 表にして「ランクの目安」にも出す） */
+  const RANKS = [["S", 22000], ["A", 17000], ["B", 12000], ["C", 7000], ["D", 0]];
+  const rankAt = (r, mode) => Math.ceil(r[1] * (mode === "h" ? SC.hardMul : 1));   /* そのランクになる点（HARD は 1.5倍） */
+  function rankOf(score, mode) { for (const r of RANKS) if (score >= rankAt(r, mode)) return r[0]; return "D"; }
+  /* 次のランクまで あと何点（S なら null） */
+  function nextRank(score, mode) { const i = RANKS.findIndex((r) => r[0] === rankOf(score, mode)); return i > 0 ? { r: RANKS[i - 1][0], left: rankAt(RANKS[i - 1], mode) - score } : null; }
+  /* ランクの目安（タイトルと結果の画面） */
+  function rankTableHTML(open) {
+    return '<details class="rt-how rt-rkt"' + (open ? " open" : "") + '><summary>ランクの目安（どの点でどのランク）</summary><table><thead><tr><th>RANK</th><th>NORMAL</th><th>HARD</th></tr></thead><tbody>' +
+      RANKS.map((r, i) => "<tr><td><i class=\"r" + r[0] + "\">" + r[0] + "</i></td>" + ["n", "h"].map((m) => "<td>" + (r[1] ? nf(rankAt(r, m)) + " 点〜" : nf(rankAt(RANKS[i - 1], m) - 1) + " 点まで") + "</td>").join("") + "</tr>").join("") +
+      "</tbody></table><p>HARD は得点が 1.5倍なので、ランクの点も 1.5倍です。ゲームオーバー・ステージれんしゅうにはランクがつきません。</p></details>";
+  }
+
+  /* ══ 全端末の最高（★ 2026-12-01 ⑧ ご指定「全端末の最高スコアを出す（名前などは出さない）」）══
+     XEVARION II の橋 X2.tops（core/tops.js）：tops/lexRoute/n・h に、点と時刻だけ（だれの記録かは持たない）。高いときだけ書ける。
+     通信できないときは前に読んだぶん（端末の写し）・それも無ければ「------」 */
+  const TOPS = window.X2 && window.X2.tops;
+  let WB = null;   /* { n:{s,at}|null, h:{s,at}|null } */
+  function wbText(m) { const x = WB && WB[m]; return x ? pad6(x.s) + "<i>" + rankOf(x.s, m) + "</i>" : "------"; }
+  function wbPaint() {
+    const t = $("#rtWbT");
+    if (t) t.innerHTML = "<span>WORLD BEST・全端末の最高</span><b>NORMAL " + wbText("n") + "</b><b>HARD " + wbText("h") + "</b>";
+    const r = $("#rtWbR");
+    if (r && G) {
+      const x = WB && WB[G.mode];
+      r.innerHTML = G.wbRec ? "<em>WORLD RECORD!</em><small>全端末の最高を更新しました</small>" : x ? "<small>全端末の最高（" + (G.mode === "h" ? "HARD" : "NORMAL") + "）</small><b>" + pad6(x.s) + "<i>" + rankOf(x.s, G.mode) + "</i></b>" : "<small>全端末の最高</small><b>------</b>";
+    }
+  }
+  function wbLoad() {
+    if (!TOPS) return;
+    TOPS.get("lexRoute").then((v) => { if (v) { WB = { n: v.n || null, h: v.h || null }; wbPaint(); } }).catch(() => {});
+  }
+  function wbSubmit(g) {
+    if (!TOPS || window.__MCL_RT_NOSAVE || g.practice || !(g.score > 0)) { wbLoad(); return; }
+    TOPS.submit("lexRoute", g.mode, g.score).then((r) => {
+      if (r && r.best) { WB = Object.assign({}, WB || {}); WB[g.mode] = r.best; g.wbRec = !!r.rec; wbPaint(); if (r.rec && G === g) burst(40); }
+      else wbLoad();
+    }).catch(() => wbLoad());
+  }
   function saveBest(g) {
     if (window.__MCL_RT_NOSAVE || g.practice) return false;
     let rec = false;
@@ -752,6 +802,7 @@ html.xv-lite .mclrt::after{display:none}
       '<div class="rt-logo"><small>MagiLex MINI GAME</small><h2>' + LOGO("CHEMICAL") + '</h2><h2 class="l2">' + LOGO("ROUTE") + "</h2><p>反応経路スコアアタック</p></div>" +
       '<div class="rt-demo" aria-hidden="true"><div class="rt-dm">' + molSVG("bz") + ar + molSVG(3) + ar + molSVG(5) + '</div><div class="rt-dsp">' + SPRITE + "</div></div>" +
       '<div class="rt-hi"><span>HI-SCORE</span><b>NORMAL ' + pad6(b.n) + (b.n ? "<i>" + rankOf(b.n, "n") + "</i>" : "") + "</b><b>HARD " + pad6(b.h) + (b.h ? "<i>" + rankOf(b.h, "h") + "</i>" : "") + "</b></div>" +
+      (TOPS ? '<div class="rt-hi rt-wb" id="rtWbT"></div>' : "") +
       '<div class="rt-menu">' +
         '<button class="rt-btn pri" data-a="rtStart" data-m="n"><b>▶ NORMAL</b><small>構造式に名前つき・1問 ' + LIMIT.n + "秒・全" + TOTAL + "問を最後まで</small></button>" +
         '<button class="rt-btn hard" data-a="rtStart" data-m="h"><b>▶ HARD</b><small>構造式だけ・1問 ' + LIMIT.h + "秒・ライフ3・得点 1.5倍</small></button>" +
@@ -764,8 +815,12 @@ html.xv-lite .mclrt::after{display:none}
         "<li>ステージをノーミスで <b>+500</b>（ミスありは +100）。全問ノーミスで <b>+2,000</b>。</li>" +
         "<li>NORMAL：まちがえた問題は、ステージの終わりにもう一度（正解で +50）。</li>" +
         "<li>HARD：まちがい・時間切れでライフ −1。0 でゲームオーバー。残ったライフ1つにつき +500。</li>" +
+        (TOPS ? "<li>WORLD BEST：XEVARION II のすべての端末でいちばん高い点です（だれの記録かは出ません）。</li>" : "") +
       "</ul></details>" +
+      rankTableHTML(false) +
       '<p class="rt-cr">' + (b.p ? "あそんだ回数 " + b.p + "・最大コンボ " + b.c : "ベンゼンから 23 の化合物へ。地図を完成させよう！") + "</p></div>";
+    wbPaint();
+    wbLoad();
   }
   function stagesScreen() {
     stopAll(); G = null; VIEW = null;
@@ -1053,6 +1108,7 @@ html.xv-lite .mclrt::after{display:none}
     }
     g.rec = saveBest(g);
     result();
+    wbSubmit(g);   /* ★ 2026-12-01 ⑧ 全端末の最高へ（高いときだけ書ける） */
   }
   function missRow(key) {
     if (key.charAt(0) === "c") { const cp = Number(key.slice(1)), c = CP[cp]; return '<div class="rt-mr"><div class="rt-mrm">' + molSVG(cp) + "</div><div><b>" + noH(cp) + esc(c.nm) + "</b><p>" + esc(c.tip) + "</p></div></div>"; }
@@ -1068,7 +1124,9 @@ html.xv-lite .mclrt::after{display:none}
     root().innerHTML = '<div class="rt-res' + (g.over ? " over" : "") + '">' +
       '<h2 class="rt-rh">' + LOGO(g.over ? "GAME OVER" : g.practice ? "CLEAR!" : "ALL CLEAR!") + "</h2>" +
       (rk ? '<div class="rt-rank r' + rk + '"><small>RANK</small><b>' + rk + "</b></div>" : "") +
-      '<div class="rt-rs"><small>' + (g.practice ? "PRACTICE" : g.mode === "h" ? "HARD" : "NORMAL") + " SCORE</small><b>" + pad6(g.score) + "</b>" + (g.rec ? "<em>NEW RECORD!</em>" : "") + "</div>" +
+      '<div class="rt-rs"><small>' + (g.practice ? "PRACTICE" : g.mode === "h" ? "HARD" : "NORMAL") + " SCORE</small><b>" + pad6(g.score) + "</b>" + (g.rec ? "<em>NEW RECORD!</em>" : "") +
+        (rk && nextRank(g.score, g.mode) ? '<p class="rt-nx">次のランク ' + nextRank(g.score, g.mode).r + " まで あと " + nf(nextRank(g.score, g.mode).left) + " 点</p>" : "") + "</div>" +
+      (TOPS && !g.practice ? '<div class="rt-wbr" id="rtWbR"><small>全端末の最高</small><b>……</b></div>' : "") +
       '<ul class="rt-st"><li><span>正解</span><b>' + g.ok + " / " + g.asked + (g.over ? "（全" + g.total + "問）" : "") + "</b></li><li><span>最大コンボ</span><b>" + g.maxCombo + "</b></li>" +
         "<li><span>タイム</span><b>" + Math.floor(tm / 60) + ":" + String(tm % 60).padStart(2, "0") + "</b></li><li><span>ステージのボーナス</span><b>+" + nf(g.stageBonus) + "</b></li>" +
         (g.noMiss ? "<li><span>全問ノーミス</span><b>+" + nf(SC.nomiss) + "</b></li>" : "") +
@@ -1076,8 +1134,10 @@ html.xv-lite .mclrt::after{display:none}
       (miss.length ? '<details class="rt-ms" open><summary>まちがえた問題（' + miss.length + "）</summary>" + miss.map(missRow).join("") + "</details>" : g.asked ? '<p class="rt-note">ノーミス！ すばらしい！</p>' : "") +
       (g.practice ? '<p class="rt-note">れんしゅうの記録は残りません。</p>' : "") +
       '<div class="rt-menu"><button class="rt-btn pri" data-a="rtAgain"><b>▶ もう一度</b></button>' +
-        '<div class="rt-row"><button class="rt-btn sm" data-a="rtMap"><b>こたえの経路図</b></button><button class="rt-btn sm" data-a="rtTitle"><b>タイトルへ</b></button></div></div></div>';
+        '<div class="rt-row"><button class="rt-btn sm" data-a="rtMap"><b>こたえの経路図</b></button><button class="rt-btn sm" data-a="rtTitle"><b>タイトルへ</b></button></div></div>' +
+      rankTableHTML(false) + "</div>";
     if (g.over) SFX.over(); else { SFX.clear(); burst(g.practice ? 30 : 70); }
+    wbPaint();
   }
 
   /* ══ 一時停止 ══ */
