@@ -184,6 +184,14 @@ export function makeBridge(app, { exit, ready, go, done }) {
       on(fn) { const off = appdata.on(app.id, fn); offs.push(off); return off; },
       pull: () => sync.pullNow().catch(() => false),
       flush: () => sync.pushNow().then(() => true, () => false),
+      /** ★ 2026-12-03 科目ごとの記録（MagiLex の物理＝sub('phy')）。形は同じ（load・save・on・pull・flush）。無い名前は null */
+      sub: (name) => (appdata.keyOf(app.id, String(name || '')) ? Object.freeze({
+        load: () => appdata.load(app.id, name),
+        save: (json) => appdata.save(app.id, json, name),
+        on(fn) { const off = appdata.on(app.id, fn, name); offs.push(off); return off; },
+        pull: () => sync.pullNow().catch(() => false),
+        flush: () => sync.pushNow().then(() => true, () => false),
+      }) : null),
     }) : null,
     party: Object.freeze({
       PRIZES: Object.freeze([...party.PRIZES]),

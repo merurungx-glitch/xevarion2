@@ -1,16 +1,31 @@
 // XEVARION II — 最初の10連（リリース記念のチケット10枚で・キャラが1人かならず出る）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as gacha from '../core/gacha.js';
 import { byId, art, partner } from '../core/chara.js';
 import { toast } from '../ui/toast.js';
-import { esc } from '../ui/dom.js';
+import { esc, loadCSS } from '../ui/dom.js';
 import { earnCard } from '../ui/earn.js';
 import { showResult } from './gacha-result.js';
 import { decoHTML } from './shell.js';
 
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'first.kick': 'WELCOME',
+  'first.title': 'ようこそ XEVARION II へ',
+  'first.gift': 'リリース記念として ガチャチケット10枚 をプレゼント！',
+  'first.lead': '最初の10連では、キャラが1人かならず出ます。出た子があなたのパートナーになります。',
+  'first.pull': '最初の10連をひく',
+  'first.partner': '{name} があなたのパートナーになりました',
+  'first.toHome': 'ホームへ',
+  'first.receive': '受け取る',
+  'first.received': '受け取りました',
+  'earn.release': 'リリース記念',
+});
+
 export async function mount(el, { go }) {
   el.classList.add('fs');
   if (gacha.firstTenDone()) { go('home', { replace: true }); return; }
+  await loadCSS('portal/start.css');   // サインインと最初の10連の見た目（起動では読まない・2026-12-03）
   gacha.grantWelcome(); // 受け取っていなければ（1回だけ）
 
   el.innerHTML = `

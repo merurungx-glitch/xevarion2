@@ -6,7 +6,7 @@
 //   （ぼかしは tools/build_assets.py で先に絵にしてある＝画面で計算しない）
 // ・演出：白い光から（★ 2026-12-02 夜：起動ロゴのあとは黒から）絵がふわっと出て少しだけ引く → 絵の全体に光が1回走る（★ 2026-12-02 夜：前はロゴだけ）→ 花びらが少し舞う（約2.5秒）。タップでとばせる
 //   省電力・「演出を短く」では短い版（ふわっと出るだけ）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import { VERSION } from '../core/config.js';
 import * as account from '../core/account.js';
 import * as router from '../core/router.js';
@@ -17,6 +17,14 @@ import { short } from '../ui/fx.js';
 import { ico } from '../ui/icons.js';
 import { showLoading } from '../ui/loading.js';
 import { playIntro, introPlayed } from './intro.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'title.tap': 'TAP TO START',
+  'title.credit': 'NGX × ISHIDA PRODUCTION',
+  'title.loading': '準備しています…',
+  'ia.pill': 'アプリとして入れる',
+});
 
 const PIC = 'assets/title/miduki-940.webp';
 const RATIO = 1672 / 940;   // 絵の 縦 ÷ 横

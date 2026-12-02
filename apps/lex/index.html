@@ -17,11 +17,11 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>MagiLex — 難関化学の問題集</title>
+<title>MagiLex</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/mcl.css?v=4" />
+<link rel="stylesheet" href="css/mcl.css?v=5" />
 </head>
 <body>
 <!-- ══════════════════════════════════════════════════════════════
@@ -30,11 +30,13 @@
        問題の置き場は MagiQuiz と分ける。追加の機能はケミカル・ルートとビンゴだけ（フラッシュカード・模試の冊子・特設予想問題・WP 交換所は入れない）。
      ・学習の記録は II のアカウントで同期（X2.appData・混ぜ方は core/merge.js の mergeLex）。XEVA などのごほうびは X2.earn で本人のお財布へ。
      ・ナビは ケミィ ＋ II のキャラ（持っている子）。★ 大学名・年度・学部名などの固有名詞は出さない（ChemLex の決まりのまま）。
+     ・★★ 2026-12-03 科目を足せるようにした（ご指定）：化学＝これまでの中身・物理＝基礎から。科目の表は js/mcl-subj.js。
+       読みこむのは、いまの科目の問題・図・ミニゲームだけ。記録は科目ごと（化学＝II の lex・物理＝lexPhy）・設定は共通。
      ══════════════════════════════════════════════════════════════ -->
 <div id="app">
   <header class="hd">
     <button class="hd-back" data-a="home" aria-label="XEVARION II へもどる"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M15 18l-6-6 6-6"/></svg>XEVARION II</button>
-    <div class="hd-brand"><img src="../../assets/apps/lex-96.webp" alt=""><b>MagiLex</b></div>
+    <div class="hd-brand"><img src="../../assets/apps/lex-96.webp" alt=""><b>MagiLex</b><button class="hd-sj" id="hdSj" data-a="subjPick" aria-label="科目をかえる" hidden></button></div>
     <span class="hd-ev" id="hdEv" hidden></span>
     <span class="hd-xeva" title="所持 XEVA"><img src="../../assets/ui/xeva-64.webp" alt="XEVA"><span id="hdXevaV">0</span></span>
     <button class="hd-gear" data-a="settings" aria-label="設定"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><circle class="b" cx="12" cy="12" r="7"/><circle class="f" cx="12" cy="12" r="3"/><path class="f" d="M12 2.8v2.6M12 18.6v2.6M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M2.8 12h2.6M18.6 12h2.6M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"/></svg></button>
@@ -55,29 +57,16 @@
 <div id="toasts"></div>
 <div id="fx"></div>
 
-<!-- 問題（難関・標準・基礎セットの改題と関連問題）。最後に MCL_DATA.finalize() -->
-<script src="js/mcl-data.js?v=1"></script>
-<script src="js/mcl-data2.js?v=1"></script>
-<script src="js/mcl-data3.js?v=1"></script>
-<script src="js/mcl-data4.js?v=1"></script>
-<script src="js/mcl-data5.js?v=1"></script>
-<script src="js/mcl-data6.js?v=1"></script>
-<script src="js/mcl-data7.js?v=1"></script>
-<script src="js/mcl-data8.js?v=1"></script>
-<script src="js/mcl-data9.js?v=1"></script>
-<script src="js/mcl-data10.js?v=1"></script>
-<script src="js/mcl-data11.js?v=1"></script>
-<script src="js/mcl-data12.js?v=1"></script>
-<script src="js/mcl-core.js?v=1"></script>
+<!-- ★★ 2026-12-03 科目（化学・物理 …）：読みこむのは、いまの科目の問題・図・ミニゲームだけ（js/mcl-subj.js の LIST に並べたファイル）。
+     data＝問題（window.MCL_DATA を作る・最後に finalize）／figs＝図／extra＝ミニゲーム（化学：ビンゴ・ケミカル・ルート・気体スコアアタック）。
+     科目の切りかえは「?s=科目」で読みなおす。ファイルを直したら mcl-subj.js の ?v= を上げる -->
+<script src="js/mcl-subj.js?v=1"></script>
+<script>MCL_SUBJ.write("data");</script>
+<script src="js/mcl-core.js?v=2"></script>
 <script src="js/mcl-fig.js?v=1"></script>
-<script src="js/mcl-fig2.js?v=1"></script>
-<script src="js/mcl-fig3.js?v=1"></script>
-<script src="js/mcl-fig4.js?v=1"></script>
-<script src="js/mcl-fig5.js?v=1"></script>
-<script src="js/mcl-ui.js?v=3"></script>
-<script src="js/mcl-bingo.js?v=1"></script><!-- ビンゴカード（ごほうびは II のお財布へ） -->
-<script src="js/mcl-route.js?v=2"></script><!-- ケミカル・ルート（反応経路スコアアタック） -->
-<script src="js/mcl-gas.js?v=1"></script><!-- ★ 2026-12-02 夜 気体スコアアタック（GAS LAB・問題拡充アップデート第一弾） -->
+<script>MCL_SUBJ.write("figs");</script>
+<script src="js/mcl-ui.js?v=4"></script>
+<script>MCL_SUBJ.write("extra");</script>
 <script>
   /* 字（Web フォント）がそろったら II のロード画面を消す（1.5 秒まで待つ） */
   (function () {

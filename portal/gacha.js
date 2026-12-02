@@ -1,7 +1,7 @@
 // XEVARION II — ガチャの画面（GRAND DEBUT GACHA ＋ 期間限定のフェス）
 // ★ 2026-11-29 HOLY NIGHT FEST を足した → 上の札（バナーの小さな絵）でガチャを切りかえる。#/gacha/<ガチャの id> で直接ひらける
 //   （ホームのイベントの札・まだ会っていない子を押したとき）。選んだガチャはこの端末に覚える（gachaSel）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as store from '../core/store.js';
 import * as gacha from '../core/gacha.js';
 import * as wallet from '../core/wallet.js';
@@ -12,6 +12,48 @@ import { toast } from '../ui/toast.js';
 import { showResult } from './gacha-result.js';
 import { headHTML, decoHTML } from './shell.js';
 import { emptyHTML } from './empty.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'gacha.always': 'いつでも',
+  'gacha.limited': '期間限定',
+  'gacha.until': '{t} まで',
+  'gacha.list': 'ガチャの一覧',
+  'gacha.ended': '{name} は終了しました',
+  'gacha.one': '1回ひく',
+  'gacha.ten': '10回ひく',
+  'gacha.rates': '提供割合',
+  'gacha.pity': '天井で交換',
+  'gacha.log': 'ひいた記録',
+  'gacha.orbit': 'オービット {n} / {max}',
+  'gacha.puRate': '1人 {p}（10回目 {q}）',
+  'gacha.tenBadge': '10回目 キャラ{p}%',
+  'gacha.toPityLong': '天井まで あと{n}回・好きな子と交換',
+  'gacha.pickup': 'ピックアップ',
+  'gacha.puOwn': '持っている・{n}凸',
+  'gacha.puHave': '持っている',
+  'gacha.puMaxNote': '完凸しています（これから出ると、ジェムに変わります）。',
+  'gacha.puToMax': '完凸まで、あと{n}人。',
+  'gacha.puNotNote': 'まだ会っていません。このガチャで出会えます。',
+  'gacha.puDex': '図鑑で見る',
+  'gacha.confirmT': '{n}回ひきますか？',
+  'gacha.payTicket': 'ガチャチケット {n}枚',
+  'gacha.payGem': 'ジェム {n}',
+  'gacha.toExchange': '両替する',
+  'gacha.pickT': '天井で交換',
+  'gacha.pickLead': '好きなキャラを1人選んでください（オービット {n} を使います）',
+  'gacha.maxed': '完凸ずみ',
+  'gacha.logEmpty': 'まだひいていません',
+  'gacha.ratesLead': '{n}人とも同じ確率です。10連の10回目はキャラの確率が上がります。',
+  'gacha.ratesFest': '期間限定のガチャです（{t} まで）。',
+  'gacha.newJoin': '{names}が参戦！',
+  'gacha.itemXeva': '{n} XEVA',
+  'gacha.missRow': 'キャラ以外（オービット＋1 だけ）',
+  'gacha.missRowGem': 'キャラ・ジェム以外（オービット＋1 だけ）',
+  'gacha.puPrev': 'ピックアップの前へ',
+  'gacha.puNext': 'ピックアップの次へ',
+  'gacha.gemRow': 'ジェム {n}個（＋オービット＋1）',
+});
 
 store.define('gachaSel', { scope: 'device', def: null });
 

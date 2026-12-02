@@ -3,15 +3,26 @@
 // ・選べるのは持っている子だけ。メインとサブ・サブどうしを入れかえるときは自動で入れかわる（core/chara.js の setPartner・setSub）
 // ・開くところ：ホームのパートナーの行の入れかえボタン・図鑑の「ロビー設定」
 // ・完凸の子の顔は光る（.p-mx）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
 import { ico } from '../ui/icons.js';
-import { esc } from '../ui/dom.js';
+import { esc, loadCSS } from '../ui/dom.js';
 import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'ls.lead': 'ホームに出すキャラを選べます。メインはいちばん大きな板で動き、サブは右の2枚に出ます。',
+  'ls.main': 'メイン',
+  'ls.mainNote': 'MY PARTNER・ログボもこの子から',
+  'ls.sub': 'サブ{n}',
+  'ls.subNote': 'おまかせ＝新しい子・日替わり',
+  'ls.auto': 'おまかせ',
+});
+
 let open = null;
-export function openLobbySet() {
+export async function openLobbySet() {
+  await loadCSS('portal/lobby.css');   // ロビー設定の見た目（起動では読まない・2026-12-03）
   if (open) return open;
   const html = () => {
     const own = chara.CHARS.filter((c) => chara.owned(c.id));

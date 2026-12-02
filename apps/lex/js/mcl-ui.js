@@ -12,6 +12,34 @@
 (function () {
   "use strict";
   const D = window.MCL_DATA, M = window.MCL, F = window.MCLFig;
+  /* ★★ 2026-12-03 いまの科目（js/mcl-subj.js）：見出し・ようこそ・このアプリについて・色などの科目ごとの文言 */
+  const SJ = (window.MCL_SUBJ && window.MCL_SUBJ.cur) || { id: "chem", nm: "化学", en: "CHEMISTRY", c: "#3b5bff", sub: "", hero: "難関化学を、<br>毎日すこしずつ。", foot: "", wel: "", aboutLead: "", aboutSrc: "", og: "入試の改題", big: "入試の大問" };
+  /* ══ ★★ 2026-12-03 科目の切りかえ（ご指定「MagiLex に別の科目も」）══
+     ・ホームのいちばん上に科目の札（sjBar）・上のバーに今の科目の札（#hdSj → 科目のシート）。
+     ・押すと mcl-subj.js の go が読みなおす（その科目のファイルだけを読む）。まだ1問も解いていない科目には NEW。 */
+  const SJ_IC = {
+    chem: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M10 3.6h4v5.3l4.9 8.5a2.2 2.2 0 0 1-1.9 3.2H7a2.2 2.2 0 0 1-1.9-3.2L10 8.9z"/><path class="f" d="M8.8 3h6.4M10 3v5.8l-4.9 8.5A2.2 2.2 0 0 0 7 20.6h10a2.2 2.2 0 0 0 1.9-3.3L14 8.8V3"/><path class="f" d="M7.4 14.6h9.2"/><circle class="a" cx="10.4" cy="17.4" r="1"/><circle class="a" cx="13.7" cy="16.7" r=".75"/></svg>',
+    phy: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4.5 3.5h15"/><circle class="b" cx="7.1" cy="16.6" r="2.3"/><path class="f" d="M7.1 16.6A14 14 0 0 0 12.6 17.5" stroke-dasharray="1.3 2.3"/><path class="f" d="M12 3.5l3.8 10.1"/><circle class="b" cx="16.9" cy="16.6" r="3.3"/><circle class="f" cx="16.9" cy="16.6" r="3.3"/><circle class="a" cx="12" cy="3.5" r="1.3"/></svg>',
+  };
+  const SJL = window.MCL_SUBJ ? window.MCL_SUBJ.LIST : [SJ];
+  const sjIc = (s) => SJ_IC[s.id] || ic("bookq");
+  const sjNew = (s) => s !== SJ && window.MCL_SUBJ && !window.MCL_SUBJ.started(s);
+  function sjBar() {
+    if (SJL.length < 2) return "";
+    return '<nav class="sjbar" aria-label="科目">' + SJL.map((s) => '<button class="sj' + (s === SJ ? " on" : "") + '" data-a="subj" data-v="' + s.id + '" style="--c:' + s.c + '"' + (s === SJ ? ' aria-current="true"' : "") + ">" +
+      sjIc(s) + "<b>" + esc(s.nm) + "</b><small>" + esc(s.en) + "</small>" + (sjNew(s) ? '<em class="sj-new">NEW</em>' : "") + "</button>").join("") + "</nav>";
+  }
+  function openSubjPicker() {
+    sheet('<h2 class="sh-t">' + ic("layers") + " 科目</h2>" +
+      '<p class="sj-lead">科目ごとに問題と学習の記録が分かれています（設定は共通）。デイリーミッション・実績・なかよし度は、全科目の合計で数えます。</p>' +
+      '<div class="sjlist">' + SJL.map((s) => '<button class="sjr' + (s === SJ ? " on" : "") + '" data-a="subj" data-v="' + s.id + '" style="--c:' + s.c + '"><span class="sjr-i">' + sjIc(s) + '</span><span class="sjr-t"><b>' + esc(s.nm) + "<small>" + esc(s.en) + "</small></b><em>" + esc(s.lead || "") + "</em></span>" +
+        (s === SJ ? '<i class="sjr-now">いま</i>' : sjNew(s) ? '<em class="sj-new">NEW</em>' : ic("chevR")) + "</button>").join("") + "</div>");
+  }
+  /* セットの段（難関・標準・基礎）のうち、この科目にあるものの名前（「難関・標準・基礎」／物理は「基礎」） */
+  function lvNames() {
+    const g = Object.keys(D.GRP || {}).map(Number);
+    return [["o", "難関"], ["s", "標準"], ["b", "基礎"]].filter((p) => g.some((n) => M.lvOf(n) === p[0])).map((p) => p[1]).join("・") || "大問";
+  }
   const XEVA_IMG = window.X2 ? window.X2.asset("ui/xeva-64.webp") : "";   /* ★ II の XEVA の絵 */
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -206,6 +234,8 @@
     const ev = $("#hdEv"), m = M.mult();
     if (ev) { ev.hidden = !(m > 1); ev.innerHTML = "💜 XEVA ×" + m; }
     const xv = document.querySelector(".hd-xeva"); if (xv) xv.dataset.x = m > 1 ? "×" + m : "";
+    const hs = $("#hdSj");   /* ★ 2026-12-03 いまの科目（押すと科目のシート） */
+    if (hs && hs.hidden && SJL.length > 1) { hs.innerHTML = sjIc(SJ) + "<span>" + esc(SJ.nm) + "</span>"; hs.style.setProperty("--c", SJ.c); hs.hidden = false; }
   }
   if (window.X2) window.X2.onWallet(() => paintHeader());   /* ★ II：お財布が変わったら上のバーの XEVA を描きなおす */
 
@@ -272,11 +302,11 @@
        （前は「今日のおすすめ」の下に、ビンゴ・反応経路・予告の大きな札が順にならんでいた） */
   function playHub() {
     const rt = window.MCLRoute && MCLRoute.miniHTML ? MCLRoute.miniHTML() : "";
-    const gs = window.MCLGas && MCLGas.miniHTML ? MCLGas.miniHTML() : "";
+    const gs = window.MCLSA ? MCLSA.LIST.map((x) => x.miniHTML()).join("") : "";   /* ★ 2026-12-03 問題のスコアアタック（mcl-sa.js）を登録された順に */
     const bg = window.MCLBingo ? MCLBingo.bannerHTML() : "";
     if (!rt && !gs && !bg) return "";
     return '<section class="playhub" aria-label="あそんで覚える"><h2 class="ph-h">' + ic("play") + 'あそんで覚える<small>SCORE ATTACK</small></h2>' +
-      (rt || gs ? '<div class="ph-row">' + rt + gs + "</div>" : "") + (gs ? noticeCard() : "") + bg + "</section>";
+      (rt || gs ? '<div class="ph-row">' + rt + gs + "</div>" : "") + (window.MCLGas ? noticeCard() : "") + bg + "</section>";
   }
   /* 計算なしの印（各セットの「計算以外の問題だけ」のボタンで使う。★ 2026-11-13 ホームの計算なしモードの切りかえは外した＝設定で切りかえる） */
   const NOCALC_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3.2" rx="1" fill="currentColor" opacity=".55"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><circle cx="9" cy="16.6" r="1.1" fill="currentColor"/><circle cx="12" cy="16.6" r="1.1" fill="currentColor"/><path d="M3 21 21 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -297,7 +327,7 @@
       row("🌱", "はじめての学習", R.reg * m) + row("✅", "問題にはじめて正解（1問ごと）", R.first * m) + row("🎯", "今日の目標を達成（毎日）", R.daily * m) +
       row("🏅", "単元マスター（単元の全問を習得）", R.topic * m) + row("🗂️", "問題セットを完全習得（20問以上は2倍）", R.gmaster * m) + row("🎓", "確認テストで全問正解（20問以上は2倍）", R.confirm * m) +
       row("🎲", "ランダム10問で 90%以上・全問正解（何度でも）", R.mix90 * m + "・" + R.mix100 * m) +
-      row("🔥", "7日連続の学習（7日ごと）", R.streak7 * m) + row("🧪", "ビンゴのライン・コンプリート（毎月）", "1,200〜12,000") + "</ul><p>習得＝日をあけて2回正解した問題。XEVA は XEVARION II の共通通貨です。</p></details>";
+      row("🔥", "7日連続の学習（7日ごと）", R.streak7 * m) + (window.MCLBingo ? row("🧪", "ビンゴのライン・コンプリート（毎月）", "1,200〜12,000") : "") + "</ul><p>習得＝日をあけて2回正解した問題。XEVA は XEVARION II の共通通貨です。</p></details>";
   }
   function setCards(grp) {
     return Object.keys(D.SETS).filter((k) => D.SETS[k].grp === grp).map((k) => {
@@ -313,7 +343,7 @@
     if (!window.MCLBook) return "";
     const ids = MCLBook.idsOf(grp); if (!ids.length) return "";
     const fk = MCLBook.fullKey(grp), b = fk ? M.bestRun(fk) : null, sv = MCLBook.saved(grp), min = fk ? D.SETS[fk].min : 60;
-    return '<button class="bookc" data-a="bookOpen" data-g="' + grp + '" style="--c:' + (GCOL[grp] || "#3b5bff") + '">' +
+    return '<button class="bookc" data-a="bookOpen" data-g="' + grp + '" style="--c:' + (gcol(grp) || "#3b5bff") + '">' +
       '<span class="bookc-i">' + ic("exam") + "</span>" +
       '<span class="bookc-t"><small>模試の冊子</small><b>' + esc(D.GRP[grp]) + " をまるごと解く</b><span>全" + ids.length + "問・目安" + min + "分・解答・解説つき</span></span>" +
       '<span class="bookc-r"><em>' + (sv ? "続きから " + Object.keys(sv.ans).length + "/" + ids.length : b ? "ベスト " + Math.round(b.score / b.total * 100) + "%" : "未挑戦") + "</em>" + ic("chevR") + "</span></button>";
@@ -323,13 +353,15 @@
     const rec = M.build("rec", { n: 10 }); UI.recIds = rec;
     const nDue = rec.filter((id) => due.indexOf(id) >= 0).length;
     let msg, mood = "smile";
-    if (!tt.n) { msg = "はじめまして、" + esc(F.navName()) + "だよ！<br>まずは <b>おすすめ10問</b> からいってみよう！"; mood = "wow"; }
+    /* ★ 2026-12-03 ほかの科目をもう始めている人には「はじめまして」ではなく「〇〇もいっしょに」。目標まで0問の日は、科目ごとのひとこと（SJ.tips）も */
+    if (!tt.n) { msg = (SJL.some((x) => x !== SJ && window.MCL_SUBJ.started(x)) ? "<b>" + esc(SJ.nm) + "</b>もいっしょにやろう！" : "はじめまして、" + esc(F.navName()) + "だよ！") + "<br>まずは <b>おすすめ10問</b> からいってみよう！"; mood = "wow"; }
     else if (due.length) { msg = "今日の復習が <b>" + due.length + "問</b> あるよ。<br>忘れる前にサクッと！"; mood = "think"; }
     else if (tc >= goal) { msg = "今日の目標クリア！<br>えらすぎる…！🎉"; mood = "happy"; }
+    else if (!tc && SJ.tips && SJ.tips.length) { msg = SJ.tips[Math.floor(Date.now() / 86400000) % SJ.tips.length] + "<br>今日は <b>" + goal + "問</b> が目標！"; }
     else { msg = "今日はあと <b>" + (goal - tc) + "問</b> で目標達成！"; }
     /* ★★ 2026-10-22 難関・標準・基礎セットと単元マップは「大問」タブ（pgBig）へ移した（ご指定） */
-    return '<section class="hero">' +
-      '<div class="hero-t"><p class="hello">' + greet() + "！</p><h1>難関化学を、<br>毎日すこしずつ。</h1>" +
+    return sjBar() + '<section class="hero">' +
+      '<div class="hero-t"><p class="hello">' + greet() + "！</p><h1>" + SJ.hero + "</h1>" +
       '<div class="lvl"><span class="lv-b">Lv.' + lv.lv + "</span><b>" + lv.title + '</b></div><div class="xpbar"><i style="width:' + (lv.cur / lv.need * 100).toFixed(1) + '%"></i></div><small class="xp-t">次のレベルまで ' + (lv.need - lv.cur) + " XP</small></div>" +
       /* ★★ 2026-10-09 ナビ（マスコット）をタップ → ナビえらび。下に小さく「ナビをかえる」 */
       '<div class="hero-m"><button class="hero-nv" data-a="navPick" aria-label="ナビゲーターをかえる">' + F.mascot(mood) + '</button><div class="bubble">' + msg + '</div><button class="nv-chg" data-a="navPick">' + ic("spark") + "ナビをかえる</button></div></section>" +
@@ -345,9 +377,9 @@
       /* ★★ 2026-11-13 ご指定「ホームの計算なしモードのオンオフは設定にあるのでいりません」→ ホームの切りかえは外した（設定の「計算なしモード」で切りかえる） */
       /* ★★ 2026-10-28 ビンゴカード・2026-11-13 反応経路スコアアタック・2026-12-02 拡充の予告は、2026-12-02 夜から上の「あそんで覚える」の段（playHub）へ */
       /* ★★ 2026-10-22 大問セット・単元マップへの入口（中身は「大問」タブ） */
-      '<button class="bigl" data-a="tab" data-tab="big"><span class="bigl-i">' + ic("exam") + '</span><span class="bigl-t"><b>大問セット・単元マップ</b><small>難関・標準・基礎セットと単元ごとの習得は「大問」タブにあります・' + tt.mas + " / " + tt.total + " 習得</small></span>" + ic("chevR") + "</button>" +
+      '<button class="bigl" data-a="tab" data-tab="big"><span class="bigl-i">' + ic("exam") + '</span><span class="bigl-t"><b>大問セット・単元マップ</b><small>' + lvNames() + 'セットと単元ごとの習得は「大問」タブにあります・' + tt.mas + " / " + tt.total + " 習得</small></span>" + ic("chevR") + "</button>" +
       rwCard() +
-      '<p class="foot">問題は、難関大の入試問題をもとに作り直した<b>改題</b>と、数値や条件を変えた<b>関連問題</b>です（原文の転載ではありません）。</p>';
+      '<p class="foot">' + SJ.foot + "</p>";
   }
 
   /* ══ ★★ 2026-10-22 新しいタブ「大問」（ご指定「ホームの難関セット＆標準セット＆基礎セット＆単元マップはホームから消して、
@@ -364,10 +396,10 @@
     if (bgrps.length && bgrps.indexOf(UI.bgrp) < 0) UI.bgrp = bgrps[0];
     const seg = (cls, list, cur, act) => list.length > 1 ? '<div class="seg grp' + cls + '">' + list.map((g) => '<button class="' + (g === cur ? "on" : "") + '" data-a="' + act + '" data-v="' + g + '">' + esc(D.GRP[g]) + "</button>").join("") + "</div>" : "";
     const jump = (id, t, c) => '<button class="bj" data-a="bigJump" data-v="' + id + '" style="--c:' + c + '">' + t + "</button>";
-    return psegHTML("big") + '<p class="pt-sub">入試の大問をまるごと解く<b>難関・標準・基礎セット</b>（練習・計算以外だけ）と、単元ごとの習得のようす（単元マップ）。</p>' +
-      '<div class="bjs">' + jump("bk-o", "難関セット", "#3b5bff") + (sgrps.length ? jump("bk-s", "標準セット", "#e64980") : "") + (bgrps.length ? jump("bk-b", "基礎セット", "#12b886") : "") + jump("tmap", "単元マップ", "#f59f00") + "</div>" +
-      '<h2 class="sec" id="bk-o">難関セット<small>入試の大問をまるごと（改題）</small></h2>' + seg("", grps, UI.grp, "grp") +
-      bookCard(UI.grp) + '<div class="sets">' + setCards(UI.grp) + "</div>" +
+    return psegHTML("big") + '<p class="pt-sub">' + esc(SJ.big || "大問") + "をまるごと解く<b>" + lvNames() + "セット</b>（練習・計算以外だけ）と、単元ごとの習得のようす（単元マップ）。</p>" +
+      '<div class="bjs">' + (grps.length ? jump("bk-o", "難関セット", "#3b5bff") : "") + (sgrps.length ? jump("bk-s", "標準セット", "#e64980") : "") + (bgrps.length ? jump("bk-b", "基礎セット", "#12b886") : "") + jump("tmap", "単元マップ", "#f59f00") + "</div>" +
+      (grps.length ? '<h2 class="sec" id="bk-o">難関セット<small>入試の大問をまるごと（改題）</small></h2>' + seg("", grps, UI.grp, "grp") +
+        bookCard(UI.grp) + '<div class="sets">' + setCards(UI.grp) + "</div>" : "") +
       (sgrps.length ? '<h2 class="sec" id="bk-s">標準セット<small>マーク式の大問をまるごと（改題）・難関セットとは別</small></h2>' + seg(" std", sgrps, UI.sgrp, "sgrp") +
         bookCard(UI.sgrp) + '<div class="sets">' + setCards(UI.sgrp) + "</div>" : "") +
       (bgrps.length ? '<h2 class="sec" id="bk-b">基礎セット<small>教科書レベルの大問をまるごと（改題）・まずはここから</small></h2>' + seg(" bas", bgrps, UI.bgrp, "bgrp") +
@@ -379,7 +411,8 @@
      改題＝本番セットの大問ごと／関連問題＝単元ごと。開くと問題の一覧と「全問（シャッフル）」「未習得だけ」「確認テスト」。 */
   /* ★★ 2026-10-09b 本番セット3＝紫 ／ ★★ 2026-10-12 標準セット1＝桃・標準セット2＝琥珀（関連問題 kind "x" も同じ色） */
   const GCOL = { 1: "#3b5bff", 2: "#0aa2c0", 3: "#8e44ec", 4: "#e64980", 5: "#b0661e", 6: "#1f9d6b", 7: "#e8590c", 8: "#12b886", 9: "#228be6", 10: "#f59f00", 11: "#ae3ec9", 12: "#12b886", 13: "#228be6", 14: "#f59f00", 15: "#ae3ec9" };   /* ★★ 2026-10-14b 基礎セットは組の番号を 12〜15 に組み直した（色は同じ） */   /* ★★ 2026-10-14 基礎セット1＝ミント・2＝青・3＝山吹・4＝ぶどう */   /* ★★ 2026-10-12c 標準セット3＝緑・★★ 2026-10-13 標準セット4＝朱 */
-  function gColor(g) { return g.kind === "r" ? D.F[g.f].c : (GCOL[g.grp] || "#3b5bff"); }
+  const gcol = (g) => (D.GCOL && D.GCOL[g]) || GCOL[g];   /* ★ 2026-12-03 科目のデータの色（物理など）を先に */
+  function gColor(g) { return g.kind === "r" ? D.F[g.f].c : (gcol(g.grp) || "#3b5bff"); }
   function gIcon(g) { return g.kind === "r" ? sym(g.t, "s") : '<span class="gs-ic">' + ic(g.kind === "x" ? "atom" : "exam") + "</span>"; }
   /* ══ ★★ 2026-10-14 ご指定「単元別で元の問題のそれぞれの難易度を大まかに控えめに表示」══
      単元別のカードに、その単元の<b>もとの問題</b>（同じレベルの改題）の難易度を3段で小さく出す（やさしめ・ふつう・むずかしめ）。
@@ -437,7 +470,7 @@
      ・並び替え：いつもの並び・習得率・正答率・問題数・最近解いた順・計算問題の数
      ・どちらかを使っているあいだは、見出しで分けずに<b>1列の一覧</b>（カードの上に「どの組のどの大問か」を小さく）
      ・えらんだ条件は端末に覚える（mcl_gsf_v1）。条件はカードの上の札の ✕ でひとつずつ外せる */
-  const GSF_KEY = "x2a.lex.gsf";
+  const GSF_KEY = "x2a.lex.gsf" + (SJ.sub ? "." + SJ.sub : "");   /* ★ 2026-12-03 科目ごと */
   const GSF = { st: "all", calc: "all", grp: "all", f: "all", sort: "def" };
   try { Object.assign(GSF, JSON.parse(localStorage.getItem(GSF_KEY) || "{}")); } catch (e) {}
   const gsfSave = () => { try { localStorage.setItem(GSF_KEY, JSON.stringify(GSF)); } catch (e) {} };
@@ -496,7 +529,7 @@
       (act.length ? '<div class="chips act">' + act.map((a) => '<button class="cf on" data-a="gsClr" data-k="' + a[0] + '">' + esc(a[1]) + " ✕</button>").join("") + "</div>" : "");
   }
   function openGsFilter() {
-    const kind = GK_OK[UI.gkind] ? UI.gkind : "o";
+    const kind = curKind();
     const seg = (k, list) => '<div class="seg wrap">' + list.map((p) => '<button class="' + (String(GSF[k]) === String(p[0]) ? "on" : "") + '" data-a="gsfs" data-k="' + k + '" data-v="' + p[0] + '">' + esc(p[1]) + "</button>").join("") + "</div>";
     const gl = kind === "r" ? [["all", "すべて"]].concat(Object.keys(D.F).map((k) => [k, D.F[k].nm])) : [["all", "すべて"]].concat(gsGrps(kind).map((g) => [g, D.GRP[g]]));
     sheet('<h2 class="sh-t">' + ic("filter") + " 絞り込み</h2>" +
@@ -522,12 +555,16 @@
   };
   const LV = { o: "難関", s: "標準", b: "基礎" };
   const RLV_D = { o: "入試の大問（難関セット）の関連問題を、単元ごとに並べかえたものです。", s: "マーク式の大問（標準セット）の関連問題を、単元ごとに並べかえたものです。", b: "教科書レベルの大問（基礎セット）の関連問題を、単元ごとに並べかえたものです。" };
+  /* ★ 2026-12-03 この科目にある段（タブ）だけ：えらんでいた段が無い科目では、ある段の最初へ */
+  function kindHas(all, k) { return k === "r" ? all.some((g) => g.kind === "r") : all.some((g) => (g.kind === "x" || g.kind === "o") && M.lvOf(g.grp) === k); }
+  function curKind(all) { all = all || M.groups(); return GK_OK[UI.gkind] && kindHas(all, UI.gkind) ? UI.gkind : ["o", "s", "b", "r"].find((k) => kindHas(all, k)) || "r"; }
   function pgSets() {
-    const kind = GK_OK[UI.gkind] ? UI.gkind : "o", all = M.groups();
+    const all = M.groups(), kind = curKind(all);
     /* 難関タブ＝難関の組の改題（kind o）＋小問の範囲ごとの関連問題（kind x）／標準・基礎タブ＝その組の改題＋大問ごとの関連問題（kind x）／
        単元別問題タブ＝関連問題を単元ごとに並べかえたもの（kind r・難関 t:／標準 ts:／基礎 tb:） */
     const inTab = (g, k) => k === "r" ? g.kind === "r" : (g.kind === "x" || g.kind === "o") && M.lvOf(g.grp) === k;
-    const rlv = RLV_OK[UI.rlv] ? UI.rlv : "o";
+    const rlvHas = (v) => all.some((g) => g.kind === "r" && (g.lv || "o") === v);
+    const rlv = RLV_OK[UI.rlv] && rlvHas(UI.rlv) ? UI.rlv : ["o", "s", "b"].find(rlvHas) || "o";
     const gs = all.filter((g) => inTab(g, kind)), cnt = (l) => l.reduce((a, g) => a + g.ids.length, 0);
     const rlvSeg = (lvN) => '<div class="seg rlv">' + ["o", "s", "b"].filter((v) => gs.some((g) => (g.lv || "o") === v)).map((v) => '<button class="' + (rlv === v ? "on" : "") + '" data-a="rlv" data-v="' + v + '" style="--c:' + GK[v].c + '">' + ic(GK[v].ic) + "<span>" + LV[v] + "レベル" + (lvN ? "<small>" + lvN(v) + "問</small>" : "") + "</span></button>").join("") + "</div>";
     /* ★★ 2026-10-13 絞り込み・並び替えを使っているか */
@@ -544,7 +581,7 @@
       body = sgs.map((gp) => {
         const lo = gs.filter((g) => g.grp === gp && g.kind === "o"), lx = gs.filter((g) => g.grp === gp && g.kind === "x");
         if (!lo.length && !lx.length) return "";
-        return '<section class="gs-grp" style="--c:' + (GCOL[gp] || GK[kind].c) + '"><h2 class="sec">' + esc(D.GRP[gp]) + "<small>改題 " + cnt(lo) + "問 ＋ 関連 " + cnt(lx) + "問</small></h2>" +
+        return '<section class="gs-grp" style="--c:' + (gcol(gp) || GK[kind].c) + '"><h2 class="sec">' + esc(D.GRP[gp]) + "<small>改題 " + cnt(lo) + "問 ＋ 関連 " + cnt(lx) + "問</small></h2>" +
           (D.GRPSUB && D.GRPSUB[gp] ? '<p class="gs-gsub">' + esc(D.GRPSUB[gp]) + "</p>" : "") +
           (lo.length ? '<h3 class="gs-dai">改題<small>' + cnt(lo) + "問・" + lo.length + "セット</small></h3>" + '<div class="gcards">' + lo.map(gCard).join("") + "</div>" : "") +
           (lx.length ? '<h4 class="gs-rel">' + ic("atom") + "<span>" + esc(D.GRP[gp]) + " の関連問題</span><small>" + cnt(lx) + "問・" + lx.length + "セット</small></h4>" + '<div class="gcards rel">' + lx.map(gCard).join("") + "</div>" : "") +
@@ -619,7 +656,7 @@
 
   /* ── 問題一覧 ── */
   const LIB = { f: "all", g: "all", st: "all", d: 0, q: "", t: "" };
-  const LIB_LB = { g: { all: "", o: "入試の改題", r: "関連問題" }, st: { all: "", new: "未解答", ng: "まちがえた", ok: "習得中", mas: "習得", bm: "ブックマーク" }, d: { 0: "", 1: "★", 2: "★★", 3: "★★★" } };
+  const LIB_LB = { g: { all: "", o: SJ.og || "改題", r: "関連問題" }, st: { all: "", new: "未解答", ng: "まちがえた", ok: "習得中", mas: "習得", bm: "ブックマーク" }, d: { 0: "", 1: "★", 2: "★★", 3: "★★★" } };
   function libFilter() {
     const s = M.get(), words = LIB.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return D.Q.filter((x) => {
@@ -683,7 +720,7 @@
   function openLibFilter() {
     const seg = (k, list) => '<div class="seg wrap">' + list.map((p) => '<button class="' + (String(LIB[k]) === String(p[0]) ? "on" : "") + '" data-a="lfs" data-k="' + k + '" data-v="' + p[0] + '">' + p[1] + "</button>").join("") + "</div>";
     sheet('<h2 class="sh-t">' + ic("filter") + " しぼりこみ</h2>" +
-      '<div class="st-r"><b>種類</b>' + seg("g", [["all", "すべて"], ["o", "入試の改題"], ["r", "関連問題"]]) + "</div>" +
+      '<div class="st-r"><b>種類</b>' + seg("g", [["all", "すべて"], ["o", SJ.og || "改題"], ["r", "関連問題"]]) + "</div>" +
       '<div class="st-r"><b>状態</b>' + seg("st", [["all", "すべて"], ["new", "未解答"], ["ng", "まちがえた"], ["ok", "習得中"], ["mas", "習得"], ["bm", "ブックマーク"]]) + "</div>" +
       '<div class="st-r"><b>難易度</b>' + seg("d", [[0, "すべて"], [1, "★"], [2, "★★"], [3, "★★★"]]) + "</div>" +
       '<div class="sh-btns row"><button class="btn" data-a="lfReset">リセット</button><button class="btn main" data-a="shclose">' + ic("check") + " この条件で見る</button></div>", { onClose: () => go("lib", true) });
@@ -753,8 +790,9 @@
   }
 
   /* ── ツール ── */
+  const CONST_T = D.CONST.mass && D.CONST.mass.length ? "定数・原子量" : "定数";   /* ★ 2026-12-03 物理は原子量なし */
   function constHTML() {
-    return '<div class="cgrid">' + D.CONST.mass.map((p) => '<div class="ce"><b>' + p[0] + "</b><span>" + p[1] + "</span></div>").join("") + '</div><table class="ctab">' + D.CONST.other.map((p) => "<tr><th>" + p[0] + "</th><td>" + p[1] + "</td></tr>").join("") + "</table>";
+    return (D.CONST.mass && D.CONST.mass.length ? '<div class="cgrid">' + D.CONST.mass.map((p) => '<div class="ce"><b>' + p[0] + "</b><span>" + p[1] + "</span></div>").join("") + "</div>" : "") + '<table class="ctab">' + D.CONST.other.map((p) => "<tr><th>" + p[0] + "</th><td>" + p[1] + "</td></tr>").join("") + "</table>";
   }
   function formHTML(open, only) {
     return Object.keys(D.FORM).filter((t) => !only || t === only).map((t) => '<details class="fcard"' + (open === t ? " open" : "") + "><summary>" + sym(t, "xs") + D.T[t].nm + "</summary><ul>" + D.FORM[t].map((x) => "<li>" + x + "</li>").join("") + "</ul></details>").join("");
@@ -762,17 +800,21 @@
   function pgTools() {
     return '<h1 class="pt">ツール</h1>' +
       '<div class="tools-g"><section class="card"><h2 class="sec0">' + ic("calc") + ' 関数電卓</h2><div id="calcHere"></div></section>' +
-      '<section class="card"><h2 class="sec0">' + ic("table") + " 定数・原子量</h2>" + constHTML() + "</section></div>" +
+      '<section class="card"><h2 class="sec0">' + ic("table") + " " + CONST_T + "</h2>" + constHTML() + "</section></div>" +
       '<section class="card"><h2 class="sec0">' + ic("card") + " 公式カード</h2>" + formHTML() + "</section>" +
-      '<section class="card about"><h2 class="sec0">' + ic("help") + ' このアプリについて</h2><p>MagiLex は、<b>難関大の化学</b>に特化した XEVARION II の問題集です（初代 XEVARION の MagiChemLex を移したもの）。</p><ul><li>問題は、<b>難関大の入試問題</b>の全小問を同じ数値・同じ考え方で作り直した改題（' + D.Q.filter((x) => x.g === "o").length + "問・難関セット" + Object.keys(D.GRP || {}).filter((g) => M.lvOf(Number(g)) === "o").length + "組" + (Object.keys(D.GRP || {}).some((g) => M.isStd(Number(g))) ? "・マーク式の標準セット" + Object.keys(D.GRP || {}).filter((g) => M.isStd(Number(g))).length + "組" : "") + (Object.keys(D.GRP || {}).some((g) => M.isBasic(Number(g))) ? "・教科書レベルの基礎セット" + Object.keys(D.GRP || {}).filter((g) => M.isBasic(Number(g))).length + "組" : "") + "）と、数値や条件を変えた関連問題（" + D.Q.filter((x) => x.g === "r").length + "問）です。</li><li>記録とメモは XEVARION II のアカウントで同期されます。</li></ul></section>";
+      '<section class="card about"><h2 class="sec0">' + ic("help") + ' このアプリについて</h2><p>' + SJ.aboutLead + "</p><ul><li>問題は、" + SJ.aboutSrc + "（" + D.Q.filter((x) => x.g === "o").length + "問" + (Object.keys(D.GRP || {}).some((g) => M.lvOf(Number(g)) === "o") ? "・難関セット" + Object.keys(D.GRP || {}).filter((g) => M.lvOf(Number(g)) === "o").length + "組" : "") + (Object.keys(D.GRP || {}).some((g) => M.isStd(Number(g))) ? "・マーク式の標準セット" + Object.keys(D.GRP || {}).filter((g) => M.isStd(Number(g))).length + "組" : "") + (Object.keys(D.GRP || {}).some((g) => M.isBasic(Number(g))) ? "・教科書レベルの基礎セット" + Object.keys(D.GRP || {}).filter((g) => M.isBasic(Number(g))).length + "組" : "") + "）と、数値や条件を変えた関連問題（" + D.Q.filter((x) => x.g === "r").length + "問）です。</li>" + (SJL.length > 1 ? "<li>科目（" + SJL.map((s) => esc(s.nm)).join("・") + "）は、ホームのいちばん上か、上のバーの科目の札で切りかえられます。学習の記録は科目ごと・設定は共通です。</li>" : "") + "<li>記録とメモは XEVARION II のアカウントで同期されます。</li></ul></section>";
   }
   after.tools = () => { mountCalc($("#calcHere")); };
 
   /* ── 関数電卓 ── */
   const CALC = { tk: [], ans: 0, out: "0" };
-  const CK = [["7", "8", "9", "÷", "AC"], ["4", "5", "6", "×", "⌫"], ["1", "2", "3", "−", "("], ["0", ".", "EXP", "+", ")"], ["log", "ln", "√", "^", "="], ["10ˣ", "ANS", "R", "F", "Nₐ"]];
-  const CV = { "÷": "/", "×": "*", "−": "-", "+": "+", "(": "(", ")": ")", "^": "^", ".": ".", EXP: "E", log: "log(", ln: "ln(", "√": "sqrt(", "10ˣ": "10^(", R: "(8.31E3)", F: "(9.65E4)", "Nₐ": "(6.02E23)" };
-  const CD = { EXP: "ᴇ", log: "log(", ln: "ln(", "√": "√(", "10ˣ": "10^(", "Nₐ": "Nₐ" };
+  /* ★ 2026-12-03 いちばん下の段の定数3つは科目ごと（mcl-subj.js の calc＝[[ボタン, 値], …]）。
+     化学＝R（8.31×10³ Pa·L/(K·mol)）・F・Nₐ／物理＝h・e・mₑ（物理の R は 8.31 J/(mol·K) なので化学の R ボタンは出さない） */
+  const CC = SJ.calc && SJ.calc.length === 3 ? SJ.calc : [["R", "(8.31E3)"], ["F", "(9.65E4)"], ["Nₐ", "(6.02E23)"]];
+  const CK = [["7", "8", "9", "÷", "AC"], ["4", "5", "6", "×", "⌫"], ["1", "2", "3", "−", "("], ["0", ".", "EXP", "+", ")"], ["log", "ln", "√", "^", "="], ["10ˣ", "ANS"].concat(CC.map((c) => c[0]))];
+  const CV = { "÷": "/", "×": "*", "−": "-", "+": "+", "(": "(", ")": ")", "^": "^", ".": ".", EXP: "E", log: "log(", ln: "ln(", "√": "sqrt(", "10ˣ": "10^(" };
+  CC.forEach((c) => { CV[c[0]] = c[1]; });
+  const CD = { EXP: "ᴇ", log: "log(", ln: "ln(", "√": "√(", "10ˣ": "10^(" };
   function calcEval(str) {
     const tk = str.match(/\d+\.?\d*(?:E[+\-]?\d+)?|\.\d+(?:E[+\-]?\d+)?|log|ln|sqrt|[()+\-*/^]/g) || [];
     if (tk.join("") !== str.replace(/\s/g, "")) throw new Error("bad");
@@ -1088,7 +1130,7 @@
   function paintPadConst() {
     const box = $("#padConst"); if (!box) return;
     const t = P && P.ids ? (D.BY[P.ids[P.i]] || {}).t : null;
-    box.innerHTML = (t ? '<h3 class="sh-h3">この単元の公式</h3>' + formHTML(t, t) : "") + '<h3 class="sh-h3">定数・原子量</h3>' + constHTML() + '<h3 class="sh-h3">ほかの単元</h3>' + formHTML(null);
+    box.innerHTML = (t ? '<h3 class="sh-h3">この単元の公式</h3>' + formHTML(t, t) : "") + '<h3 class="sh-h3">' + CONST_T + "</h3>" + constHTML() + '<h3 class="sh-h3">ほかの単元</h3>' + formHTML(null);
   }
   function padOpen(tab) {
     padBuild();
@@ -1241,7 +1283,7 @@
   }
   function openWelcome() {
     const goal = Number(M.get().set.goal) || 10;
-    sheet('<div class="wel">' + F.mascot("wow") + "<h2>MagiLex へようこそ！</h2><p>難関大の化学を、<b>入試問題の改題</b>と<b>関連問題</b>でじっくり鍛える学習アプリです。</p>" +
+    sheet('<div class="wel">' + F.mascot("wow") + "<h2>" + esc(SJ.welT || "MagiLex へようこそ！") + "</h2><p>" + SJ.wel + "</p>" +
       '<ul class="wel-l"><li>' + ic("target") + "<span><b>おすすめ10問</b>：復習と新しい問題を自動でミックス</span></li><li>" + ic("review") + "<span><b>間隔反復</b>：忘れかけたころに復習が出てくる</span></li><li>" + ic("memo") + "<span><b>メモ</b>：手書きの計算・電卓・定数表を問題の下に</span></li><li>" + ic("gift") + "<span>がんばると <b>XEVA</b> がもらえる" + (M.mult() > 1 ? "（いまは" + M.mult() + "倍！）" : "") + "</span></li></ul>" +
       '<p class="wel-q">1日の目標は？</p><div class="seg">' + [5, 10, 20, 30].map((n) => '<button class="' + (goal === n ? "on" : "") + '" data-a="onbGoal" data-v="' + n + '">' + n + "問</button>").join("") + "</div>" +
       '<button class="btn main wide" data-a="onbStart">' + ic("play") + ' おすすめ10問ではじめる</button><button class="btn wide ghost" data-a="shclose">あとで</button></div>', { onClose: () => { M.setSetting("onb", 1); } });
@@ -1647,6 +1689,8 @@
     home: () => { if (window.X2) window.X2.exit(); },   /* ★ II：左上「XEVARION II」でもどる */
     /* ★★ 2026-10-09 ナビゲーター */
     navPick: () => openNavPicker(),
+    subjPick: () => openSubjPicker(),
+    subj: (el) => { if (!(window.MCL_SUBJ && window.MCL_SUBJ.go(el.dataset.v))) closeSheet(); },   /* ★ 2026-12-03 科目の切りかえ（読みなおす） */
     navSet: (el) => {
       if (el.dataset.lock) { toast("まだ持っていないキャラです。XEVARION のガチャで手に入れると、ナビにできます"); return; }
       const v = el.dataset.v || "";

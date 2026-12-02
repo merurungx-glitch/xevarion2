@@ -4,7 +4,7 @@
 //   iPad 縦：同じ並びを大きく／PC・iPad 横：左のメニュー（shell）・まん中に絵・右に今日のこと・アプリは横並び（CSS の grid）
 // ★ 絵の決まり：パートナーは全身（完凸バナーはごほうびなので、ロビーの「完凸バナー」で見る）。ほかの2人も全身
 // ★ 2026-11-25 第7回 M2：パートナーの板だけ動く（portal/live.js：見えていないとき・1分さわらないとき・アプリ中・省電力では止まる）。ほかの絵は止まっている
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
 import { GRAND_DEBUT, newChars, freshChars, active as activeGachas, gachaOf, lastMinute, untilStr } from '../core/gacha.js';
 import { ico } from '../ui/icons.js';
@@ -19,6 +19,30 @@ import { openMissions } from './missions.js';
 import * as mail from '../core/mail.js';
 import * as bond from '../core/bond.js';
 import { heartsHTML, gainFx } from './bond-ui.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'home.sites': '公式サイト',
+  'home.lobby': 'ロビーへ',
+  'home.noPartner': 'ガチャでパートナーを迎えよう',
+  'home.play': 'あそぶ',
+  'home.partnerJa': 'パートナー',
+  'home.notYet': '未所持',
+  'home.sitesSub': 'NGX・ISHIDA',
+  'home.evOn': '開催中',
+  'home.evLimited': '期間限定',
+  'home.evSubFest': '{t} まで　{c}',
+  'home.evSub': '{n}人そろって登場・10回目はキャラが出やすい',
+  'home.evSubNew': '{names}が新しく参戦！',
+  'home.evNew': 'NEW',
+  'home.talk': '{name} と話す',
+  'bond.bdChip': '今日は{name}の誕生日',
+  'bond.pbChip': 'あなたの誕生日',
+  'derby.sale': '発売中',
+  'derby.left': 'あと{t}',
+  'derby.res': '結果 {n}',
+  'ms.homeSub': '今日 {d}/{dn}・今週 {w}/{wn}',
+});
 
 export async function mount(el, { go }) {
   el.classList.add('hm');

@@ -9,15 +9,26 @@
 import * as store from './store.js';
 
 const DATA = { lex: 'lex', derby: 'derby' }; // アプリの id → 記録のキー
+// ★ 2026-12-03 MagiLex の科目ごとの記録（化学＝lex のまま・物理＝lexPhy）。アプリは X2.appData.sub('phy') で使う
+const SUB = { lex: { phy: 'lexPhy' } };
+export const LEX_KEYS = ['lex', 'lexPhy'];   // MagiLex の記録ぜんぶ（ミッション・実績・なかよし度は科目の合計で数える）
 const RAW = new Set(['derby']);
 store.define('lex', { kind: 'lex', def: null });
+store.define('lexPhy', { kind: 'lex', def: null });
 store.define('derby', { kind: 'derby', def: null });
 
-export const keyOf = (appId) => DATA[appId] || null;
+export const keyOf = (appId, sub) => (sub ? (SUB[appId] && SUB[appId][sub]) || null : DATA[appId] || null);
+
+/** MagiLex で、その日（YYYY-MM-DD）にといた数（科目の合計） */
+export function lexDay(day) {
+  let n = 0;
+  for (const k of LEX_KEYS) { const v = store.get(k), d = v && typeof v === 'object' && v.days; if (d) n += Number(d[day]) || 0; }
+  return n;
+}
 
 /** 記録を JSON の文字で（無ければ null） */
-export function load(appId) {
-  const k = keyOf(appId);
+export function load(appId, sub) {
+  const k = keyOf(appId, sub);
   if (!k) return null;
   const v = store.get(k);
   if (v == null) return null;
@@ -25,8 +36,8 @@ export function load(appId) {
 }
 
 /** 記録を書く（JSON の文字）。書けたら true */
-export function save(appId, json) {
-  const k = keyOf(appId);
+export function save(appId, json, sub) {
+  const k = keyOf(appId, sub);
   if (!k || !store.userId()) return false;
   let v;
   try { v = JSON.parse(json); } catch { return false; }
@@ -36,7 +47,7 @@ export function save(appId, json) {
 }
 
 /** 変わったら知らせる（ほかの端末の記録が同期で入ったときも）。止める関数を返す */
-export function on(appId, fn) {
-  const k = keyOf(appId);
+export function on(appId, fn, sub) {
+  const k = keyOf(appId, sub);
   return k ? store.on(k, () => fn()) : () => {};
 }

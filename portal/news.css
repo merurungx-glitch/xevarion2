@@ -1,0 +1,17 @@
+/* XEVARION II — お知らせの板（.nw・portal/news.js）。
+   起動を軽くするため portal.css から分けた（2026-12-03）。その画面・板を開くときに loadCSS で読む */
+@layer portal {
+  /* ===== お知らせ（2026-11-24・portal/news.js） ===== */
+  .nw-tabs { margin-bottom: 12px; }
+  .nw-tabs button { font-size: 12.5px; padding: 0 4px; }
+  .nw-dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--flare); vertical-align: 2px; }
+  .nw-i { padding: 12px 14px 14px; margin-bottom: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .nw-i.new { border-color: color-mix(in srgb, var(--g2) 45%, var(--line)); box-shadow: 0 2px 10px rgba(58, 107, 255, .10); }
+  .nw-d { display: flex; align-items: center; gap: 6px; font: 800 11px/1 var(--font-en); letter-spacing: .06em; color: var(--text-3); }
+  .nw-d em { padding: 3px 6px 2px; border-radius: 99px; background: var(--flare); color: #fff; font-size: 9.5px; font-style: normal; letter-spacing: .08em; }
+  .nw-i h3 { margin: 8px 0 0; font-size: 15px; line-height: 1.45; }
+  .nw-i p { margin: 6px 0 0; font-size: 13px; line-height: 1.75; color: var(--text-2); overflow-wrap: anywhere; }
+  .nw-i .x-btn { margin-top: 10px; }
+  .nw-st { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 800; color: var(--terra); }
+  .nw-empty { padding: 26px 0; text-align: center; font-size: 13px; color: var(--text-3); }
+}

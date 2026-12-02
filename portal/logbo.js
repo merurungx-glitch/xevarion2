@@ -1,12 +1,24 @@
 // XEVARION II — ログインボーナスの板（7日で1周・2026-11-24 第5回で決定）
 // ・その日はじめてホームを開いたときに出る（受け取ると GET! のカード → お財布へ）。メニューからも見られる
 // ・何日目か・中身は core/daily.js（休んでも次の日はつづきから）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as daily from '../core/daily.js';
 import * as chara from '../core/chara.js';
 import { openSheet } from '../ui/sheet.js';
 import { earnCard } from '../ui/earn.js';
 import { esc, fmt } from '../ui/dom.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'logbo.day': '{n}日目',
+  'logbo.gem': '×{n}',
+  'logbo.ticket': '×{n}',
+  'logbo.recv': '受け取る',
+  'logbo.from': '{name}からのログインボーナス',
+  'logbo.note': '1日1回・7日で1周します。休んでも、次の日はつづきから。',
+  'logbo.done': '今日のぶんは受け取りました。また明日！',
+  'logbo.sub': 'ログインボーナス {n}日目',
+});
 
 const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp' };
 const label = (k, n) => (k === 'xeva' ? fmt(n) : k === 'gem' ? t('logbo.gem', { n }) : t('logbo.ticket', { n }));

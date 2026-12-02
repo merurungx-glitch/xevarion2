@@ -13,6 +13,7 @@ store.define('topsCache', { scope: 'device', sync: false });
 /** 名前 → { app: 使えるアプリの id, modes: モード, max: 点の上限（ルールの上限 60000 の中） }
  *  lexRoute＝MagiLex のケミカル・ルート（反応経路スコアアタック）。n＝NORMAL・h＝HARD（満点は NORMAL 約 26,000・HARD 約 40,500） */
 //  ★ 2026-12-02 夜 lexGas＝MagiLex の気体スコアアタック（問題拡充アップデート第一弾・満点は NORMAL 約 21,000・HARD 約 33,000）。ルールの tops/lexGas を貼るまで書けない（読むのは null）
+//  ★★ 2026-12-03 ルールは tops/$board（lex＋大文字で始まる名前すべて）に1つの決まり。MagiLex のスコアアタックを足すときは、ここに1行足すだけ（ルールの貼り直しは要らない・この形を一度貼れば）
 export const TOPS = { lexRoute: { app: 'lex', modes: ['n', 'h'], max: 60000 }, lexGas: { app: 'lex', modes: ['n', 'h'], max: 60000 } };
 
 const timeout = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms));

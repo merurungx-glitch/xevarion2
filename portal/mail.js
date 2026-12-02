@@ -1,15 +1,38 @@
 // XEVARION II — メールの板（受け取り期限つき）とコード入力の板（段階2・2026-11-24）
 // ・中身・受け取り方は core/mail.js。受け取ると GET! のカード（メールやコードは大きいもの）
 // ・メールはホームの「メール」の行とメニューから・コード入力はメニューから
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as mail from '../core/mail.js';
 import { serverNow } from '../core/clock.js';
 import { openSheet } from '../ui/sheet.js';
 import { earnCard } from '../ui/earn.js';
 import { toast } from '../ui/toast.js';
 import { ico } from '../ui/icons.js';
-import { esc, fmt } from '../ui/dom.js';
+import { esc, fmt, loadCSS } from '../ui/dom.js';
 import { emptyHTML } from './empty.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'ml.recv': '受け取る',
+  'ml.got': '受け取りずみ',
+  'ml.recvAll': 'まとめて受け取る（{n}）',
+  'ml.empty': 'いまはメールはありません',
+  'ml.note': '受け取り期限を過ぎたメールは消えます。',
+  'ml.left': 'あと{n}日',
+  'ml.leftH': 'あと{n}時間',
+  'ml.noLimit': '期限なし',
+  'ml.toYou': 'あなたへ',
+  'ml.gone': '受け取れませんでした（受け取りずみか、期限が過ぎています）',
+  'code.title': 'コード入力',
+  'code.lead': '運営からお知らせしたコードを入れると、プレゼントを受け取れます（1つのアカウントで1回）。',
+  'code.label': 'コード',
+  'code.go': '受け取る',
+  'code.busy': '確かめています…',
+  'code.errFormat': 'コードは英字と数字の4〜16文字です',
+  'code.done': 'このコードは、もう受け取っています',
+  'code.notfound': 'そのコードは見つかりません',
+  'code.expired': 'このコードは期限が過ぎています',
+});
 
 const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp' };
 const reward = (items) => Object.entries(items).map(([k, n]) => `<span class="ml-rw"><img class="${k}" src="${ICON[k]}" alt="">${k === 'xeva' ? fmt(n) : '×' + fmt(n)}</span>`).join('');
@@ -40,9 +63,11 @@ function mailEmpty() {
   return emptyHTML('mail', t('ml.empty'));
 }
 
+const CSS = 'portal/mail.css';   // メールとコード入力の見た目（起動では読まない・2026-12-03）
 let open = null;
 /** メールの板を開く */
-export function openMail() {
+export async function openMail() {
+  await loadCSS(CSS);
   if (open) return open;
   const html = () => {
     const l = mail.list();
@@ -81,7 +106,8 @@ export function openMail() {
 const CODE_ERR = { format: 'code.errFormat', done: 'code.done', notfound: 'code.notfound', expired: 'code.expired', network: 'err.network' };
 let openC = null;
 /** コード入力の板を開く */
-export function openCode() {
+export async function openCode() {
+  await loadCSS(CSS);
   if (openC) return openC;
   let busy = false;
   openC = openSheet({

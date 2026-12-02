@@ -3,12 +3,36 @@
 // ★ 2026-12-02 両替は「ジェムの数を自分で選ぶ（−・＋・数を入れる・スライダー・1/10/100/最大）→ 両替する → 確かめ（ask）」（ご指定）。
 //   前は 200／1,000／10,000／ぜんぶ の4つのボタンで、押すとすぐ両替していた。
 //   ガチャでジェムが足りないときは、足りない数を選んだ状態で開く（openWallet({ need })）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as wallet from '../core/wallet.js';
 import * as daily from '../core/daily.js';
 import { fmt, loadCSS } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'shop.dt': '今日のガチャチケット',
+  'shop.dtNote': '1日1枚まで・0:00 に入れかわる',
+  'shop.dtBuy': '{n} XEVA',
+  'shop.dtDone': '今日は買いました',
+  'shop.dtOk': 'ガチャチケットを1枚買いました',
+  'wallet.title': 'お財布',
+  'wallet.exDone': 'ジェム {n} に両替しました',
+  'wallet.exShort': 'XEVA が足りません',
+  'wallet.pick': '両替するジェムの数',
+  'wallet.unit': '個',
+  'wallet.less': '1つへらす',
+  'wallet.more': '1つふやす',
+  'wallet.max': '最大',
+  'wallet.maxNote': 'いまは最大 {n} 個',
+  'wallet.none': 'XEVA が足りません（{n} XEVA でジェム 1）',
+  'wallet.gemN': 'ジェム {n}',
+  'wallet.after': '両替したあとの XEVA：{n}',
+  'wallet.go': '両替する',
+  'wallet.askTitle': '両替しますか？',
+  'wallet.askText': '<b>{x} XEVA</b> を <b>ジェム {n}</b> に両替します。<br>両替したあとの XEVA は {left} です。ジェムから XEVA には戻せません。',
+});
 
 export function balancesHTML() {
   const w = wallet.get();

@@ -1,11 +1,23 @@
 // XEVARION II — アプリの一覧（移しかえずみのアプリは #/app/<id> で開く。まだのものは「準備中」）
 // 公式サイト（SITES・src/sites/<id>/）も、★ 2026-11-28 からアプリと同じ窓（#/app/<id>）で開く（前は新しいタブ）
-import { t } from '../core/i18n.js';
-import { esc, bindActs } from '../ui/dom.js';
+import { t, addWords } from '../core/i18n.js';
+import { esc, bindActs, loadCSS } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { APPS, SITES, appById, siteById } from './routes.js';
 import { onSign, leftStr } from './derby-sign.js';
 import { headHTML, decoHTML } from './shell.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'apps.games': 'あそぶ',
+  'apps.sitesTitle': '公式サイト',
+  'apps.soon': '準備中',
+  'apps.play': 'あそぶ',
+  'apps.site': 'ひらく',
+  'derby.rowSale': '{name} 発売中',
+  'derby.rowSoon': '{name} 締切間近・あと{t}',
+  'derby.rowRes': '結果 {n}枚・押して確認',
+});
 
 const chip = (a) => (a.site ? `<span class="x-chip site">${t('apps.site')}</span>`
   : a.path ? `<span class="x-chip play">${t('apps.play')}</span>`
@@ -18,6 +30,7 @@ const row = (a) => `
   </button>`;
 
 export async function mount(el, { go }) {
+  await loadCSS('portal/apps.css');   // アプリの一覧の見た目（起動では読まない・2026-12-03）
   el.innerHTML = `${decoHTML()}
     ${headHTML('apps')}
     <div class="p-body x-scroll"><div class="ap-list">

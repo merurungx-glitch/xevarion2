@@ -5,7 +5,7 @@
 //   ・絵は LD なしの絵（banner）。LD（全身・背景なし）はホームのメインを動かすときとロビーだけ
 //   ・完凸の子は一覧の絵が光る（.p-mx＝初代の図鑑と同じ金のオーラと光の筋）。凸で見た目は変えない（完凸バナーの「開放」はやめた）
 // ・絞り込みと並びは、この端末に覚える（charaView）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as store from '../core/store.js';
 import * as chara from '../core/chara.js';
 import * as gacha from '../core/gacha.js';
@@ -18,6 +18,38 @@ import * as bond from '../core/bond.js';
 import * as bondUI from './bond-ui.js';
 import { emptyHTML } from './empty.js';
 
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'chara.festOver': '期間限定のガチャで出会える子です（いまは開催していません）',
+  'chara.search': 'キャラの名前で検索',
+  'chara.none': '見つかりませんでした',
+  'chara.f.all': 'すべて',
+  'chara.f.own': '持っている',
+  'chara.f.not': 'まだ',
+  'chara.f.max': '完凸',
+  'chara.s.no': '番号順',
+  'chara.s.name': '名前順',
+  'chara.s.awk': '凸の多い順',
+  'chara.s.label': '並び替え',
+  'chara.count': '{n}人 / {all}人',
+  'chara.filter': '絞り込み・並び替え',
+  'chara.fOwn': '持っているか',
+  'chara.fEl': '属性',
+  'chara.fReset': 'リセット',
+  'chara.fShow': '{n}人を見る',
+  'chara.icon': 'アイコンにする',
+  'chara.iconOn': 'アイコン',
+  'chara.iconNow': 'アイコンに設定中',
+  'chara.iconSet': '{name} をアイコンにしました',
+  'chara.main': 'メイン',
+  'chara.sub': 'サブ{n}',
+  'chara.lobbySet': 'ロビー設定',
+  'chara.mainSet': '{name} をホームのメインにしました',
+  'chara.subSet': '{name} をホームのサブ{n}にしました',
+  'chara.lsNote': 'ホームに出す子（メインは動く・サブは右の2枚）',
+  'chara.toMax': '完凸まで あと {n}人',
+});
+
 store.define('charaView', { scope: 'device', def: null });
 
 const pips = (n) => `<span class="x-pips">${Array.from({ length: chara.MAX_AWK }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -28,7 +60,7 @@ const fold = (s) => String(s || '').toLowerCase().replace(/[ァ-ヶ]/g, (ch) => 
 const EL_KEYS = Object.keys(chara.ELEMENTS);
 
 export async function mount(el, { params, go }) {
-  await loadCSS('portal/chara.css');   // ★ 2026-12-01 段階5：図鑑の見た目は開くときに読む（起動を軽く）
+  await Promise.all([loadCSS('portal/chara.css'), loadCSS(bondUI.CSS)]);   // 図鑑の見た目・FRIENDSHIP と PROFILE（bond.css）は開くときに読む（起動を軽く）
   const id = params[0];
   return id && chara.byId(id) ? detail(el, id, go) : list(el, go);
 }

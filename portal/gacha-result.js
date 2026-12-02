@@ -6,12 +6,23 @@
 //   ★ 2026-11-25 ご指定：キャラの絵は LD なしの絵（banner-940）
 // ・「スキップ」で結果まで。省電力・「演出を短く」では演出も登場もとばして結果へ
 // ・動きは Web Animations だけ（毎コマ描くループは使わない＝電池にやさしく、動作モードのコマ落ちの判定にもかからない）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as power from '../core/power.js';
 import * as gacha from '../core/gacha.js';
 import { byId, art, ELEMENTS } from '../core/chara.js';
 import { fmt, esc, loadCSS } from '../ui/dom.js';
 import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'gacha.result': 'RESULT',
+  'gacha.itemOrbit': 'オービット +1',
+  'gacha.sumOrbit': 'オービット +{n}',
+  'gacha.itemGem': 'ジェム +{n}',
+  'gacha.sumGem': 'ジェム +{n}',
+  'gacha.skip': 'スキップ ›',
+  'gacha.tapNext': 'タップで次へ',
+});
 
 const GEM = 'assets/ui/gem-128.webp';     // ★ 2026-12-02 キャラ以外で低い確率のジェム（1・3・5個）
 const ORB = 'assets/ui/orbit-256.webp';   // オービットの絵（★ 2026-11-30 夜 いただいた絵・前は第8回 案A クリスタル orbit.svg）

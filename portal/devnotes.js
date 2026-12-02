@@ -4,13 +4,22 @@
 // ・メニューの「デベロッパーノート」に表紙つきの一覧（★ 2026-12-01 ご指定：下にあった「開発メモ」＝お知らせの tab:'dev' は、更新していないので外した）
 // ・はじめての人（最初の10連）には、それまでの手紙を自動でひらかない（portal/first.js が markAllSeen）。メニューからは読める
 // ・中身は portal/devnotes-data.js・読んだ印は core/devnotes.js（dnSeen・アカウントで同期）・見た目は portal/devnotes.css（開いたときに読む）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
 import * as dn from '../core/devnotes.js';
 import { ico } from '../ui/icons.js';
 import { esc, loadCSS } from '../ui/dom.js';
 import { openSheet } from '../ui/sheet.js';
 import { NOTES } from './devnotes-data.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'btn.close': 'とじる',
+  'dn.ver': '版 {v}',
+  'dn.why': 'なぜ？',
+  'dn.sign': 'これからも XEVARION II をよろしくお願いします。',
+  'dn.from': 'XEVARION II 開発チーム（NGX × ISHIDA Production）',
+});
 
 const CSS = 'portal/devnotes.css';
 const dateOf = (at) => {

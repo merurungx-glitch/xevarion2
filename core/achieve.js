@@ -22,6 +22,7 @@ import * as vet from './veteran.js';
 import * as bond from './bond.js';
 import { backend } from './backend/index.js';
 import './achieve-keys.js';
+import { LEX_KEYS } from './appdata.js';
 
 // ── 表 ──
 /** 段ごとのごほうび（1段目・2段目・3段目・4段目） */
@@ -106,7 +107,8 @@ export function statsOf(get, rec) {
   const has = (id) => num(cp[id]) > 0;
   const lv = (id) => bond.levelOf(num(bp[id]));   // もとの子の点（美月:Christmas などはもとの子と同じ＝bond.js の baseId）
   const ownsAny = (id) => chara.CHARS.some((c) => (c.id === id || c.base === id) && has(c.id));
-  const lx = lexNums(get('lex')), dy = derbyNums(get('derby'));
+  const lx = LEX_KEYS.map((k) => lexNums(get(k))).reduce((a, b) => ({ q: a.q + b.q, m: a.m + b.m }), { q: 0, m: 0 });   // ★ 2026-12-03 科目の合計
+  const dy = derbyNums(get('derby'));
   const mx = get('recMax') || {}, rn = get('recN') || {};
   const mc = get('mcount') || {};
   const partyN = Object.entries(mc).reduce((s, [k, n]) => (k.startsWith('party:') ? s + num(n) : s), 0);
@@ -244,7 +246,7 @@ export function dateStr(ms) {
 export function onChange(fn) {
   let tm = 0;
   const later = () => { clearTimeout(tm); tm = setTimeout(fn, 60); };   // 受け取りで続けて書くので、まとめて1回
-  const keys = ['achGot', 'myTitle', 'recMax', 'recN', 'logbo', 'mclaim', 'mcount', 'copies', 'bond', 'bondGot', 'lex', 'derby', 'orbit', 'vet', 'profile', 'partner', 'icon'];
+  const keys = ['achGot', 'myTitle', 'recMax', 'recN', 'logbo', 'mclaim', 'mcount', 'copies', 'bond', 'bondGot', ...LEX_KEYS, 'derby', 'orbit', 'vet', 'profile', 'partner', 'icon'];
   const offs = keys.map((k) => store.on(k, later));
   return () => { clearTimeout(tm); offs.forEach((f) => f()); };
 }

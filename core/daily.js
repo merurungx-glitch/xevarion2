@@ -9,12 +9,13 @@
 //     mclaim flags   … 受け取った印 { 'd:<日付>:<id>' ・ 'd:<日付>:all' ・ 'w:<週>:all' }
 //     shopd  flags   … 今日のチケットを買った日 { 'YYYY-MM-DD': true }
 // ・受け取り・買うまえにクラウドの最新を読む（ほかの端末で受け取りずみなら二度もらわない）。書いたらすぐ送る
-// ・「MagiLex で10問」は MagiLex の学習の記録（lex の days[今日]）をそのまま数える（アプリは直さない）
+// ・「MagiLex で10問」は MagiLex の学習の記録（lex・lexPhy の days[今日] の合計＝科目をまたいで数える）
 import * as store from './store.js';
 import * as wallet from './wallet.js';
 import * as sync from './sync.js';
 import { serverNow } from './clock.js';
 import { onPull } from './gacha.js';
+import { lexDay, LEX_KEYS } from './appdata.js';
 
 store.define('logbo', { kind: 'flags' });
 store.define('mflag', { kind: 'flags' });
@@ -78,11 +79,7 @@ export async function claimLogbo() {
 
 // ── ミッション ──
 /** MagiLex で今日といた数（MagiLex の日付は端末の時計・日本ではふつう JST と同じ） */
-function lexToday(day) {
-  const v = store.get('lex');
-  const days = v && typeof v === 'object' && v.days;
-  return days ? Number(days[day]) || 0 : 0;
-}
+function lexToday(day) { return lexDay(day); }
 function weekDays(week) {
   const start = Date.parse(week.slice(1) + 'T00:00:00Z');
   return Array.from({ length: 7 }, (_, i) => new Date(start + i * 86400000).toISOString().slice(0, 10));
@@ -161,6 +158,6 @@ export async function buyDailyTicket() {
 function give(items) { for (const [k, n] of Object.entries(items || {})) wallet.add(k, n); }
 /** どれかが変わったら知らせる（ほかの端末から同期で届いたときも）。止める関数を返す */
 export function onChange(fn) {
-  const offs = ['logbo', 'mflag', 'mcount', 'mclaim', 'shopd', 'lex'].map((k) => store.on(k, () => fn()));
+  const offs = ['logbo', 'mflag', 'mcount', 'mclaim', 'shopd', ...LEX_KEYS].map((k) => store.on(k, () => fn()));
   return () => offs.forEach((f) => f());
 }

@@ -1777,3 +1777,64 @@ html:not(.ready) .main { opacity: 0; }
 .ntc:active { transform: translateY(2px); }
 .playhub .bgb { margin-top: 14px; }
 @media (max-width: 340px) { .ph-row { grid-template-columns: 1fr; } }
+
+/* ══ ★★ 2026-12-03 科目の切りかえ（ご指定「MagiLex に別の科目も」）══
+   ・ホームのいちばん上の札（.sjbar）・上のバーの今の科目（.hd-sj）・科目のシート（.sjlist）。色は科目の色（--c）
+   ・切りかえは読みなおし（html.sj-go のあいだ、うすく消える） */
+.sjbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 5px; margin: 2px 0 12px; border-radius: 18px; background: var(--card); box-shadow: var(--sh); }
+.sj { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 6px 10px; border-radius: 14px; color: var(--sub); font-weight: 900; transition: background .2s, color .2s, transform .1s; }
+.sj .di { width: 22px; height: 22px; color: var(--c); flex: none; }
+.sj b { font-size: .98rem; white-space: nowrap; }
+.sj small { font: 800 .56rem/1 ui-monospace, "Courier New", monospace; letter-spacing: .14em; color: var(--mute); }
+.sj.on { background: var(--c); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 40%, transparent); }
+.sj.on .di { color: #fff; }
+.sj.on small { color: rgba(255, 255, 255, .82); }
+.sj:not(.on):active { transform: translateY(1px); }
+@media (hover: hover) { .sj:not(.on):hover { background: color-mix(in srgb, var(--c) 9%, transparent); } }
+.sj-new { position: absolute; top: -7px; right: 8px; padding: 2px 7px; border-radius: 99px; font: 900 .58rem/1.3 var(--font); font-style: normal; letter-spacing: .06em; color: #fff; background: linear-gradient(100deg, #ff4f6d, #ff8a1f); box-shadow: 0 2px 8px rgba(255, 79, 109, .4); }
+@media (max-width: 380px) { .sj small { display: none; } }
+.hd-sj { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 9px 0 6px; border-radius: 99px; font-size: .74rem; font-weight: 900; color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--c) 38%, transparent); }
+.hd-sj .di { width: 16px; height: 16px; }
+.hd-sj[hidden] { display: none; }
+@media (max-width: 360px) { .hd-sj span { display: none; } .hd-sj { padding: 0 5px; } }
+.sj-lead { margin: -4px 2px 12px; color: var(--sub); font-size: .82rem; line-height: 1.6; }
+.sjlist { display: grid; gap: 10px; }
+.sjr { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--card2); border: 2px solid transparent; text-align: left; }
+.sjr.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 8%, var(--card)); }
+.sjr:not(.on):active { transform: translateY(1px); }
+.sjr-i { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; color: #fff; background: var(--c); box-shadow: 0 5px 14px color-mix(in srgb, var(--c) 35%, transparent); }
+.sjr-i .di { width: 26px; height: 26px; }
+.sjr-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sjr-t b { font-size: 1rem; font-weight: 900; }
+.sjr-t b small { margin-left: 7px; font: 800 .58rem/1 ui-monospace, "Courier New", monospace; letter-spacing: .14em; color: var(--mute); }
+.sjr-t em { font-style: normal; font-size: .74rem; color: var(--sub); line-height: 1.5; }
+.sjr-now { flex: none; font-style: normal; font-size: .68rem; font-weight: 900; color: var(--c); padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--c) 14%, transparent); }
+.sjr .sj-new { position: static; flex: none; }
+.sjr > .di { flex: none; color: var(--mute); }
+html.sj-go #app, html.sj-go .play, html.sj-go .sheet { opacity: 0; transition: opacity .12s; }
+/* 物理の色（オレンジ）：主な色・見出しのグラデーションだけ差しかえる（ほかは化学と同じ見た目） */
+html[data-subj="phy"] { --pri: #d9480f; --pri2: #f76707; --priS: rgba(217, 72, 15, .1); --priS2: rgba(217, 72, 15, .18); --grad: linear-gradient(135deg, #f76707 0%, #e8590c 45%, #c92a2a 100%); }
+html[data-subj="phy"][data-theme="dark"] { --pri: #ff922b; --pri2: #ffa94d; --priS: rgba(255, 146, 43, .16); --priS2: rgba(255, 146, 43, .26); }
+html[data-subj="phy"] .hero { box-shadow: 0 14px 34px rgba(232, 89, 12, .3); }
+html[data-subj="phy"] .hero::after { background: rgba(255, 224, 102, .2); }
+html[data-subj="phy"] .bigl-i { background: linear-gradient(135deg, #f76707, #c92a2a); }
+html[data-subj="phy"] .hd-brand img { box-shadow: 0 3px 10px rgba(232, 89, 12, .3); }
+/* 学習カレンダーの濃さ（化学は青・物理はオレンジ） */
+html[data-subj="phy"] .h1 { background: #ffd8a8 !important; } html[data-subj="phy"] .h2 { background: #ffa94d !important; } html[data-subj="phy"] .h3 { background: #f76707 !important; } html[data-subj="phy"] .h4 { background: #c92a2a !important; }
+html[data-subj="phy"][data-theme="dark"] .h1 { background: #6b2a0c !important; } html[data-subj="phy"][data-theme="dark"] .h2 { background: #a8430f !important; } html[data-subj="phy"][data-theme="dark"] .h3 { background: #f76707 !important; } html[data-subj="phy"][data-theme="dark"] .h4 { background: #ffc078 !important; }
+
+/* ══ ★★ 2026-12-03 物理の式：分数（.mf）・根号（.mr）・文字の変数（var）。
+   文字だけで読む所（一覧・plain）では、かくした「/」「√( )」で a/b・√(x) と読める ══ */
+.mf, .mr { position: relative; }
+.mf { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 .12em; line-height: 1.18; font-size: .94em; }
+.mf > .mf-n { padding: 0 .22em .06em; border-bottom: 1.5px solid currentColor; }
+.mf > .mf-d { padding: .06em .22em 0; }
+.mf .mf-s, .mr .mr-p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.mr { display: inline-flex; align-items: stretch; vertical-align: middle; margin: 0 .1em; }
+/* 根号の記号は中身の高さまで伸ばす（SVG・線の太さは変えない） */
+.mr > .mr-s { flex: none; align-self: stretch; width: .64em; height: auto; min-height: 1.25em; overflow: visible; margin-right: -.02em; }
+.mr > .mr-s path { fill: none; stroke: currentColor; stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.mr > .mr-x { display: inline-flex; align-items: center; border-top: 1.5px solid currentColor; padding: .12em .16em 0 .06em; line-height: 1.2; }
+var { font-family: "Times New Roman", "Cambria Math", serif; font-style: italic; font-size: 1.08em; padding: 0 .04em; }
+/* 原子核の記号（質量数を上・原子番号を下に重ねる）：<span class="nuc"><span>226</span><span>88</span></span>Ra */
+.nuc { display: inline-flex; flex-direction: column; align-items: flex-end; vertical-align: -.5em; font-size: .62em; line-height: 1.04; margin: 0 .06em 0 .12em; font-weight: 700; }

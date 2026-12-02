@@ -14,6 +14,7 @@ import * as daily from '../core/daily.js';
 import { noteInput } from '../core/power.js';
 import * as store from '../core/store.js';
 import * as bond from '../core/bond.js';
+import * as appdata from '../core/appdata.js';
 import { BUILD, IS_DEV } from '../core/config.js';
 import { esc } from '../ui/dom.js';
 
@@ -79,12 +80,13 @@ export async function mount(el, { params, go }) {
     bond.appPlayed();
     cheer('done');
   };
-  // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex の days[今日]＝ミッションと同じ数え方）
+  // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex・lexPhy の days[今日] の合計＝ミッションと同じ数え方）
   let offLex = null;
   if (a.id === 'lex') {
-    const cnt = () => { const v = store.get('lex'); const d = v && typeof v === 'object' && v.days; return d ? Number(d[daily.dayKey()]) || 0 : 0; };
+    const cnt = () => appdata.lexDay(daily.dayKey());
     let tens = Math.floor(cnt() / 10);
-    offLex = store.on('lex', () => { const k = Math.floor(cnt() / 10); if (k > tens) { tens = k; done(); } });
+    const offs = appdata.LEX_KEYS.map((k) => store.on(k, () => { const n = Math.floor(cnt() / 10); if (n > tens) { tens = n; done(); } }));
+    offLex = () => offs.forEach((f) => f());
   }
   // II の画面へ切りかえる（公式サイトの「XEVARION II のアプリ」などのリンク）。ホームやタブの画面・ほかのアプリへ
   const goTo = (route) => {

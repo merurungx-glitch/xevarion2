@@ -1,0 +1,28 @@
+/* XEVARION II — ミッションの板（.ms・portal/missions.js）。ログボ（.lg）はホームが自動で開くので portal.css のまま。
+   起動を軽くするため portal.css から分けた（2026-12-03）。その画面・板を開くときに loadCSS で読む */
+@layer portal {
+  .ms > .x-btn { margin-bottom: 12px; }
+  .ms-h { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 2px 8px; }
+  .ms-h:first-child, .ms > .x-btn + .ms-h { margin-top: 2px; }
+  .ms-h b { font-size: 14px; }
+  .ms-h small { font-size: 11px; color: var(--text-3); font-weight: 700; }
+  .ms-r { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .ms-r.done:not(.claimed) { border-color: color-mix(in srgb, var(--terra) 55%, var(--line)); background: color-mix(in srgb, var(--terra) 7%, var(--surface)); }
+  .ms-r.claimed { opacity: .6; }
+  .ms-t b { display: block; font-size: 13.5px; }
+  .ms-t small { font-size: 11px; color: var(--text-3); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ms-bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .ms-bar i { display: block; height: 100%; border-radius: 99px; background: var(--grad-btn); transform-origin: left center; animation: x-grow .7s var(--ease) both; }   /* ★ 段階5：左からのびる */
+  .ms-rw { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ms-rw img { width: 18px; height: 18px; object-fit: contain; }
+  .ms-rw img.ticket { width: 26px; }
+  .ms-st.got { font-size: 11.5px; font-weight: 800; color: var(--terra); white-space: nowrap; }
+  /* ★ 2026-11-28 今週の行は「達成」の印（受け取りは下の「3つとも達成」の行） */
+  .ms-st.clear { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 10px 0 7px; border-radius: 99px; font-size: 12px; font-weight: 900; color: #fff; background: var(--terra); white-space: nowrap; }
+  .ms-st.clear svg.x-i { width: 15px; height: 15px; stroke-width: 3; }
+  .ms-st.left { font-size: 11.5px; font-weight: 800; color: var(--text-3); white-space: nowrap; }
+  .ms-hint { margin: -2px 2px 8px; font-size: 11.5px; line-height: 1.5; color: var(--text-3); font-weight: 700; }
+  .ms-all { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 4px; border-radius: 14px; background: linear-gradient(90deg, #efeaff, #ffeefe); font-size: 12.5px; font-weight: 900; color: #1d1d1f; }
+  .ms-all > span:first-child { flex: 1; }
+  :root[data-theme="dark"] .ms-all { background: linear-gradient(90deg, #2a2350, #3a1f3d); color: var(--text); }
+}

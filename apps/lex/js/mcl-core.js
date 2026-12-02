@@ -14,11 +14,39 @@
   "use strict";
   const D = window.MCL_DATA;
   const KEY = "magichemlex_v1";   /* 初代の名前（II では使わない・下の AD に入れる） */
-  /* ★ II：記録の置き場＝II のアカウントの同期する記録（JSON の文字でやりとり）。II の外で開いたときだけ、この端末の x2a.lex.rec */
-  const AD = window.X2 && window.X2.appData;
-  const LOCAL = "x2a.lex.rec";
+  /* ★ II：記録の置き場＝II のアカウントの同期する記録（JSON の文字でやりとり）。II の外で開いたときだけ、この端末の x2a.lex.rec
+     ★★ 2026-12-03 科目ごと（js/mcl-subj.js）：化学＝X2.appData（II の lex のまま）・物理など＝X2.appData.sub("phy")（II の lexPhy）。
+        設定（set：目標・見た目・音・ナビ…）は科目をまたいで共通＝化学の記録の set に置く。ほかの科目は読むときに重ね、書くときは両方へ。
+        ようこその印 onb だけは科目ごと（はじめて開いた科目で案内を出す）。II の外では x2a.lex.rec.<科目> */
+  const SJ = (window.MCL_SUBJ && window.MCL_SUBJ.cur) || { id: "chem", sub: "" };
+  const AD0 = window.X2 && window.X2.appData;
+  const AD = SJ.sub ? (AD0 && AD0.sub ? AD0.sub(SJ.sub) : null) : AD0;
+  const LOCAL0 = "x2a.lex.rec";
+  const LOCAL = SJ.sub ? LOCAL0 + "." + SJ.sub : LOCAL0;
   const readRaw = () => (AD ? AD.load() : localStorage.getItem(LOCAL));
   const writeRaw = (j) => { if (AD) AD.save(j); else localStorage.setItem(LOCAL, j); };
+  const SHARED = !!SJ.sub, NOSHARE = { onb: 1 };
+  const readMain = () => (AD0 ? AD0.load() : localStorage.getItem(LOCAL0));
+  let msRaw = null, msVal = null;
+  function mainSet() {
+    if (!SHARED) return null;
+    let raw = null; try { raw = readMain(); } catch (e) { raw = null; }
+    if (raw === msRaw) return msVal;
+    msRaw = raw; msVal = null;
+    try { const m = JSON.parse(raw || "null"); if (m && m.set && typeof m.set === "object" && !Array.isArray(m.set)) msVal = m.set; } catch (e) { msVal = null; }
+    return msVal;
+  }
+  function putMainSet(k, v) {
+    if (!SHARED || NOSHARE[k]) return;
+    try {
+      let m = JSON.parse(readMain() || "null");
+      if (!m || typeof m !== "object" || Array.isArray(m)) m = { v: 1 };   /* 化学をまだ開いていない：設定だけの記録（化学を開くと残りがそろう） */
+      m.set = Object.assign({}, m.set && typeof m.set === "object" && !Array.isArray(m.set) ? m.set : {}, { [k]: v });
+      m.at = Date.now();
+      const j = JSON.stringify(m);
+      if (AD0) AD0.save(j); else localStorage.setItem(LOCAL0, j);
+    } catch (e) {}
+  }
   const DAY = 86400000;
   /* 習熟レベルごとの「次の復習まで」の日数 */
   const IV = [0, 1, 3, 7, 14, 30, 60];
@@ -29,7 +57,7 @@
      → 素の量（ここ）をすべて3倍（前は reg 50・first 15・topic 300・set60/80/100 150/300/600・daily 100・streak7 300・gmaster 300・confirm 500・mix90 50・mix100 150）。
        イベントの倍率（mult）はこのあとでかかる。画面の数字はこの表から出すので、ほかに直す所は無い。特設予想問題の 1660 XEVA（倍率なし）はそのまま。 */
   const REWARD = { reg: 150, first: 45, topic: 900, set60: 450, set80: 900, set100: 1800, daily: 300, streak7: 900, gmaster: 900, confirm: 1500, mix90: 150, mix100: 450 };
-  const TITLES = [[1, "ビーカー見習い"], [3, "試験管ルーキー"], [5, "フラスコ使い"], [8, "滴定職人"], [12, "平衡の賢者"], [16, "反応速度の覇者"], [20, "化学の探究者"], [25, "難関化学マスター"]];
+  const TITLES = SJ.titles && SJ.titles.length ? SJ.titles : [[1, "ビーカー見習い"], [3, "試験管ルーキー"], [5, "フラスコ使い"], [8, "滴定職人"], [12, "平衡の賢者"], [16, "反応速度の覇者"], [20, "化学の探究者"], [25, "難関化学マスター"]];
 
   function pad(n) { return String(n).padStart(2, "0"); }
   function today(t) { const d = t != null ? new Date(t) : new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -48,6 +76,8 @@
       if (bad) s[k] = f[k];
     });
     s.set = Object.assign({}, f.set, s.set);
+    const ms = mainSet();   /* ★ 2026-12-03 ほかの科目：設定は化学の記録のもの（onb だけ科目ごと） */
+    if (ms) Object.keys(ms).forEach((k) => { if (!NOSHARE[k]) s.set[k] = ms[k]; });
     return s;
   }
   let S = null;
@@ -583,7 +613,7 @@
   }
   function setMemo(id, t) { mut((s) => { if (t && t.trim()) s.memo[id] = { t: t.slice(0, 2000), at: Date.now() }; else if (s.memo[id]) s.memo[id] = { t: "", at: Date.now() }; }); }
   function setCombo(n) { mut((s) => { s.best = s.best || {}; if (n > (s.best.combo || 0)) s.best.combo = n; }); }
-  function setSetting(k, v) { mut((s) => { s.set[k] = v; }); }
+  function setSetting(k, v) { mut((s) => { s.set[k] = v; }); putMainSet(k, v); }
   /* ★★ 2026-10-12 全部リセットも「消した時刻」を残す（残さないと同期でクラウドの記録が混ざって元にもどる）。
      XEVA・受け取ったごほうびの印（rw）はこれまでどおり残す＝全部リセットではごほうびは再受け取りできない */
   function resetAll() {
@@ -748,10 +778,11 @@
 
   /* ★ II：同期でほかの端末の記録が入ったとき・別のタブで書いたときに読み直す */
   if (AD) AD.on(() => { reload(); });
+  if (SHARED && AD0) AD0.on(() => { reload(); });   /* ★ 2026-12-03 共通の設定（化学の記録）が変わったとき */
   else window.addEventListener("storage", (e) => { if (e.key === LOCAL) reload(); });
 
   window.MCL = Object.assign(window.MCL || {}, {
-    KEY, REWARD, IV, DAY, get, reload, save, mut, today, dayStart,
+    KEY, REWARD, IV, DAY, get, reload, save, mut, today, dayStart, SJ,
     mult, evName, balance, earn, takeEarned,
     chem, fmt, fmtOpt, plain, esc, parseNum, judge, judgeNum, answerText,
     rec, status, isDue, idsOf, topicStat, fieldStat, totals, dueList, wrongList, unsureList, bmList, dueForecast,

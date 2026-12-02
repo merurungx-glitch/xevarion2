@@ -1,14 +1,30 @@
 // XEVARION II — サインイン／アカウントを作る（ID＋合言葉）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as store from '../core/store.js';
 import * as account from '../core/account.js';
 import * as router from '../core/router.js';
 import { firstTenDone } from '../core/gacha.js';
 import { ico } from '../ui/icons.js';
-import { esc } from '../ui/dom.js';
+import { esc, loadCSS } from '../ui/dom.js';
 import { decoHTML } from './shell.js';
 
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'auth.signin': 'サインイン',
+  'auth.signup': 'アカウントを作る',
+  'auth.id': 'ID',
+  'auth.idHint': '半角の英小文字・数字・_（3〜16文字）。あとから変えられません',
+  'auth.pass': '合言葉',
+  'auth.passHint': '6文字以上。人に教えないでください',
+  'auth.pass2': '合言葉（もう一度）',
+  'auth.go': 'サインイン',
+  'auth.create': 'アカウントを作る',
+  'auth.forgot': '合言葉を忘れたときは運営に連絡してください（メールアドレスは使いません）。',
+  'auth.toSignup': 'はじめての方は「アカウントを作る」から',
+});
+
 export async function mount(el, { go }) {
+  await loadCSS('portal/start.css');   // サインインと最初の10連の見た目（起動では読まない・2026-12-03）
   el.classList.add('au');
   let up = !store.get('lastId'); // 前回の ID が無ければ「アカウントを作る」から
 

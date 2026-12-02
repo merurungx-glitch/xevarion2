@@ -1,0 +1,31 @@
+/* XEVARION II — はじめの画面：サインイン・アカウントを作る（.au・portal/auth.js）と最初の10連（.fs・portal/first.js）。
+   起動を軽くするため portal.css から分けた（2026-12-03）。その画面・板を開くときに loadCSS で読む */
+@layer portal {
+  /* ===== アカウント ===== */
+  .au { background: var(--page); color: var(--text); }
+  .au-scroll { position: relative; z-index: 2; flex: 1; min-height: 0; padding: calc(var(--st) + 26px) 18px calc(var(--sb) + 24px); display: flex; flex-direction: column; align-items: center; }
+  .au-logo { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px auto 20px; }
+  .au-logo .mk { width: min(30vw, 132px); filter: drop-shadow(0 8px 18px rgba(90, 80, 220, .3)); }
+  .au-logo .wm { width: min(58vw, 250px); }
+  .au-card { width: 100%; max-width: 420px; background: var(--glass); border: 1px solid var(--glass-line); color: var(--text); border-radius: 26px; padding: 16px 16px 6px; box-shadow: var(--shadow); }
+  .au-card .x-seg { margin-bottom: 16px; }
+  .au-err { min-height: 20px; margin: -4px 2px 10px; font-size: 13px; font-weight: 700; color: #ff4f7b; }
+  .au-note { margin: 12px 2px 10px; font-size: 12px; color: var(--text-3); line-height: 1.6; }
+  .au-back { position: absolute; top: calc(var(--st) + 10px); left: 10px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--glass); box-shadow: var(--shadow-s); }
+
+  /* ===== 最初の10連 ===== */
+  .fs { background: var(--page); color: var(--text); }
+  .fs-in { position: relative; z-index: 2; flex: 1; min-height: 0; padding: calc(var(--st) + 30px) 22px calc(var(--sb) + 28px); display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .fs-kick { font: 800 16px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .36em; color: #fff; text-shadow: 0 2px 10px rgba(60, 60, 200, .35); margin-top: 3vh; }
+  .fs h1 { margin: 12px 0 6px; font-size: 25px; font-weight: 900; text-wrap: balance; }
+  .fs-gift { margin: 18px 0 8px; width: 100%; max-width: 380px; border-radius: 24px; padding: 18px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow); }
+  .fs-tix { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; gap: 6px 8px; margin-bottom: 12px; }
+  .fs-tix .x-cur.ticket { width: 42px; height: 28px; }
+  .fs-gift p { margin: 0; font-weight: 800; font-size: 15px; text-wrap: balance; }
+  .fs-lead { margin: 10px 0 0; max-width: 360px; font-size: 13.5px; color: var(--text-2); line-height: 1.75; font-weight: 700; }
+  .fs-go { margin-top: auto; width: 100%; max-width: 380px; height: 56px; font-size: 17px; }
+  .fs-chars { display: flex; justify-content: center; gap: 12px; margin: 18px 0 4px; }
+  .fs-chars img { width: 66px; height: 66px; border-radius: var(--r-face); object-fit: cover; box-shadow: 0 0 0 3px #fff, 0 8px 18px rgba(110, 100, 220, .3); }
+  .fs-partner { position: relative; width: 100%; max-width: 360px; flex: 1; min-height: 0; margin: 10px 0 14px; }
+  .fs-partner img { position: absolute; left: 50%; top: 0; translate: -50% 0; height: 100%; width: auto; max-width: 100%; object-fit: cover; object-position: 50% 12%; border: 5px solid #fff; border-radius: 20px; box-shadow: var(--shadow-pan); }   /* ★ 2026-11-25 LD なしの絵のカード */
+}

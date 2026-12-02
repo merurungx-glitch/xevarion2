@@ -1,12 +1,28 @@
 // XEVARION II — ミッションの板（毎日3つ＋毎週3つ・2026-11-24 第5回で決定）
 // ・達成したものを押して受け取る（XEVA などはお財布へ飛ぶ）。「まとめて受け取る」も
 // ・中身・数・数え方は core/daily.js
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as daily from '../core/daily.js';
 import { openSheet } from '../ui/sheet.js';
 import { earnFly } from '../ui/earn.js';
-import { esc, fmt } from '../ui/dom.js';
+import { esc, fmt, loadCSS } from '../ui/dom.js';
 import { ico } from '../ui/icons.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'ms.today': '今日のミッション',
+  'ms.todayNote': '0:00 に入れかわる',
+  'ms.week': '今週のミッション',
+  'ms.weekNote': '月曜 0:00 に入れかわる',
+  'ms.dailyAll': '今日の3つとも達成',
+  'ms.weeklyAll': '今週の3つとも達成',
+  'ms.recv': '受け取る',
+  'ms.got': '受け取りずみ',
+  'ms.recvAll': 'まとめて受け取る（{n}）',
+  'ms.clear': '達成',
+  'ms.weekHint': '3つとも達成すると、下の「今週の3つとも達成」で受け取れます',
+  'ms.weekLeft': 'あと{n}つ',
+});
 
 const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp' };
 const reward = (items) => Object.entries(items || {}).map(([k, n]) => `<span class="ms-rw"><img class="${k}" src="${ICON[k]}" alt="">${k === 'xeva' ? fmt(n) : '×' + n}</span>`).join('');
@@ -50,7 +66,8 @@ function body() {
 }
 
 let open = null;
-export function openMissions() {
+export async function openMissions() {
+  await loadCSS('portal/missions.css');   // ミッションの板の見た目（起動では読まない・2026-12-03）
   if (open) return open;
   open = openSheet({ title: t('ms.title'), body: body() });
   const b = open.el.querySelector('.x-sheet-b');

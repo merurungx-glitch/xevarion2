@@ -1,0 +1,28 @@
+/* XEVARION II — アプリの一覧（.ap・portal/apps.js）。
+   起動を軽くするため portal.css から分けた（2026-12-03）。その画面・板を開くときに loadCSS で読む */
+@layer portal {
+  /* ===== アプリ（第6回：白い板・iPad から2列） ===== */
+  .ap-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 1040px; padding: 4px 16px 26px; }
+  .ap-h { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: 16px; font-weight: 900; color: var(--text); }
+  .ap-h::after { content: ""; flex: 1; height: 4px; border-radius: 9px; background: var(--grad-soft); opacity: .8; }
+  .ap-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: var(--shadow); text-align: left; }
+  .ap-row .x-appic { width: 54px; height: 54px; border-radius: 16px; flex: none; }
+  .ap-row div { flex: 1; min-width: 0; }
+  .ap-row b { display: block; font-size: 15.5px; font-weight: 900; }
+  .ap-row small { display: block; font-size: 12px; font-weight: 700; color: var(--text-3); }
+  .ap-row .ds-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ap-row .ds-chips:not(:empty) { margin-top: 5px; }
+  .ap-row .ds-c { height: 20px; font-size: 10.5px; padding: 0 8px; }
+  .ap-row .ds-c.sale { color: #3a2600; background: linear-gradient(180deg, #ffe7a1, var(--xeva)); }
+  .ap-row .ds-c.soon { color: #fff; background: var(--flare); }
+  .ap-row .ds-c.res { color: #fff; background: var(--terra); }
+  .ap-row .x-appic.ds-ring { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--xeva), 0 0 12px rgba(245, 181, 46, .6); }
+  .ap-row .x-appic.ds-ring-soon { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--flare), 0 0 12px rgba(255, 91, 74, .55); }
+  @media (min-width: 700px) {
+    .ap-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 auto; padding: 4px 22px 30px; }
+    .ap-h { grid-column: 1 / -1; }
+  }
+
+  .ap-row .x-chip.play { background: var(--grad-btn); color: #fff; }
+  .ap-row .x-chip.site { background: var(--surface); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+}

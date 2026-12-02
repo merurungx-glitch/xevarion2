@@ -1,12 +1,35 @@
 // XEVARION II — はじまり特典の板（初代 XEVARION のアカウントの表示名＋4桁 PIN を確かめて受け取る）
 // ・確かめ方・渡すものは core/veteran.js。受け取ると GET! のカード → プロフィールに「初代」の印
 // ・お知らせ（portal/news.js）とメニューから開く
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as vet from '../core/veteran.js';
 import { openSheet } from '../ui/sheet.js';
 import { earnCard } from '../ui/earn.js';
 import { toast } from '../ui/toast.js';
-import { esc, fmt } from '../ui/dom.js';
+import { esc, fmt, loadCSS } from '../ui/dom.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'vet.lead': '初代 XEVARION のアカウントをお持ちの方へ。初代の表示名と4桁の PIN を確かめると、次のものをお渡しします。',
+  'vet.markShort': '「初代」の印',
+  'vet.markNote': 'プロフィールに付く',
+  'vet.once': '初代のアカウント1つにつき1回・XEVARION II のアカウント1つにつき1回です。',
+  'vet.name': '初代の表示名',
+  'vet.pin': '4桁の PIN',
+  'vet.go': '確かめて受け取る',
+  'vet.busy': '確かめています…',
+  'vet.note': '初代のアカウントは読むだけで、書きかえません。PIN は送らず、この端末の中で照らし合わせます。',
+  'vet.done': '初代のアカウント「{name}」で受け取りました',
+  'vet.gotMark': 'プロフィールに「初代」の印が付きました',
+  'vet.errName': '初代の表示名を入れてください',
+  'vet.errPin': 'PIN は4桁の数字です',
+  'vet.already': 'このアカウントは、もう受け取っています',
+  'vet.notfound': 'その表示名の初代のアカウントが見つかりません',
+  'vet.nopin': 'その初代のアカウントには、4桁の PIN が決まっていません（初代で PIN を決めてから、もう一度ためしてください）',
+  'vet.badpin': 'PIN がちがいます',
+  'vet.taken': 'この初代のアカウントは、ほかの XEVARION II のアカウントで受け取りずみです',
+  'earn.veteran': 'はじまり特典',
+});
 
 const ICON = { xeva: 'assets/ui/xeva-64.webp', ticket: 'assets/ui/ticket-128.webp' };
 const ERR = { done: 'vet.already', notfound: 'vet.notfound', nopin: 'vet.nopin', badpin: 'vet.badpin', taken: 'vet.taken', network: 'err.network' };
@@ -20,7 +43,8 @@ const gifts = () => `<div class="vr-gifts">
 
 let open = null;
 /** 板を開く（受け取りずみなら、どの初代アカウントで受け取ったかだけを見せる） */
-export function openVeteran() {
+export async function openVeteran() {
+  await loadCSS('portal/veteran.css');   // はじまり特典の板の見た目（起動では読まない・2026-12-03）
   if (open) return open;
   const m = vet.mark();
   const body = m

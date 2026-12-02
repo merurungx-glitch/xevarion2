@@ -6,9 +6,11 @@
 import * as bond from '../core/bond.js';
 import * as chara from '../core/chara.js';
 import * as router from '../core/router.js';
-import { esc } from '../ui/dom.js';
+import { esc, loadCSS } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { openSheet } from '../ui/sheet.js';
+
+export const CSS = 'portal/bond.css';   // 応援・手紙・誕生日・図鑑の FRIENDSHIP の見た目（開くときに読む）
 
 /** ハート10個（Lv まで塗る・Lv.10 は金） */
 export function heartsHTML(id, { small = false } = {}) {
@@ -30,9 +32,10 @@ export function init() {
 }
 
 /** Lv.10 の手紙 */
-export function openLetter(id, { fresh = false } = {}) {
+export async function openLetter(id, { fresh = false } = {}) {
   const L = bond.letter(id), c = chara.byId(bond.baseId(id));
   if (!L || !c) return null;
+  await loadCSS(CSS);
   bond.markLetter(id);
   return openSheet({
     title: fresh ? `${c.name}から手紙が届きました` : `${c.name}からの手紙`,
@@ -49,9 +52,10 @@ export function openLetter(id, { fresh = false } = {}) {
 let cheerEl = null;
 let cheerT = 0;
 /** メインの子のひとこと（kind：'open'・'done'）。2.5秒で消える */
-export function cheer(kind, appId) {
+export async function cheer(kind, appId) {
   const L = bond.cheerLine(kind, appId);
   if (!L) return;
+  await loadCSS(CSS);
   if (!cheerEl) {
     cheerEl = document.createElement('div');
     cheerEl.className = 'bd-cheer';
@@ -121,7 +125,8 @@ export function sectionHTML(id) {
 // ── あなたの誕生日（メニュー） ──
 export const birthdayText = () => { const b = bond.playerBirthday(); return b ? `${b.m}月${b.d}日` : ''; };
 /** 月と日を入れる板（年は聞かない・入れなくてもよい） */
-export function openBirthday() {
+export async function openBirthday() {
+  await loadCSS(CSS);
   const cur = bond.playerBirthday() || { m: 0, d: 0 };
   const opt = (n, v, sel) => Array.from({ length: n }, (_, i) => i + 1).map((i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${i}${v}</option>`).join('');
   return openSheet({

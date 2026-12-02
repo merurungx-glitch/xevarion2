@@ -10,15 +10,62 @@
 //   まだ選んでいなければ、いまアプリが全部入っている端末だけ ON）。あと何 MB かは待っている新しい版の SW に聞く（swc.askWaiting）。
 //   downloadApps()＝更新のあと、新しい版でアプリの組（app:*）をまとめてダウンロード。下に進みぐあいの札（押すとこの板）。
 //   ダウンロード中の組は、この板の表とも共有（busy）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import { VERSION, BUILD } from '../core/config.js';
 import * as swc from '../core/swc.js';
 import * as install from '../core/install.js';
 import { APPS } from './routes.js';
 import { ico } from '../ui/icons.js';
-import { esc } from '../ui/dom.js';
+import { esc, loadCSS } from '../ui/dom.js';
 import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'upd.title': '新しい版があります',
+  'upd.body': '更新すると、最新の XEVARION II になります（数秒で終わります）。古い版のままだと、アプリや記録がうまく動かないことがあります。',
+  'upd.go': '更新する',
+  'upd.later': 'あとで',
+  'upd.apps': 'アプリも{n}本まとめてダウンロード',
+  'upd.appsNote': '更新のあと裏で入れます。電波がなくても遊べます',
+  'upd.appsSize': '更新のあと裏で入れます（あと {mb}）。電波がなくても遊べます',
+  'upd.appsIn': 'アプリはもう新しい版のまま入っています',
+  'upd.dlBusy': 'アプリ{n}本をダウンロード中',
+  'upd.dlDone': 'アプリ{n}本が入りました（電波がなくても遊べます）',
+  'upd.dlFail': 'ダウンロードできなかったものがあります（押して、もう一度）',
+  'dv.title': '更新とダウンロード',
+  'dv.here': 'この端末',
+  'dv.latest': 'いちばん新しい版',
+  'dv.checked': '{t} に確かめました',
+  'dv.check': '新しい版を確かめる',
+  'dv.checking': '確かめています…',
+  'dv.st.latest': 'いちばん新しい版です',
+  'dv.st.waiting': '新しい版の準備ができました',
+  'dv.st.installing': '新しい版を受け取っています…',
+  'dv.st.offline': '通信できないので確かめられません',
+  'dv.st.dev': '手元の試験モード（直したものがいつもそのまま出ます）',
+  'dv.st.none': 'このブラウザは、更新とオフラインのしくみ（Service Worker）が使えません',
+  'dv.st.behind': '新しい版 {b} があります。もう少しで受け取ります',
+  'dv.go': '更新する',
+  'dv.app': 'アプリとして',
+  'dv.appOn': 'ホーム画面から開いています',
+  'dv.appOff': 'ブラウザで開いています',
+  'dv.dl': 'この端末に入っているもの',
+  'dv.dlNote': 'アプリは、はじめて開いたときに自動で入ります。先にダウンロードしておくと、電波のないところでも遊べます。',
+  'dv.g.shell': '本体（ホーム・ガチャ・キャラなど）',
+  'dv.g.lazy': 'キャラの大きな絵・公式サイトなど',
+  'dv.in': '入っています',
+  'dv.part': '{n}% 入っています',
+  'dv.notyet': 'まだ',
+  'dv.get': 'ダウンロード',
+  'dv.getting': 'ダウンロード中… {p}%',
+  'dv.all': 'すべてダウンロード（あと {mb}）',
+  'dv.allDone': 'すべて入っています',
+  'dv.fail': 'ダウンロードできなかったものがあります。電波のよいところでもう一度ためしてください',
+  'dv.use': '保存に使っている大きさ {u}（この端末で使える {q}）',
+  'dv.devNote': '手元の試験モードでは、オフラインの保存を使いません（公開版で見られます）。',
+  'dv.noCtl': 'もう一度ひらくと、この端末に入っているものを見られます（更新のしくみが動き始めたところです）',
+});
 
 const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB');
 const hhmm = (ms) => new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
@@ -92,8 +139,10 @@ export function downloadApps({ auto = false } = {}) {
 }
 
 /** 「新しい版があります」の板（更新する／あとで＋アプリもまとめてダウンロード） */
+const CSS = 'portal/device.css';   // 2つの板の見た目（起動では読まない・2026-12-03）
 let updOpen = null;
-export function openUpdate() {
+export async function openUpdate() {
+  await loadCSS(CSS);
   if (updOpen) return updOpen;
   let apps = swc.appsPref();
   let touched = apps !== null;   // 自分で選んだことがあるか（無ければ、いまの入りぐあいで決める）
@@ -145,7 +194,8 @@ function rowsOf(groups) {
 }
 
 let open = null;
-export function openDevice() {
+export async function openDevice() {
+  await loadCSS(CSS);
   if (open) return open;
   let latest = null;        // サーバーの version.json
   let latestTried = false;

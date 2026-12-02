@@ -7,7 +7,7 @@
 //        形：{ at: ミリ秒, tab: 'news'|'update', title, body, act?, until?: ミリ秒（これを過ぎたら出さない） }。同じ id なら②が勝つ
 // ・②は板やホームを開いたときに読み（10分に1回まで）、この端末に写しを持つ（電波がなくても前に読んだぶんは出る）
 // ・読んだ印は core/news.js（newsSeen＝読んだ中でいちばん新しい時刻・アカウントで同期）
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as store from '../core/store.js';
 import * as seenMark from '../core/news.js';
 import * as vet from '../core/veteran.js';
@@ -15,10 +15,24 @@ import * as router from '../core/router.js';
 import { backend } from '../core/backend/index.js';
 import { serverNow } from '../core/clock.js';
 import { openSheet } from '../ui/sheet.js';
-import { esc } from '../ui/dom.js';
+import { esc, loadCSS } from '../ui/dom.js';
 import { NEWS } from './news-data.js';
 import { birthdayNews } from '../core/bond.js';
 import { emptyHTML } from './empty.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'news.tab.news': 'お知らせ',
+  'news.tab.update': '更新内容',
+  'news.act.gacha': 'ガチャへ',
+  'news.act.missions': 'ミッションを見る',
+  'news.act.logbo': 'ログインボーナス',
+  'news.act.veteran': '受け取る',
+  'news.act.vetDone': '受け取りずみ',
+  'news.act.install': '入れ方を見る',
+  'news.act.mail': 'メールを見る',
+  'news.act.profile': 'ID カードを見る',
+});
 
 store.define('newsRemote', { scope: 'device', sync: false }); // ②の写し（この端末だけ）
 
@@ -113,7 +127,8 @@ function listHTML(tab, list, seenAt) {
 
 let open = null;
 /** お知らせの板を開く（tab：'news'・'update'） */
-export function openNews(tab = 'news') {
+export async function openNews(tab = 'news') {
+  await loadCSS('portal/news.css');   // お知らせの板の見た目（起動では読まない・2026-12-03）
   if (open) return open;
   const seenAt = seenMark.seen(); // 開いたときの印（NEW の印は、この板を閉じるまで残す）
   let cur = BOARD.includes(tab) ? tab : 'news';

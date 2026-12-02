@@ -6,14 +6,20 @@
 // ★ 省電力では止めた絵。見えていない・1分さわらないときは止める（live.js）
 // ★ 2026-11-30 段階3：入ったときは時間と季節のあいさつ（誕生日は特別なあいさつ）・押すとなかよし度（話す ＋1・誕生日 ＋10）
 //   なかよし度 Lv.7 から、ときどき特別な動き（照れる＝首をかしげて身をよせる・手をふる＝うれしそうに体をゆらす）＋ 小さな印
-import { t } from '../core/i18n.js';
+import { t, addWords } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
 import { ico } from '../ui/icons.js';
-import { esc } from '../ui/dom.js';
+import { esc, loadCSS } from '../ui/dom.js';
 import * as router from '../core/router.js';
 import { ROUTES } from './routes.js';
 import * as bond from '../core/bond.js';
 import { gainFx, emote } from './bond-ui.js';
+
+// この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
+addWords({
+  'lobby.tap': 'タップで話す',
+  'lobby.lock': 'まだ会っていない子です（ガチャで会えます）',
+});
 
 const BG = 'assets/lobby/terrace-940.webp';
 
@@ -22,6 +28,7 @@ export async function mount(el, { params, go }) {
   // ★ 2026-11-29 ご指定「キャラタブでロビーで会うを押して戻ると、ホームタブに行く」→ 開く前の画面にもどる
   //   （キャラの詳細から開いたらキャラの詳細・ホームからならホーム。II の画面から開いたなら履歴をもどる＝ブラウザの「戻る」と同じ。直接開いたならホームへ）
   const from = router.currentName();
+  await loadCSS('portal/lobby.css');   // ロビーの見た目（起動では読まない・2026-12-03）
   const back = () => { if (ROUTES[from]?.tab) history.back(); else go('home', { replace: true }); };
   const id = params[0] || chara.partner()?.id;
   const c = chara.byId(id);
