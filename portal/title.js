@@ -4,7 +4,7 @@
 // ・iPhone など縦長：絵を横いっぱい（白い飾り枠もロゴも切れない）・上（時計のところ）は空の色・下の帯に TAP TO START
 //   iPad 縦：絵をまん中に・左右は同じ絵をぼかしたもの／PC・iPad 横：絵をまん中に大きく・左右はぼかした絵・TAP は右下
 //   （ぼかしは tools/build_assets.py で先に絵にしてある＝画面で計算しない）
-// ・演出：白い光から絵がふわっと出て少しだけ引く → ロゴに光が1回走る → 花びらが少し舞う（約2.5秒）。タップでとばせる
+// ・演出：白い光から（★ 2026-12-02 夜：起動ロゴのあとは黒から）絵がふわっと出て少しだけ引く → 絵の全体に光が1回走る（★ 2026-12-02 夜：前はロゴだけ）→ 花びらが少し舞う（約2.5秒）。タップでとばせる
 //   省電力・「演出を短く」では短い版（ふわっと出るだけ）
 import { t } from '../core/i18n.js';
 import { VERSION } from '../core/config.js';
@@ -76,8 +76,11 @@ export async function mount(el, { go }) {
   const offVp = viewport.onChange(layout);
   addEventListener('resize', layout);
 
-  // アプリを開いたときだけ、先に起動ロゴ（NGX → ISHIDA Production → 白い光 → この画面の白から絵へ）
-  if (!introPlayed()) await playIntro();
+  // アプリを開いたときだけ、先に起動ロゴ（★ 2026-12-02 夜：NGX と ISHIDA Production を上下に1回で・光はなし → この画面は黒から絵へ）
+  if (!introPlayed()) {
+    el.querySelector('.tt-white').classList.add('dark');
+    await playIntro();
+  }
   if (!alive) return;
   // 絵が読めてから始める（白から出るので、途中で絵が抜けて見えないように）。遅いときも 1.5 秒で始める
   await Promise.race([pic.decode().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);

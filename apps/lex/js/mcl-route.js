@@ -15,6 +15,8 @@
      ステージれんしゅう＝1ステージだけ（記録は残さない）／こたえの経路図＝完成した地図をいつでも見られる
    ・得点：正解 100 ＋ 速さ（最大100）＋ コンボ（1問ごとに +20・最大 +200）。ステージをノーミスで +500（ミスありは +100）。
            まちがえた問題のやり直しは +50。全問ノーミスで +2,000。HARD はライフ1つにつき +500。
+   ・★ 2026-12-02 夜 ご提案「一度終えるごとに 150 XEVA」：最後までクリアしたとき（ALL CLEAR）に 150 XEVA（M.earn＝本人のお財布へ）。
+     れんしゅう・ゲームオーバー・途中でやめたときは出さない（すぐ終わる遊び方で何度も取れないように）。気体スコアアタック（mcl-gas.js）も同じ
    ・記録は magichemlex_v1 の best（rtN＝NORMAL の最高点・rtH＝HARD・rtC＝最大コンボ・rtP＝遊んだ回数・rtOk＝最多正解）。
      best は記録の同期（★ II：core/merge.js の mergeLex＝初代の mergeChem）が「大きいほう」で混ぜるので、ほかの端末の記録とも合う。XEVA のごほうびは付けていない。
    ★ 試験名・大学名・年度などの固有名詞は出さない（MagiChemLex の決まり）。化合物の番号 1〜23 はもとの図と同じ。
@@ -367,6 +369,10 @@
     return h + "</svg>";
   })();
 
+  /* ★ 2026-12-02 夜 閉じる・もどるの印（線で描く＝どのフォントでもまん中） */
+  const XI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const BI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m6-6-6 6 6 6"/></svg>';
+
   /* ══════════════ 見た目（CSS）══════════════ */
   const CSS = `
 .rtb{position:relative;display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 4px;padding:12px 14px;border-radius:10px;text-align:left;color:#eaf2ff;overflow:hidden;cursor:pointer;font:inherit;
@@ -382,10 +388,28 @@
 .rtb-t em{font-style:normal;font-size:.72rem;color:#b9c8ff}
 .rtb-t em b{color:#ffe14d}
 .rtb-go{flex:none;font:900 .68rem ui-monospace,"Courier New",monospace;color:#0b1030;background:#ffe14d;padding:6px 8px;border-radius:4px;box-shadow:0 3px 0 #a37c00;animation:rtBlink2 1s steps(2) infinite;white-space:nowrap}
+/* ★ 2026-12-02 夜 ご指定「ホームの下の方にあるスコアタが見つけづらい」：ホームの上の方に、2つのスコアアタックを小さな札で横にならべる（.rtm・気体は .rtm.gs） */
+.rtm{position:relative;display:flex;align-items:center;gap:8px;min-width:0;width:100%;padding:10px 9px 10px 8px;border-radius:10px;text-align:left;color:#eaf2ff;overflow:hidden;cursor:pointer;font:inherit;
+  background:#0b1030;border:2px solid #4de8ff;box-shadow:0 0 0 2px #0b1030,0 0 0 4px #ff5fd2,0 6px 16px rgba(10,14,60,.25)}
+.rtm::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),radial-gradient(120% 140% at 0% 0%,rgba(77,232,255,.2),transparent 60%)}
+.rtm.gs{border-color:#6dff9c;box-shadow:0 0 0 2px #0b1030,0 0 0 4px #ffe14d,0 6px 16px rgba(10,14,60,.25)}
+.rtm.gs::before{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),radial-gradient(120% 140% at 0% 0%,rgba(109,255,156,.2),transparent 60%)}
+.rtm>*{position:relative}
+.rtm:active{transform:translateY(2px)}
+.rtm-ic{flex:none;width:34px;height:34px;display:grid;place-items:center;animation:rtBob .6s steps(2) infinite}
+.rtm-ic svg{width:30px;height:30px;display:block}
+.rtm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rtm-t small{font:900 .56rem ui-monospace,"Courier New",monospace;letter-spacing:.12em;color:#ffe14d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtm-t small i{font-style:normal;margin-left:5px;padding:0 4px;background:#ff5fd2;color:#fff;letter-spacing:.04em}
+.rtm-t b{font-size:.9rem;font-weight:900;line-height:1.25}
+.rtm-t em{font-style:normal;font-size:.66rem;color:#b9c8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtm-t em b{font-size:inherit;color:#ffe14d}
+.rtm-go{flex:none;font:900 .66rem ui-monospace,"Courier New",monospace;color:#0b1030;background:#ffe14d;padding:5px 6px;border-radius:4px;box-shadow:0 3px 0 #a37c00}
+@media (prefers-reduced-motion:reduce){.rtm-ic{animation:none}}
 
 .mclrt{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;overflow:hidden;color:#eaf2ff;background:#070a1f;opacity:0;transition:opacity .2s;
   font-family:"DotGothic16","Press Start 2P",ui-monospace,"MS Gothic","Osaka-Mono",monospace;font-size:15px;line-height:1.45;
-  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  padding:var(--x2-st,env(safe-area-inset-top,0px)) var(--x2-sr,env(safe-area-inset-right,0px)) var(--x2-sb,env(safe-area-inset-bottom,0px)) var(--x2-sl,env(safe-area-inset-left,0px));
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .mclrt.on{opacity:1}
 .mclrt[hidden]{display:none}
@@ -412,7 +436,12 @@ html.xv-full .mclrt{position:absolute;top:0;bottom:auto;height:var(--xv-fullh)}
 .rt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rt-ib{width:36px;height:36px;border-radius:6px;border:2px solid #5a6cff;background:#111848;box-shadow:0 3px 0 #03051a;cursor:pointer;font-size:16px;line-height:1;display:grid;place-items:center;padding:0}
 .rt-ib.off{opacity:.45}
-.rt-x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:6px;border:2px solid #eaf2ff;background:#16205e;box-shadow:0 3px 0 #03051a;cursor:pointer;font-size:18px;line-height:1;z-index:2;padding:0}
+.rt-ib svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:square;stroke-linejoin:miter}
+/* ★ 2026-12-02 夜 ご指定「右上のバツボタンがズレている」：ドット文字の「×」「←」は字の形が左下に寄る → 線で描いた印をまん中に（XI・BI）。
+   画面のふちの余白は II が渡す --x2-st など（iframe の中では env() が 0＝iPhone のノッチの下に入っていた） */
+.rt-x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:6px;border:2px solid #eaf2ff;background:#16205e;box-shadow:0 3px 0 #03051a;cursor:pointer;z-index:2;padding:0;display:grid;place-items:center;color:#eaf2ff}
+.rt-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:square;stroke-linejoin:miter}
+.rt-x:active{transform:translateY(2px);box-shadow:0 1px 0 #03051a}
 
 /* タイトル */
 .rt-ttl{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 16px 22px}
@@ -458,6 +487,7 @@ html.xv-full .mclrt{position:absolute;top:0;bottom:auto;height:var(--xv-fullh)}
 .rt-hud>div.hot b{color:#ffe14d}
 .rt-life{color:#ff5f7a;letter-spacing:.08em}
 .rt-life s{text-decoration:none;color:#3a3f6e}
+.rt-st li.rt-rw b{color:#ffe14d}
 .rt-view{position:relative;flex:1 1 0;min-height:150px;margin:4px 8px;border:2px solid #4de8ff;border-radius:6px;overflow:hidden;background:#090d2b;box-shadow:inset 0 0 0 2px #05071a,0 0 14px rgba(77,232,255,.25)}
 .rt-view.shake{animation:rtShake .36s steps(6)}
 .rt-cam{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .6s cubic-bezier(.2,.8,.2,1);will-change:transform}
@@ -754,6 +784,13 @@ html.xv-lite .mclrt::after{display:none}
     return rec;
   }
 
+  /* ★ 2026-12-02 夜 ご提案「一度終えるごとに 150 XEVA」：最後までクリアしたとき（れんしゅう・ゲームオーバー・途中でやめたときは出さない） */
+  const REWARD = 150;
+  function reward(g) {
+    if (window.__MCL_RT_NOSAVE || g.practice || g.over) return 0;
+    try { return M.earn(REWARD, "反応経路スコアアタック クリア") || 0; } catch (e) { return 0; }
+  }
+
   /* ══════════════ 画面の土台 ══════════════ */
   let G = null, VIEW = null;      /* G＝進行中のゲーム／VIEW＝こたえの経路図を見ている */
   let tmr = [], raf = 0, tick = 0, banDone = null;
@@ -798,7 +835,7 @@ html.xv-lite .mclrt::after{display:none}
     const b = best(), r = root();
     const ar = '<span class="rt-dar"><i>？</i></span>';
     r.innerHTML = '<div class="rt-ttl">' +
-      '<button class="rt-x" data-a="rtClose" aria-label="閉じる">×</button>' +
+      '<button class="rt-x" data-a="rtClose" aria-label="閉じる">' + XI + '</button>' +
       '<div class="rt-logo"><small>MagiLex MINI GAME</small><h2>' + LOGO("CHEMICAL") + '</h2><h2 class="l2">' + LOGO("ROUTE") + "</h2><p>反応経路スコアアタック</p></div>" +
       '<div class="rt-demo" aria-hidden="true"><div class="rt-dm">' + molSVG("bz") + ar + molSVG(3) + ar + molSVG(5) + '</div><div class="rt-dsp">' + SPRITE + "</div></div>" +
       '<div class="rt-hi"><span>HI-SCORE</span><b>NORMAL ' + pad6(b.n) + (b.n ? "<i>" + rankOf(b.n, "n") + "</i>" : "") + "</b><b>HARD " + pad6(b.h) + (b.h ? "<i>" + rankOf(b.h, "h") + "</i>" : "") + "</b></div>" +
@@ -815,6 +852,7 @@ html.xv-lite .mclrt::after{display:none}
         "<li>ステージをノーミスで <b>+500</b>（ミスありは +100）。全問ノーミスで <b>+2,000</b>。</li>" +
         "<li>NORMAL：まちがえた問題は、ステージの終わりにもう一度（正解で +50）。</li>" +
         "<li>HARD：まちがい・時間切れでライフ −1。0 でゲームオーバー。残ったライフ1つにつき +500。</li>" +
+        "<li>ごほうび：最後までクリアするたびに <b>" + REWARD + " XEVA</b>（れんしゅう・ゲームオーバーはなし）。</li>" +
         (TOPS ? "<li>WORLD BEST：XEVARION II のすべての端末でいちばん高い点です（だれの記録かは出ません）。</li>" : "") +
       "</ul></details>" +
       rankTableHTML(false) +
@@ -824,7 +862,7 @@ html.xv-lite .mclrt::after{display:none}
   }
   function stagesScreen() {
     stopAll(); G = null; VIEW = null;
-    root().innerHTML = '<div class="rt-ttl rt-stl"><button class="rt-x" data-a="rtTitle" aria-label="タイトルへもどる">←</button>' +
+    root().innerHTML = '<div class="rt-ttl rt-stl"><button class="rt-x" data-a="rtTitle" aria-label="タイトルへもどる">' + BI + '</button>' +
       '<div class="rt-logo sm"><small>PRACTICE</small><p>ステージれんしゅう</p></div>' +
       '<p class="rt-note">1ステージだけ遊べます（NORMAL のルール・記録は残りません）。</p><div class="rt-stg">' +
       ST.map((s, i) => '<button class="rt-btn st" data-a="rtPrac" data-i="' + i + '"><i>STAGE ' + (i + 1) + "</i><b>" + esc(s.nm) + "</b><small>" + esc(s.sub) + "・" + s.seq.length + "問</small></button>").join("") + "</div></div>";
@@ -1107,6 +1145,7 @@ html.xv-lite .mclrt::after{display:none}
       g.score += g.extra;
     }
     g.rec = saveBest(g);
+    g.reward = reward(g);   /* ★ 2026-12-02 夜 クリアのごほうび 150 XEVA */
     result();
     wbSubmit(g);   /* ★ 2026-12-01 ⑧ 全端末の最高へ（高いときだけ書ける） */
   }
@@ -1130,7 +1169,8 @@ html.xv-lite .mclrt::after{display:none}
       '<ul class="rt-st"><li><span>正解</span><b>' + g.ok + " / " + g.asked + (g.over ? "（全" + g.total + "問）" : "") + "</b></li><li><span>最大コンボ</span><b>" + g.maxCombo + "</b></li>" +
         "<li><span>タイム</span><b>" + Math.floor(tm / 60) + ":" + String(tm % 60).padStart(2, "0") + "</b></li><li><span>ステージのボーナス</span><b>+" + nf(g.stageBonus) + "</b></li>" +
         (g.noMiss ? "<li><span>全問ノーミス</span><b>+" + nf(SC.nomiss) + "</b></li>" : "") +
-        (g.mode === "h" && !g.over && !g.practice ? "<li><span>のこりライフ ×" + Math.max(0, g.lives) + "</span><b>+" + nf(Math.max(0, g.lives) * SC.life) + "</b></li>" : "") + "</ul>" +
+        (g.mode === "h" && !g.over && !g.practice ? "<li><span>のこりライフ ×" + Math.max(0, g.lives) + "</span><b>+" + nf(Math.max(0, g.lives) * SC.life) + "</b></li>" : "") +
+        (g.reward ? '<li class="rt-rw"><span>クリアのごほうび</span><b>+' + nf(g.reward) + ' XEVA</b></li>' : "") + "</ul>" +
       (miss.length ? '<details class="rt-ms" open><summary>まちがえた問題（' + miss.length + "）</summary>" + miss.map(missRow).join("") + "</details>" : g.asked ? '<p class="rt-note">ノーミス！ すばらしい！</p>' : "") +
       (g.practice ? '<p class="rt-note">れんしゅうの記録は残りません。</p>' : "") +
       '<div class="rt-menu"><button class="rt-btn pri" data-a="rtAgain"><b>▶ もう一度</b></button>' +
@@ -1164,7 +1204,7 @@ html.xv-lite .mclrt::after{display:none}
     const back = G && G.phase === "end" ? "rtResult" : "rtTitle";
     stopAll();
     VIEW = { z: innerWidth >= 900 ? 3 : 2 };
-    root().innerHTML = '<div class="rt-mapv"><header class="rt-mh"><button class="rt-ib" data-a="' + back + '" aria-label="もどる">←</button><b>こたえの経路図</b>' +
+    root().innerHTML = '<div class="rt-mapv"><header class="rt-mh"><button class="rt-ib" data-a="' + back + '" aria-label="もどる">' + BI + '</button><b>こたえの経路図</b>' +
       '<span class="rt-zoom"><button class="rt-ib" data-a="rtZoom" data-d="-1" aria-label="小さく">−</button><button class="rt-ib" data-a="rtZoom" data-d="1" aria-label="大きく">＋</button></span></header>' +
       '<div class="rt-mscroll" id="rtMs"><div class="rt-mwrap" id="rtMw">' + worldSVG({ all: 1 }) + "</div></div>" +
       '<div class="rt-minfo" id="rtMi">箱や矢印をタップすると、説明が出ます。指で動かせます（−／＋ で大きさ）。</div></div>';
@@ -1197,6 +1237,15 @@ html.xv-lite .mclrt::after{display:none}
       '<span class="rtb-t"><small>CHEMICAL ROUTE' + (b.p ? "" : "<i>NEW</i>") + "</small><b>反応経路スコアアタック</b><em>ベンゼンから23の化合物へ・全" + TOTAL + "問" +
       (hi ? "・ハイスコア <b>" + nf(hi) + "</b>" : "・レトロゲーム風のミニゲーム") + "</em></span>" +
       '<span class="rtb-go">▶ START</span></button>';
+  }
+
+  /* ★ 2026-12-02 夜：ホームの上の小さな札（ホームの「スコアアタック」の段・mcl-ui.js の playHub） */
+  function miniHTML() {
+    css();
+    const b = best(), hi = Math.max(b.n, b.h);
+    return '<button class="rtm" data-a="rtOpen"><span class="rtm-ic" aria-hidden="true">' + SPRITE + '</span>' +
+      '<span class="rtm-t"><small>ROUTE' + (b.p ? "" : "<i>NEW</i>") + '</small><b>反応経路</b><em>' + (hi ? "HI <b>" + nf(hi) + "</b>" : "全" + TOTAL + "問") + '</em></span>' +
+      '<span class="rtm-go">▶</span></button>';
   }
 
   /* ══ 操作 ══ */
@@ -1247,7 +1296,9 @@ html.xv-lite .mclrt::after{display:none}
   document.addEventListener("visibilitychange", () => { if (document.hidden && G && $("#rtPlay") && (G.phase === "ask" || G.phase === "fb" || G.phase === "ban")) pause(); });
   window.addEventListener("resize", () => { if (G && G.bb && $("#rtCam")) camTo(G.bb, true); });
 
-  window.MCLRoute = { open, close, bannerHTML, CP, RG, E, ST, TOTAL, molSVG, worldSVG,
+  window.MCLRoute = { open, close, bannerHTML, miniHTML, CP, RG, E, ST, TOTAL, molSVG, worldSVG,
+    /* ★ 2026-12-02 夜：気体スコアアタック（mcl-gas.js）が同じ見た目と音を使う（CSS・ドットの字・効果音・BGM・ロゴの字・閉じる／もどるの印） */
+    kit: { css, font, SFX, bgmStart, bgmStop, bgmOn, soundOn, LOGO, XI, BI, pad6 },
     /* 確かめる用：いまの問題と正解の番号／えらぶ／つぎへ／帯を飛ばす */
     _peek: () => (G ? { phase: G.phase, key: G.cur && G.cur.key, kind: G.cur && G.cur.kind, ans: G.cur ? G.cur.ans : -1, score: G.score, combo: G.combo, si: G.si, asked: G.asked, ok: G.ok, lives: G.lives, retry: G.retry, round: G.round, paused: !!G.paused, over: !!G.over, rec: !!G.rec, left: G.cur ? G.cur.left : 0 } : null),
     _pick: (i) => judge(i), _next: () => next(), _skip: () => skipBan() };

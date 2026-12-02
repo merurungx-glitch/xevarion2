@@ -10,6 +10,9 @@
 //   applyUpdate({ apps: true }) → 印 updGet（前の版）を置いて入れかえる → 読みなおした新しい版で start() が印を見て onApps()（portal/device.js の downloadApps）
 //   ＝新しい版の SW が、新しいファイルを取る（古い SW に取らせると古い版を取ってしまう）。スイッチの選んだ値は updApps に覚える
 //   askWaiting(msg)：待っている新しい版の SW に聞く（更新の板で「あと何 MB」を出す）
+// ★ 2026-12-02 夜 ご指定「起動時に、オンラインで最新でないときは更新の表示を毎度（古い版だとアプリの進行に不具合が出るかもしれない）」
+//   checkLatest()：配っている版（version.json・SW を通さない）と比べ、ちがえば新しい版の受け取りを始める（起動のたび・裏から戻ったとき）
+//   onResume：1分以上裏にいて戻った＝ひらき直した（iPhone のアプリ表示は読みなおさず裏から戻るだけ）→ boot.js がもう一度聞く
 import { BUILD } from './config.js';
 import * as power from './power.js';
 import * as store from './store.js';
@@ -19,6 +22,7 @@ store.define('updGet', { scope: 'device', sync: false });    // 更新のあと�
 const GET_TTL = 86400000;                                   // 印は1日で捨てる（更新できないまま残ったとき）
 
 let want = false;
+let onUpd = null;   // 新しい版が待っているときに呼ぶ（start の onUpdate）
 let lastCheck = 0;   // 前に見に行った時刻（30分ごとの間引き）
 let lastOk = 0;      // うまく確かめられた時刻（画面に出す）
 let reg = null;
@@ -40,7 +44,7 @@ export function info() {
 export function onState(fn) { subs.add(fn); return () => subs.delete(fn); }
 
 /** start(onUpdate, { onApps })：onApps＝更新のあとにアプリをまとめてダウンロードする（印 updGet があって、新しい版で動いているとき） */
-export function start(onUpdate, { onApps } = {}) {
+export function start(onUpdate, { onApps, onResume } = {}) {
   if (!enabled()) return;
   // 入れかわったら読みなおす（★ 自分で「更新する」を押したときだけ。初めて入ったときは読みなおさない）
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (want) location.reload(); else emit(); });
@@ -49,21 +53,22 @@ export function start(onUpdate, { onApps } = {}) {
     const p = store.get('updGet');
     if (p && (!(Date.now() - Number(p.at) < GET_TTL))) store.set('updGet', null);
     else if (p && p.from !== BUILD && navigator.serviceWorker.controller && onApps) onApps();   // 新しい版になった＝ダウンロードする（終わったら印を消す）
-    const ready = () => {
-      emit();
-      if (!reg.waiting || !navigator.serviceWorker.controller) return;
-      onUpdate(applyUpdate);
-    };
+    onUpd = onUpdate;
     ready();
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      emit();
-      if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') ready(); else emit(); });
-    });
+    // ★ 2026-12-02 夜：ページを開いた直後に、ブラウザが登録の終わる前から新しい版を受け取り始めていると updatefound を聞きのがし、
+    //   受け取り終わっても聞かなかった（試して見つけた）→ 受け取り中のものにも、その場で耳をつける
+    watch(reg.installing);
+    reg.addEventListener('updatefound', () => { watch(reg.installing); emit(); });
     lastCheck = Date.now();
     if (navigator.onLine !== false) lastOk = lastCheck;   // 登録のときにも新しい版を見に行っている（通信があれば）
+    checkLatest();   // ★ 2026-12-02 夜：配っている版と比べて、古ければすぐ受け取りを始める（受け取れたら ready() → 聞く）
+    let hiddenAt = 0;
     power.onVisible((v) => {
-      if (v && Date.now() - lastCheck > 30 * 60 * 1000) checkNow();
+      if (!v) { hiddenAt = Date.now(); return; }
+      const back = hiddenAt > 0 && Date.now() - hiddenAt > 60 * 1000;   // ★ 1分以上裏にいた＝ひらき直した
+      hiddenAt = 0;
+      if (back) { if (onResume) onResume(); checkLatest(); }
+      else if (Date.now() - lastCheck > 30 * 60 * 1000) checkNow();
     });
     emit();
   }).catch((e) => console.warn('sw: 登録できませんでした', e));
@@ -103,6 +108,34 @@ export const appsPref = () => { const v = store.get('updApps'); return typeof v 
 export const setAppsPref = (v) => store.set('updApps', !!v);
 /** 更新のあとのダウンロードが終わった（印を消す） */
 export const appsDone = () => store.set('updGet', null);
+
+/** ★ 2026-12-02 夜：配っている版と比べる。通信できて、この版とちがう版が配られていれば、新しい版の受け取りを始めて（待っている版が古いときも取り直す）
+ *  その版の名前を返す。同じ・読めない・通信できない＝null */
+export async function checkLatest() {
+  if (!enabled() || navigator.onLine === false) return null;
+  const v = await latest();
+  if (!v || !v.build || v.build === BUILD) return null;
+  if (reg) {
+    if (reg.installing) watch(reg.installing);   // 受け取り中＝終わったら聞く
+    else checkNow();                              // 待っている版が古いときも、新しいほうを取り直す
+    ready();                                      // もう待っている版があれば、すぐ聞く
+  }
+  return v.build;
+}
+
+/** 待っている新しい版があれば知らせる（start の onUpdate）。何度呼んでもよい（聞くかどうかは boot.js の showUpdate が決める） */
+function ready() {
+  emit();
+  if (!reg || !reg.waiting || !navigator.serviceWorker.controller || !onUpd) return;
+  onUpd(applyUpdate);
+}
+/** 受け取り中の新しい版に耳をつける（受け取り終わったら ready）。同じものに2回つけない */
+const watched = new WeakSet();
+function watch(w) {
+  if (!w || watched.has(w)) return;
+  watched.add(w);
+  w.addEventListener('statechange', () => { if (w.state === 'installed') ready(); else emit(); });
+}
 
 /** 配っている版（サーバーの version.json）。読めなければ null */
 export async function latest() {

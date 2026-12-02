@@ -86,7 +86,7 @@ const ja = {
 
   'apps.title': 'APPS', 'apps.games': 'あそぶ', 'apps.sitesTitle': '公式サイト', 'apps.soon': '準備中', 'apps.play': 'あそぶ', 'apps.site': 'ひらく',
   'party.got': '賞金 +{n} XEVA が届きました（{apps}）',
-  'upd.title': '新しい版があります', 'upd.body': '更新すると、最新の XEVARION II になります（数秒で終わります）。',
+  'upd.title': '新しい版があります', 'upd.body': '更新すると、最新の XEVARION II になります（数秒で終わります）。古い版のままだと、アプリや記録がうまく動かないことがあります。',
   'upd.go': '更新する', 'upd.later': 'あとで',
   // ★ 2026-12-01 更新のときに、アプリもまとめてダウンロード（portal/device.js）
   'upd.apps': 'アプリも{n}本まとめてダウンロード', 'upd.appsNote': '更新のあと裏で入れます。電波がなくても遊べます',
@@ -118,7 +118,7 @@ const ja = {
   'gacha.logEmpty': 'まだひいていません',
   'gacha.ratesLead': '{n}人とも同じ確率です。10連の10回目はキャラの確率が上がります。', 'gacha.ratesFest': '期間限定のガチャです（{t} まで）。', 'gacha.newJoin': '{names}が参戦！',
   'gacha.itemXeva': '{n} XEVA', 'gacha.itemOrbit': 'オービット +1', 'gacha.missRow': 'キャラ以外（オービット＋1 だけ）', 'gacha.missRowGem': 'キャラ・ジェム以外（オービット＋1 だけ）', 'gacha.sumOrbit': 'オービット +{n}',
-  'gacha.gemRow': 'ジェム {n}個（＋オービット＋1）', 'gacha.itemGem': 'ジェム +{n}', 'gacha.sumGem': 'ジェム +{n}',   // ★ 2026-12-02
+  'gacha.puPrev': 'ピックアップの前へ', 'gacha.puNext': 'ピックアップの次へ', 'gacha.gemRow': 'ジェム {n}個（＋オービット＋1）', 'gacha.itemGem': 'ジェム +{n}', 'gacha.sumGem': 'ジェム +{n}',   // ★ 2026-12-02
   'gacha.skip': 'スキップ ›',
   'gacha.tapNext': 'タップで次へ',
 

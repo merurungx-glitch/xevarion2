@@ -1,10 +1,11 @@
 // XEVARION II — 起動ロゴ（第3回で決定：A　NGX → ISHIDA Production → …）
 // ★ 2026-11-24 第6回で変更：2社のあとの「軌道の輪が描かれてロゴになる」部分はやめた
-//   （描く輪の線と、そのあと出るロゴの絵の輪の大きさ・かたむきが合っておらず、ずれて見えていた）。
-//   2社のあとは白い光がひらいて、タイトルの絵（ロゴ入り）へつながる（タイトルは白から始まる＝つなぎ目が見えない）
+// ★ 2026-12-02 夜 ご指定「NGX と ISHIDA Production のロゴを一度に上下に表示・光るのもやめた方が良い」：
+//   2社を上下にならべて1回で出す（前は NGX → ISHIDA の順に1社ずつ・ロゴに光が走り、最後に白い光がひらいていた）。
+//   光の演出はやめて、黒の上に静かに出て消える → タイトルも黒から絵が出る（title.js の .tt-white.dark＝つなぎ目が見えない）
 // ・アプリを開いたときだけ（このページの読みこみで1回）。裏から戻ったときは出さない
 // ・タップでとばせる。省電力・「演出を短く」では約半分の時間
-import { anim, shineHTML, sweep, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
+import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
 
 const SRC = {
   ngx: 'assets/brand/ngx-on-dark-480.webp',
@@ -13,18 +14,15 @@ const SRC = {
 let played = false;
 export const introPlayed = () => played;
 
-function add(host, cls, html = '') {
-  const e = document.createElement('div');
-  e.className = cls;
-  e.innerHTML = html;
-  host.appendChild(e);
-  return e;
-}
-
 export async function playIntro() {
   played = true;
-  const el = add(document.body, 'fx-intro');
+  const el = document.createElement('div');
+  el.className = 'fx-intro';
+  el.setAttribute('role', 'img');
   el.setAttribute('aria-label', 'NGX × ISHIDA Production');
+  el.innerHTML = `<div class="cos"><img class="co ngx" src="${SRC.ngx}" alt="" decoding="async"><img class="co ishida" src="${SRC.ishida}" alt="" decoding="async"></div>`;
+  document.body.appendChild(el);
+  const box = el.querySelector('.cos');
   const R = runner();
   el.addEventListener('click', () => {
     R.skip();
@@ -34,32 +32,14 @@ export async function playIntro() {
   await preloadAll(Object.values(SRC), 1200);
   try {
     await R.wait(200 * k);
-    await company(el, R, SRC.ngx, k);
-    await company(el, R, SRC.ishida, k);
-    await light(el, R, k);
+    anim(box, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { d: 520 * k });   // ふわっと出る（光は付けない）
+    await R.wait(1700 * k);
+    await anim(box, [{ opacity: 1 }, { opacity: 0 }], { d: 360 * k });
   } catch (e) {
     if (e !== SKIP && e !== STOP) console.error(e);
   }
-  // とばしたときも、最後は白にしてからタイトルへ（タイトルは白から始まる）
-  el.style.background = '#fff';
+  // とばしたときも、最後は黒のまま消える（タイトルは黒から絵が出る）
+  box.style.opacity = '0';
   await anim(el, [{ opacity: 1 }, { opacity: 0 }], { d: 160 });
   el.remove();
-}
-
-/** 会社のロゴ：ふわっと出る → 光が走る → 消える */
-async function company(host, R, src, k) {
-  const b = add(host, 'co', shineHTML(src));
-  anim(b, [{ opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1 }], { d: 380 * k });
-  sweep(b, 260 * k);
-  await R.wait(1000 * k);
-  await anim(b, [{ opacity: 1 }, { opacity: 0 }], { d: 260 * k });
-  b.remove();
-}
-
-/** 白い光がまん中からひらいて、画面が白になる（このあとタイトルの絵が白から出る） */
-async function light(host, R, k) {
-  const g = add(host, 'burst');
-  await anim(g, [{ opacity: 0, transform: 'translate(-50%, -50%) scale(.1)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' }], { d: 520 * k, ease: 'cubic-bezier(.3,0,.2,1)' });
-  host.style.background = '#fff';
-  await R.wait(60 * k);
 }

@@ -12,7 +12,8 @@ store.define('topsCache', { scope: 'device', sync: false });
 
 /** 名前 → { app: 使えるアプリの id, modes: モード, max: 点の上限（ルールの上限 60000 の中） }
  *  lexRoute＝MagiLex のケミカル・ルート（反応経路スコアアタック）。n＝NORMAL・h＝HARD（満点は NORMAL 約 26,000・HARD 約 40,500） */
-export const TOPS = { lexRoute: { app: 'lex', modes: ['n', 'h'], max: 60000 } };
+//  ★ 2026-12-02 夜 lexGas＝MagiLex の気体スコアアタック（問題拡充アップデート第一弾・満点は NORMAL 約 21,000・HARD 約 33,000）。ルールの tops/lexGas を貼るまで書けない（読むのは null）
+export const TOPS = { lexRoute: { app: 'lex', modes: ['n', 'h'], max: 60000 }, lexGas: { app: 'lex', modes: ['n', 'h'], max: 60000 } };
 
 const timeout = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms));
 const norm = (x) => (x && Number(x.s) > 0 ? { s: Math.floor(Number(x.s)), at: Number(x.at) || 0 } : null);

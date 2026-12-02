@@ -87,13 +87,16 @@ party.onGift(({ sum, apps }) => {
 });
 
 // オフライン（Service Worker）：配った版だけ。新しい版が待っていたら「更新する／あとで」を聞く
-// ★ アプリで遊んでいるあいだ・タイトルより前は聞かない（もどったときに聞く）。「あとで」なら、この起動のあいだはもう聞かない
+// ★ アプリで遊んでいるあいだ・サインインの画面では聞かない（もどったときに聞く）
+// ★ 2026-12-02 夜 ご指定「起動時に、オンラインで最新でないときは更新の表示を毎度」：タイトルでも聞く（起動ロゴと絵が出てから）・
+//   「あとで」のあとも、ひらき直したら（1分以上裏にいて戻ったら・swc の onResume）また聞く。前は「あとで」でその起動中はもう聞かなかった
 let updGo = null;
 let updAsked = false;
 // ★ 2026-12-01 ご指定：板に「アプリもまとめてダウンロード」のスイッチ（portal/device.js の openUpdate）。押したら swc.applyUpdate({ apps })
 function showUpdate() {
   const name = router.currentName();
-  if (!updGo || updAsked || name === 'app' || name === 'title' || name === 'auth' || name === '') return;
+  if (!updGo || updAsked || name === 'app' || name === 'auth' || name === '') return;
+  if (name === 'title' && !document.querySelector('.tt.go, .tt.go-short')) { setTimeout(showUpdate, 1200); return; }   // 起動ロゴのあと、タイトルの絵が出てから
   updAsked = true;
   import('../portal/device.js').then((m) => m.openUpdate()).catch((e) => { console.warn('update', e); updAsked = false; });
 }
@@ -106,6 +109,8 @@ account.start().then(() => {
   setTimeout(() => swc.start((go) => { updGo = go; showUpdate(); }, {
     // ★ 2026-12-01：更新のときに「アプリもまとめてダウンロード」を選んでいたら、新しい版でダウンロードする（下に進みぐあいの札）
     onApps: () => import('../portal/device.js').then((m) => m.downloadApps({ auto: true })).catch((e) => console.warn('apps dl', e)),
+    // ★ 2026-12-02 夜：ひらき直したら（1分以上裏にいて戻ったら）もう一度聞く
+    onResume: () => { updAsked = false; if (updGo) setTimeout(showUpdate, 800); },
   }), 2500);
   // ★ 2026-11-30 夜 ご指定：MagiDerby の一覧と結果を先に取っておく（開いていなくても・オフラインで見られるように）
   import('../portal/derby-sign.js').then((m) => m.startPrefetch(account.onChange)).catch((e) => console.warn('derby prefetch', e));

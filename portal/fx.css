@@ -14,11 +14,12 @@
   .fx-orbit .r1, .fx-orbit .r2 { transform-origin: 200px 150px; }
   .fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-  /* ===== 起動ロゴ（A：NGX → ISHIDA Production → 軌道が描かれてロゴ） ===== */
+  /* ===== 起動ロゴ（★ 2026-12-02 夜 ご指定：NGX と ISHIDA Production を上下にならべて1回で・光の演出はなし。portal/intro.js） ===== */
   .fx-intro { position: fixed; inset: 0; z-index: 950; background: #000; cursor: pointer; overflow: hidden; }
-  .fx-intro .co { position: absolute; left: 50%; top: 48%; translate: -50% -50%; width: min(64vw, 270px); }
-  /* 2社のあとの白い光（第6回：輪がロゴになる動きはやめた）→ タイトルの白へ */
-  .fx-intro .burst { position: absolute; left: 50%; top: 48%; width: 260vmax; height: 260vmax; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%) scale(.1); background: radial-gradient(circle, #fff 0, #fff 42%, rgba(255, 255, 255, .8) 52%, rgba(255, 255, 255, 0) 70%); }
+  .fx-intro .cos { position: absolute; left: 50%; top: 48%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: clamp(28px, 6vh, 52px); opacity: 0; }
+  .fx-intro .co { display: block; max-width: none; height: auto; }
+  .fx-intro .co.ngx { width: min(50vw, 220px); }
+  .fx-intro .co.ishida { width: min(48vw, 210px); }
 
   /* ===== タイトル（2026-11-24 第6回 T1：ひかりの中から・いただいた絵をそのまま） =====
      絵の大きさと置き場所は title.js の layout()（縦長＝横いっぱい・横長＝高さいっぱいでまん中）。.go で演出が始まる */
@@ -29,8 +30,9 @@
   .tt.wide .tt-card { border-radius: 6px; box-shadow: 0 24px 70px rgba(0, 50, 140, .35), 0 0 0 1px rgba(255, 255, 255, .5); }
   .tt-pic { display: block; width: 100%; height: 100%; }
   /* ロゴに走る光：絵の中のロゴのあたり（絵の 横 9.6〜92.6%・縦 0.6〜20%）を、絵の箱の中で数える＝どの大きさでもずれない */
-  .tt-shine { position: absolute; left: 9.6%; top: .6%; width: 83%; height: 19.4%; overflow: hidden; pointer-events: none; }
-  .tt-shine::before { content: ""; position: absolute; top: -30%; bottom: -30%; left: -50%; width: 34%; background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)); transform: skewX(-18deg); }
+  /* ★ 2026-12-02 夜 ご指定「タイトルの絵のロゴだけ光るのもおかしいので、絵の全体を一度光らせてもよい」→ 光の帯が絵の全体を1回横切る（前はロゴの箱の中だけ） */
+  .tt-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .tt-shine::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: -60%; width: 42%; background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .62) 50%, rgba(255, 255, 255, 0)); transform: skewX(-16deg); }
   .tt-pts i { position: absolute; top: -20px; width: 12px; height: 8px; border-radius: 8px 1px 8px 1px; background: linear-gradient(135deg, #ffc2e4, #c7b5ff); opacity: 0; z-index: 3; pointer-events: none; }
   .tt.go .tt-pts i { animation: tt-fall 7s linear infinite; }
   @keyframes tt-fall { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 10% { opacity: .9; } 100% { opacity: 0; transform: translate(-90px, 100vh) rotate(540deg); } }
@@ -53,11 +55,12 @@
   .tt.go .tt-inst { animation: tt-fade .5s ease-out 1.6s both; }
   .tt.go-short .tt-inst { opacity: 1; }
   .tt-white { position: absolute; inset: 0; z-index: 20; background: #fff; pointer-events: none; }
+  .tt-white.dark { background: #000; }   /* ★ 2026-12-02 夜：起動ロゴのあとは黒から絵が出る（起動ロゴの白い光をやめた） */
   /* 演出 */
   .tt.go .tt-white { animation: tt-white 1s ease-out both; }
   .tt.go .tt-bg { animation: tt-fade .8s ease-out both; }
   .tt.go .tt-pic { animation: tt-zoom 2.6s cubic-bezier(.2, .7, .2, 1) both; }
-  .tt.go .tt-shine::before { animation: tt-shine 1s ease-in-out 1.3s both; }
+  .tt.go .tt-shine::before { animation: tt-shine 1.25s ease-in-out 1.3s both; }
   .tt.go .tt-tap:not([hidden]) { animation: tt-in .5s ease-out var(--td, 1.9s) both, tt-pulse 1.8s ease-in-out calc(var(--td, 1.9s) + .6s) infinite; }
   .tt.go .tt-cred, .tt.go .tt-wait { animation: tt-fade .5s ease-out 1.6s both; }
   .tt.go-short .tt-white { animation: tt-white .25s ease-out both; }
@@ -65,7 +68,7 @@
   @keyframes tt-white { from { opacity: 1; } to { opacity: 0; } }
   @keyframes tt-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes tt-zoom { from { transform: scale(1.1); } to { transform: none; } }
-  @keyframes tt-shine { from { left: -50%; } to { left: 125%; } }
+  @keyframes tt-shine { from { left: -60%; } to { left: 130%; } }
   @keyframes tt-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @keyframes tt-pulse { 50% { opacity: .55; } }
 

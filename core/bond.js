@@ -28,7 +28,7 @@ export const MAX_LV = LV_PTS.length;
 export const PTS = { talk: 1, login: 2, app: 3, bday: 10 };
 export const CAP = { talk: 10, app: 3 };
 /** 誕生日 [月, 日]（もとの子の id） */
-export const BIRTHDAY = { miduki: [9, 15], yuzuha: [12, 22], minase: [8, 1], sui: [5, 20], mana: [3, 8], sana: [10, 10], yuduki: [11, 22] };   // ★ 2026-12-02 紗奈 10/10・結月 11/22（ご回答）
+export const BIRTHDAY = { miduki: [9, 15], yuzuha: [12, 22], minase: [8, 1], sui: [5, 20], mana: [3, 8], sana: [10, 10], yuduki: [11, 22], rion: [7, 24] };   // ★ 2026-12-02 紗奈 10/10・結月 11/22（ご回答）
 /** 中秋の名月（お月見）の日。表に無い年は 9/15 */
 const TSUKIMI = { 2026: [9, 25], 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12], 2031: [10, 1], 2032: [9, 19] };
 /** 季節の日：id（lines-data.js の SEASON）・ホームの小さな飾り（icon）・名前 */
@@ -223,7 +223,7 @@ export function nickname(id) {
   const name = String(account.profile()?.name || '').trim();
   const suf = level(b) >= 3 ? n[1] : n[0];
   if (suf.startsWith('@')) return suf.slice(1);   // ★ 2026-12-02 名前の代わりの言葉（結月の Lv.1〜2 は「あんた」）
-  if (!name) return b === 'sui' || b === 'minase' ? 'あなた' : b === 'yuduki' ? 'あんた' : 'きみ';
+  if (!name) return b === 'sui' || b === 'minase' ? 'あなた' : b === 'yuduki' ? 'あんた' : b === 'rion' ? 'キミ' : 'きみ';
   return name + suf;
 }
 const fill = (text, id) => String(text || '').replace(/\{name\}/g, nickname(id));

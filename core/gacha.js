@@ -34,9 +34,9 @@ export const GRAND_DEBUT = {
   pity: 100,
   overGem: 25,
   welcomeTickets: 10,
-  chars: ['yuzuha', 'minase', 'miduki', 'sui', 'mana', 'sana', 'yuduki'],
+  chars: ['yuzuha', 'minase', 'miduki', 'sui', 'mana', 'sana', 'yuduki', 'rion'],   // ★ 2026-12-02 夜 莉音（全体 18% のまま＝1人 2.25%・ご回答）
   gems: [{ n: 5, p: 0.01 }, { n: 3, p: 0.02 }, { n: 1, p: 0.05 }],   // ★ 2026-12-02 キャラ以外で低い確率のジェム（ひく回数ぜんぶに対する確率）
-  newChars: ['sana', 'yuduki'],   // 新しく参戦した子（ガチャとホームのイベントの札に NEW）。前は翠・愛菜（11-25〜）
+  newChars: ['sana', 'yuduki', 'rion'],   // ★ 2026-12-02 夜 ご指定「莉音を前回の2人と共に NEW に」   // 新しく参戦した子（ガチャとホームのイベントの札に NEW）。前は翠・愛菜（11-25〜）
   newUntil: '2027-01-01',      // この日まで NEW を出す（日本の日付）
 };
 

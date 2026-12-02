@@ -27,6 +27,7 @@ const PROF = {
   'mana-xmas': '赤いリボンのクリスマスの愛菜。プレゼントを配る係。',
   sana: 'クールで落ちついた聞き上手。ときどき天然。',   // ★ 2026-12-02
   yuduki: 'すなおになれないツンデレ。本当はさみしがり。',
+  rion: 'ノリがよくてポジティブな明るいギャル。ジム通いが日課。',
 };
 const when = (at) => new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const untilStr = gacha.untilStr;
@@ -113,22 +114,39 @@ export async function mount(el, { params, go }) {
   // ★ 2026-11-30 夜 ご指定「ピックアップの絵は LD のついていない方に・ガチャによってキャラの絵の大きさなどが違うので統一」
   //   → 絵は banner-470（LD なし）を同じ倍率で・カードはどのガチャも同じ大きさ（1列5枚の幅・少ないときはまん中に寄せる）・名前の板も同じ形
   //     （前は 2〜3人のガチャだけ大きなカードに属性の名前も出していた＝.wide）。別の衣装の子は、名前の下に小さく衣装の名前
+  // ★ 2026-12-02 夜 ご指定「ピックアップのキャラが増えすぎるので、スライドする形に・新しいのが始めに」：
+  //   横にスライドする1列（.gc-pul）・並びは新しく加わった子から（ガチャの chars の後ろから）。PC（マウス）は左右の矢印でも送れる
+  //   はしの、続きがある側をうすく消す（.gc-puw の s0＝左はし・s1＝右はし）。同じガチャを描きなおしても、見ていた位置はそのまま
+  function puEdge() {
+    const w = q('.gc-puw'), s = q('.gc-pul');
+    if (!w || !s) return;
+    w.classList.toggle('s0', s.scrollLeft <= 2);
+    w.classList.toggle('s1', s.scrollLeft + s.clientWidth >= s.scrollWidth - 2);
+  }
   function paintPickup() {
-    const cs = G.chars.map(chara.byId).filter(Boolean);
+    const cs = [...G.chars].reverse().map(chara.byId).filter(Boolean);
     const sig = G.id + ':' + cs.map((c) => chara.copies(c.id)).join();
     if (sig === puSig) return;
     puSig = sig;
     const fresh = gacha.newChars(G);
     const R = gacha.rates(G);
+    const prev = q('.gc-pul');
+    const keep = prev && prev.dataset.g === G.id ? prev.scrollLeft : 0;
     q('.gc-pu').innerHTML = `<div class="gc-puh"><b>${t('gacha.pickup')}</b><small>${t('gacha.puRate', { p: pct(R.each), q: pct(R.eachTenth) })}</small></div>
-      <div class="gc-pul">${cs.map((c) => {
+      <div class="gc-puw s0"><button type="button" class="gc-pua l" data-act="pua" data-dir="-1" aria-label="${t('gacha.puPrev')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="gc-pul x-scroll" data-g="${G.id}">${cs.map((c) => {
         const own = chara.owned(c.id), max = chara.isMax(c.id);
         const st = max ? t('chara.max') : own ? (chara.awk(c.id) ? t('chara.awk', { n: chara.awk(c.id) }) : t('gacha.puHave')) : t('chara.notOwned');
         const nm = c.base ? chara.byId(c.base)?.name || c.name : c.name;
         return `<button type="button" class="gc-puc ${c.el}${own ? ' own' : ' no'}${max ? ' mx' : ''}" data-act="peek" data-id="${c.id}" aria-label="${esc(c.name)}">
           <img class="x-sk" src="${chara.art(c.id, 'banner-470')}" alt="" loading="lazy" decoding="async">${fresh.includes(c.id) ? '<em>NEW</em>' : ''}
           <span class="nm"><b>${esc(nm)}</b>${c.ver ? `<small>${esc(c.ver)}</small>` : ''}<i>${st}</i></span></button>`;
-      }).join('')}</div>`;
+      }).join('')}</div>
+      <button type="button" class="gc-pua r" data-act="pua" data-dir="1" aria-label="${t('gacha.puNext')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+    const pul = q('.gc-pul');
+    pul.scrollLeft = keep;
+    pul.addEventListener('scroll', puEdge, { passive: true });
+    requestAnimationFrame(puEdge);
   }
   function paint() {
     paintGacha();
@@ -190,6 +208,10 @@ export async function mount(el, { params, go }) {
       } finally { busy = false; }
     },
     /** ピックアップの子をくわしく：絵を大きく・属性・持っているか・凸。図鑑へ／ロビーで会う */
+    pua(b) {   // ★ 2026-12-02 夜 ピックアップの矢印（PC）：見えている幅の8割ずつ送る
+      const s = q('.gc-pul');
+      if (s) s.scrollBy({ left: Math.sign(+b.dataset.dir || 1) * s.clientWidth * 0.8, behavior: 'smooth' });
+    },
     peek(b) {
       const c = chara.byId(b.dataset.id);
       if (!c) return;

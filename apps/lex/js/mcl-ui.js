@@ -248,7 +248,9 @@
   /* ★ II：イベントは無い（初代はイベント中の倍率とミッションの札を出していた）
      ★★ 2026-12-02 ご指定「今後 MagiLex の問題を拡充していく予定（今回は行わない）。反応経路スコアアタックの下にも同じような形で告知を」
         → 反応経路スコアアタックの入口（mcl-route.js の .rtb）と同じ形の告知の札（押せない・見た目は css/mcl.css の .ntc）。
-          問題を足したら、ここの文を変えるか、noticeCard() を "" にもどす */
+          問題を足したら、ここの文を変えるか、noticeCard() を "" にもどす
+     ★★ 2026-12-02 夜 問題拡充アップデート第一弾＝気体スコアアタック（mcl-gas.js）を足したので、予告から「第一弾を追加・第二弾以降も準備中」のお知らせに。
+        押すと気体スコアアタックが開く（.ntc は button）。ホームの「あそんで覚える」の段（playHub）の中に置く */
   const NTC_SPR = ["....wwww....", ".....ww.....", ".....ww.....", "....w..w....", "...w....w...", "..wmmmmmmw..", ".wmmmmmmmmw.", ".wmmymmmmmw.", "wmmmmmmymmmw", "wmmmmmmmmmmw", "wwwwwwwwwwww", "............"];
   const NTC_C = { w: "#ffffff", m: "#ff5fd2", y: "#ffe14d" };
   function noticeCard() {
@@ -261,9 +263,20 @@
         s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="1" fill="' + NTC_C[ch] + '"/>'; x += w;
       }
     });
-    return '<div class="ntc" role="note"><span class="ntc-ic">' + s + "</svg></span>" +
-      '<span class="ntc-t"><small>COMING SOON</small><b>問題の拡充を予定しています</b><em>新しい問題を、これから順に追加していきます。追加したら、お知らせでお伝えします</em></span>' +
-      '<span class="ntc-go">予告</span></div>';
+    return '<button class="ntc" data-a="gsOpen"><span class="ntc-ic">' + s + "</svg></span>" +
+      '<span class="ntc-t"><small>UPDATE 第一弾</small><b>気体スコアアタックを追加！</b><em>主な気体14種の色・におい・性質・検出・製法・反応式。問題の拡充は、第二弾以降も準備中です</em></span>' +
+      '<span class="ntc-go">NEW</span></button>';
+  }
+  /* ★★ 2026-12-02 夜 ご指定「ホームのデザインは好きだが、下の方にあるスコアタなどが見つけづらく、プレイされづらい」
+     → ナビの段（hero）のすぐ下に「あそんで覚える」の段：反応経路と気体の小さな札を横にならべ、その下に拡充のお知らせとビンゴ
+       （前は「今日のおすすめ」の下に、ビンゴ・反応経路・予告の大きな札が順にならんでいた） */
+  function playHub() {
+    const rt = window.MCLRoute && MCLRoute.miniHTML ? MCLRoute.miniHTML() : "";
+    const gs = window.MCLGas && MCLGas.miniHTML ? MCLGas.miniHTML() : "";
+    const bg = window.MCLBingo ? MCLBingo.bannerHTML() : "";
+    if (!rt && !gs && !bg) return "";
+    return '<section class="playhub" aria-label="あそんで覚える"><h2 class="ph-h">' + ic("play") + 'あそんで覚える<small>SCORE ATTACK</small></h2>' +
+      (rt || gs ? '<div class="ph-row">' + rt + gs + "</div>" : "") + (gs ? noticeCard() : "") + bg + "</section>";
   }
   /* 計算なしの印（各セットの「計算以外の問題だけ」のボタンで使う。★ 2026-11-13 ホームの計算なしモードの切りかえは外した＝設定で切りかえる） */
   const NOCALC_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3.2" rx="1" fill="currentColor" opacity=".55"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><circle cx="9" cy="16.6" r="1.1" fill="currentColor"/><circle cx="12" cy="16.6" r="1.1" fill="currentColor"/><path d="M3 21 21 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -320,6 +333,8 @@
       '<div class="lvl"><span class="lv-b">Lv.' + lv.lv + "</span><b>" + lv.title + '</b></div><div class="xpbar"><i style="width:' + (lv.cur / lv.need * 100).toFixed(1) + '%"></i></div><small class="xp-t">次のレベルまで ' + (lv.need - lv.cur) + " XP</small></div>" +
       /* ★★ 2026-10-09 ナビ（マスコット）をタップ → ナビえらび。下に小さく「ナビをかえる」 */
       '<div class="hero-m"><button class="hero-nv" data-a="navPick" aria-label="ナビゲーターをかえる">' + F.mascot(mood) + '</button><div class="bubble">' + msg + '</div><button class="nv-chg" data-a="navPick">' + ic("spark") + "ナビをかえる</button></div></section>" +
+      /* ★★ 2026-12-02 夜 あそんで覚える（スコアアタック・ビンゴ）をナビの段のすぐ下に */
+      playHub() +
       '<section class="today">' +
       '<div class="td">' + ringW(Math.min(1, tc / goal), 58, 7, "<b>" + tc + "</b><small>/" + goal + "</small>", "goal") + "<span>今日の目標</span></div>" +
       '<div class="td"><div class="td-big fl' + (stc ? " on" : "") + '">' + ic("flame") + "<b>" + stc + "</b></div><span>連続日数</span></div>" +
@@ -328,12 +343,7 @@
       '<div class="cta2"><button class="pill" data-a="start" data-mode="random">' + ic("shuffle") + "ランダム10問</button><button class=\"pill\" data-a=\"start\" data-mode=\"weak\">" + ic("target") + "弱点克服</button>" +
         "</div>" +
       /* ★★ 2026-11-13 ご指定「ホームの計算なしモードのオンオフは設定にあるのでいりません」→ ホームの切りかえは外した（設定の「計算なしモード」で切りかえる） */
-      /* ★★ 2026-10-28 ビンゴカード（mcl-bingo.js・ご指定「ビンゴカードを豪華に追加」） */
-      (window.MCLBingo ? MCLBingo.bannerHTML() : "") +
-      /* ★★ 2026-11-13 ケミカル・ルート＝反応経路スコアアタック（mcl-route.js・ご指定「ホームのビンゴの真下に」） */
-      (window.MCLRoute ? MCLRoute.bannerHTML() : "") +
-      /* ★★ 2026-12-02 問題の拡充の予告（反応経路スコアアタックの真下・同じ形） */
-      noticeCard() +
+      /* ★★ 2026-10-28 ビンゴカード・2026-11-13 反応経路スコアアタック・2026-12-02 拡充の予告は、2026-12-02 夜から上の「あそんで覚える」の段（playHub）へ */
       /* ★★ 2026-10-22 大問セット・単元マップへの入口（中身は「大問」タブ） */
       '<button class="bigl" data-a="tab" data-tab="big"><span class="bigl-i">' + ic("exam") + '</span><span class="bigl-t"><b>大問セット・単元マップ</b><small>難関・標準・基礎セットと単元ごとの習得は「大問」タブにあります・' + tt.mas + " / " + tt.total + " 習得</small></span>" + ic("chevR") + "</button>" +
       rwCard() +

@@ -1753,7 +1753,7 @@ html:not(.ready) .main { opacity: 0; }
 /* ★ 2026-11-30 顔のアイコンは II と同じ「角の丸い四角」に（ご提案「全てのアプリでアイコン表示を角が取れた四角に統一」・丸だと顔のはしが切れることがあった）。角の丸みは II の --r-face と同じ 30% */
 .mascot.nav .nv-ring, .mascot.nav .nv-ring img, .hero-nv, .nv-ph, .nv-ph img { border-radius: 30%; }
 /* ★★ 2026-12-02 問題の拡充の予告（ホームの反応経路スコアアタックの真下・入口の .rtb と同じ形の押せない札。js/mcl-ui.js の noticeCard） */
-.ntc { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0 4px; padding: 12px 14px; border-radius: 10px; text-align: left; color: #eaf2ff; overflow: hidden;
+.ntc { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0 4px; padding: 12px 14px; border-radius: 10px; text-align: left; color: #eaf2ff; overflow: hidden; font: inherit; cursor: pointer;
   background: #0b1030; border: 2px solid #ff5fd2; box-shadow: 0 0 0 2px #0b1030, 0 0 0 4px #ffe14d, 0 8px 22px rgba(10, 14, 60, .3); }
 .ntc::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px), radial-gradient(120% 140% at 0% 0%, rgba(255, 95, 210, .2), transparent 60%); }
 .ntc > * { position: relative; }
@@ -1766,3 +1766,14 @@ html:not(.ready) .main { opacity: 0; }
 .ntc-go { flex: none; padding: 6px 8px; border-radius: 4px; background: #ff5fd2; color: #fff; font-size: .7rem; font-weight: 900; letter-spacing: .08em; white-space: nowrap; box-shadow: 0 3px 0 #a3247f; }
 @keyframes ntcBob { 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .ntc-ic { animation: none; } }
+/* ★★ 2026-12-02 夜 ホームの「あそんで覚える」の段（ナビの段のすぐ下・js/mcl-ui.js の playHub）。反応経路と気体の小さな札（.rtm・mcl-route.js の CSS）を横にならべる */
+.playhub { margin: 18px 0 6px; }
+.ph-h { display: flex; align-items: center; gap: 7px; margin: 0 4px 12px; font-size: .95rem; font-weight: 900; color: var(--ink); }
+.ph-h svg { width: 18px; height: 18px; flex: none; }
+.ph-h svg .a { fill: var(--pri); }
+.ph-h small { margin-left: auto; font: 800 .62rem/1 ui-monospace, "Courier New", monospace; letter-spacing: .16em; color: var(--mute); }
+.ph-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 4px; }
+.playhub .ntc { margin: 16px 0 4px; }
+.ntc:active { transform: translateY(2px); }
+.playhub .bgb { margin-top: 14px; }
+@media (max-width: 340px) { .ph-row { grid-template-columns: 1fr; } }

@@ -70,9 +70,20 @@ export async function showResult(results, { okLabel } = {}) {
     R.stop();
   }
   host.getAnimations?.({ subtree: true }).forEach((a) => a.cancel());
-  host.innerHTML = '<div class="p-stars"></div>';
-  await grid(host, results, okLabel, played);
+  // ★ 2026-12-02 夜 ご指定「リザルト一覧表示になったときに、少しズレる」：前は台を消してから、結果を別の並べ方（まん中・すき間 8px）で出していた
+  //   → 演出の台（.gx-deck）のカードと同じ位置・大きさに結果のカードを置き、台は結果と入れかわりに消す（カードが動かない）
+  const dk = host.querySelector('.gx-deck');
+  const fit = dk ? deckFit(host, dk) : null;
+  host.querySelector('.gx-skip')?.remove();
+  await grid(host, results, okLabel, played, fit);
   host.remove();
+}
+
+/** 演出の台のカードの並び（.gx の中の位置・幅・すき間）。結果のカードを同じ所に置くため。測れなければ null */
+function deckFit(host, dk) {
+  const r = dk.getBoundingClientRect(), h = host.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  return { left: r.left - h.left, top: r.top - h.top, width: r.width, gap: parseFloat(getComputedStyle(dk).columnGap) || 0 };
 }
 
 /** C グランド・カード：並べる → めくる（とちゅうで昇格）→ キャラのカードを1枚ずつ */
@@ -212,7 +223,7 @@ function card(r) {
 }
 
 /** 結果の一覧。played＝カードの演出を最後まで見たとき（もうめくったので、ふわっと出すだけ） */
-async function grid(host, results, okLabel, played) {
+async function grid(host, results, okLabel, played, fit) {
   const orbs = results.filter((r) => !r.pity).length;   // オービットは1回ひくごとに +1（キャラが出た回も・core/gacha.js の pull）。天井の交換（pity）ではふえない
   const pity = gacha.GRAND_DEBUT.pity;   // 天井はどのガチャも同じ数（オービットはガチャ共通）
   const o = gacha.orbit();
@@ -221,9 +232,23 @@ async function grid(host, results, okLabel, played) {
   const box = add(host, 'gx-res', `<h2>${t('gacha.result')}</h2>
     <div class="gx-grid ${results.length === 1 ? 'one' : ''}">${results.map(card).join('')}</div>${sum}
     <div class="gx-foot"><button type="button" class="x-btn primary" data-ok>${esc(okLabel || t('btn.ok'))}</button></div>`);
+  const olds = [...host.children].filter((c) => c !== box && !c.classList.contains('p-stars'));   // 演出の台など（結果と入れかわりに消す）
+  if (fit) {
+    const g = box.querySelector('.gx-grid');
+    box.classList.add('fit');
+    g.style.cssText = `left:${fit.left}px;top:${fit.top}px;width:${fit.width}px;gap:${fit.gap}px`;
+    // 横向きのスマホなど、まとめ・OK と重なるほど低い画面では、前の並べ方（まん中）にもどす
+    const low = box.querySelector('.gx-sum') || box.querySelector('.gx-foot');
+    if (g.getBoundingClientRect().bottom + 8 > low.getBoundingClientRect().top) { box.classList.remove('fit'); g.style.cssText = ''; }
+  }
   const fast = short();
-  if (played) anim(box, [{ opacity: 0 }, { opacity: 1 }], { d: 260 });
-  else box.querySelectorAll('.gx-card').forEach((c, i) => anim(c, [{ opacity: 0, transform: 'perspective(500px) rotateY(90deg)' }, { opacity: 1, transform: 'none' }], { d: fast ? 120 : 380, delay: fast ? 0 : i * 70 }));
+  if (played) {
+    anim(box, [{ opacity: 0 }, { opacity: 1 }], { d: 260 });
+    Promise.all(olds.map((c) => anim(c, [{ opacity: 1 }, { opacity: 0 }], { d: 260 }))).then(() => olds.forEach((c) => c.remove()));
+  } else {
+    olds.forEach((c) => c.remove());
+    box.querySelectorAll('.gx-card').forEach((c, i) => anim(c, [{ opacity: 0, transform: 'perspective(500px) rotateY(90deg)' }, { opacity: 1, transform: 'none' }], { d: fast ? 120 : 380, delay: fast ? 0 : i * 70 }));
+  }
   const ok = box.querySelector('[data-ok]');
   await new Promise((res) => ok.addEventListener('click', res, { once: true }));
 }

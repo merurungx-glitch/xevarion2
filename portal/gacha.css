@@ -48,8 +48,25 @@
   .gc-puh small { font-size: 11.5px; font-weight: 800; color: var(--text-2); text-align: right; }
   /* ★ 2026-11-30 夜 ご指定：どのガチャも同じ大きさのカード（1列に5枚の幅・少ないときはまん中に寄せる・PC では大きくしすぎない）。
      絵は LD なし（banner-470）を同じ倍率で＝どの子も顔と上半身が同じ大きさに見える */
-  .gc-pul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .gc-puc { --c: var(--accent); position: relative; display: block; flex: 0 0 calc((100% - 32px) / 5); max-width: 124px; min-width: 0; aspect-ratio: 9 / 14; padding: 0; border-radius: 14px; overflow: hidden; text-align: center;
+  /* ★ 2026-12-02 夜 ご指定「増えすぎるので、スライドする形に・新しいのが始めに」：横にスライドする1列（portal/gacha.js の paintPickup）。
+     5枚と少し見える幅（続きがあるのがわかる）・少ないときはまん中（はしの子に margin auto）・はしの続きがある側をうすく消す・PC は左右の矢印 */
+  .gc-puw { position: relative; }
+  .gc-pul { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 6px; padding: 6px 6px 12px; margin: -6px -6px -4px; touch-action: pan-x pan-y; }
+  .gc-pul > :first-child { margin-left: auto; }
+  .gc-pul > :last-child { margin-right: auto; }
+  .gc-puw:not(.s1) .gc-pul { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+  .gc-puw:not(.s0) .gc-pul { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px); mask-image: linear-gradient(90deg, transparent, #000 30px); }
+  .gc-puw:not(.s0):not(.s1) .gc-pul { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+  .gc-pua { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .gc-pua { display: grid; place-items: center; position: absolute; z-index: 2; top: calc(50% - 22px); width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .96); color: #26305c; box-shadow: 0 3px 12px rgba(60, 40, 160, .28); transition: opacity .15s, transform .12s; }
+    .gc-pua svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .gc-pua.l { left: -8px; }
+    .gc-pua.r { right: -8px; }
+    .gc-pua:active { transform: scale(.92); }
+    .gc-puw.s0 .gc-pua.l, .gc-puw.s1 .gc-pua.r { opacity: 0; pointer-events: none; }
+  }
+  .gc-puc { --c: var(--accent); position: relative; display: block; flex: 0 0 calc((100% - 40px) / 5.4); max-width: 124px; scroll-snap-align: start; min-width: 0; aspect-ratio: 9 / 14; padding: 0; border-radius: 14px; overflow: hidden; text-align: center;
     background: linear-gradient(180deg, color-mix(in srgb, var(--c) 34%, #fff), #fff 78%); box-shadow: 0 0 0 2px #fff, 0 6px 14px rgba(80, 60, 200, .18); transition: transform .12s; }
   .gc-puc.flare { --c: var(--flare); } .gc-puc.tide { --c: var(--tide); } .gc-puc.terra { --c: var(--terra); } .gc-puc.nova { --c: var(--nova); } .gc-puc.void { --c: var(--void); }
   .gc-puc img { position: absolute; left: 50%; top: 0; width: 128%; height: auto; max-width: none; transform: translateX(-50%); }
@@ -182,10 +199,13 @@
   .gx-hero.rb .gx-stamp { background: linear-gradient(90deg, #ff6b9e, #ffd56a, #5df0ff, #9a7bff); color: #1d1d3a; }
   .gx-sp { position: absolute; top: 0; z-index: 25; width: 7px; height: 7px; border-radius: 2px; pointer-events: none; }
   .gx-hint { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 34px); z-index: 26; text-align: center; font-size: 12px; font-weight: 800; opacity: .85; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
-  .gx-res { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(var(--st) + 22px) 14px calc(var(--sb) + 20px); }
+  .gx-res { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; padding: calc(var(--st) + 22px) 14px calc(var(--sb) + 20px); }
   .gx-res h2 { margin: 0 0 16px; font: 800 15px/1 var(--font-en); letter-spacing: .5em; }
   .gx-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; max-width: 560px; margin: auto 0; }
   .gx-grid.one { grid-template-columns: 1fr; max-width: 220px; }
+  /* ★ 2026-12-02 夜：演出の台と同じ位置・大きさに結果のカードを置く（portal/gacha-result.js の deckFit・.fit）＝一覧になってもカードが動かない。まとめと OK は下に */
+  .gx-res.fit .gx-grid { position: absolute; margin: 0; max-width: none; }
+  .gx-res.fit .gx-sum, .gx-res.fit .gx-grid + .gx-foot { margin-top: auto; }
   .gx-card { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
   .gx-card.char { --c: var(--g3); border: 2px solid var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 60%, transparent); background: var(--night-2); }
   .gx-card.char.flare { --c: var(--flare); } .gx-card.char.tide { --c: var(--tide); } .gx-card.char.terra { --c: var(--terra); } .gx-card.char.nova { --c: var(--nova); } .gx-card.char.void { --c: var(--void); }

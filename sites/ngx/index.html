@@ -207,7 +207,7 @@
   /* ★ 2026-11-28 ロゴを新しい版（明るい地）に：地ごと角の丸いカードで置く */
   .x2-logo{width:min(260px,62vw);aspect-ratio:1;object-fit:cover;margin:0 auto 26px;border-radius:30px;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 24px 60px rgba(90,110,255,.35)}
   .x2-chars{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:980px;margin:44px auto 0}
-  .x2-chars .x2-ch{flex:0 1 calc((100% - 42px) / 4);min-width:96px}   /* ★ 2026-12-02 7人＝4人と3人の2段 */
+  .x2-chars .x2-ch{flex:0 1 calc((100% - 42px) / 4);min-width:96px}   /* ★ 2026-12-02 7人＝4人と3人の2段（★ 同じ日の夜 莉音で8人＝4人ずつ2段） */
   @media (max-width:620px){ .x2-chars .x2-ch{flex-basis:calc((100% - 28px) / 3)} }
   .x2-ch{border-radius:var(--r);padding:22px 10px 18px;background:#161617;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
   .x2-ch img{width:min(104px,22vw);aspect-ratio:1;border-radius:50%;object-fit:cover;margin:0 auto 12px;box-shadow:0 0 0 3px var(--c),0 10px 30px rgba(0,0,0,.5)}
@@ -294,11 +294,12 @@
         <div class="x2-ch rv d4" style="--c:#f0a91c"><img src="../../assets/chara/mana/face-256.webp" alt="" loading="lazy"><b>愛菜</b><small>NOVA</small></div>
         <div class="x2-ch rv" style="--c:#8e5cff"><img src="../../assets/chara/sana/face-256.webp" alt="" loading="lazy"><b>紗奈</b><small>VOID</small></div>
         <div class="x2-ch rv d1" style="--c:#2e9bff"><img src="../../assets/chara/yuduki/face-256.webp" alt="" loading="lazy"><b>結月</b><small>TIDE</small></div>
+        <div class="x2-ch rv d2" style="--c:#25b871"><img src="../../assets/chara/rion/face-256.webp" alt="" loading="lazy"><b>莉音</b><small>TERRA</small></div>
       </div>
-      <p class="x2-sub rv">はじめての10連で、7人のうち1人があなたのパートナーに。</p>
+      <p class="x2-sub rv">はじめての10連で、8人のうち1人があなたのパートナーに。</p>
       <div class="stats">
         <div class="stat rv"><b><span class="count" data-to="7">7</span></b><span>アプリ</span></div>
-        <div class="stat rv d1"><b><span class="count" data-to="7">7</span></b><span>キャラクター</span></div>
+        <div class="stat rv d1"><b><span class="count" data-to="8">8</span></b><span>キャラクター</span></div>
         <div class="stat rv d2"><b><span class="count" data-to="1569">1,569</span></b><span>化学の問題（MagiLex）</span></div>
         <div class="stat rv d3"><b><span class="count" data-to="2">2</span></b><span>社で運営・製作</span></div>
       </div>
@@ -425,7 +426,8 @@
       <span class="eyebrow rv">NEWS</span>
       <h2 class="h2 rv d1">最新情報</h2>
       <div class="news">
-        <article class="nw rv"><time datetime="2026-12-02">2026.12.02</time><h4><em>NEW</em>紗奈・結月が XEVARION II に登場（VER 1.2.0）</h4><p>クールな聞き上手の紗奈（VOID）と、すなおになれない結月（TIDE）が GRAND DEBUT GACHA に加わって7人に。キャラが出なかったときも、ジェムが出ることがあります。XEVA からジェムへの両替は数を選べるようになり、iPhone・iPad ではダブルタップで拡大しなくなりました。</p></article>
+        <article class="nw rv"><time datetime="2026-12-02">2026.12.02</time><h4><em>NEW</em>莉音が登場・MagiLex に気体スコアアタック（VER 1.3.0）</h4><p>ノリがよくてポジティブな莉音（TERRA）が GRAND DEBUT GACHA に加わって8人に。MagiLex には問題拡充の第一弾として、主な気体 14種に答える気体スコアアタックを追加し、スコアアタックは最後までクリアするたびに 150 XEVA がもらえるようになりました。</p></article>
+        <article class="nw rv d1"><time datetime="2026-12-02">2026.12.02</time><h4><em>NEW</em>紗奈・結月が XEVARION II に登場（VER 1.2.0）</h4><p>クールな聞き上手の紗奈（VOID）と、すなおになれない結月（TIDE）が GRAND DEBUT GACHA に加わって7人に。キャラが出なかったときも、ジェムが出ることがあります。XEVA からジェムへの両替は数を選べるようになり、iPhone・iPad ではダブルタップで拡大しなくなりました。</p></article>
         <article class="nw rv d1"><time datetime="2026-12-01">2026.12.01</time><h4><em>NEW</em>XEVARION II を正式リリース（VER 1.0.0）</h4><p>β版を終えて、正式版になりました。メインの子・称号・遊んだ記録をまとめた自分の ID カード（画像で保存できます）と、アプリをまたいだ14の実績・49の称号を新しく。押したときの手ごたえや画面の切りかわりなどの動きと、アプリの中の見た目も XEVARION II にそろえました。</p></article>
         <article class="nw rv"><time datetime="2026-11-24">2026.11.24</time><h4><em>NEW</em>XEVARION II に MagiDerby・NGX と ISHIDA Production の公式サイト</h4><p>実際の JRA 平地 GⅠ に XEVA で賭ける MagiDerby を XEVARION II に。ホームとアプリの一覧には「発売中・締切間近・結果」の札が出ます。これで7本のアプリがそろいました。</p></article>
         <article class="nw rv"><time datetime="2026-11-23">2026.11.23</time><h4><em>NEW</em>XEVARION II（β版）を公開</h4><p>XEVARION を1からつくり直した新しいポータル。柚葉・水瀬・美月の3人と、MagiYacht・MagiGuraPlate・MagiShift・MagiChainParty・MagiQuiz・MagiLex を順に公開しました。</p></article>
