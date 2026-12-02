@@ -10,6 +10,9 @@
   --font: var(--x2-font) !important;
 }
 html body { font-family: var(--x2-font); }
+/* ★ 2026-12-02 iPhone・iPad でダブルタップしても拡大しない（ui/base.css と同じ・すべての要素に）。
+   * は強さ0 → アプリが none・pan-y などを決めた要素（盤・キャンバス・つまみ）はアプリのまま */
+* { touch-action: manipulation; }
 
 /* XEVARION II へもどる */
 html body .t-home, html body .hd-back {

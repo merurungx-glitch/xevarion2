@@ -45,8 +45,8 @@ const ja = {
   'home.partner': 'PARTNER', 'home.maxBanner': 'MAX BANNER',
   'home.noPartner': 'ガチャでパートナーを迎えよう',
   // 第6回の刷新（2026-11-24）：日本語が先
-  'home.play': 'あそぶ', 'home.partnerJa': 'パートナー', 'home.notYet': 'まだ', 'home.sitesSub': 'NGX・ISHIDA',
-  'home.evOn': '開催中', 'home.evLimited': '期間限定', 'home.evSubFest': '{t} まで　{c}', 'home.evSub': '5人そろって登場・10回目はキャラが出やすい', 'home.evSubNew': '{names}が新しく参戦！', 'home.evNew': 'NEW', 'home.talk': '{name} と話す',
+  'home.play': 'あそぶ', 'home.partnerJa': 'パートナー', 'home.notYet': '未所持', 'home.sitesSub': 'NGX・ISHIDA',   // ★ 2026-12-02 ご指定「まだ」→「未所持」
+  'home.evOn': '開催中', 'home.evLimited': '期間限定', 'home.evSubFest': '{t} まで　{c}', 'home.evSub': '{n}人そろって登場・10回目はキャラが出やすい', 'home.evSubNew': '{names}が新しく参戦！', 'home.evNew': 'NEW', 'home.talk': '{name} と話す',
 
   // お知らせ（portal/news.js）・はじまり特典（portal/veteran.js・core/veteran.js）＝2026-11-24
   'news.title': 'お知らせ', 'news.tab.news': 'お知らせ', 'news.tab.update': '更新内容',
@@ -117,7 +117,8 @@ const ja = {
   'gacha.maxed': '完凸ずみ',
   'gacha.logEmpty': 'まだひいていません',
   'gacha.ratesLead': '{n}人とも同じ確率です。10連の10回目はキャラの確率が上がります。', 'gacha.ratesFest': '期間限定のガチャです（{t} まで）。', 'gacha.newJoin': '{names}が参戦！',
-  'gacha.itemXeva': '{n} XEVA', 'gacha.itemOrbit': 'オービット +1', 'gacha.missRow': 'キャラ以外（オービット＋1 だけ）', 'gacha.sumOrbit': 'オービット +{n}',
+  'gacha.itemXeva': '{n} XEVA', 'gacha.itemOrbit': 'オービット +1', 'gacha.missRow': 'キャラ以外（オービット＋1 だけ）', 'gacha.missRowGem': 'キャラ・ジェム以外（オービット＋1 だけ）', 'gacha.sumOrbit': 'オービット +{n}',
+  'gacha.gemRow': 'ジェム {n}個（＋オービット＋1）', 'gacha.itemGem': 'ジェム +{n}', 'gacha.sumGem': 'ジェム +{n}',   // ★ 2026-12-02
   'gacha.skip': 'スキップ ›',
   'gacha.tapNext': 'タップで次へ',
 
@@ -233,6 +234,11 @@ const ja = {
   'dv.noCtl': 'もう一度ひらくと、この端末に入っているものを見られます（更新のしくみが動き始めたところです）',
   'wallet.title': 'お財布', 'wallet.exchangeLead': 'XEVA をジェムに両替します（200 XEVA → ジェム 1・ジェムから XEVA には戻せません）',
   'wallet.exDone': 'ジェム {n} に両替しました', 'wallet.exShort': 'XEVA が足りません',
+  // ★ 2026-12-02 両替の数を自分で選ぶ・両替する前に確かめる
+  'wallet.pick': '両替するジェムの数', 'wallet.unit': '個', 'wallet.less': '1つへらす', 'wallet.more': '1つふやす', 'wallet.max': '最大',
+  'wallet.maxNote': 'いまは最大 {n} 個', 'wallet.none': 'XEVA が足りません（{n} XEVA でジェム 1）', 'wallet.gemN': 'ジェム {n}',
+  'wallet.after': '両替したあとの XEVA：{n}', 'wallet.go': '両替する', 'wallet.askTitle': '両替しますか？',
+  'wallet.askText': '<b>{x} XEVA</b> を <b>ジェム {n}</b> に両替します。<br>両替したあとの XEVA は {left} です。ジェムから XEVA には戻せません。',
 };
 
 let dict = ja;

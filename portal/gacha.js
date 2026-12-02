@@ -25,6 +25,8 @@ const PROF = {
   mana: '面倒見のいいしっかり者。みんなのお姉さん役。',
   'miduki-xmas': '聖なる夜の美月。星の髪かざりで、いつもより少し甘め。',
   'mana-xmas': '赤いリボンのクリスマスの愛菜。プレゼントを配る係。',
+  sana: 'クールで落ちついた聞き上手。ときどき天然。',   // ★ 2026-12-02
+  yuduki: 'すなおになれないツンデレ。本当はさみしがり。',
 };
 const when = (at) => new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const untilStr = gacha.untilStr;
@@ -159,7 +161,7 @@ export async function mount(el, { params, go }) {
 
   let busy = false;
   const acts = {
-    wallet() { import('./wallet-sheet.js').then((m) => m.openWallet()); },
+    wallet(need) { import('./wallet-sheet.js').then((m) => m.openWallet({ need: typeof need === 'number' ? need : 0 })); },   // need＝足りないジェムの数（その数を選んだ状態で開く）
     sel(b) {
       const g = gacha.byId(b.dataset.g);
       if (!g || g === G || busy) return;
@@ -173,7 +175,7 @@ export async function mount(el, { params, go }) {
       const n = +b.dataset.n;
       const short = gacha.shortBy(n, G);
       if (short > 0) {
-        if (await ask({ title: t('gacha.short', { n: short }), text: t('wallet.exchangeLead'), ok: t('gacha.toExchange') })) acts.wallet();
+        if (await ask({ title: t('gacha.short', { n: short }), text: t('wallet.exchangeLead'), ok: t('gacha.toExchange') })) acts.wallet(short);
         return;
       }
       const c = gacha.cost(n, G);
@@ -209,7 +211,8 @@ export async function mount(el, { params, go }) {
     rates() {
       const R = gacha.rates(G);
       const rows = G.chars.map(chara.byId).filter(Boolean).map((c) => `<tr><td><span class="who"><img src="${chara.art(c.id, 'face-96')}" alt="">${esc(c.name)}</span></td><td class="r">${pct(R.each)}</td><td class="r">${pct(R.eachTenth)}</td></tr>`).join('')
-        + `<tr><td>${t('gacha.missRow')}</td><td class="r">${pct(R.miss)}</td><td class="r">${pct(R.missTenth)}</td></tr>`;
+        + R.gems.map((x) => `<tr><td><span class="who"><img src="assets/ui/gem-64.webp" alt="" style="border-radius:0">${t('gacha.gemRow', { n: x.n })}</span></td><td class="r">${pct(x.p)}</td><td class="r">${pct(x.p)}</td></tr>`).join('')   // ★ 2026-12-02
+        + `<tr><td>${t(R.gems.length ? 'gacha.missRowGem' : 'gacha.missRow')}</td><td class="r">${pct(R.miss)}</td><td class="r">${pct(R.missTenth)}</td></tr>`;
       openSheet({
         title: `${t('gacha.rates')}（${esc(G.name)}）`,
         body: `<p style="margin:0 0 8px;font-size:13px;color:var(--text-2)">${t('gacha.ratesLead', { n: G.chars.length })}${G.kind === 'fest' ? t('gacha.ratesFest', { t: untilStr(gacha.lastMinute(G)) }) : ''}</p>

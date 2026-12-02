@@ -143,6 +143,9 @@
     box-shadow: inset 0 0 0 2px #c9a64a, inset 0 0 0 4px rgba(255, 255, 255, .08), 0 4px 10px rgba(0, 0, 0, .4), 0 0 14px color-mix(in srgb, var(--lc) 60%, transparent); }
   .gx-c .fr { transform: rotateY(180deg); background: linear-gradient(160deg, #1c2a6a, #0d1236); box-shadow: inset 0 0 0 2px #7fb6ff; }
   .gx-c .fr img.ob { width: 78%; height: auto; }
+  /* ★ 2026-12-02 キャラ以外で低い確率のジェム（1・3・5個） */
+  .gx-c .fr img.gm { width: 56%; height: auto; filter: drop-shadow(0 0 10px rgba(120, 220, 255, .75)); }
+  .gx-c .fr .gmn { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font: 900 15px/1 var(--font-disp); color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
   .gx-c .fr img.who { width: 100%; height: 100%; object-fit: cover; }
   .gx-c .fr .x-cur.xeva { width: 50%; height: auto; aspect-ratio: 1; }
   .gx-c.char { --c: var(--g3); }
@@ -192,6 +195,9 @@
   .gx-card.xeva .x-cur.xeva { width: 30px; height: 30px; }
   .gx-card.xeva b { font-size: 12px; font-variant-numeric: tabular-nums; }
   /* キャラ以外（2026-11-24〜 何も出ない＝オービット＋1 だけ）。★ 2026-11-30 オービットの絵（クリスタル） */
+  .gx-card.gem { gap: 2px; background: linear-gradient(160deg, rgba(90, 200, 255, .32), rgba(20, 40, 90, .55)); border-color: rgba(160, 230, 255, .5); }
+  .gx-card.gem img { width: 56%; height: auto; filter: drop-shadow(0 0 8px rgba(120, 220, 255, .7)); }
+  .gx-card.gem b { font-size: 10.5px; font-weight: 900; color: #c4f4ff; letter-spacing: .02em; }
   .gx-card.orbit { gap: 2px; background: linear-gradient(160deg, rgba(64, 90, 200, .28), rgba(20, 24, 70, .5)); border-color: rgba(159, 216, 255, .28); }
   .gx-card.orbit img { width: 70%; height: auto; }
   .gx-card.orbit b { font-size: 9.5px; font-weight: 800; color: var(--on-night-2); letter-spacing: .02em; }

@@ -13,6 +13,7 @@ import { byId, art, ELEMENTS } from '../core/chara.js';
 import { fmt, esc, loadCSS } from '../ui/dom.js';
 import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
 
+const GEM = 'assets/ui/gem-128.webp';     // ★ 2026-12-02 キャラ以外で低い確率のジェム（1・3・5個）
 const ORB = 'assets/ui/orbit-256.webp';   // オービットの絵（★ 2026-11-30 夜 いただいた絵・前は第8回 案A クリスタル orbit.svg）
 const EL = { flare: ['#ff5b4a', '#ffc3a0'], tide: ['#2e9bff', '#b6e8ff'], terra: ['#25b871', '#d4f7b0'], nova: ['#f0a91c', '#ffeaa8'], void: ['#8e5cff', '#dccbff'] };
 const RB = ['#ff6b9e', '#ffd56a', '#5df0ff', '#9a7bff', '#ffffff'];
@@ -121,6 +122,7 @@ async function deal(host, R, results, lv) {
 function front(r) {
   if (r.type === 'char') return `<img class="who" src="${art(r.id, 'face-256')}" alt="">`;
   if (r.type === 'orbit') return `<img class="ob" src="${ORB}" alt="">`;
+  if (r.type === 'gem') return `<img class="gm" src="${GEM}" alt=""><b class="gmn">×${r.n}</b>`;   // ★ 2026-12-02 キャラ以外で低い確率のジェム
   return '<i class="x-cur xeva"></i>';
 }
 
@@ -205,6 +207,7 @@ function card(r) {
     return `<div class="gx-card char ${c.el}"><img src="${art(c.id, 'face-256')}" alt=""><span class="tag">${esc(tagOf(r))}</span><span class="lab">${esc(c.name)}</span></div>`;
   }
   if (r.type === 'orbit') return `<div class="gx-card orbit"><img src="${ORB}" alt=""><b>${t('gacha.itemOrbit')}</b></div>`;   // キャラ以外（2026-11-24〜）
+  if (r.type === 'gem') return `<div class="gx-card gem"><img src="${GEM}" alt=""><b>${t('gacha.itemGem', { n: r.n })}</b></div>`;   // ★ 2026-12-02
   return `<div class="gx-card xeva"><i class="x-cur xeva"></i><b>${fmt(r.n)}</b></div>`;
 }
 
@@ -213,7 +216,8 @@ async function grid(host, results, okLabel, played) {
   const orbs = results.filter((r) => !r.pity).length;   // オービットは1回ひくごとに +1（キャラが出た回も・core/gacha.js の pull）。天井の交換（pity）ではふえない
   const pity = gacha.GRAND_DEBUT.pity;   // 天井はどのガチャも同じ数（オービットはガチャ共通）
   const o = gacha.orbit();
-  const sum = orbs ? `<p class="gx-sum"><img src="${ORB}" alt=""><b>${t('gacha.sumOrbit', { n: orbs })}</b><small>${o >= pity ? t('gacha.pityReady') : t('gacha.toPity', { n: pity - o })}</small></p>` : '';
+  const gems = results.reduce((s, r) => s + (r.type === 'gem' ? r.n : 0), 0);   // ★ 2026-12-02 ジェムのまとめ
+  const sum = orbs ? `<p class="gx-sum"><img src="${ORB}" alt=""><b>${t('gacha.sumOrbit', { n: orbs })}</b>${gems ? `<img src="${GEM}" alt=""><b>${t('gacha.sumGem', { n: gems })}</b>` : ''}<small>${o >= pity ? t('gacha.pityReady') : t('gacha.toPity', { n: pity - o })}</small></p>` : '';
   const box = add(host, 'gx-res', `<h2>${t('gacha.result')}</h2>
     <div class="gx-grid ${results.length === 1 ? 'one' : ''}">${results.map(card).join('')}</div>${sum}
     <div class="gx-foot"><button type="button" class="x-btn primary" data-ok>${esc(okLabel || t('btn.ok'))}</button></div>`);

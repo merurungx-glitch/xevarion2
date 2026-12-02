@@ -30,7 +30,7 @@ export function buildShell(app) {
     <nav class="x-tabbar" id="tabbar" hidden>
       <div class="x-side-logo"><img class="mk" src="assets/brand/mark-256.webp" alt=""><img class="wm" src="assets/brand/wordmark-navy-560.webp" alt="XEVARION II"></div>
       ${TABS.map((k) => `<button type="button" class="x-tab" data-tab="${k}">${tabIco(k)}<span>${t('tab.' + k)}<small>${EN[k]}</small></span></button>`).join('')}
-      <button type="button" class="x-side-me" data-go="profile" aria-label="${t('pf.title')}"><img alt="" data-sm="ava" hidden><div><b data-sm="name"></b><small><i class="p-vet" data-sm="vet" hidden>${t('vet.badge')}</i><i class="p-ttl" data-sm="ttl" hidden></i><span data-sm="id"></span></small></div></button>
+      <button type="button" class="x-side-me" data-go="profile" aria-label="${t('pf.title')}"><img alt="" data-sm="ava" hidden><div class="p-who"><b><span data-sm="name"></span><i class="p-ttl" data-sm="ttl" hidden></i></b><small><i class="p-vet" data-sm="vet" hidden>${t('vet.badge')}</i><span data-sm="id"></span></small></div></button>
     </nav>`;
   bar = app.querySelector('#tabbar');
   bar.addEventListener('click', (e) => {
@@ -46,7 +46,7 @@ export function buildShell(app) {
     q('name').textContent = u ? account.profile().name : '';
     q('id').textContent = u ? 'ID ' + u.id : '';
     q('vet').hidden = !vet.mark();
-    paintTitle(q('ttl'), q('id'));
+    paintTitle(q('ttl'));
     paintAva(q('ava'));
     paintDot();
   };
@@ -72,15 +72,16 @@ function loadAch() {
   }).catch((e) => { aP = null; console.warn('achieve', e); });
 }
 function onAch(fn) { aSubs.add(fn); return () => aSubs.delete(fn); }
-/** 称号があれば ID の代わりに称号を出す */
-function paintTitle(ttl, id) {
+/** 飾っている称号を名前の行の横に出す（★ 2026-12-02 ご指摘「称号が ID の表示をつぶしている・位置が少しずれる」：
+ *  前は ID の代わりに2行目に出していた＝ID が見えず、札の高さで枠の高さも変わっていた → 名前の横の小さな札に・ID はいつも2行目） */
+function paintTitle(ttl) {
   if (!account.current()) { ttl.hidden = true; return; }
   if (!A) { loadAch(); return; }
   const c = A.current();
   ttl.hidden = !c;
   ttl.textContent = c ? c.name : '';
+  ttl.title = c ? c.name : '';
   ttl.className = 'p-ttl' + (c ? ' r-' + c.r : '');
-  id.hidden = !!c;
 }
 function paintDot() {
   const tab = bar && bar.querySelector('.x-tab[data-tab="menu"]');
@@ -111,7 +112,7 @@ export const topbarHTML = () => `
   <div class="p-topbar">
     <button type="button" class="p-me" data-me aria-label="${t('pf.title')}">
       <img class="p-ava" data-tb="ava" alt="" hidden>
-      <div class="p-who"><b data-tb="name"></b><small><i class="p-vet" data-tb="vet" hidden>${t('vet.badge')}</i><i class="p-ttl" data-tb="ttl" hidden></i><span data-tb="id"></span></small></div>
+      <div class="p-who"><b><span data-tb="name"></span><i class="p-ttl" data-tb="ttl" hidden></i></b><small><i class="p-vet" data-tb="vet" hidden>${t('vet.badge')}</i><span data-tb="id"></span></small></div>
     </button>
     <span class="p-gap"></span>
     <button type="button" class="x-pill" data-wallet data-earn="xeva" aria-label="${t('cur.xeva')}"><i class="x-cur xeva"></i><span data-tb="xeva" data-num></span></button>
@@ -156,7 +157,7 @@ export function bindTopbar(root) {
     q('name').textContent = account.profile().name;
     q('id').textContent = u ? 'ID ' + u.id : '';
     q('vet').hidden = !vet.mark(); // はじまり特典の「初代」の印
-    paintTitle(q('ttl'), q('id'));   // ★ 2026-12-01 段階4：飾っている称号
+    paintTitle(q('ttl'));   // ★ 2026-12-01 段階4：飾っている称号（★ 2026-12-02 名前の横に・ID は消さない）
     paintAva(q('ava'));
   };
   paint();

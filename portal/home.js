@@ -26,7 +26,7 @@ export async function mount(el, { go }) {
   // ★ 2026-11-29 イベントの札＝いまひけるガチャごとに1枚（期間限定のフェスを先に・押すとそのガチャをひらく）
   const evHTML = (g) => (g.kind === 'fest'
     ? `<button type="button" class="hm-ev fest" data-act="gacha" data-g="${g.id}"><img class="x-sk" src="${g.bannerSmall}" alt="" decoding="async"><div><em>${t('home.evLimited')}</em><b>${esc(g.name)}</b><small>${esc(t('home.evSubFest', { t: untilStr(lastMinute(g)), c: g.catch || '' }))}</small></div>${ico('next')}</button>`
-    : `<button type="button" class="hm-ev" data-act="gacha" data-g="${g.id}"><img class="x-sk" src="${g.bannerSmall}" alt="" decoding="async"><div><em>${t('home.evOn')}</em>${evNew.length ? `<em class="nw">${t('home.evNew')}</em>` : ''}<b>${esc(g.name)}</b><small>${evNew.length ? esc(t('home.evSubNew', { names: evNew.map((c) => c.name).join('・') })) : t('home.evSub')}</small></div>${ico('next')}</button>`);
+    : `<button type="button" class="hm-ev" data-act="gacha" data-g="${g.id}"><img class="x-sk" src="${g.bannerSmall}" alt="" decoding="async"><div><em>${t('home.evOn')}</em>${evNew.length ? `<em class="nw">${t('home.evNew')}</em>` : ''}<b>${esc(g.name)}</b><small>${evNew.length ? esc(t('home.evSubNew', { names: evNew.map((c) => c.name).join('・') })) : t('home.evSub', { n: g.chars.length })}</small></div>${ico('next')}</button>`);
   el.innerHTML = `
     ${decoHTML()}
     <div class="hm-scroll x-scroll"><div class="hm-wrap">

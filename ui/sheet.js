@@ -21,6 +21,8 @@ export function openSheet({ title = '', body = '', actions = [], night = false, 
     <div class="x-sheet-h"><h2>${esc(title)}</h2>${dismiss ? `<button type="button" data-x="close" aria-label="とじる">${ico('close')}</button>` : ''}</div>
     <div class="x-sheet-b x-scroll">${body}</div>
     ${actions.length ? `<div class="x-sheet-f">${actions.map((a, i) => `<button type="button" class="x-btn ${a.kind || 'secondary'}" data-x="act" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}`;
+  // ★ 2026-12-02 板の上に板を重ねたとき（お財布の上の「両替しますか？」など）、下の板も暗くして押せないように：重ねるたびに 2 つずつ上へ
+  if (stack.length) { bd.style.zIndex = String(900 + stack.length * 2); el.style.zIndex = String(901 + stack.length * 2); }
   document.body.append(bd, el);
 
   let done;

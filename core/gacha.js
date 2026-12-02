@@ -9,6 +9,9 @@
 //   ・フェスは 1人あたり 3%（GRAND DEBUT の 1.5倍）・10回目は 1人 10%。値段・天井・完凸のあとのジェムは同じ
 //   ・オービット（天井）はガチャ共通（どのガチャでひいてもたまる・なくならない）。交換できる子は、交換するガチャの子
 //   ・期間（start〜end・日本の時刻）が終わったフェスは一覧から消え、ひけない・交換できない（出た子はそのまま）
+// ★ 2026-12-02 ご指定：GRAND DEBUT に紗奈・結月を足して7人・**キャラ全体 18%**（1人 約2.57%・10回目は前のまま全体 1/3）。
+//   **キャラが出なかったときに、低い確率でジェム 1・3・5 個**（gems の表＝ひいた回数ぜんぶに対する確率：💎5 1%・💎3 2%・💎1 5%）。
+//   ジェムの回もオービットは +1（どの回も +1）。ひいた記録（glog）はキャラだけのまま
 // ★ 数字は叩き台。変えるときは各ガチャの表（GRAND_DEBUT・HOLY_NIGHT）だけ直せばよい（提供割合の表も同じ数字から作る）
 import * as store from './store.js';
 import * as wallet from './wallet.js';
@@ -26,14 +29,15 @@ export const GRAND_DEBUT = {
   banner: 'assets/gacha/grand-debut-1200.webp',
   bannerSmall: 'assets/gacha/grand-debut-600.webp',
   price: 5, // ジェム／1回（ガチャチケットは1枚で1回）
-  charRate: 0.1,
+  charRate: 0.18,              // ★ 2026-12-02 ご指定「全体18%」（前は 5人で 10%）
   tenthRate: 1 / 3,
   pity: 100,
   overGem: 25,
   welcomeTickets: 10,
-  chars: ['yuzuha', 'minase', 'miduki', 'sui', 'mana'],
-  newChars: ['sui', 'mana'],   // 新しく参戦した子（ガチャとホームのイベントの札に NEW）
-  newUntil: '2026-12-25',      // この日まで NEW を出す（日本の日付）
+  chars: ['yuzuha', 'minase', 'miduki', 'sui', 'mana', 'sana', 'yuduki'],
+  gems: [{ n: 5, p: 0.01 }, { n: 3, p: 0.02 }, { n: 1, p: 0.05 }],   // ★ 2026-12-02 キャラ以外で低い確率のジェム（ひく回数ぜんぶに対する確率）
+  newChars: ['sana', 'yuduki'],   // 新しく参戦した子（ガチャとホームのイベントの札に NEW）。前は翠・愛菜（11-25〜）
+  newUntil: '2027-01-01',      // この日まで NEW を出す（日本の日付）
 };
 
 /** ★ 2026-11-29 期間限定：HOLY NIGHT FEST（Downloads の HOLY NIGHT FEST.png・左から愛菜:Christmas・美月:Christmas） */
@@ -111,14 +115,19 @@ export function pull(n, g = GRAND_DEBUT) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const tenth = n === 10 && i === 9;
-    let hit = rnd() < (tenth ? g.tenthRate : g.charRate);
+    const rate = tenth ? g.tenthRate : g.charRate;
+    const u = rnd();
+    let hit = u < rate;
     if (guarantee && tenth && !out.some((r) => r.type === 'char')) hit = true;
-    out.push(hit ? { type: 'char', id: g.chars[Math.floor(rnd() * g.chars.length)], g: g.id } : { type: 'orbit' });
+    if (hit) { out.push({ type: 'char', id: g.chars[Math.floor(rnd() * g.chars.length)], g: g.id }); continue; }
+    // ★ 2026-12-02 キャラ以外：同じ乱数のつづき（u − rate）でジェム 5・3・1 個を決める＝ふつうの回も10回目も、gems の確率そのまま
+    const gem = gemOf(g, Math.max(0, u - rate));
+    out.push(gem ? { type: 'gem', n: gem, g: g.id } : { type: 'orbit' });
   }
   store.add('orbit', 'pt', n);
   if (guarantee) store.flag('gflags', 'firstTen');
   out.forEach((r) => apply(r, g));
-  addLog(out.filter((r) => r.type === 'char'));   // 記録はキャラだけ（キャラ以外は何も出ないので）
+  addLog(out.filter((r) => r.type === 'char'));   // 記録はキャラだけ（ジェム・オービットは「ひいた記録」に残さない）
   pulled(n);
   return out;
 }
@@ -128,8 +137,16 @@ const pullSubs = new Set();
 export function onPull(fn) { pullSubs.add(fn); return () => pullSubs.delete(fn); }
 function pulled(n) { for (const fn of pullSubs) { try { fn(n); } catch (e) { console.error(e); } } }
 
+/** キャラが出なかった回のジェム（v＝0 から 1−キャラの確率 までの数）→ 個数か 0 */
+function gemOf(g, v) {
+  let acc = 0;
+  for (const x of g.gems || []) { acc += x.p; if (v < acc) return x.n; }
+  return 0;
+}
+
 function apply(r, g = GRAND_DEBUT) {
   if (r.type === 'orbit') return;                                 // キャラ以外：オービット（上でまとめて足した）だけ
+  if (r.type === 'gem') { wallet.add('gem', r.n); return; }       // ★ 2026-12-02 キャラ以外で低い確率のジェム（オービットも +1）
   if (r.type === 'xeva') { wallet.add('xeva', r.n); return; }     // （2026-11-24 より前の記録の形）
   const before = copies(r.id);
   if (before >= MAX_COPIES) { r.over = g.overGem; wallet.add('gem', g.overGem); return; }
@@ -170,11 +187,14 @@ export function freshChars() {
 
 /** 提供割合（表と見出しは必ずここから作る） */
 export function rates(g = GRAND_DEBUT) {
+  const gems = (g.gems || []).map((x) => ({ n: x.n, p: x.p }));   // ★ 2026-12-02 ジェム（ふつうも10回目も同じ確率）
+  const gemSum = gems.reduce((s, x) => s + x.p, 0);
   return {
     each: g.charRate / g.chars.length,
     eachTenth: g.tenthRate / g.chars.length,
-    miss: 1 - g.charRate,          // キャラ以外（何も出ない・オービット＋1 だけ）
-    missTenth: 1 - g.tenthRate,
+    gems,
+    miss: 1 - g.charRate - gemSum,          // キャラ以外（オービット＋1 だけ）
+    missTenth: 1 - g.tenthRate - gemSum,
   };
 }
 

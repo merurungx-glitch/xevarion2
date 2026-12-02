@@ -1,6 +1,10 @@
 /* XEVARION II — 土台の見た目（リセット・画面の箱・スクロールバー） */
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
+  /* ★ 2026-12-02 iPhone・iPad でダブルタップしても拡大しない（ご指定）。
+     html だけでは足りない：iOS の WebKit はスクロールする箱（overflow: auto）のところで touch-action の引きつぎを切る → すべての要素に付ける。
+     manipulation＝スクロールと2本指の拡大はそのまま・ダブルタップの拡大だけ止める。none・pan-y などを決めた要素はそちらが勝つ（ここは @layer base） */
+  * { touch-action: manipulation; }
 
   /* ★ body の色は下のバーと同じ色にする（iPhone のアプリ表示で、描けない下の帯を iOS が body の色で塗るため）
      2026-11-24 第6回の刷新で下のタブが白くなった → --chrome（白に近いラベンダー） */

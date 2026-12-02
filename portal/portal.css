@@ -47,7 +47,7 @@
   .p-who b { display: block; font-size: 13.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; }
   .p-who small { display: block; font: 700 10.5px/1.25 var(--font-en); letter-spacing: .02em; color: var(--text-3); }
   .p-gap { flex: 1; }
-  /* ★ 2026-12-01 段階4：自分の札は押すとプロフィール（ID カード）・飾っている称号（ID の代わりに出す）。色は profile.css の .pf-tl と同じ */
+  /* ★ 2026-12-01 段階4：自分の札は押すとプロフィール（ID カード）・飾っている称号（★ 2026-12-02 から名前の横）。色は profile.css の .pf-tl と同じ */
   button.p-me { text-align: left; color: var(--text); transition: transform .12s var(--ease); }
   button.p-me:active { transform: scale(.97); }
   .p-ttl { display: inline-block; max-width: 100%; margin-right: 4px; padding: 1px 7px; border-radius: 6px; color: #fff; font: 900 10px/1.45 var(--font); font-style: normal; letter-spacing: .02em; vertical-align: 1px;
@@ -58,6 +58,11 @@
   .p-ttl.r-r { background: linear-gradient(110deg, #22c8ff, #3a6bff 35%, #9a3dff 68%, #e35bff); }
   .p-ttl.r-h { background: linear-gradient(120deg, #ff8cc0, #ff4f93); }
   .p-ttl.r-v { background: linear-gradient(120deg, #26305c, #3d4f99); color: #ffd970; }
+  /* ★ 2026-12-02 ご指摘「称号が ID の表示をつぶしている・位置が少しずれる」：称号は名前の行の横の小さな札（上下のまん中）・ID は2行目にいつも。
+     札の高さを名前の行に収める＝称号があってもなくても枠の高さは同じ（上のバー・PC の左下＝.x-side-me も同じ形） */
+  .p-who b { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .p-who b > span { flex: 0 1 auto; min-width: 2.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-who b > .p-ttl { flex: 0 1 auto; min-width: 2.6em; height: 15px; margin: 0; padding: 0 6px; font-size: 9.5px; line-height: 15px; vertical-align: 0; }
 
   /* ===== アカウント ===== */
   .au { background: var(--page); color: var(--text); }
@@ -312,10 +317,7 @@
   .mn-dev { border: 1.5px dashed #ffb84d; }
 
   /* ===== お財布 ===== */
-  .wl-ex { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
-  .wl-ex button { height: 54px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; }
-  .wl-ex button small { font-size: 11px; color: var(--text-3); font-weight: 700; }
-  .wl-ex button:disabled { opacity: .4; }
+  /* 両替の数えらび（.wl-pick・.wl-st・.wl-n・.wl-rng・.wl-q・.wl-sum）は portal/wallet.css（お財布を開くときに読む・★ 2026-12-02） */
   /* ショップの今日のチケット（2026-11-24・お財布の中） */
   .wl-dt { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px; border-radius: 16px; background: linear-gradient(90deg, #fff4e3, #ffeefe); border: 1px solid #f6dcc0; }
   .wl-dt img { width: 46px; flex: none; }

@@ -17,6 +17,7 @@
   --font:"Poppins","Noto Sans JP","Hiragino Kaku Gothic ProN",system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box}
+*{touch-action:manipulation} /* ★ 2026-12-02 iPhone・iPad でダブルタップしても拡大しない */
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit;text-decoration:none}

@@ -245,8 +245,26 @@
 
   /* ── ホーム ── */
   function greet() { const h = new Date().getHours(); return h < 4 ? "夜ふかし中だね" : h < 11 ? "おはよう" : h < 17 ? "こんにちは" : "こんばんは"; }
-  /* ★ II：イベントは無い（初代はイベント中の倍率とミッションの札を出していた） */
-  function eventCard() { return ""; }
+  /* ★ II：イベントは無い（初代はイベント中の倍率とミッションの札を出していた）
+     ★★ 2026-12-02 ご指定「今後 MagiLex の問題を拡充していく予定（今回は行わない）。反応経路スコアアタックの下にも同じような形で告知を」
+        → 反応経路スコアアタックの入口（mcl-route.js の .rtb）と同じ形の告知の札（押せない・見た目は css/mcl.css の .ntc）。
+          問題を足したら、ここの文を変えるか、noticeCard() を "" にもどす */
+  const NTC_SPR = ["....wwww....", ".....ww.....", ".....ww.....", "....w..w....", "...w....w...", "..wmmmmmmw..", ".wmmmmmmmmw.", ".wmmymmmmmw.", "wmmmmmmymmmw", "wmmmmmmmmmmw", "wwwwwwwwwwww", "............"];
+  const NTC_C = { w: "#ffffff", m: "#ff5fd2", y: "#ffe14d" };
+  function noticeCard() {
+    let s = '<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">';
+    NTC_SPR.forEach((row, y) => {
+      for (let x = 0; x < 12;) {
+        const ch = row.charAt(x);
+        if (ch === ".") { x++; continue; }
+        let w = 1; while (x + w < 12 && row.charAt(x + w) === ch) w++;
+        s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="1" fill="' + NTC_C[ch] + '"/>'; x += w;
+      }
+    });
+    return '<div class="ntc" role="note"><span class="ntc-ic">' + s + "</svg></span>" +
+      '<span class="ntc-t"><small>COMING SOON</small><b>問題の拡充を予定しています</b><em>新しい問題を、これから順に追加していきます。追加したら、お知らせでお伝えします</em></span>' +
+      '<span class="ntc-go">予告</span></div>';
+  }
   /* 計算なしの印（各セットの「計算以外の問題だけ」のボタンで使う。★ 2026-11-13 ホームの計算なしモードの切りかえは外した＝設定で切りかえる） */
   const NOCALC_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3.2" rx="1" fill="currentColor" opacity=".55"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><circle cx="9" cy="16.6" r="1.1" fill="currentColor"/><circle cx="12" cy="16.6" r="1.1" fill="currentColor"/><path d="M3 21 21 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   /* ══ ★ II：WP（Wisdom Point）と交換所は入れない（2026-11-23 ご回答：交換の品が初代のアイテムだったため）══ */
@@ -314,7 +332,8 @@
       (window.MCLBingo ? MCLBingo.bannerHTML() : "") +
       /* ★★ 2026-11-13 ケミカル・ルート＝反応経路スコアアタック（mcl-route.js・ご指定「ホームのビンゴの真下に」） */
       (window.MCLRoute ? MCLRoute.bannerHTML() : "") +
-      eventCard() +
+      /* ★★ 2026-12-02 問題の拡充の予告（反応経路スコアアタックの真下・同じ形） */
+      noticeCard() +
       /* ★★ 2026-10-22 大問セット・単元マップへの入口（中身は「大問」タブ） */
       '<button class="bigl" data-a="tab" data-tab="big"><span class="bigl-i">' + ic("exam") + '</span><span class="bigl-t"><b>大問セット・単元マップ</b><small>難関・標準・基礎セットと単元ごとの習得は「大問」タブにあります・' + tt.mas + " / " + tt.total + " 習得</small></span>" + ic("chevR") + "</button>" +
       rwCard() +
