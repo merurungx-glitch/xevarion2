@@ -60,6 +60,13 @@ export const EVENT_MAILS = [
     body: 'XEVARION II は β版を終えて、正式版（VER 1.0.0）になりました。いつも遊んでくださって、ありがとうございます。\n記念に、みなさんへ 7,000 XEVA と 💎200 をお届けします。ガチャやショップで使ってください。\n受け取り期限は 12/31（木）23:59 です。\nNGX × ISHIDA Production',
     items: { xeva: 7000, gem: 200 },
   },
+  // ★ 2026-12-07 ご指定「ジェフユナイテッド千葉が鹿島に 3-2 で勝利したので 3,000 XEVA を配布」（初代の勝利記念の配布と同じ考え方・期限は記念プレゼントと同じ 12/31）
+  {
+    id: 'jef-kashima-1207', at: jst('2026-12-07 01:55'), until: jst('2027-01-01 00:00'),   // at＝この配布を入れた版を送った時刻
+    title: 'ジェフ千葉 勝利記念プレゼント',
+    body: 'ジェフユナイテッド市原・千葉が、鹿島アントラーズに 3-2 で勝利しました！\n勝利を記念して、みなさんへ 3,000 XEVA をお届けします。\n受け取り期限は 12/31（木）23:59 です。\nNGX × ISHIDA Production',
+    items: { xeva: 3000 },
+  },
 ];
 function eventMails(now) {
   return EVENT_MAILS.filter((m) => now >= m.at && (!m.until || now < m.until))

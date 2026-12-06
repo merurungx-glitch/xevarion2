@@ -35,10 +35,10 @@
       '<div class="sjlist">' + SJL.map((s) => '<button class="sjr' + (s === SJ ? " on" : "") + '" data-a="subj" data-v="' + s.id + '" style="--c:' + s.c + '"><span class="sjr-i">' + sjIc(s) + '</span><span class="sjr-t"><b>' + esc(s.nm) + "<small>" + esc(s.en) + "</small></b><em>" + esc(s.lead || "") + "</em></span>" +
         (s === SJ ? '<i class="sjr-now">いま</i>' : sjNew(s) ? '<em class="sj-new">NEW</em>' : ic("chevR")) + "</button>").join("") + "</div>");
   }
-  /* セットの段（難関・標準・基礎）のうち、この科目にあるものの名前（「難関・標準・基礎」／物理は「基礎」） */
+  /* セットの段のうち、この科目にあるものの名前（化学「難関・応用・標準・基礎」／物理「標準」）。★★ 2026-12-07 5段階（M.LVS・M.LVN） */
   function lvNames() {
     const g = Object.keys(D.GRP || {}).map(Number);
-    return [["o", "難関"], ["s", "標準"], ["b", "基礎"]].filter((p) => g.some((n) => M.lvOf(n) === p[0])).map((p) => p[1]).join("・") || "大問";
+    return M.LVS.filter((v) => g.some((n) => M.lvOf(n) === v)).map((v) => M.LVN[v]).join("・") || "大問";
   }
   const XEVA_IMG = window.X2 ? window.X2.asset("ui/xeva-64.webp") : "";   /* ★ II の XEVA の絵 */
   const $ = (s, r) => (r || document).querySelector(s);
@@ -108,6 +108,11 @@
     /* ★★ 2026-10-15 フラッシュカード（重なったカード）・特設予想問題（新聞） */
     flash: '<rect class="b" x="7.5" y="6" width="13" height="14" rx="2.2"/><rect class="f" x="3.4" y="4.2" width="12.6" height="14" rx="2.2" transform="rotate(-8 9.7 11.2)"/><rect class="f" x="7.5" y="6" width="13" height="14" rx="2.2"/><path class="f" d="M10.6 10.6h6.6M10.6 14h4.4"/>',
     news: '<path class="b" d="M5 4.5h12.5v15H6.5A1.5 1.5 0 0 1 5 18z"/><path class="f" d="M5 4h13v16H6.8A1.8 1.8 0 0 1 5 18.2z"/><path class="f" d="M18 8h1.6A1.4 1.4 0 0 1 21 9.4v8.8a1.8 1.8 0 0 1-3.6 0"/><path class="f" d="M8 7.8h7M8 11h3.2M8 14.2h7M8 17h5"/><rect class="a" x="12.6" y="10" width="2.6" height="2.4" rx=".5"/>',
+    /* ★★ 2026-12-07 段の印：標準＝ひらいた本・基礎＝積み木（若葉は入門へ） */
+    book: '<path class="b" d="M3.5 6.2C6 5.3 9 5.5 12 7.2v12.3c-3-1.7-6-1.9-8.5-1z"/><path class="f" d="M12 7.2C9 5.5 6 5.3 3.5 6.2v12.3C6 17.6 9 17.8 12 19.5c3-1.7 6-1.9 8.5-1V6.2C18 5.3 15 5.5 12 7.2z"/><path class="f" d="M12 7.2v12.3"/>',
+    blocks: '<rect class="b" x="4" y="13" width="7" height="7" rx="1.2"/><rect class="f" x="4" y="13" width="7" height="7" rx="1.2"/><rect class="f" x="13" y="13" width="7" height="7" rx="1.2"/><rect class="f" x="8.5" y="4" width="7" height="7" rx="1.2"/>',
+    /* ★★ 2026-12-07 前の問いの答え（つながり） */
+    link: '<path class="b" d="M8.6 15.4l6.8-6.8"/><path class="f" d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l3.1-3.1a3.6 3.6 0 0 0-5.1-5.1l-1.3 1.3"/><path class="f" d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-3.1 3.1a3.6 3.6 0 0 0 5.1 5.1l1.3-1.3"/>',
   };
   const ic = (n, cls) => '<svg class="di' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (DI[n] || "") + "</svg>";
 
@@ -146,11 +151,12 @@
       "<li>1日で進めるのは「習得中」まで。その日は<b>「まだ習得中になっていない問題だけ」</b>で解くと、むだがありません。</li>" +
       "<li>問題の一覧の右の小さな字（あと1日 など）は、最短で習得できるまでの日数です。</li></ul>";
   }
-  const UI = { recIds: null, libIds: [], lastWrong: [], grp: 1, sgrp: 4, bgrp: 12, gkind: "o", gid: "", psub: "sets", gfrom: "" };
-  try { UI.psub = sessionStorage.getItem("mcl_psub") || "sets"; UI.gfrom = sessionStorage.getItem("mcl_gfrom") || ""; } catch (e) {}
-  /* ★★ 2026-10-14 基礎タブ（gkind "b"）・単元別の基礎レベル（rlv "b"）・ホームの基礎セットの組（bgrp） */
-  const GK_OK = { o: 1, s: 1, b: 1, r: 1 }, RLV_OK = { o: 1, s: 1, b: 1 };
-  try { UI.grp = Number(sessionStorage.getItem("mcl_grp")) || 1; UI.sgrp = Number(sessionStorage.getItem("mcl_sgrp")) || 4; UI.bgrp = Number(sessionStorage.getItem("mcl_bgrp")) || 8; const gk = sessionStorage.getItem("mcl_gkind"); UI.gkind = GK_OK[gk] ? gk : "o"; UI.gid = sessionStorage.getItem("mcl_gid") || ""; const rv = sessionStorage.getItem("mcl_rlv"); UI.rlv = RLV_OK[rv] ? rv : "o"; } catch (e) {}
+  const UI = { recIds: null, libIds: [], lastWrong: [], grp: 1, sgrp: 4, bgrp: 12, kgrp: 0, igrp: 0, gkind: "o", gid: "", psub: "sets", gfrom: "" };
+  try { UI.psub = sessionStorage.getItem("mcl_psub") || "sets"; UI.gfrom = sessionStorage.getItem("mcl_gfrom") || ""; UI.gmore = !!sessionStorage.getItem("mcl_gmore"); } catch (e) {}
+  /* ★★ 2026-10-14 基礎タブ（gkind "b"）・単元別の基礎レベル（rlv "b"）・ホームの基礎セットの組（bgrp）
+     ★★ 2026-12-07 5段階：s＝応用・b＝標準（記号は前のまま）・k＝基礎（kgrp）・i＝入門（igrp） */
+  const GK_OK = { o: 1, s: 1, b: 1, k: 1, i: 1, r: 1 }, RLV_OK = { o: 1, s: 1, b: 1, k: 1, i: 1 };
+  try { UI.grp = Number(sessionStorage.getItem("mcl_grp")) || 1; UI.sgrp = Number(sessionStorage.getItem("mcl_sgrp")) || 4; UI.bgrp = Number(sessionStorage.getItem("mcl_bgrp")) || 8; UI.kgrp = Number(sessionStorage.getItem("mcl_kgrp")) || 0; UI.igrp = Number(sessionStorage.getItem("mcl_igrp")) || 0; const gk = sessionStorage.getItem("mcl_gkind"); UI.gkind = GK_OK[gk] ? gk : "o"; UI.gid = sessionStorage.getItem("mcl_gid") || ""; const rv = sessionStorage.getItem("mcl_rlv"); UI.rlv = RLV_OK[rv] ? rv : "o"; } catch (e) {}
 
   /* ── 設定の見た目 ── */
   function applySettings() {
@@ -390,20 +396,20 @@
       const ts = Object.keys(D.T).filter((t) => D.T[t].f === f);
       return '<div class="tm-f"><h3 style="--c:' + D.F[f].c + '"><i></i>' + D.F[f].nm + "<small>" + ts.length + "単元</small></h3><div class=\"tm-g\">" + ts.map(topicTile).join("") + "</div></div>";
     }).join("");
-    const grpAll = Object.keys(D.GRP || { 1: "" }).map(Number), grps = grpAll.filter((g) => M.lvOf(g) === "o"), sgrps = grpAll.filter((g) => M.isStd(g)), bgrps = grpAll.filter((g) => M.isBasic(g));
-    if (grps.indexOf(UI.grp) < 0) UI.grp = grps[0];
-    if (sgrps.length && sgrps.indexOf(UI.sgrp) < 0) UI.sgrp = sgrps[0];
-    if (bgrps.length && bgrps.indexOf(UI.bgrp) < 0) UI.bgrp = bgrps[0];
-    const seg = (cls, list, cur, act) => list.length > 1 ? '<div class="seg grp' + cls + '">' + list.map((g) => '<button class="' + (g === cur ? "on" : "") + '" data-a="' + act + '" data-v="' + g + '">' + esc(D.GRP[g]) + "</button>").join("") + "</div>" : "";
+    /* ★★ 2026-12-07 5段階：段ごとに「見出し・説明・組の切りかえ（UI の記号）」。ある段だけ出す */
+    const grpAll = Object.keys(D.GRP || { 1: "" }).map(Number);
+    const BIG = { o: ["入試の大問をまるごと（改題）", "grp", ""], s: ["マーク式の大問をまるごと（改題）・難関セットとは別", "sgrp", " std"],
+      b: ["教科書レベルの大問をまるごと（改題）", "bgrp", " bas"], k: ["教科書の基本問題を作り直した大問・まずはここから", "kgrp", " bas"], i: ["はじめて学ぶ人のための大問", "igrp", " bas"] };
+    const lvs = M.LVS.filter((v) => grpAll.some((g) => M.lvOf(g) === v));
+    lvs.forEach((v) => { const l = grpAll.filter((g) => M.lvOf(g) === v), k = BIG[v][1]; if (l.indexOf(UI[k]) < 0) UI[k] = l[0]; });
+    /* ★ 2026-12-07 組が5つ以上（基礎セット1〜6）は3列に折り返す（1列だと文字が2行に折れる） */
+    const seg = (cls, list, cur, act) => list.length > 1 ? '<div class="seg grp' + cls + (list.length > 4 ? " many" : "") + '">' + list.map((g) => '<button class="' + (g === cur ? "on" : "") + '" data-a="' + act + '" data-v="' + g + '">' + esc(D.GRP[g]) + "</button>").join("") + "</div>" : "";
     const jump = (id, t, c) => '<button class="bj" data-a="bigJump" data-v="' + id + '" style="--c:' + c + '">' + t + "</button>";
     return psegHTML("big") + '<p class="pt-sub">' + esc(SJ.big || "大問") + "をまるごと解く<b>" + lvNames() + "セット</b>（練習・計算以外だけ）と、単元ごとの習得のようす（単元マップ）。</p>" +
-      '<div class="bjs">' + (grps.length ? jump("bk-o", "難関セット", "#3b5bff") : "") + (sgrps.length ? jump("bk-s", "標準セット", "#e64980") : "") + (bgrps.length ? jump("bk-b", "基礎セット", "#12b886") : "") + jump("tmap", "単元マップ", "#f59f00") + "</div>" +
-      (grps.length ? '<h2 class="sec" id="bk-o">難関セット<small>入試の大問をまるごと（改題）</small></h2>' + seg("", grps, UI.grp, "grp") +
-        bookCard(UI.grp) + '<div class="sets">' + setCards(UI.grp) + "</div>" : "") +
-      (sgrps.length ? '<h2 class="sec" id="bk-s">標準セット<small>マーク式の大問をまるごと（改題）・難関セットとは別</small></h2>' + seg(" std", sgrps, UI.sgrp, "sgrp") +
-        bookCard(UI.sgrp) + '<div class="sets">' + setCards(UI.sgrp) + "</div>" : "") +
-      (bgrps.length ? '<h2 class="sec" id="bk-b">基礎セット<small>教科書レベルの大問をまるごと（改題）・まずはここから</small></h2>' + seg(" bas", bgrps, UI.bgrp, "bgrp") +
-        bookCard(UI.bgrp) + '<div class="sets">' + setCards(UI.bgrp) + "</div>" : "") +
+      '<div class="bjs">' + lvs.map((v) => jump("bk-" + v, LV[v] + "セット", GK[v].c)).join("") + jump("tmap", "単元マップ", "#f59f00") + "</div>" +
+      lvs.map((v) => { const B = BIG[v], cur = UI[B[1]];
+        return '<h2 class="sec" id="bk-' + v + '">' + LV[v] + "セット<small>" + B[0] + "</small></h2>" + seg(B[2], grpAll.filter((g) => M.lvOf(g) === v), cur, B[1]) +
+          bookCard(cur) + '<div class="sets">' + setCards(cur) + "</div>"; }).join("") +
       '<h2 class="sec" id="tmap">単元マップ<small>' + tt.mas + " / " + tt.total + " 習得</small></h2>" + fields;
   }
 
@@ -549,24 +555,28 @@
      ・そのタブの中身の説明は、タブの下に1行だけ（前は4つぶんの説明をまとめて上に書いていた）。 */
   const GK = {
     o: { nm: "難関", ic: "exam", c: "#3b5bff", d: "入試の大問（改題）を小問の範囲ごとに分けたセットと、その範囲ごとの関連問題です。" },
-    s: { nm: "標準", ic: "target", c: "#e64980", d: "マーク式の大問（改題）と、大問ごとの関連問題です。セットごとに、改題のあとに関連問題をまとめています。" },
-    b: { nm: "基礎", ic: "leaf", c: "#12b886", d: "教科書レベルの大問（改題）と、大問ごとの関連問題です。まずはここから。" },
+    s: { nm: "応用", ic: "target", c: "#e64980", d: "マーク式の大問（改題）と、大問ごとの関連問題です。セットごとに、改題のあとに関連問題をまとめています。" },
+    b: { nm: "標準", ic: "book", c: "#12b886", d: "教科書レベルの大問（改題）と、大問ごとの関連問題です。" },
+    /* ★★ 2026-12-07 新しい段「基礎」（教科書の基本問題の改題）・「入門」（これから） */
+    k: { nm: "基礎", ic: "blocks", c: "#f08c00", d: "教科書の基本問題を作り直した大問（改題）です。用語・性質・かんたんな計算を1問ずつ確かめられます。まずはここから。" },
+    i: { nm: "入門", ic: "leaf", c: "#74b816", d: "はじめて学ぶ人のための大問（改題）です。" },
     r: { nm: "単元別", ic: "atom", c: "#0aa2c0", d: "関連問題を単元ごとに並べかえたものです（問題を足すと自動で加わります）。" },
   };
-  const LV = { o: "難関", s: "標準", b: "基礎" };
-  const RLV_D = { o: "入試の大問（難関セット）の関連問題を、単元ごとに並べかえたものです。", s: "マーク式の大問（標準セット）の関連問題を、単元ごとに並べかえたものです。", b: "教科書レベルの大問（基礎セット）の関連問題を、単元ごとに並べかえたものです。" };
+  const LV = M.LVN;   /* ★★ 2026-12-07 難関・応用・標準・基礎・入門 */
+  const RLV_D = { o: "入試の大問（難関セット）の関連問題を、単元ごとに並べかえたものです。", s: "マーク式の大問（応用セット）の関連問題を、単元ごとに並べかえたものです。", b: "教科書レベルの大問（標準セット）の関連問題を、単元ごとに並べかえたものです。",
+    k: "教科書の基本問題（基礎セット）の関連問題を、単元ごとに並べかえたものです。", i: "入門セットの関連問題を、単元ごとに並べかえたものです。" };
   /* ★ 2026-12-03 この科目にある段（タブ）だけ：えらんでいた段が無い科目では、ある段の最初へ */
   function kindHas(all, k) { return k === "r" ? all.some((g) => g.kind === "r") : all.some((g) => (g.kind === "x" || g.kind === "o") && M.lvOf(g.grp) === k); }
-  function curKind(all) { all = all || M.groups(); return GK_OK[UI.gkind] && kindHas(all, UI.gkind) ? UI.gkind : ["o", "s", "b", "r"].find((k) => kindHas(all, k)) || "r"; }
+  function curKind(all) { all = all || M.groups(); return GK_OK[UI.gkind] && kindHas(all, UI.gkind) ? UI.gkind : M.LVS.concat("r").find((k) => kindHas(all, k)) || "r"; }
   function pgSets() {
     const all = M.groups(), kind = curKind(all);
     /* 難関タブ＝難関の組の改題（kind o）＋小問の範囲ごとの関連問題（kind x）／標準・基礎タブ＝その組の改題＋大問ごとの関連問題（kind x）／
        単元別問題タブ＝関連問題を単元ごとに並べかえたもの（kind r・難関 t:／標準 ts:／基礎 tb:） */
     const inTab = (g, k) => k === "r" ? g.kind === "r" : (g.kind === "x" || g.kind === "o") && M.lvOf(g.grp) === k;
     const rlvHas = (v) => all.some((g) => g.kind === "r" && (g.lv || "o") === v);
-    const rlv = RLV_OK[UI.rlv] && rlvHas(UI.rlv) ? UI.rlv : ["o", "s", "b"].find(rlvHas) || "o";
+    const rlv = RLV_OK[UI.rlv] && rlvHas(UI.rlv) ? UI.rlv : M.LVS.find(rlvHas) || "o";
     const gs = all.filter((g) => inTab(g, kind)), cnt = (l) => l.reduce((a, g) => a + g.ids.length, 0);
-    const rlvSeg = (lvN) => '<div class="seg rlv">' + ["o", "s", "b"].filter((v) => gs.some((g) => (g.lv || "o") === v)).map((v) => '<button class="' + (rlv === v ? "on" : "") + '" data-a="rlv" data-v="' + v + '" style="--c:' + GK[v].c + '">' + ic(GK[v].ic) + "<span>" + LV[v] + "レベル" + (lvN ? "<small>" + lvN(v) + "問</small>" : "") + "</span></button>").join("") + "</div>";
+    const rlvSeg = (lvN) => '<div class="seg rlv">' + M.LVS.filter((v) => gs.some((g) => (g.lv || "o") === v)).map((v) => '<button class="' + (rlv === v ? "on" : "") + '" data-a="rlv" data-v="' + v + '" style="--c:' + GK[v].c + '">' + ic(GK[v].ic) + "<span>" + LV[v] + "レベル" + (lvN ? "<small>" + lvN(v) + "問</small>" : "") + "</span></button>").join("") + "</div>";
     /* ★★ 2026-10-13 絞り込み・並び替えを使っているか */
     const flat = gsActive(kind).length > 0 || GSF.sort !== "def";
     const pool = kind === "r" ? gs.filter((g) => (g.lv || "o") === rlv) : gs;
@@ -574,14 +584,14 @@
     let body = "";
     if (flat) {
       body = (kind === "r" ? rlvSeg(null) : "") + gsFlatHTML(shown, kind);
-    } else if (kind === "s" || kind === "b") {
+    } else if (kind !== "o" && kind !== "r") {   /* 応用・標準・基礎・入門 */
       /* ★★ 2026-10-14 ご指定「標準の左の線は 標準1の改題全ての後に関連問題、標準2…と続くようにして、それぞれまとめて」：
          組ごとに ①改題（第1問〜第5問）をまとめて → ②その組の関連問題（第1問の関連問題〜）を、左に線のある段にまとめて。基礎タブも同じ形 */
       const sgs = Object.keys(D.GRP || {}).map(Number).filter((g) => M.lvOf(g) === kind);
       body = sgs.map((gp) => {
         const lo = gs.filter((g) => g.grp === gp && g.kind === "o"), lx = gs.filter((g) => g.grp === gp && g.kind === "x");
         if (!lo.length && !lx.length) return "";
-        return '<section class="gs-grp" style="--c:' + (gcol(gp) || GK[kind].c) + '"><h2 class="sec">' + esc(D.GRP[gp]) + "<small>改題 " + cnt(lo) + "問 ＋ 関連 " + cnt(lx) + "問</small></h2>" +
+        return '<section class="gs-grp" style="--c:' + (gcol(gp) || GK[kind].c) + '"><h2 class="sec">' + esc(D.GRP[gp]) + "<small>改題 " + cnt(lo) + "問" + (lx.length ? " ＋ 関連 " + cnt(lx) + "問" : "") + "</small></h2>" +   /* ★ 2026-12-07 関連問題の無い組（新しい基礎）は「＋ 関連 0問」を出さない */
           (D.GRPSUB && D.GRPSUB[gp] ? '<p class="gs-gsub">' + esc(D.GRPSUB[gp]) + "</p>" : "") +
           (lo.length ? '<h3 class="gs-dai">改題<small>' + cnt(lo) + "問・" + lo.length + "セット</small></h3>" + '<div class="gcards">' + lo.map(gCard).join("") + "</div>" : "") +
           (lx.length ? '<h4 class="gs-rel">' + ic("atom") + "<span>" + esc(D.GRP[gp]) + " の関連問題</span><small>" + cnt(lx) + "問・" + lx.length + "セット</small></h4>" + '<div class="gcards rel">' + lx.map(gCard).join("") + "</div>" : "") +
@@ -609,7 +619,7 @@
     /* ★★ 2026-10-07 ごほうびはセットの問題数で変わる（分けたセットは大問ぶんを問題数で分けた額）→ 幅で出す */
     const m = M.mult(), rws = gs.filter((g) => !g.view && (kind !== "r" || (g.lv || "o") === rlv)).map((g) => M.groupReward(g));
     const rg = (k) => { if (!rws.length) return "+0"; const a = Math.min.apply(null, rws.map((r) => r[k])) * m, b = Math.max.apply(null, rws.map((r) => r[k])) * m; return "+" + nf(a) + (a === b ? "" : "〜" + nf(b)); };
-    const tabs = ["o", "s", "b", "r"].filter((k) => k === "r" || k === kind || all.some((g) => inTab(g, k)));
+    const tabs = M.LVS.concat("r").filter((k) => k === "r" || k === kind || all.some((g) => inTab(g, k)));
     return psegHTML("sets") +
       '<div class="gtabs n' + tabs.length + '" role="tablist">' + tabs.map((k) => '<button class="gt' + (kind === k ? " on" : "") + '" role="tab" aria-selected="' + (kind === k) + '" data-a="gkind" data-v="' + k + '" style="--c:' + GK[k].c + '"><span class="gt-i">' + ic(GK[k].ic) + "</span><b>" + GK[k].nm + "</b><small>" + cnt(all.filter((g) => inTab(g, k))) + "問</small></button>").join("") + "</div>" +
       '<p class="gt-d" style="--c:' + GK[kind].c + '">' + GK[kind].d + "開くと問題の一覧から解けます。ぜんぶ習得したら<b>確認テスト</b>に挑戦しよう。</p>" +
@@ -624,34 +634,61 @@
     if (!g) return pgSets();
     const st = M.groupStat(g), rw = M.groupReward(g), m = M.mult(), un = st.total - st.mas, ge = M.groupEta(g);
     /* ★★ 2026-10-13 単元ごとのまとまり（kind r）は「単元別問題」タブのもの */
-    const head = g.kind === "o" ? esc(D.GRP ? D.GRP[g.grp] : "難関セット") + "・改題" : g.kind === "x" ? esc(D.GRP[g.grp] || "標準セット") + "・関連問題" : "単元別問題・" + LV[g.lv || "o"] + "レベル・" + esc(D.F[g.f].nm);
+    const head = g.kind === "o" ? esc(D.GRP ? D.GRP[g.grp] : "難関セット") + "・改題" : g.kind === "x" ? esc(D.GRP[g.grp] || LV[M.lvOf(g.grp)] + "セット") + "・関連問題" : "単元別問題・" + LV[g.lv || "o"] + "レベル・" + esc(D.F[g.f].nm);
     const rows = g.ids.map((id, i) => { const x = D.BY[id], stt = M.status(id); return '<button class="qrow st-' + stt + '" data-a="detail" data-id="' + id + '"><span class="qn">' + (i + 1) + '</span><span class="qdot" title="' + ST_LB[stt] + '"></span><span class="qtx">' + esc(short(id, 70)) + '</span><span class="qmeta">' + etaHTML(id) + '<span class="qd">' + "★".repeat(x.d) + "</span></span></button>"; }).join("");
     /* ★★ 2026-10-12 まだ習得中になっていない（未解答・まちがえた）問題の数 */
     const fr = g.ids.filter((id) => { const t = M.status(id); return t === "new" || t === "ng"; }).length;
     return '<div class="backbar"><button class="back" data-a="gback">' + ic("chevL") + (UI.gfrom === "big" ? "大問・模試" : UI.gfrom === "lib" ? "問題一覧" : UI.gfrom === "home" ? "ホーム" : "問題セット") + "</button></div>" +
       '<section class="gh" style="--c:' + gColor(g) + '">' + ringW(st.total ? st.mas / st.total : 0, 86, 8, "<b>" + st.mas + "</b><small>/" + st.total + "</small>") +
       '<div class="gh-t"><small>' + head + "</small><h1>" + (g.part ? esc(g.dai) + ' <span class="gh-lb">' + esc(g.lb) + "</span>" : esc(g.nm)) + "</h1>" + (g.part && g.sub ? '<p class="gh-sub">' + esc(g.sub) + "</p>" : "") + "<p>" + (st.cfPass ? "🏅 確認テスト合格ずみ" : st.done ? "🏆 完全習得！確認テストを受けられます" : "あと <b>" + un + "問</b> で完全習得" + (ge.done ? "" : '<span class="gh-eta">（最短' + (ge.days <= 0 ? "で今日" : "あと" + ge.days + "日") + "）</span>")) + (st.acc != null ? "・正答 " + pctTxt(st.acc) : "") + "</p></div></section>" +
-      '<div class="gacts">' +
-      '<button class="cta" data-a="gplay" data-g="' + g.id + '"><span class="cta-i">' + ic("shuffle") + '</span><span class="cta-t"><b>全問を解く（' + st.total + "問）</b><small>順番はシャッフル・1問ずつ答え合わせ</small></span>" + ic("chevR") + "</button>" +
-      /* ★★ 2026-10-22 ご指定「計算問題以外の出題はそれぞれのセットで」：このセットの計算以外の問題だけ（ホームの計算なしモードがオフでも使える） */
-      (function () { const nc = g.ids.filter((id) => !M.isCalc(D.BY[id])).length; return nc && nc < g.ids.length ? '<button class="mode-b nc" data-a="gplayNoCalc" data-g="' + g.id + '"><span class="mi nc">' + NOCALC_IC + "</span><span><b>計算以外の問題だけ（" + nc + "問）</b><small>計算問題（" + (g.ids.length - nc) + "問）をとばして、知識・考え方の問題だけをシャッフルで</small></span>" + ic("chevR") + "</button>" : ""; })() +
-      '<button class="mode-b" data-a="gplayUn" data-g="' + g.id + '"' + (un ? "" : " disabled") + '><span class="mi p">' + ic("target") + "</span><span><b>まだ習得していない問題だけ（" + un + "問）</b><small>" + (un ? "習得ずみの問題はとばします（シャッフル）" : "すべて習得ずみ！") + "</small></span>" + ic("chevR") + "</button>" +
-      /* ★★ 2026-10-12 ご指定「習得中までしかできない場合でも、習得中になっていない問題のみに絞り込んで」 */
-      (fr && fr < un ? '<button class="mode-b" data-a="gplayFresh" data-g="' + g.id + '"><span class="mi f">' + ic("spark") + "</span><span><b>まだ習得中になっていない問題だけ（" + fr + "問）</b><small>未解答・まちがえた問題だけ。今日すすめられる問題です（習得中の問題は次の日以降に）</small></span>" + ic("chevR") + "</button>" : "") +
-      /* ★★ 2026-10-23 ご指定「習得中から完全習得待ちで、今日習得にできる問題のみ出題」 */
-      (ge.today ? '<button class="mode-b" data-a="gplayToday" data-g="' + g.id + '"><span class="mi td">' + ic("flag") + "</span><span><b>今日習得にできる問題だけ（" + ge.today + "問）</b><small>習得中の問題のうち、今日ヒントなしで正解すると「習得」になる問題（シャッフル）</small></span>" + ic("chevR") + "</button>" : "") +
-      '<button class="mode-b conf' + (st.done ? " rdy" : "") + '" data-a="gconf" data-g="' + g.id + '"' + (st.done ? "" : " disabled") + '><span class="mi c">' + ic("medal") + "</span><span><b>確認テスト（全" + st.total + "問）</b><small>" +
-      (g.view ? (st.done ? "ヒントなし・全問正解で合格（このまとまりは ごほうびなし）" : "ぜんぶ習得すると受けられます（このまとまりは ごほうびなし）") : st.done ? (st.cfPass ? "合格ずみ（もう一度受けられます。ごほうびは1回だけ）" : "ヒントなし・全問正解で合格 <b>+" + rw.cf * m + " XEVA</b>") : "ぜんぶ習得すると受けられます（全問正解で +" + rw.cf * m + " XEVA）") + "</small></span>" + ic("chevR") + "</button>" +
-      /* ★★ 2026-10-27 ご指定「各セットに模試モードは要りません」→ 組をまるごと解く冊子（mcl-book.js）へ */
-      (g.kind === "o" && g.grp && window.MCLBook && MCLBook.idsOf(g.grp).length ? '<button class="mode-b bk" data-a="bookOpen" data-g="' + g.grp + '"><span class="mi">' + ic("exam") + "</span><span><b>模試の冊子で解く（" + esc(D.GRP[g.grp] || "") + "・全" + MCLBook.idsOf(g.grp).length + "問）</b><small>この組の大問をぜんぶ冊子のように並べて、最後にまとめて採点。解答・解説つき</small></span>" + ic("chevR") + "</button>" : "") +
-      "</div>" +
-      (g.view ? '<p class="gs-rw view">' + ic("gift") + "<span>このまとまりは並べかえて見るためのものです。ごほうびは" + (g.lv === "s" ? "標準タブの<b>大問ごとの関連問題</b>" : g.lv === "b" ? "基礎タブの<b>大問ごとの関連問題</b>" : "難関タブの<b>小問の範囲ごとの関連問題</b>") + "で受け取れます</span></p>"
+      gActsHTML(g, st, rw, m, un, ge, fr) +
+      (g.view ? '<p class="gs-rw view">' + ic("gift") + "<span>このまとまりは並べかえて見るためのものです。ごほうびは" + (g.lv && g.lv !== "o" ? LV[g.lv] + "タブの<b>大問ごとの関連問題</b>" : "難関タブの<b>小問の範囲ごとの関連問題</b>") + "で受け取れます</span></p>"
         : '<p class="gs-rw">' + ic("gift") + "<span>完全習得 <b>+" + rw.gm * m + "</b>" + (st.gm ? " ✓" : "") + "・確認テスト <b>+" + rw.cf * m + "</b>" + (st.cfPass ? " ✓" : "") + " XEVA" + (rw.v > 1 ? "<small>20問以上なので2倍</small>" : "") + "</span></p>") +
       '<h2 class="sec">問題の一覧<small>押すと問題と解説</small></h2><div class="lib-cnt"><span>' + st.total + '問</span><span class="lg-lg"><i class="st-new"></i>未解答<i class="st-ng"></i>まちがえた<i class="st-ok"></i>習得中<i class="st-mas"></i>習得</span></div>' +
       '<details class="mexp"><summary>' + ic("help") + " 習得・完全習得までの流れ（最短で次の日）</summary>" + masterHelpHTML() + "</details>" +
       '<section class="lg glist">' + rows + "</section>" +
       /* ★★ 2026-10-12 このセットをリセット（目立たないように一番下） */
       '<div class="g-rst"><button class="g-reset" data-a="gReset" data-g="' + g.id + '">' + ic("undo") + "このセットをリセット</button><small>記録を消して、もう一度習得・ごほうびの受け取りができます</small></div>";
+  }
+
+  /* ══ ★★ 2026-12-07 ご指定「問題セットを解こうとしたときに、表示されている項目が多く、どれを押して始めるのか分かりづらい」══
+     ・いちばん上に「はじめる」ボタンを1つだけ大きく出す。中身はいまの進み方で変わる：
+       まだ1問も解いていない → 全問（シャッフル）／解きはじめた → まだ習得中になっていない問題（なければ 今日習得にできる問題 → 未習得）／
+       ぜんぶ習得 → 確認テスト／確認テストも合格 → もう一度ぜんぶ
+     ・ほかの解き方（全問・計算以外だけ・未習得だけ・確認テスト など）は「ほかの解き方」の中にたたむ（押すと開く・開いたかは覚えておく）。
+       それぞれのボタンの中身と動きは前と同じ */
+  function gActsHTML(g, st, rw, m, un, ge, fr) {
+    const nc = g.ids.filter((id) => !M.isCalc(D.BY[id])).length;
+    let pk;
+    if (st.done && !st.cfPass) pk = "conf";
+    else if (!st.seen) pk = "all";
+    else if (un) pk = fr ? (fr < un ? "fresh" : "un") : ge.today ? "today" : "un";
+    else pk = "all";
+    const P0 = {
+      all: [st.seen ? "もう一度ぜんぶ解く" : "はじめる", "全" + st.total + "問をシャッフルで1問ずつ", "gplay"],
+      fresh: ["つづきから", "未解答・まちがえた " + fr + "問", "gplayFresh"],
+      un: ["つづきから", "まだ習得していない " + un + "問" + (fr ? "" : "・次の日以降の正解で習得"), "gplayUn"],
+      today: ["今日の仕上げ", "ヒントなしで正解すると習得になる " + ge.today + "問", "gplayToday"],
+      conf: ["確認テストに挑戦", "全" + st.total + "問・ヒントなし・全問正解で合格" + (g.view ? "" : "（+" + nf(rw.cf * m) + " XEVA）"), "gconf"],
+    }[pk];
+    const main = '<button class="gstart" data-a="' + P0[2] + '" data-g="' + g.id + '" style="--c:' + gColor(g) + '"><span class="gst-i">' + ic("play") + '</span><span class="gst-t"><em>' + (pk === "conf" ? "ぜんぶ習得！" : st.seen ? "ここから" : "まずはここから") + "</em><b>" + P0[0] + "</b><small>" + P0[1] + "</small></span>" + ic("chevR") + "</button>";
+    const more = [], nm = [];
+    const add = (n, h) => { nm.push(n); more.push(h); };
+    if (pk !== "all") add("全問", '<button class="mode-b" data-a="gplay" data-g="' + g.id + '"><span class="mi">' + ic("shuffle") + "</span><span><b>全問を解く（" + st.total + "問）</b><small>順番はシャッフル・1問ずつ答え合わせ</small></span>" + ic("chevR") + "</button>");
+    /* ★★ 2026-10-22 ご指定「計算問題以外の出題はそれぞれのセットで」：このセットの計算以外の問題だけ（ホームの計算なしモードがオフでも使える） */
+    if (nc && nc < g.ids.length) add("計算以外だけ", '<button class="mode-b nc" data-a="gplayNoCalc" data-g="' + g.id + '"><span class="mi nc">' + NOCALC_IC + "</span><span><b>計算以外の問題だけ（" + nc + "問）</b><small>計算問題（" + (g.ids.length - nc) + "問）をとばして、知識・考え方の問題だけをシャッフルで</small></span>" + ic("chevR") + "</button>");
+    if (pk !== "un") add("未習得だけ", '<button class="mode-b" data-a="gplayUn" data-g="' + g.id + '"' + (un ? "" : " disabled") + '><span class="mi p">' + ic("target") + "</span><span><b>まだ習得していない問題だけ（" + un + "問）</b><small>" + (un ? "習得ずみの問題はとばします（シャッフル）" : "すべて習得ずみ！") + "</small></span>" + ic("chevR") + "</button>");
+    /* ★★ 2026-10-12 ご指定「習得中までしかできない場合でも、習得中になっていない問題のみに絞り込んで」 */
+    if (fr && fr < un && pk !== "fresh") add("習得中になっていないだけ", '<button class="mode-b" data-a="gplayFresh" data-g="' + g.id + '"><span class="mi f">' + ic("spark") + "</span><span><b>まだ習得中になっていない問題だけ（" + fr + "問）</b><small>未解答・まちがえた問題だけ。今日すすめられる問題です（習得中の問題は次の日以降に）</small></span>" + ic("chevR") + "</button>");
+    /* ★★ 2026-10-23 ご指定「習得中から完全習得待ちで、今日習得にできる問題のみ出題」 */
+    if (ge.today && pk !== "today") add("今日習得にできるだけ", '<button class="mode-b" data-a="gplayToday" data-g="' + g.id + '"><span class="mi td">' + ic("flag") + "</span><span><b>今日習得にできる問題だけ（" + ge.today + "問）</b><small>習得中の問題のうち、今日ヒントなしで正解すると「習得」になる問題（シャッフル）</small></span>" + ic("chevR") + "</button>");
+    if (pk !== "conf") add("確認テスト", '<button class="mode-b conf' + (st.done ? " rdy" : "") + '" data-a="gconf" data-g="' + g.id + '"' + (st.done ? "" : " disabled") + '><span class="mi c">' + ic("medal") + "</span><span><b>確認テスト（全" + st.total + "問）</b><small>" +
+      (g.view ? (st.done ? "ヒントなし・全問正解で合格（このまとまりは ごほうびなし）" : "ぜんぶ習得すると受けられます（このまとまりは ごほうびなし）") : st.done ? (st.cfPass ? "合格ずみ（もう一度受けられます。ごほうびは1回だけ）" : "ヒントなし・全問正解で合格 <b>+" + rw.cf * m + " XEVA</b>") : "ぜんぶ習得すると受けられます（全問正解で +" + rw.cf * m + " XEVA）") + "</small></span>" + ic("chevR") + "</button>");
+    /* ★★ 2026-10-27 ご指定「各セットに模試モードは要りません」→ 組をまるごと解く冊子（mcl-book.js）へ */
+    if (g.kind === "o" && g.grp && window.MCLBook && MCLBook.idsOf(g.grp).length) add("模試の冊子", '<button class="mode-b bk" data-a="bookOpen" data-g="' + g.grp + '"><span class="mi">' + ic("exam") + "</span><span><b>模試の冊子で解く（" + esc(D.GRP[g.grp] || "") + "・全" + MCLBook.idsOf(g.grp).length + "問）</b><small>この組の大問をぜんぶ冊子のように並べて、最後にまとめて採点。解答・解説つき</small></span>" + ic("chevR") + "</button>");
+    return '<div class="gacts">' + main +
+      (more.length ? '<details class="gmore"' + (UI.gmore ? " open" : "") + '><summary data-a="gmoreT">' + ic("list") + "<span><b>ほかの解き方</b><small>" + esc(nm.join("・")) + "</small></span></summary>" +
+        '<div class="gmore-b">' + more.join("") + "</div></details>" : "") + "</div>";
   }
 
   /* ── 問題一覧 ── */
@@ -802,7 +839,7 @@
       '<div class="tools-g"><section class="card"><h2 class="sec0">' + ic("calc") + ' 関数電卓</h2><div id="calcHere"></div></section>' +
       '<section class="card"><h2 class="sec0">' + ic("table") + " " + CONST_T + "</h2>" + constHTML() + "</section></div>" +
       '<section class="card"><h2 class="sec0">' + ic("card") + " 公式カード</h2>" + formHTML() + "</section>" +
-      '<section class="card about"><h2 class="sec0">' + ic("help") + ' このアプリについて</h2><p>' + SJ.aboutLead + "</p><ul><li>問題は、" + SJ.aboutSrc + "（" + D.Q.filter((x) => x.g === "o").length + "問" + (Object.keys(D.GRP || {}).some((g) => M.lvOf(Number(g)) === "o") ? "・難関セット" + Object.keys(D.GRP || {}).filter((g) => M.lvOf(Number(g)) === "o").length + "組" : "") + (Object.keys(D.GRP || {}).some((g) => M.isStd(Number(g))) ? "・マーク式の標準セット" + Object.keys(D.GRP || {}).filter((g) => M.isStd(Number(g))).length + "組" : "") + (Object.keys(D.GRP || {}).some((g) => M.isBasic(Number(g))) ? "・教科書レベルの基礎セット" + Object.keys(D.GRP || {}).filter((g) => M.isBasic(Number(g))).length + "組" : "") + "）と、数値や条件を変えた関連問題（" + D.Q.filter((x) => x.g === "r").length + "問）です。</li>" + (SJL.length > 1 ? "<li>科目（" + SJL.map((s) => esc(s.nm)).join("・") + "）は、ホームのいちばん上か、上のバーの科目の札で切りかえられます。学習の記録は科目ごと・設定は共通です。</li>" : "") + "<li>記録とメモは XEVARION II のアカウントで同期されます。</li></ul></section>";
+      '<section class="card about"><h2 class="sec0">' + ic("help") + ' このアプリについて</h2><p>' + SJ.aboutLead + "</p><ul><li>問題は、" + SJ.aboutSrc + "（" + D.Q.filter((x) => x.g === "o").length + "問" + M.LVS.map((v) => { const n = Object.keys(D.GRP || {}).filter((g) => M.lvOf(Number(g)) === v).length; return n ? "・" + { o: "", s: "マーク式の", b: "教科書レベルの", k: "教科書の基本問題の", i: "" }[v] + LV[v] + "セット" + n + "組" : ""; }).join("") + "）と、数値や条件を変えた関連問題（" + D.Q.filter((x) => x.g === "r").length + "問）です。</li>" + (SJL.length > 1 ? "<li>科目（" + SJL.map((s) => esc(s.nm)).join("・") + "）は、ホームのいちばん上か、上のバーの科目の札で切りかえられます。学習の記録は科目ごと・設定は共通です。</li>" : "") + "<li>記録とメモは XEVARION II のアカウントで同期されます。</li></ul></section>";
   }
   after.tools = () => { mountCalc($("#calcHere")); };
 
@@ -887,7 +924,12 @@
     /* ★★ 2026-10-06c ご指定「メモの描く欄で画面の位置を PC などで移動できない」：紙を動かす・拡大縮小（MagiLex のメモと同じ）。
        view … s＝拡大率、ox/oy＝紙のどこを左上に見ているか（紙の幅＝1）。線は紙の座標のまま＝見え方だけを変える。
        動かし方：ホイール（Shift で横）・Ctrl/⌘＋ホイールで拡大・「移動」（手のひら）でドラッグ・マウスの中ボタン・スペースを押しながら・2本指（ピンチで拡大）。 */
-    view: { s: 1, ox: 0, oy: 0 }, hand: false, space: false, pans: null, ptrs: {} };
+    view: { s: 1, ox: 0, oy: 0 }, hand: false, space: false, pans: null, ptrs: {},
+    /* ★★ 2026-12-07 描き方の作り直し：ink＝線だけの層・inkOk＝いまの見え方で描けている・raf＝組み直しの予約・rect/dpr＝キャンバスの位置と画素の倍率・
+       pen＝置いているペン・curId＝線を書いている指（ペン）・svT＝保存の予約・mks＝あとで印を付ける問題 */
+    ink: null, inkOk: false, raf: 0, rect: null, dpr: 1, pen: null, curId: null, svT: 0, mks: new Set(),
+    /* inkFull＝線を全部描き直す（線が変わった・拡大が変わった）・inkV＝PAD.ink を描いたときの見え方・ink2＝ずらすときの入れかえ用 */
+    inkFull: true, inkV: null, ink2: null };
   const PAD_PAGES = 10;  /* 紙の長さ（幅の10倍）。下へいくらでも書き足せる（★★ 2026-10-12 6→10・ご指定「メモの領域をより拡大」） */
   /* ★★ 2026-10-16 ご指定「メモの左右で表示できる領域を広く。いまは色が薄くなっていてずらせない」：
      紙の左右に、それぞれ幅の PAD_SIDE 倍の余白を足した（全体で幅の2倍）。ふつうの大きさでも左右へずらして書ける。
@@ -902,16 +944,32 @@
     return s;
   }
   function padSt() { return PAD.st || (PAD.st = padLoad()); }
-  function padSave() { try { localStorage.setItem(PAD_KEY, JSON.stringify(padSt())); } catch (e) {} paintPadBtn(); }
+  /* ★★ 2026-12-07 保存（全部の線を JSON にして localStorage へ）は重い（線 600本で 約0.8MB）。線を書き終えるたび・文字を打つたびには保存せず、
+     手を止めて 0.6秒たってから（書いている間はさらに待つ）＝padSaveSoon。閉じる・次の問題・アプリを離れるときは、待たずにすぐ（padFlush） */
+  function padSave() { padSaveNow(); paintPadBtn(); }
+  function padSaveNow() { clearTimeout(PAD.svT); PAD.svT = 0; try { localStorage.setItem(PAD_KEY, JSON.stringify(padSt())); } catch (e) {} }
+  function padSaveSoon() {
+    clearTimeout(PAD.svT);
+    PAD.svT = setTimeout(function go() { if (PAD.cur) { PAD.svT = setTimeout(go, 400); return; } padFlush(); }, 600);
+    paintPadBtn();
+  }
+  /* 待っている保存と、メモを使った印（ビンゴ）を、いますぐ */
+  function padFlush() {
+    if (PAD.svT) padSaveNow();
+    if (PAD.mks.size) { const ids = Array.from(PAD.mks); PAD.mks.clear(); ids.forEach((id) => padMark(id)); }
+  }
   function padHas() { const s = padSt(); return s.strokes.length > 0 || s.text.trim().length > 0; }
   /* ★★ 2026-10-31 いま解いている問題（演習・フラッシュカード）にメモの板を使った印（ビンゴのメモのマス） */
-  function padMark() {
+  function padCurId() {
     try {
       let id = P && P.ids ? P.ids[P.i] : null;
       if (!id && window.MCLFlash && MCLFlash.on() && MCLFlash.curId) id = MCLFlash.curId();
-      if (id && M.markPad) M.markPad(id);
-    } catch (e) {}
+      return id || null;
+    } catch (e) { return null; }
   }
+  function padMark(id) { try { id = id || padCurId(); if (id && M.markPad) M.markPad(id); } catch (e) {} }
+  /* ★★ 2026-12-07 手書きの線では、印は保存といっしょにあとで付ける（記録の読み書きで次の線が引っかからないように）。どの問題かは、いま決めておく */
+  function padMarkSoon() { const id = padCurId(); if (id) PAD.mks.add(id); }
   function paintPadBtn() { const b = $('[data-a="pad"]'); if (b) { b.classList.toggle("has", padHas()); b.classList.toggle("on", PAD.open); } }
   function padColors() { return document.documentElement.dataset.theme === "dark" ? ["#eef1ff", "#ff7b8a", "#7da2ff"] : ["#26304f", "#e5484d", "#2f6bff"]; }
   function padBuild() {
@@ -931,7 +989,12 @@
       '<label class="pad-auto"><input type="checkbox" id="padAuto"' + (padSt().auto ? " checked" : "") + "><span>次の問題で消す</span></label></div>" +
       '<div class="pad-b"><canvas class="pad-cv" id="padCv"></canvas><textarea class="pad-ta" id="padTa" placeholder="計算や考えたことを書けます。&#10;（アカウントで同期されます）"></textarea><div class="pad-calc" id="padCalc"></div><div class="pad-const" id="padConst"></div></div>';
     const ta = $("#padTa"); ta.value = padSt().text;
-    const syncText = () => { const was = padSt().text; padSt().text = ta.value; padSave(); if (ta.value.trim() && ta.value !== was) padMark(); };
+    /* ★★ 2026-12-07 打っている間（input・変換の確定）は、保存を手を止めてからに。決めたとき（change・blur）はすぐ */
+    const syncText = (ev) => {
+      const was = padSt().text; padSt().text = ta.value;
+      if (ev && (ev.type === "input" || ev.type === "compositionend")) padSaveSoon(); else padSave();
+      if (ta.value.trim() && ta.value !== was) padMark();
+    };
     ["input", "change", "blur", "compositionend"].forEach((ev) => ta.addEventListener(ev, syncText));
     $("#padAuto").addEventListener("change", (e) => { padSt().auto = e.target.checked ? 1 : 0; padSave(); toast(e.target.checked ? "次の問題でメモを消します" : "メモを残します"); });
     padBindCanvas();
@@ -991,34 +1054,139 @@
     v.s = ns; v.ox = px - fx / ns; v.oy = py - fy / ns;
     padClamp(); padDraw();
   }
+  /* ★★ 2026-12-07 ご指定「iPad で手書きのメモの動きがたまに重たくなる」：描き方を作り直した。
+     前は、ペンや指が動くたび（1秒に 60〜120回）に、紙の線を全部（最大 600本）描き直していた＝線がたまるほど重くなる（iPad はキャンバスも大きい）。
+     手元の試験（線 600本）：書いている間の1コマが 約50ms（ふだんは 約8ms）＝動きがかくかくしていた。
+     ・線は別のキャンバス PAD.ink（いまの見え方で描いた線だけの層）に描いておく。書いている間は、増えた点のぶんだけを描き足す（padInkAdd）。
+     ・画面（#padCv）＝方眼・紙の端・目じるし＋PAD.ink。組み直すのは 1コマに1回まで（padReq → padCompose）。
+     ・線を全部描き直すのは、紙を動かす・拡大する・戻す・消す・大きさが変わったときだけ（padDraw）。確定した線は形（Path2D）を覚えておき、見えていない線は飛ばす。
+     ・紙を動かしただけ（拡大は同じ）のときは、前の絵をずらして、出てきた帯の線だけを描く（padPan → padInkShift）。
+     ・キャンバスの画素は 600万まで。大きさが変わらなければ作り直さない。 */
+  const PAD_MAXPX = 6e6;
+  const PATHS = new WeakMap();   /* 確定した線 → { pa: 形（紙の座標）, bb: [左, 上, 右, 下] }（記録の JSON には入れない） */
   function padFit() {
     const cv = $("#padCv"); if (!cv) return;
     const r = cv.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    padDraw();
+    let dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (r.width * r.height * dpr * dpr > PAD_MAXPX) dpr = Math.sqrt(PAD_MAXPX / (r.width * r.height));
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    const ink = PAD.ink || (PAD.ink = document.createElement("canvas"));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    if (ink.width !== w || ink.height !== h) { ink.width = w; ink.height = h; }
+    PAD.rect = r; PAD.dpr = w / r.width;
+    padDrawNow();
   }
-  function padDraw() {
-    const cv = $("#padCv"); if (!cv || !cv.width) return;
-    const g = cv.getContext("2d"), W = cv.width, H = cv.height;
-    const off = PAD.off || (PAD.off = document.createElement("canvas"));
-    if (off.width !== W || off.height !== H) { off.width = W; off.height = H; }
-    const og = off.getContext("2d"); og.clearRect(0, 0, W, H);
-    const cols = padColors(), V = PAD.view;
-    /* ★★ 2026-10-13 スマホ（紙の幅がせまい）でも線が細くなりすぎないように、画面上の太さに下限を */
-    const dpr = Math.min(3, window.devicePixelRatio || 1), penMin = 2.4 * dpr / V.s, erMin = 20 * dpr / V.s;
-    padSt().strokes.concat(PAD.cur ? [PAD.cur] : []).forEach((s) => {
-      const p = s.p; if (!p || !p.length) return;
-      og.save(); og.setTransform(V.s, 0, 0, V.s, -V.ox * V.s * W, -V.oy * V.s * W); og.lineCap = "round"; og.lineJoin = "round";
-      og.globalCompositeOperation = s.e ? "destination-out" : "source-over";
-      og.strokeStyle = cols[s.c || 0] || cols[0];
-      og.lineWidth = Math.max((s.e ? 0.05 : 0.0055) * W, s.e ? erMin : penMin);
-      og.beginPath(); og.moveTo(p[0][0] * W, p[0][1] * W);
-      if (p.length === 1) og.lineTo(p[0][0] * W + 0.1, p[0][1] * W);
-      for (let i = 1; i < p.length; i++) og.lineTo(p[i][0] * W, p[i][1] * W);
-      og.stroke(); og.restore();
+  /* 線の太さ（紙の幅＝1）。★★ 2026-10-13 スマホ（紙の幅がせまい）でも細くなりすぎないように、画面の上の太さに下限 */
+  function padLw(e, W) {
+    const k = PAD.view.s * W, d = PAD.dpr || 1;
+    return e ? Math.max(0.05, 20 * d / k) : Math.max(0.0055, 2.4 * d / k);
+  }
+  function padPath(s) {
+    const live = s === PAD.cur;
+    let c = live ? null : PATHS.get(s);
+    if (c) return c;
+    const p = s.p, pa = new Path2D();
+    let x0 = p[0][0], y0 = p[0][1], x1 = x0, y1 = y0;
+    pa.moveTo(x0, y0);
+    if (p.length === 1) pa.lineTo(x0 + 1e-4, y0);
+    for (let i = 1; i < p.length; i++) {
+      const x = p[i][0], y = p[i][1];
+      pa.lineTo(x, y);
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+    c = { pa, bb: [x0, y0, x1, y1] };
+    if (!live) PATHS.set(s, c);
+    return c;
+  }
+  /* 紙の範囲 [x0, x1]×[y0, y1] にかかる線を、いまの見え方で g に描く（切り抜き・消しておくのは呼ぶ側） */
+  function padInkDraw(g, x0, y0, x1, y1) {
+    const W = PAD.ink.width, V = PAD.view, k = V.s * W, cols = padColors();
+    g.setTransform(k, 0, 0, k, -Math.round(V.ox * k), -Math.round(V.oy * k)); g.lineCap = "round"; g.lineJoin = "round";
+    const lwP = padLw(0, W), lwE = padLw(1, W);
+    const one = (s) => {
+      if (!s || !s.p || !s.p.length) return;
+      const c = padPath(s), b = c.bb, lw = s.e ? lwE : lwP, h = lw / 2;
+      if (b[2] + h < x0 || b[0] - h > x1 || b[3] + h < y0 || b[1] - h > y1) return;   /* 範囲にかからない線は飛ばす */
+      g.globalCompositeOperation = s.e ? "destination-out" : "source-over";
+      g.strokeStyle = cols[s.c || 0] || cols[0];
+      g.lineWidth = lw;
+      g.stroke(c.pa);
+    };
+    const list = padSt().strokes;
+    for (let i = 0; i < list.length; i++) one(list[i]);
+    one(PAD.cur);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over";
+  }
+  function padInkDone() { const V = PAD.view; PAD.inkV = { s: V.s, ox: V.ox, oy: V.oy, W: PAD.ink.width, H: PAD.ink.height }; PAD.inkOk = true; PAD.inkFull = false; }
+  /* 線を全部、いまの見え方で PAD.ink に描き直す（見えていない線は飛ばす） */
+  function padInkAll() {
+    const cv = $("#padCv"), ink = PAD.ink; if (!cv || !ink || !cv.width) return;
+    const W = ink.width, H = ink.height, V = PAD.view, k = V.s * W, g = ink.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H);
+    padInkDraw(g, V.ox, V.oy, V.ox + W / k, V.oy + H / k);
+    padInkDone();
+  }
+  /* ★★ 2026-12-07 紙を動かしただけ（拡大は同じ）：前の絵を (dx, dy) 画素ずらして使い、出てきた帯にかかる線だけを描く */
+  function padInkShift(dx, dy) {
+    const a = PAD.ink, W = a.width, H = a.height, V = PAD.view, k = V.s * W;
+    const b = PAD.ink2 || (PAD.ink2 = document.createElement("canvas"));
+    if (b.width !== W || b.height !== H) { b.width = W; b.height = H; }
+    const g = b.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H);
+    g.drawImage(a, dx, dy);
+    PAD.ink = b; PAD.ink2 = a;
+    /* 出てきた帯（重ならないように：左右の帯は、上下の帯をのぞいた高さ） */
+    const ya = dy > 0 ? dy : 0, yb = dy < 0 ? H + dy : H, rs = [];
+    if (dx > 0) rs.push([0, ya, dx, yb - ya]); else if (dx < 0) rs.push([W + dx, ya, -dx, yb - ya]);
+    if (dy > 0) rs.push([0, 0, W, dy]); else if (dy < 0) rs.push([0, H + dy, W, -dy]);
+    rs.forEach((r) => {
+      if (r[2] <= 0 || r[3] <= 0) return;
+      g.save(); g.beginPath(); g.rect(r[0], r[1], r[2], r[3]); g.clip();
+      padInkDraw(g, V.ox + r[0] / k, V.oy + r[1] / k, V.ox + (r[0] + r[2]) / k, V.oy + (r[1] + r[3]) / k);
+      g.restore();
     });
+    padInkDone();
+  }
+  /* 書いている線 s の、点 i0 から先だけを描き足す（PAD.ink と画面の両方に。消しゴムは下の方眼を見せるために画面を組み直す） */
+  function padInkAdd(s, i0) {
+    const cv = $("#padCv"), ink = PAD.ink;
+    if (!cv || !ink || !cv.width) return;
+    if (!PAD.inkOk) { padReq(); return; }   /* 全部の描き直しを待っている：そのとき s もいっしょに描かれる */
+    const W = cv.width, V = PAD.view, k = V.s * W, p = s.p, cols = padColors();
+    const put = (g, op) => {
+      g.save();
+      g.setTransform(k, 0, 0, k, -Math.round(V.ox * k), -Math.round(V.oy * k)); g.lineCap = "round"; g.lineJoin = "round";
+      g.globalCompositeOperation = op; g.strokeStyle = cols[s.c || 0] || cols[0]; g.lineWidth = padLw(s.e, W);
+      g.beginPath();
+      const a = p[Math.max(0, i0 - 1)];
+      g.moveTo(a[0], a[1]);
+      if (i0 === 0) g.lineTo(a[0] + 1e-4, a[1]);
+      for (let i = Math.max(1, i0); i < p.length; i++) g.lineTo(p[i][0], p[i][1]);
+      g.stroke(); g.restore();
+    };
+    put(ink.getContext("2d"), s.e ? "destination-out" : "source-over");
+    if (s.e || PAD.raf) padReq();
+    else put(cv.getContext("2d"), "source-over");
+  }
+  /* 画面を組み直す：方眼・紙の端・目じるし → 線（PAD.ink）→ 消しゴムの丸 */
+  function padCompose() {
+    const cv = $("#padCv"); if (!cv || !cv.width || !PAD.ink) return;
+    const W = cv.width, H = cv.height, V = PAD.view, k = V.s * W;
+    /* ★★ 2026-12-07 見え方の位置を画素にそろえる（ずれは1画素未満）＝紙を動かしたとき、前の絵を画素単位でずらして使える。
+       線を描くときの位置も Math.round で整数に（小数の誤差で、線のふちの濃さが描き直しとずれないように） */
+    V.ox = Math.round(V.ox * k) / k; V.oy = Math.round(V.oy * k) / k;
+    if (!PAD.inkOk) {
+      const iv = PAD.inkV, dx = iv ? Math.round((iv.ox - V.ox) * k) : 0, dy = iv ? Math.round((iv.oy - V.oy) * k) : 0;
+      if (PAD.inkFull || PAD.cur || !iv || iv.s !== V.s || iv.W !== W || iv.H !== H || Math.abs(dx) > W * 0.6 || Math.abs(dy) > H * 0.6) padInkAll();
+      else if (dx || dy) padInkShift(dx, dy);
+      else padInkDone();
+    }
+    const g = cv.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over";
     g.clearRect(0, 0, W, H);
     /* 方眼（紙の幅に24マス・正方形）。紙といっしょに動く */
     const step = W / 24 * V.s, gx0 = -((V.ox * W * V.s) % step), gy0 = -((V.oy * W * V.s) % step);
@@ -1034,48 +1202,68 @@
     const totW = 1 + PAD_SIDE * 2, visW = 1 / V.s, barW = Math.max(18, W * Math.min(1, visW / totW)), barX = (W - barW) * ((V.ox + PAD_SIDE) / Math.max(0.001, totW - visW));
     if (visW < totW - 0.001) g.fillRect(Math.max(0, Math.min(W - barW, barX)), H - Math.max(4, W / 160), barW, Math.max(3, W / 220));
     g.restore();
-    g.drawImage(off, 0, 0);
+    g.drawImage(PAD.ink, 0, 0);
     if (PAD.er && PAD.ptr) {
       g.save(); g.beginPath(); g.arc((PAD.ptr[0] - V.ox) * V.s * W, (PAD.ptr[1] - V.oy) * V.s * W, 0.025 * W * V.s, 0, Math.PI * 2);
       g.fillStyle = "rgba(229,72,77,.12)"; g.fill(); g.setLineDash([5, 4]); g.strokeStyle = "rgba(229,72,77,.8)"; g.lineWidth = Math.max(1.4, W / 620); g.stroke(); g.restore();
     }
   }
+  function padReq() { if (!PAD.raf) PAD.raf = requestAnimationFrame(() => { PAD.raf = 0; padCompose(); }); }
+  /* 線・見え方が変わった：線を全部描き直して組み直す（1コマに1回まで）。padDrawNow はすぐ（大きさを変えた直後） */
+  function padDraw() { PAD.inkOk = false; PAD.inkFull = true; padReq(); }
+  function padDrawNow() { PAD.inkOk = false; PAD.inkFull = true; if (PAD.raf) { cancelAnimationFrame(PAD.raf); PAD.raf = 0; } padCompose(); }
+  /* ★★ 2026-12-07 紙の位置だけ動いた（拡大は同じ）：組み直すときに、前の絵をずらして使う */
+  function padPan() { PAD.inkOk = false; padReq(); }
   function padBindCanvas() {
     const cv = $("#padCv");
-    /* 画面の点 → 紙の座標（見え方 PAD.view を逆にたどる） */
-    const raw = (ev) => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.width]; };
+    /* 画面の点 → 紙の座標（見え方 PAD.view を逆にたどる）。
+       ★★ 2026-12-07 キャンバスの位置は、さわり始め・大きさを変えたときに測ったもの（PAD.rect）を使う（動くたびには測らない） */
+    const box = () => PAD.rect || (PAD.rect = cv.getBoundingClientRect());
+    const raw = (ev) => { const r = box(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.width]; };
     const pt = (ev) => { const a = raw(ev), V = PAD.view; return [a[0] / V.s + V.ox, a[1] / V.s + V.oy]; };
     const panning = () => !!PAD.pans;
+    /* ★★ 2026-12-07 手のひら：ペンを置いている間に画面にふれた指（手のひら）は使わない */
+    const penDown = () => PAD.pen != null && !!PAD.ptrs[PAD.pen];
     /* ホイール：上下（Shift で左右）に紙を動かす。Ctrl/⌘ を押しながらで拡大縮小 */
     cv.addEventListener("wheel", (ev) => {
       ev.preventDefault();
-      const r = cv.getBoundingClientRect(), V = PAD.view;
+      const r = (PAD.rect = cv.getBoundingClientRect()), V = PAD.view;
       if (ev.ctrlKey || ev.metaKey) { const a = raw(ev); padZoomAt(Math.exp(-ev.deltaY * 0.0022), a[0], a[1]); return; }
       const dx = ev.shiftKey ? ev.deltaY : ev.deltaX, dy = ev.shiftKey ? 0 : ev.deltaY;
       V.ox += dx / (r.width * V.s); V.oy += dy / (r.width * V.s);
-      padClamp(); padDraw();
+      padClamp(); padPan();
     }, { passive: false });
     cv.addEventListener("contextmenu", (ev) => { if (PAD.hand || PAD.pans) ev.preventDefault(); });
+    cv.addEventListener("pointerenter", () => { PAD.rect = null; });
     cv.addEventListener("pointerdown", (ev) => {
       ev.preventDefault();
+      if (ev.pointerType === "touch" && penDown()) return;
       try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
-      if (ev.pointerType === "mouse" || ev.isPrimary) { PAD.ptrs = {}; PAD.pans = null; }   /* 取りこぼした指の記録を残さない */
+      PAD.rect = cv.getBoundingClientRect();
+      if (ev.pointerType === "pen") {
+        /* ペンを置いた：先にふれていた指（手のひら）の書きかけの線はやめる（紙の移動は下でやめる） */
+        PAD.pen = ev.pointerId;
+        if (PAD.cur) { PAD.cur = null; PAD.curId = null; padDraw(); }
+      }
+      if (ev.pointerType === "mouse" || ev.isPrimary) { PAD.ptrs = {}; if (PAD.pans) { PAD.pans = null; cv.classList.remove("panning"); } }   /* 取りこぼした指の記録を残さない */
       PAD.ptrs[ev.pointerId] = raw(ev);
       const ids = Object.keys(PAD.ptrs);
       /* 2本指：書きかけの線は捨てて、動かす・ピンチで拡大 */
       if (ids.length >= 2) {
-        PAD.cur = null;
-        const a = PAD.ptrs[ids[0]], b = PAD.ptrs[ids[1]];
-        PAD.pans = { two: true, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 0.01 };
-        cv.classList.add("panning"); padDraw(); return;
+        const had = !!PAD.cur;
+        PAD.cur = null; PAD.curId = null;
+        const a = PAD.ptrs[ids[0]], b = PAD.ptrs[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 0.01;
+        PAD.pans = { two: true, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, d, d0: d, zoom: false };
+        cv.classList.add("panning"); if (had) padDraw(); return;
       }
       if (PAD.hand || PAD.space || ev.button === 1) { PAD.pans = { two: false, x: PAD.ptrs[ev.pointerId][0], y: PAD.ptrs[ev.pointerId][1] }; cv.classList.add("panning"); return; }
       if (ev.button > 0) return;
       PAD.ptr = pt(ev);
-      PAD.cur = { c: PAD.col, e: PAD.er ? 1 : 0, p: [PAD.ptr] };
-      padDraw();
+      PAD.cur = { c: PAD.col, e: PAD.er ? 1 : 0, p: [PAD.ptr] }; PAD.curId = ev.pointerId;
+      padInkAdd(PAD.cur, 0);
     });
     cv.addEventListener("pointermove", (ev) => {
+      if (ev.pointerType === "touch" && penDown()) return;
       if (PAD.ptrs[ev.pointerId]) PAD.ptrs[ev.pointerId] = raw(ev);
       if (panning()) {
         ev.preventDefault();
@@ -1083,33 +1271,50 @@
         if (P2.two && ids.length >= 2) {
           const a = PAD.ptrs[ids[0]], b = PAD.ptrs[ids[1]], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 0.01;
           V.ox -= (mx - P2.mx) / V.s; V.oy -= (my - P2.my) / V.s;
-          const f = d / P2.d; if (Math.abs(f - 1) > 0.002) padZoomAt(f, mx, my);
+          /* ★★ 2026-12-07 指の間が 4% 変わるまでは拡大しない（2本指で動かすだけのとき、拡大がゆれて毎回全部描き直しにならないように） */
+          if (!P2.zoom && Math.abs(d / P2.d0 - 1) > 0.04) P2.zoom = true;
+          const f = d / P2.d; if (P2.zoom && Math.abs(f - 1) > 0.002) padZoomAt(f, mx, my);
           P2.mx = mx; P2.my = my; P2.d = d;
         } else if (!P2.two) {
           const c = PAD.ptrs[ev.pointerId] || raw(ev);
           V.ox -= (c[0] - P2.x) / V.s; V.oy -= (c[1] - P2.y) / V.s; P2.x = c[0]; P2.y = c[1];
         }
-        padClamp(); padDraw(); return;
+        padClamp(); padPan(); return;
       }
       PAD.ptr = pt(ev);
-      if (!PAD.cur) { if (PAD.er) padDraw(); return; }
+      const s = PAD.cur;
+      if (!s || ev.pointerId !== PAD.curId) { if (PAD.er) padReq(); return; }
       ev.preventDefault();
-      const q = PAD.ptr, last = PAD.cur.p[PAD.cur.p.length - 1];
-      if (Math.abs(q[0] - last[0]) < 0.002 && Math.abs(q[1] - last[1]) < 0.002) return;
-      PAD.cur.p.push([+q[0].toFixed(4), +q[1].toFixed(4)]);
-      padDraw();
+      /* ★★ 2026-12-07 動きの間の点（getCoalescedEvents）も拾う＝速く書いても線がなめらか。近すぎる点は足さない（拡大しているときはこまかく） */
+      let evs = null;
+      try { evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : null; } catch (e) { evs = null; }
+      if (!evs || !evs.length) evs = [ev];
+      const n0 = s.p.length, th = 0.002 / Math.max(1, PAD.view.s);
+      for (let i = 0; i < evs.length; i++) {
+        const q = pt(evs[i]), last = s.p[s.p.length - 1];
+        if (Math.abs(q[0] - last[0]) < th && Math.abs(q[1] - last[1]) < th) continue;
+        s.p.push([+q[0].toFixed(4), +q[1].toFixed(4)]);
+      }
+      if (s.p.length > n0) padInkAdd(s, n0);
+      else if (PAD.er) padReq();
     });
     const end = (ev) => {
-      if (ev && ev.pointerId != null) delete PAD.ptrs[ev.pointerId];
+      const id = ev && ev.pointerId != null ? ev.pointerId : null;
+      if (id != null) {
+        if (id === PAD.pen) PAD.pen = null;
+        else if (ev.pointerType === "touch" && penDown()) return;
+        delete PAD.ptrs[id];
+      }
       if (PAD.pans) { if (!Object.keys(PAD.ptrs).length || !PAD.pans.two) { PAD.pans = null; cv.classList.remove("panning"); } return; }
-      if (!PAD.cur) return;
-      const s = padSt(); s.strokes.push(PAD.cur); PAD.cur = null;
-      if (s.strokes.length > 600) s.strokes.splice(0, s.strokes.length - 600);
-      padSave(); padDraw();
-      padMark();
+      if (!PAD.cur || (id != null && id !== PAD.curId)) return;   /* 線を書いていない指が離れただけ */
+      const s = padSt(); s.strokes.push(PAD.cur); PAD.cur = null; PAD.curId = null;
+      if (s.strokes.length > 600) { s.strokes.splice(0, s.strokes.length - 600); padDraw(); }
+      /* 線はもう画面と PAD.ink に描いてある＝描き直さない。保存と印は手を止めてから */
+      padSaveSoon();
+      padMarkSoon();
     };
     cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
-    cv.addEventListener("pointerleave", (ev) => { if (PAD.pans) return; end(ev); if (PAD.ptr) { PAD.ptr = null; if (PAD.er) padDraw(); } });
+    cv.addEventListener("pointerleave", (ev) => { if (PAD.pans) return; end(ev); if (PAD.ptr) { PAD.ptr = null; if (PAD.er) padReq(); } });
     /* スペースを押しているあいだはドラッグで紙を動かす（PC） */
     window.addEventListener("keydown", (ev) => {
       if (ev.code !== "Space" || !PAD.open || PAD.tab !== "draw") return;
@@ -1141,6 +1346,7 @@
     requestAnimationFrame(padFit);
   }
   function padClose() {
+    padFlush();
     PAD.open = false;
     const pl = $("#play"); if (pl) pl.classList.remove("pad-on", "pad-full");
     PAD.full = false;
@@ -1149,12 +1355,16 @@
   }
   /* 次の問題に進むとき：「次の問題で消す」がオンなら消す */
   function padNext() {
+    padFlush();   /* ★★ 2026-12-07 待っている保存・印は、問題が変わる前に */
     const s = padSt();
     if (s.auto && padHas()) { s.strokes = []; s.text = ""; const ta = $("#padTa"); if (ta) ta.value = ""; padSave(); padDraw(); }
     if (PAD.open && PAD.tab === "const") paintPadConst();
   }
   window.addEventListener("storage", (e) => { if (e.key === PAD_KEY && !PAD.open) { PAD.st = null; paintPadBtn(); } });
   window.addEventListener("xeva:synced", () => { if (!PAD.open) { PAD.st = null; } });
+  /* ★★ 2026-12-07 待っている保存・印は、アプリを離れる・見えなくなるときにすぐ */
+  window.addEventListener("pagehide", padFlush);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") padFlush(); });
 
   /* ── 単元・セット・問題のシート ── */
   function openTopic(t) {
@@ -1188,6 +1398,17 @@
       (S.full && bn ? '<p class="sh-note">' + ic("gift") + " 模試の冊子ではじめて 60%・80%・100% をこえると +" + R.set60 * m + "・+" + R.set80 * m + "・+" + R.set100 * m + " XEVA" + (m > 1 ? "（いまは" + m + "倍）" : "") + "</p>" : "") +
       (n ? '<div class="g-rst sh"><button class="g-reset" data-a="exReset" data-set="' + k + '">' + ic("undo") + "模試の記録をリセット</button><small>挑戦の記録を消して、60%・80%・100% のごほうびをもう一度もらえます</small></div>" : ""));
   }
+  /* ★★ 2026-12-07 ご指定「（特に物理で）前の方の問題の答えがわからないと解けない問題がある → 対策を」：
+     前の問いの結果を使う問題には、データに pre（前の問いの答え）を書く。問題をシャッフル・復習・おすすめなどでばらばらに解いても、
+     その問題で使う結果を見られる。解く画面では閉じておく（先に自分で解きたい人のため・押すと開く）・解説の板では開いておく。
+     ヒントとは別（開いても「ヒントを使った」にならない＝習得は進む） */
+  function preHTML(q, open) {
+    const L = q && q.pre ? (Array.isArray(q.pre) ? q.pre : [q.pre]) : [];
+    if (!L.length) return "";
+    const lb = L.map((x) => (String(x).match(/^問\s?\d+/) || [""])[0]).filter(Boolean);
+    return '<details class="pre"' + (open ? " open" : "") + "><summary>" + ic("link") + "<span><b>前の問いの答え</b><small>" + (lb.length ? esc(lb.join("・")) + " の結果を" : "前の問いの結果を") + "この問題で使います" + (open ? "" : "（押すと見られます）") + "</small></span></summary><ul>" +
+      L.map((x) => "<li>" + fmt(x) + "</li>").join("") + "</ul></details>";
+  }
   function solHTML(q) {
     return '<section class="sol"><h3>' + ic("hint") + "解説</h3><div class=\"sol-b\">" + fmt(q.s) + "</div>" +
       (q.sfig && F.make(q.sfig) ? '<div class="fig">' + F.make(q.sfig) + "</div>" : "") +
@@ -1219,7 +1440,7 @@
     const swap = dir && sheetOpen() && $(".sh-card.dtc");
     const q = D.BY[id], r = M.rec(id), s = M.get(), bm = !!s.bm[id];
     const html = dtNavHTML(id) + '<div class="dt">' + chipsHTML(q) + '<div class="qsrc">' + esc(q.src) + "</div>" +
-      (q.ctx ? '<details class="ctx"><summary>' + ic("list") + " 設定（大問の条件）</summary><div>" + fmt(q.ctx) + "</div></details>" : "") +
+      (q.ctx ? '<details class="ctx"><summary>' + ic("list") + " 設定（大問の条件）</summary><div>" + fmt(q.ctx) + "</div></details>" : "") + preHTML(q, true) +
       '<div class="qtext">' + fmt(q.q) + "</div>" + (q.fig ? '<div class="fig">' + F.make(q.fig) + "</div>" : "") +
       (q.type !== "n" ? '<ol class="dt-o">' + q.o.map((o, i) => '<li class="' + ((q.type === "m" ? q.a.indexOf(i) >= 0 : q.a === i) ? "cor" : "") + '">' + M.fmtOpt(q, o) + "</li>").join("") + "</ol>" : "") +
       '<div class="dt-a">' + ic("check") + "正解：<b>" + M.answerText(q) + "</b></div>" + solHTML(q) +
@@ -1393,7 +1614,7 @@
   function qHTML(q) {
     const tag = P.tags[q.id];
     return chipsHTML(q, tag, true) + '<div class="qsrc">' + esc(q.src) + "</div>" +
-      (q.ctx ? '<details class="ctx" open><summary>' + ic("list") + " 設定（大問の条件）</summary><div>" + fmt(q.ctx) + "</div></details>" : "") +
+      (q.ctx ? '<details class="ctx" open><summary>' + ic("list") + " 設定（大問の条件）</summary><div>" + fmt(q.ctx) + "</div></details>" : "") + preHTML(q, false) +
       '<div class="qtext">' + fmt(q.q) + "</div>" + (q.fig ? '<div class="fig">' + F.make(q.fig) + "</div>" : "") +
       (q.type === "m" ? '<p class="qtype">' + ic("check") + "あてはまるものを<b>すべて</b>選んでください</p>" : q.type === "n" ? '<p class="qtype">' + ic("pen") + "数値で答えてください" + (q.u ? "（単位：" + fmt(q.u) + "）" : "") + "</p>" : "") +
       '<div class="hints" id="plHints"></div>' + ansHTML(q) +
@@ -1706,6 +1927,8 @@
     grp: (el) => { UI.grp = Number(el.dataset.v) || 1; try { sessionStorage.setItem("mcl_grp", String(UI.grp)); } catch (e) {} go(TAB, true); },   /* ★★ 2026-10-22 「大問」タブで切りかえ */
     sgrp: (el) => { UI.sgrp = Number(el.dataset.v) || 4; try { sessionStorage.setItem("mcl_sgrp", String(UI.sgrp)); } catch (e) {} go(TAB, true); },
     bgrp: (el) => { UI.bgrp = Number(el.dataset.v) || 8; try { sessionStorage.setItem("mcl_bgrp", String(UI.bgrp)); } catch (e) {} go(TAB, true); },
+    kgrp: (el) => { UI.kgrp = Number(el.dataset.v) || 0; try { sessionStorage.setItem("mcl_kgrp", String(UI.kgrp)); } catch (e) {} go(TAB, true); },   /* ★★ 2026-12-07 基礎 */
+    igrp: (el) => { UI.igrp = Number(el.dataset.v) || 0; try { sessionStorage.setItem("mcl_igrp", String(UI.igrp)); } catch (e) {} go(TAB, true); },   /* ★★ 2026-12-07 入門 */
     bigJump: (el) => { const t = document.getElementById(el.dataset.v), main = $("#main"); if (t && main) main.scrollTo({ top: Math.max(0, t.offsetTop - 8), behavior: "smooth" }); },
     start: (el) => {
       const m = el.dataset.mode;
@@ -1726,6 +1949,7 @@
     /* ★★ 2026-10-22 そのセットの計算以外の問題だけ（ご指定「計算問題以外の出題はそれぞれのセットで」） */
     gplayNoCalc: (el) => { const g = M.groupById(el.dataset.g); if (!g) return; const ids = M.build("group", { g: g.id, all: true }).filter((id) => !M.isCalc(D.BY[id])); startSession(ids, { title: g.nm + "（計算以外）", empty: "このセットには計算以外の問題がありません" }); },
     setNoCalc: (el) => { const k = el.dataset.set; closeSheet(); const ids = M.shuffle(D.SETS[k].ids.filter((id) => !M.isCalc(D.BY[id]))); startSession(ids, { title: setTitle(k) + "（計算以外）", empty: "このセットには計算以外の問題がありません" }); },
+    gmoreT: (el) => { const d = el.parentNode; d.open = !d.open; UI.gmore = d.open; try { sessionStorage.setItem("mcl_gmore", UI.gmore ? "1" : ""); } catch (e) {} },   /* ★★ 2026-12-07 ほかの解き方 */
     gplayUn: (el) => { const g = M.groupById(el.dataset.g); if (g) startSession(M.build("group", { g: g.id, only: "un" }), { title: g.nm + "（未習得）", empty: "このセットはすべて習得ずみ！" }); },
     gconf: (el) => {
       const g = M.groupById(el.dataset.g); if (!g) return;
@@ -1789,7 +2013,7 @@
     padTab: (el) => { PAD.tab = el.dataset.v; padShowTab(); },
     padFull: (el) => { PAD.full = !PAD.full; $("#play").classList.toggle("pad-full", PAD.full); el.innerHTML = ic(PAD.full ? "shrink" : "expand"); requestAnimationFrame(padFit); },
     padCol: (el) => { PAD.col = Number(el.dataset.v) || 0; PAD.er = false; $$("#pad .pc").forEach((b) => b.classList.toggle("on", b === el)); const e = $('#pad [data-a="padEr"]'); if (e) e.classList.remove("on"); },
-    padEr: (el) => { PAD.er = !PAD.er; el.classList.toggle("on", PAD.er); $$("#pad .pc").forEach((b) => b.classList.toggle("on", !PAD.er && Number(b.dataset.v) === PAD.col)); padDraw(); },
+    padEr: (el) => { PAD.er = !PAD.er; el.classList.toggle("on", PAD.er); $$("#pad .pc").forEach((b) => b.classList.toggle("on", !PAD.er && Number(b.dataset.v) === PAD.col)); padReq(); },
     padUndo: () => { const s = padSt(); if (s.strokes.length) { s.strokes.pop(); padSave(); padDraw(); } },
     /* ★★ 2026-10-06c 紙を動かす・拡大縮小・全体 */
     padHand: (el) => { PAD.hand = !PAD.hand; el.classList.toggle("on", PAD.hand); el.classList.toggle("hand", PAD.hand); const cv = $("#padCv"); if (cv) cv.classList.toggle("hand", PAD.hand); toast(PAD.hand ? "ドラッグで紙を動かせます（もう一度押すと書く）" : "書くモードにもどしました"); },
@@ -1917,7 +2141,7 @@
     const catchUp = () => {
       try { const got = M.catchUpGroups(); if (got.length) { toast("🏆 完全習得ずみの問題セット " + got.length + "つぶんの XEVA を受け取りました"); paintHeader(); } } catch (e) {}
       /* ★★ 2026-10-30 難関セットのごほうびを標準・基礎とそろえた差額（前の式で受け取ったぶん・1回だけ） */
-      try { const d = M.catchUpPartDiff && M.catchUpPartDiff(); if (d && d.amt > 0) { setTimeout(() => toast("🏆 難関セットのごほうびを標準・基礎とそろえました（差額 ＋" + d.amt.toLocaleString() + " XEVA）"), 2600); paintHeader(); } } catch (e) {}
+      try { const d = M.catchUpPartDiff && M.catchUpPartDiff(); if (d && d.amt > 0) { setTimeout(() => toast("🏆 難関セットのごほうびを応用・標準とそろえました（差額 ＋" + d.amt.toLocaleString() + " XEVA）"), 2600); paintHeader(); } } catch (e) {}
       /* ★★ 2026-10-20 WP を始める前の学習ぶん（1回だけ） */
       try { const n = M.wpBackfill(); M.takeWp(); if (n) { setTimeout(() => toast(wpImg("wpt-i") + " これまでの学習ぶん ＋" + n + " WP を受け取りました"), 900); if (!P && !sheetOpen()) go(TAB, true); } } catch (e) {}
     };

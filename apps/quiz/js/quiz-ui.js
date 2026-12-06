@@ -162,7 +162,7 @@
           '<button class="t-last t-ol" data-a="online">' + ic("people") + "<span>2台で対戦<small>それぞれの端末で、同じ問題にスピード勝負</small></span></button>" +
           '<div class="t-sub"><button data-a="rules">' + ic("book") + '<span>あそび方</span></button><button data-a="records">' + ic("trophy") + "<span>記録</span></button></div>" +
         "</div>" +
-        '<p class="t-src">' + (n ? "出題：化学 基礎セット1〜4 の改題 <b>" + fmtN(n) + "</b>問" : "問題を読みこめませんでした。通信のあるところで開き直してください") + "</p>" +
+        '<p class="t-src">' + (n ? "出題：化学 標準セット1〜4 の改題 <b>" + fmtN(n) + "</b>問" : "問題を読みこめませんでした。通信のあるところで開き直してください") + "</p>" +
       "</div>";
   }
 
@@ -310,7 +310,7 @@
     html += '<section class="ru-c">' + segRow("limit", m === "rush" ? "答える時間" : "1回の解答時間", "timer", Object.keys(Q.RULE.LIMIT).map((k) => [k, Q.RULE.LIMIT[k].nm]), limNote) +
       (m === "bomb" || m === "tower" ? segRow("items", "アイテム", "star", [[true, "あり"], [false, "なし"]], m === "bomb" ? "しぼる・ヒント・チェンジを1回ずつ" : "しぼる・ヒント・みんなの声を1回ずつ") : "") +
       (m === "rush" ? "" : '<p class="ru-n">順番は、試合のはじめにくじ引きで決めます。</p>') + "</section>";
-    html += '<section class="ru-c"><div class="ru"><div class="ru-l">' + ic("book") + "<b>出題範囲</b><em>化学 基礎セットの改題</em></div>" +
+    html += '<section class="ru-c"><div class="ru"><div class="ru-l">' + ic("book") + "<b>出題範囲</b><em>化学 標準セットの改題</em></div>" +
       '<div class="ch-w">' + chip(Q.SETS, "sets", nS) + "</div>" + '<div class="ch-w">' + chip(Q.FIELDS, "fields", nF) + "</div></div>" +
       segRow("calc", "計算問題", "calc", [[true, "出す（" + calcN + "問）"], [false, "出さない"]], "計算問題は、もとの問題集で計算問題とされているもの。") +
       '<p class="ru-pool' + (n >= 10 ? "" : " bad") + '">' + (n >= 10 ? "この範囲から <b>" + n + "問</b>" : "この範囲は " + n + "問だけです。10問以上になるように広げてください") + "</p></section>";
@@ -479,7 +479,7 @@
     mode = mode || MQ.Play.mode() || setup.mode;
     const tabs = '<div class="su-seg sm rv-seg">' + modeIds().map((k) => '<button class="' + (k === mode ? "on" : "") + '" data-a="rulesTab" data-v="' + k + '">' + MODES[k].nm + "</button>").join("") + "</div>";
     sheet('<h3 class="sh-t">' + ic("book") + "あそび方</h3>" + tabs + '<ul class="rl">' + RULE_TX[mode].map((t) => "<li>" + t + "</li>").join("") + "</ul>" +
-      '<h4 class="rl-h">どの遊び方でも</h4><ul class="rl"><li>問題は化学の基礎セット1〜4 の改題（196問）です。図のある問題は図も出ます。</li><li>問題中は<b>メモ・電卓・公式</b>が使えます。</li><li>答えは選んでから<b>ブザー</b>で決定。時間切れはまちがいと同じです。</li><li>順番は試合のはじめにくじ引きで決まります。</li>' +
+      '<h4 class="rl-h">どの遊び方でも</h4><ul class="rl"><li>問題は化学の標準セット1〜4 の改題（196問）です。図のある問題は図も出ます。</li><li>問題中は<b>メモ・電卓・公式</b>が使えます。</li><li>答えは選んでから<b>ブザー</b>で決定。時間切れはまちがいと同じです。</li><li>順番は試合のはじめにくじ引きで決まります。</li>' +
       "<li>チーム戦はくじ引きでチームを決めて、相談して答えます。</li><li>賞金：1位 1,000・2位 700・3位 500・4位 350・5位 250・6位 180・7位 120・8位 80 XEVA（3問以上答えた人）。ひとりプレイは 正解×40 XEVA（最大 400）。</li>" +
       "<li><b>2台で対戦</b>：タイトルの「2台で対戦」から。それぞれの端末で同じ問題に同時に答えるスピード勝負（2〜4台）。</li><li><b>司会キャラ</b>：設定でオン／オフと、司会をするキャラ（持っているキャラ）を選べます。</li></ul>" +
       '<div class="sh-b"><button class="btn pri" data-a="close">とじる</button></div>', { cls: "rules", onClose: UI.rulesBack || null });

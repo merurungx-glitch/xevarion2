@@ -408,18 +408,25 @@
         out.push({ id: "xp:" + k + ":" + (j + 1), kind: "x", xo: 1, grp: S.grp, sd: sdOf[k], rset: k, part: j + 1, lb, dai, nm: dai + " " + lb + " の関連問題", sub: unitsOf(g.ids), ids: g.ids });
       });
     });
-    /* ★★ 2026-10-12b 標準の関連問題も単元ごとに（関連問題タブの「標準レベル」）。id "ts:<単元>"・view:1（ごほうびは標準タブの大問ごとのセット） */
-    Object.keys(D.T).forEach((t) => { const ids = D.Q.filter((x) => x.t === t && x.g === "r" && x.sg && isStd(x.sg)).map((x) => x.id); if (ids.length) out.push({ id: "ts:" + t, kind: "r", lv: "s", t, f: D.T[t].f, nm: D.T[t].nm, sub: "関連問題（標準）", ids, view: 1 }); });
-    /* ★★ 2026-10-14 基礎セットの関連問題も単元ごとに（単元別問題タブの「基礎レベル」）。id "tb:<単元>"・view:1（ごほうびは基礎タブの大問ごとのセット） */
-    Object.keys(D.T).forEach((t) => { const ids = D.Q.filter((x) => x.t === t && x.g === "r" && x.sg && isBasic(x.sg)).map((x) => x.id); if (ids.length) out.push({ id: "tb:" + t, kind: "r", lv: "b", t, f: D.T[t].f, nm: D.T[t].nm, sub: "関連問題（基礎）", ids, view: 1 }); });
+    /* ★★ 2026-10-12b 標準（いまの応用）・★★ 2026-10-14 基礎（いまの標準）の関連問題も単元ごとに（単元別問題タブの各レベル）。view:1
+       ★★ 2026-12-07 5段階に：応用 "ts:"・標準 "tb:"・基礎 "tk:"・入門 "ti:"（id の記号は前のまま＝記録・ごほうびの印はかわらない）。
+       ごほうびはそれぞれのタブの大問ごとのセットで受け取る */
+    [["s", "ts:"], ["b", "tb:"], ["k", "tk:"], ["i", "ti:"]].forEach(([lv, pre]) => {
+      Object.keys(D.T).forEach((t) => { const ids = D.Q.filter((x) => x.t === t && x.g === "r" && x.sg && lvOf(x.sg) === lv).map((x) => x.id); if (ids.length) out.push({ id: pre + t, kind: "r", lv, t, f: D.T[t].f, nm: D.T[t].nm, sub: "関連問題（" + LVN[lv] + "）", ids, view: 1 }); });
+    });
     return (GROUPS = out);
   }
   function groupById(id) { return groups().find((g) => g.id === id) || null; }
-  /* ★★ 2026-10-12 組（grp）が標準セットか */
-  function isStd(grp) { return !!(D.GRPK && D.GRPK[grp] === "std"); }
-  /* ★★ 2026-10-14 基礎セット（教科書レベル）の組か・組のレベル（"o" 難関／"s" 標準／"b" 基礎） */
-  function isBasic(grp) { return !!(D.GRPK && D.GRPK[grp] === "basic"); }
-  function lvOf(grp) { return isStd(grp) ? "s" : isBasic(grp) ? "b" : "o"; }
+  /* ══ ★★ 2026-12-07 ご指定「難易度を5段階（難関・応用・標準・基礎・入門）で展開していく・いまの標準→応用・基礎→標準」══
+     組（grp）のレベルは D.GRPK の値で決める。段の記号（o/s/b）と記録・ごほうびの印（s:・x:・ts:・tb:）はそのまま＝名前だけがかわる。
+       GRPK なし ＝ "o" 難関 ／ "std" ＝ "s" 応用（もとの標準） ／ "basic" ＝ "b" 標準（もとの基礎） ／
+       "kiso" ＝ "k" 基礎（2026-12-07 新設） ／ "intro" ＝ "i" 入門（これから） */
+  const LVK = { std: "s", basic: "b", kiso: "k", intro: "i" };
+  const LVS = ["o", "s", "b", "k", "i"];   /* むずかしい順 */
+  const LVN = { o: "難関", s: "応用", b: "標準", k: "基礎", i: "入門" };
+  function lvOf(grp) { return (D.GRPK && LVK[D.GRPK[grp]]) || "o"; }
+  function isStd(grp) { return lvOf(grp) === "s"; }     /* 応用の組か（名前は前のまま） */
+  function isBasic(grp) { return lvOf(grp) === "b"; }   /* 標準の組か（名前は前のまま） */
   /* ★★ 2026-10-09b 計算問題か（セット一覧の控えめな印・ご指定）。問題に calc:1/0 を書けば上書きできる。
      ・数値を入れて答える問題（type n）
      ・選択肢がすべて数で、小数・×10ⁿ・20以上の数をふくむもの（「2〜6個」のような数え上げや酸化数は入れない） */
@@ -789,7 +796,7 @@
     streak, bestStreak, todayCount, level, answer, finishSet, bestRun, setUns, toggleBm, setMemo, markPad, setCombo, setSetting, resetAll, resetGroup, resetExam, masterEta,
     groupEta, canMasterToday, todayList,
     build, pickRelated, shuffle, badges,
-    groups, groupById, groupsOf, groupStat, groupReward, volMul, finishConfirm, finishMix, catchUpGroups, catchUpPartDiff, qNo, isCalc, groupHasCalc, groupCalcN, isStd, isBasic, lvOf,
+    groups, groupById, groupsOf, groupStat, groupReward, volMul, finishConfirm, finishMix, catchUpGroups, catchUpPartDiff, qNo, isCalc, groupHasCalc, groupCalcN, isStd, isBasic, lvOf, LVS, LVN,
     /* ★★ 2026-10-20 Wisdom Point・計算なしモード */
     WP, wpStat, wpSpend, wpBackfill, wpLog, takeWp, noCalcOn,
   });

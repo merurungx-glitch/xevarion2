@@ -15,7 +15,8 @@
   "use strict";
   const KEY = "x2a.lex.subj";
   const CHEM = ["mcl-data.js?v=1", "mcl-data2.js?v=1", "mcl-data3.js?v=1", "mcl-data4.js?v=1", "mcl-data5.js?v=1", "mcl-data6.js?v=1",
-    "mcl-data7.js?v=1", "mcl-data8.js?v=1", "mcl-data9.js?v=1", "mcl-data10.js?v=1", "mcl-data11.js?v=1", "mcl-data12.js?v=1"];
+    "mcl-data7.js?v=1", "mcl-data8.js?v=1", "mcl-data9.js?v=1", "mcl-data10.js?v=1", "mcl-data11.js?v=1", "mcl-data12.js?v=1",
+    "mcl-data13.js?v=2"];   /* ★★ 2026-12-07 難易度を5段階に（名前の付けかえ）＋新しい基礎セット */
   const LIST = [
     {
       id: "chem", nm: "化学", en: "CHEMISTRY", c: "#3b5bff", sub: "",
@@ -26,10 +27,10 @@
       aboutLead: "MagiLex は、<b>難関大の化学</b>に特化した XEVARION II の問題集です（初代 XEVARION の MagiChemLex を移したもの）。",
       aboutSrc: "<b>難関大の入試問題</b>の全小問を同じ数値・同じ考え方で作り直した改題",
       og: "入試の改題", big: "入試の大問", welT: "MagiLex へようこそ！",
-      lead: "難関・標準・基礎セット（入試の改題）と関連問題。反応経路・気体のスコアアタックとビンゴも",
+      lead: "難関・応用・標準・基礎セット（入試と教科書の改題）と関連問題。反応経路・気体のスコアアタックとビンゴも",
       tips: ["反応式は、係数と状態までセットで覚えよう！", "計算問題は、単位と有効数字まで見直そう！", "色・におい・沈殿は、まとめて覚えると強いよ！"],
       data: CHEM,
-      figs: ["mcl-fig2.js?v=1", "mcl-fig3.js?v=1", "mcl-fig4.js?v=1", "mcl-fig5.js?v=1"],
+      figs: ["mcl-fig2.js?v=1", "mcl-fig3.js?v=1", "mcl-fig4.js?v=1", "mcl-fig5.js?v=1", "mcl-fig6.js?v=1"],   /* ★ 2026-12-07 fig6＝基礎セットの図 */
       extra: ["mcl-bingo.js?v=1", "mcl-sa-kit.js?v=1", "mcl-route.js?v=3", "mcl-sa.js?v=1", "mcl-gas.js?v=2"],   /* ビンゴ・見た目と音・ケミカル・ルート・スコアアタックの仕組み・気体 */
       titles: null,   /* null＝mcl-core.js の TITLES（ビーカー見習い〜） */
       calc: [["R", "(8.31E3)"], ["F", "(9.65E4)"], ["Nₐ", "(6.02E23)"]],   /* 電卓のいちばん下の定数3つ（ボタン・値） */
@@ -43,9 +44,9 @@
       aboutLead: "MagiLex の<b>物理</b>は、教科書レベルの基礎から積み上げる問題集です（2026年12月に追加）。",
       aboutSrc: "<b>教科書レベルの小テスト</b>の全小問を同じ数値・同じ考え方で作り直した改題",
       og: "改題", big: "小テストの大問", welT: "MagiLex の物理へようこそ！",
-      lead: "基礎セット（熱力学・光電効果・物質波・原子核）と関連問題。教科書レベルから積み上げる",
+      lead: "標準セット（熱力学・光電効果・物質波・原子核）と関連問題。教科書レベルから積み上げる",
       tips: ["まずは図をかいて、向きと大きさを整理しよう！", "単位をそろえると、式のまちがいに気づけるよ！", "公式は「どうしてそうなるか」とセットで覚えよう！"],
-      data: ["mcl-phy.js?v=1"],
+      data: ["mcl-phy.js?v=2"],
       figs: ["mcl-phy-fig.js?v=1"],
       extra: [],
       titles: [[1, "ふりこ見習い"], [3, "ばねばかりルーキー"], [5, "ベクトル使い"], [8, "エネルギー職人"], [12, "波動の賢者"], [16, "電磁気の覇者"], [20, "物理の探究者"], [25, "物理マスター"]],
