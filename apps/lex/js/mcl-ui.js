@@ -14,12 +14,14 @@
   const D = window.MCL_DATA, M = window.MCL, F = window.MCLFig;
   /* ★★ 2026-12-03 いまの科目（js/mcl-subj.js）：見出し・ようこそ・このアプリについて・色などの科目ごとの文言 */
   const SJ = (window.MCL_SUBJ && window.MCL_SUBJ.cur) || { id: "chem", nm: "化学", en: "CHEMISTRY", c: "#3b5bff", sub: "", hero: "難関化学を、<br>毎日すこしずつ。", foot: "", wel: "", aboutLead: "", aboutSrc: "", og: "入試の改題", big: "入試の大問" };
+  const CTX_T = SJ.ctxT || "設定（大問の条件）";   /* ★ 2026-12-07 大問の条件の見出し（英語は「英文・資料」） */
   /* ══ ★★ 2026-12-03 科目の切りかえ（ご指定「MagiLex に別の科目も」）══
      ・ホームのいちばん上に科目の札（sjBar）・上のバーに今の科目の札（#hdSj → 科目のシート）。
      ・押すと mcl-subj.js の go が読みなおす（その科目のファイルだけを読む）。まだ1問も解いていない科目には NEW。 */
   const SJ_IC = {
     chem: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M10 3.6h4v5.3l4.9 8.5a2.2 2.2 0 0 1-1.9 3.2H7a2.2 2.2 0 0 1-1.9-3.2L10 8.9z"/><path class="f" d="M8.8 3h6.4M10 3v5.8l-4.9 8.5A2.2 2.2 0 0 0 7 20.6h10a2.2 2.2 0 0 0 1.9-3.3L14 8.8V3"/><path class="f" d="M7.4 14.6h9.2"/><circle class="a" cx="10.4" cy="17.4" r="1"/><circle class="a" cx="13.7" cy="16.7" r=".75"/></svg>',
     phy: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4.5 3.5h15"/><circle class="b" cx="7.1" cy="16.6" r="2.3"/><path class="f" d="M7.1 16.6A14 14 0 0 0 12.6 17.5" stroke-dasharray="1.3 2.3"/><path class="f" d="M12 3.5l3.8 10.1"/><circle class="b" cx="16.9" cy="16.6" r="3.3"/><circle class="f" cx="16.9" cy="16.6" r="3.3"/><circle class="a" cx="12" cy="3.5" r="1.3"/></svg>',
+    eng: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5H11l-5 4v-4H4.5A1.5 1.5 0 0 1 3 15.500v-10A1.500 1.500 0 0 1 4.500 4z"/><path class="f" d="M4.500 4h15A1.500 1.500 0 0 1 21 5.500v10a1.500 1.500 0 0 1-1.500 1.500H11l-5 4v-4H4.500A1.500 1.500 0 0 1 3 15.500v-10A1.500 1.500 0 0 1 4.500 4z"/><path class="f" d="M6.600 13.700l2.200-6.200 2.200 6.200M7.400 11.600h2.800"/><path class="f" d="M17.200 9.600v4.100"/><circle class="f" cx="15.200" cy="11.700" r="2"/></svg>',   /* ★ 2026-12-07 英語（吹き出しに Aa） */
   };
   const SJL = window.MCL_SUBJ ? window.MCL_SUBJ.LIST : [SJ];
   const sjIc = (s) => SJ_IC[s.id] || ic("bookq");
@@ -68,7 +70,8 @@
     clock: '<circle class="b" cx="12" cy="12" r="9"/><circle class="f" cx="12" cy="12" r="9"/><path class="f" d="M12 7v5l3.2 2"/>',
     flame: '<path class="b" d="M12 21.5a6.6 6.6 0 0 0 6.6-6.6c0-3.7-2.8-5.6-3.8-9.4-1 1.9-1.9 2.8-3.3 3.3-.9-1.8-1.9-3.7-1.4-5.6C7.3 5.5 5.4 9.3 5.4 12.8v2.1a6.6 6.6 0 0 0 6.6 6.6z"/><path class="f" d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-1 2-2 3-3.5 3.5C10.5 6.5 9.5 4.5 10 2.5c-3 2.5-5 6.5-5 10.2V15a7 7 0 0 0 7 7z"/>',
     search: '<circle class="b" cx="11" cy="11" r="6.5"/><circle class="f" cx="11" cy="11" r="7"/><path class="f" d="M21 21l-4.6-4.6"/>',
-    play: '<path class="a" d="M8 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L9.5 3.94A1 1 0 0 0 8 4.8z"/>',
+    /* ★ 2026-12-07 ご指定「始めるボタンの再生マークが真ん中よりズレている」：三角が枠の右に寄っていた（8〜21.6）→ 枠の中で真ん中に見える位置（6.5〜20.1） */
+    play: '<path class="a" d="M6.5 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8 3.94A1 1 0 0 0 6.5 4.8z"/>',
     flag: '<path class="b" d="M5.5 4.5h10.5l-2 3.8 2 3.8H5.5z"/><path class="f" d="M5 21V3.5"/><path class="f" d="M5 4h11l-2 4 2 4H5"/>',
     check: '<circle class="b" cx="12" cy="12" r="9"/><path class="f" d="M7.5 12.4l3 3 6-6.6"/>',
     target: '<circle class="b" cx="12" cy="12" r="9"/><circle class="f" cx="12" cy="12" r="9"/><circle class="f" cx="12" cy="12" r="5"/><circle class="a" cx="12" cy="12" r="1.6"/>',
@@ -120,7 +123,7 @@
   const PL = {};
   function plainOf(id) {
     if (PL[id] != null) return PL[id];
-    return (PL[id] = M.plain(D.BY[id].q.replace(/<table[\s\S]*<\/table>/, "")));
+    return (PL[id] = M.plain(D.BY[id].q.replace(/<table[\s\S]*<\/table>/, "").replace(/<span class="(?:enp|jp)|<br><b class="eqs"/g, " $&")).replace(/\( ([①-⑨]?) ?\)/g, (m, x) => "(\u00a0" + (x ? x + "\u00a0" : "") + ")"));   /* ★ 2026-12-07 英文と訳のあいだに、すきま・空所の中では折り返さない */
   }
   function short(id, n) { const t = plainOf(id); return t.length > n ? t.slice(0, n) + "…" : t; }
   function mmss(ms) { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
@@ -286,7 +289,23 @@
         → 反応経路スコアアタックの入口（mcl-route.js の .rtb）と同じ形の告知の札（押せない・見た目は css/mcl.css の .ntc）。
           問題を足したら、ここの文を変えるか、noticeCard() を "" にもどす
      ★★ 2026-12-02 夜 問題拡充アップデート第一弾＝気体スコアアタック（mcl-gas.js）を足したので、予告から「第一弾を追加・第二弾以降も準備中」のお知らせに。
-        押すと気体スコアアタックが開く（.ntc は button）。ホームの「あそんで覚える」の段（playHub）の中に置く */
+        押すと気体スコアアタックが開く（.ntc は button）。ホームの「あそんで覚える」の段（playHub）の中に置く
+     ★★ 2026-12-07 ご指定「気体スコアアタックを拡充アップデート第一弾として追加したが、物理の追加を第二弾、前回の基礎問題の追加を第三弾に」
+        → 札はいちばん新しい弾・押すと、これまでの拡充アップデートの一覧のシート（openUpdates）。どの科目のホームにも出す。
+          問題を足したら UPDATES の先頭に1つ足す（go＝[科目, ボタンの文, 行き先]。行き先＝ k 基礎セット・b 標準セット・gs 気体スコアアタック・なし ホーム） */
+  const UPDATES = [
+    { no: "第四弾", at: "2026.12.08", t: "新しい科目「英語」＆ 物理の基礎セット", c: "#2b8a3e", s: "英語 208問・物理の基礎 267問", p: "英語は、文法・語い・英作文（語句の並べかえ）・読解をまとめた基礎セット1〜11 の 208問です。物理は、電子と光・原子・原子核・交流の基礎セット1〜7 の 267問で、計算が大変な問題は、式を組み立てるだけでも答えられます。",
+      go: [["eng", "英語をひらく", ""], ["phy", "物理の基礎セットへ", "k"]] },
+    { no: "第三弾", at: "2026.12.07", t: "化学の基礎セット1〜6", c: "#3b5bff", s: "無機と高分子の基本 266問",
+      p: "教科書の基本問題を作り直した、新しい難易度「基礎」の 266問です。典型元素・遷移元素・金属イオンの分離・糖類・アミノ酸とタンパク質・合成繊維と合成樹脂・ゴムの基本を、大問ごとに確かめられます。",
+      go: [["chem", "化学の基礎セットへ", "k"]] },
+    { no: "第二弾", at: "2026.12.03", t: "新しい科目「物理」", c: "#e8590c", s: "標準セット1 と関連問題 76問",
+      p: "熱サイクルと熱効率・光電効果・電子線の回折・原子核の崩壊と半減期の4つの大問（標準セット1）と、数値や条件を変えた関連問題の、あわせて 76問です。",
+      go: [["phy", "物理の標準セットへ", "b"]] },
+    { no: "第一弾", at: "2026.12.02", t: "気体スコアアタック", c: "#c2255c", s: "主な気体14種の色・におい・性質・製法",
+      p: "主な気体14種の色・におい・性質・検出・製法・反応式に、テンポよく答えるスコアアタックです。クリアするたびに 150 XEVA がもらえます。",
+      go: [["chem", "気体スコアアタックへ", "gs"]] },
+  ];
   const NTC_SPR = ["....wwww....", ".....ww.....", ".....ww.....", "....w..w....", "...w....w...", "..wmmmmmmw..", ".wmmmmmmmmw.", ".wmmymmmmmw.", "wmmmmmmymmmw", "wmmmmmmmmmmw", "wwwwwwwwwwww", "............"];
   const NTC_C = { w: "#ffffff", m: "#ff5fd2", y: "#ffe14d" };
   function noticeCard() {
@@ -299,9 +318,21 @@
         s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="1" fill="' + NTC_C[ch] + '"/>'; x += w;
       }
     });
-    return '<button class="ntc" data-a="gsOpen"><span class="ntc-ic">' + s + "</svg></span>" +
-      '<span class="ntc-t"><small>UPDATE 第一弾</small><b>気体スコアアタックを追加！</b><em>主な気体14種の色・におい・性質・検出・製法・反応式。問題の拡充は、第二弾以降も準備中です</em></span>' +
+    const u = UPDATES[0];
+    return '<button class="ntc" data-a="updOpen"><span class="ntc-ic">' + s + "</svg></span>" +
+      '<span class="ntc-t"><small>UPDATE ' + u.no + "</small><b>" + u.t + "</b><em>" + u.s + "</em></span>" +
       '<span class="ntc-go">NEW</span></button>';
+  }
+  function openUpdates() {
+    sheet('<h2 class="sh-t">' + ic("spark") + ' 問題拡充アップデート</h2><p class="sj-lead">MagiLex の問題と科目を、少しずつ増やしています。</p><div class="upl">' +
+      UPDATES.map((u, i) => '<section class="upc" style="--c:' + u.c + '"><p class="upc-h"><b>' + u.no + "</b><time>" + u.at + "</time>" + (i ? "" : '<em class="sj-new">NEW</em>') + '</p><h3>' + u.t + "</h3><p>" + u.p + '</p><div class="upc-b">' +
+        u.go.map((g) => '<button class="upg" data-a="updGo" data-v="' + g[0] + '" data-to="' + g[2] + '">' + g[1] + ic("chevR") + "</button>").join("") + "</div></section>").join("") + "</div>");
+  }
+  /* 拡充アップデートの行き先（科目を切りかえたあとは boot から呼ぶ） */
+  function jumpTo(to) {
+    if (to === "gs") { if (ACT.gsOpen) ACT.gsOpen(); return; }
+    if (RLV_OK[to]) { UI.gkind = to; try { sessionStorage.setItem("mcl_gkind", to); } catch (e) {} go("sets"); return; }
+    go("home");
   }
   /* ★★ 2026-12-02 夜 ご指定「ホームのデザインは好きだが、下の方にあるスコアタなどが見つけづらく、プレイされづらい」
      → ナビの段（hero）のすぐ下に「あそんで覚える」の段：反応経路と気体の小さな札を横にならべ、その下に拡充のお知らせとビンゴ
@@ -310,9 +341,9 @@
     const rt = window.MCLRoute && MCLRoute.miniHTML ? MCLRoute.miniHTML() : "";
     const gs = window.MCLSA ? MCLSA.LIST.map((x) => x.miniHTML()).join("") : "";   /* ★ 2026-12-03 問題のスコアアタック（mcl-sa.js）を登録された順に */
     const bg = window.MCLBingo ? MCLBingo.bannerHTML() : "";
-    if (!rt && !gs && !bg) return "";
+    if (!rt && !gs && !bg) return '<section class="playhub one">' + noticeCard() + "</section>";   /* ★ 2026-12-07 ミニゲームのない科目でも、拡充アップデートの札は出す */
     return '<section class="playhub" aria-label="あそんで覚える"><h2 class="ph-h">' + ic("play") + 'あそんで覚える<small>SCORE ATTACK</small></h2>' +
-      (rt || gs ? '<div class="ph-row">' + rt + gs + "</div>" : "") + (window.MCLGas ? noticeCard() : "") + bg + "</section>";
+      (rt || gs ? '<div class="ph-row">' + rt + gs + "</div>" : "") + noticeCard() + bg + "</section>";
   }
   /* 計算なしの印（各セットの「計算以外の問題だけ」のボタンで使う。★ 2026-11-13 ホームの計算なしモードの切りかえは外した＝設定で切りかえる） */
   const NOCALC_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3.2" rx="1" fill="currentColor" opacity=".55"/><circle cx="9" cy="13" r="1.1" fill="currentColor"/><circle cx="12" cy="13" r="1.1" fill="currentColor"/><circle cx="15" cy="13" r="1.1" fill="currentColor"/><circle cx="9" cy="16.6" r="1.1" fill="currentColor"/><circle cx="12" cy="16.6" r="1.1" fill="currentColor"/><path d="M3 21 21 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -405,7 +436,7 @@
     /* ★ 2026-12-07 組が5つ以上（基礎セット1〜6）は3列に折り返す（1列だと文字が2行に折れる） */
     const seg = (cls, list, cur, act) => list.length > 1 ? '<div class="seg grp' + cls + (list.length > 4 ? " many" : "") + '">' + list.map((g) => '<button class="' + (g === cur ? "on" : "") + '" data-a="' + act + '" data-v="' + g + '">' + esc(D.GRP[g]) + "</button>").join("") + "</div>" : "";
     const jump = (id, t, c) => '<button class="bj" data-a="bigJump" data-v="' + id + '" style="--c:' + c + '">' + t + "</button>";
-    return psegHTML("big") + '<p class="pt-sub">' + esc(SJ.big || "大問") + "をまるごと解く<b>" + lvNames() + "セット</b>（練習・計算以外だけ）と、単元ごとの習得のようす（単元マップ）。</p>" +
+    return psegHTML("big") + '<p class="pt-sub">' + esc(SJ.big || "大問") + "をまるごと解く<b>" + lvNames() + "セット</b>" + (SJ.noCalc ? "" : "（練習・計算以外だけ）") + "と、単元ごとの習得のようす（単元マップ）。</p>" +
       '<div class="bjs">' + lvs.map((v) => jump("bk-" + v, LV[v] + "セット", GK[v].c)).join("") + jump("tmap", "単元マップ", "#f59f00") + "</div>" +
       lvs.map((v) => { const B = BIG[v], cur = UI[B[1]];
         return '<h2 class="sec" id="bk-' + v + '">' + LV[v] + "セット<small>" + B[0] + "</small></h2>" + seg(B[2], grpAll.filter((g) => M.lvOf(g) === v), cur, B[1]) +
@@ -475,37 +506,51 @@
      ・絞り込み：状態（未着手・習得中・完全習得・確認テスト合格／まだ）・計算問題（あり／なし）・どの組か（難関セット1〜・標準セット1〜）・分野（単元別問題）
      ・並び替え：いつもの並び・習得率・正答率・問題数・最近解いた順・計算問題の数
      ・どちらかを使っているあいだは、見出しで分けずに<b>1列の一覧</b>（カードの上に「どの組のどの大問か」を小さく）
-     ・えらんだ条件は端末に覚える（mcl_gsf_v1）。条件はカードの上の札の ✕ でひとつずつ外せる */
+     ・えらんだ条件は端末に覚える（x2a.lex.gsf）。条件はカードの上の札の ✕ でひとつずつ外せる
+     ══ ★★ 2026-12-07 ご指定「絞り込みでボタンのサイズがそれぞれ違う→見やすいようにきれいに」「複数選択して絞り込み」══
+     ・どの条件も<b>同じ大きさのマス目</b>（.flt-b）：左の□を押すたびに 入／切（いくつでも）・右に当てはまる数。問題一覧の絞り込みも同じ形（fltSheet）
+     ・同じ見出しの中＝<b>どれか</b>に当てはまるもの（未着手か習得中）・見出しどうし＝<b>両方</b>に当てはまるもの。1つも選ばない見出しは「すべて」
+     ・GSF の条件は配列（前の版の "all"・"new" などの1つだけの値も読める） */
   const GSF_KEY = "x2a.lex.gsf" + (SJ.sub ? "." + SJ.sub : "");   /* ★ 2026-12-03 科目ごと */
-  const GSF = { st: "all", calc: "all", grp: "all", f: "all", sort: "def" };
-  try { Object.assign(GSF, JSON.parse(localStorage.getItem(GSF_KEY) || "{}")); } catch (e) {}
+  const GSF = { st: [], calc: [], grp: [], f: [], sort: "def" }, GSF_K = ["st", "calc", "grp", "f"];
+  try {
+    const o = JSON.parse(localStorage.getItem(GSF_KEY) || "{}") || {};
+    GSF_K.forEach((k) => { const v = o[k]; GSF[k] = Array.isArray(v) ? v.map(String) : v == null || v === "all" ? [] : [String(v)]; });
+    if (o.sort) GSF.sort = String(o.sort);
+  } catch (e) {}
   const gsfSave = () => { try { localStorage.setItem(GSF_KEY, JSON.stringify(GSF)); } catch (e) {} };
-  const GS_ST = [["all", "すべて"], ["new", "未着手"], ["mid", "習得中"], ["done", "完全習得"], ["cf", "確認テスト合格"], ["cfyet", "確認テストまだ"]];
-  const GS_CALC = [["all", "すべて"], ["yes", "計算問題あり"], ["no", "計算問題なし"]];
+  const GS_ST = [["new", "未着手"], ["mid", "習得中"], ["done", "完全習得"], ["cf", "確認テスト合格"], ["cfyet", "確認テストまだ"]];
+  const GS_CALC = [["yes", "あり"], ["no", "なし"]];
   const GS_SORT = [["def", "いつもの並び（セット順）"], ["low", "習得率が低い順"], ["high", "習得率が高い順"], ["acc", "正答率が低い順"], ["many", "問題数が多い順"], ["few", "問題数が少ない順"], ["recent", "最近解いた順"], ["calc", "計算問題が多い順"]];
   const gsLb = (list, v) => { const p = list.find((x) => String(x[0]) === String(v)); return p ? p[1] : ""; };
   /* そのタブで選べる「組」（難関セット1〜／標準セット1〜） */
   const gsGrps = (kind) => Object.keys(D.GRP || {}).map(Number).filter((g) => M.lvOf(g) === kind);
+  /* そのタブで選べる条件：[[キー, 見出し, [[値, 名前]…]]…] */
+  function gsSecs(kind) {
+    const gl = kind === "r" ? Object.keys(D.F).map((k) => [k, D.F[k].nm]) : gsGrps(kind).map((g) => [String(g), D.GRP[g]]);
+    return [["st", "状態", GS_ST]].concat(SJ.noCalc ? [] : [["calc", "計算問題", GS_CALC]], gl.length > 1 ? [kind === "r" ? ["f", "分野", gl] : ["grp", "セットの組", gl]] : []);
+  }
+  /* いま効いている条件：[[キー, 値, 札の名前]…] */
   function gsActive(kind) {
     const out = [];
-    if (GSF.st !== "all") out.push(["st", gsLb(GS_ST, GSF.st)]);
-    if (GSF.calc !== "all") out.push(["calc", gsLb(GS_CALC, GSF.calc)]);
-    if (kind !== "r" && GSF.grp !== "all" && gsGrps(kind).indexOf(Number(GSF.grp)) >= 0) out.push(["grp", D.GRP[GSF.grp]]);
-    if (kind === "r" && GSF.f !== "all" && D.F[GSF.f]) out.push(["f", D.F[GSF.f].nm]);
+    gsSecs(kind).forEach((x) => x[2].forEach((p) => { if (GSF[x[0]].indexOf(p[0]) >= 0) out.push([x[0], p[0], (x[0] === "calc" ? "計算問題" : "") + p[1]]); }));
     return out;
   }
   function gsLastAt(g) { const s = M.get(); let t = 0; g.ids.forEach((id) => { const r = s.q[id]; if (r && r.at > t) t = r.at; }); return t; }
-  function gsKeep(g, kind) {
-    if (GSF.st !== "all") {
-      const st = M.groupStat(g), ps = st.done ? "done" : st.seen ? "mid" : "new";
-      if (GSF.st === "cf") { if (!st.cfPass) return false; }
-      else if (GSF.st === "cfyet") { if (!st.done || st.cfPass) return false; }
-      else if (ps !== GSF.st) return false;
-    }
-    if (GSF.calc !== "all") { const n = M.groupCalcN ? M.groupCalcN(g) : 0; if (GSF.calc === "yes" ? !n : n) return false; }
-    if (kind !== "r" && GSF.grp !== "all" && gsGrps(kind).indexOf(Number(GSF.grp)) >= 0 && Number(g.grp) !== Number(GSF.grp)) return false;
-    if (kind === "r" && GSF.f !== "all" && D.F[GSF.f] && g.f !== GSF.f) return false;
-    return true;
+  /* このセット（g・st＝M.groupStat）は、条件 k の値 v に当てはまるか */
+  function gsHit(k, v, g, st) {
+    if (k === "grp") return String(g.grp) === v;
+    if (k === "f") return g.f === v;
+    if (k === "calc") return !!(M.groupCalcN ? M.groupCalcN(g) : 0) === (v === "yes");
+    if (v === "cf") return !!st.cfPass;
+    if (v === "cfyet") return st.done && !st.cfPass;
+    return (st.done ? "done" : st.seen ? "mid" : "new") === v;
+  }
+  /* 条件に合うか（skip の見出しは見ない＝数を出すとき） */
+  function gsKeep(g, act, skip) {
+    const st = M.groupStat(g), by = {};
+    act.forEach((a) => { if (a[0] !== skip) (by[a[0]] = by[a[0]] || []).push(a[1]); });
+    return Object.keys(by).every((k) => by[k].some((v) => gsHit(k, v, g, st)));
   }
   /* カードの上に出す「どの組のどこか」 */
   function gsFrom(g) {
@@ -531,18 +576,41 @@
     const act = gsActive(kind), sorted = GSF.sort !== "def";
     return '<div class="gs-tools"><button class="fbtn' + (act.length ? " on" : "") + '" data-a="gsFilter">' + ic("filter") + "<span>絞り込み</span>" + (act.length ? "<b>" + act.length + "</b>" : "") + "</button>" +
       '<button class="fbtn' + (sorted ? " on" : "") + '" data-a="gsSort">' + ic("sort") + "<span>" + (sorted ? esc(gsLb(GS_SORT, GSF.sort)) : "並び替え") + "</span></button>" +
-      (act.length || sorted ? '<span class="gs-cnt">' + cntN + "セット</span>" : "") + "</div>" +
-      (act.length ? '<div class="chips act">' + act.map((a) => '<button class="cf on" data-a="gsClr" data-k="' + a[0] + '">' + esc(a[1]) + " ✕</button>").join("") + "</div>" : "");
+      "</div>" + (act.length || sorted ? '<div class="chips act"><span class="gs-cnt">' + cntN + "セット</span>" + act.map((a) => '<button class="cf on" data-a="gsClr" data-k="' + a[0] + '" data-v="' + a[1] + '">' + esc(a[2]) + " ✕</button>").join("") + "</div>" : "");
   }
+  /* ── 絞り込みのシート（問題セット・問題一覧で同じ形）。o＝{ act 押したとき, reset リセット, secs 条件, sel(k) 選んでいる値, cnt(k, v) 当てはまる数, n() 全部の数, unit, what, onClose } ── */
+  let FLT = null;
+  function fltSheet(o) {
+    sheet('<h2 class="sh-t">' + ic("filter") + ' 絞り込み</h2><p class="flt-nt">いくつでも選べます。選ばなければ「すべて」です。</p>' +
+      o.secs.map((x) => '<section class="flt"><h3>' + x[1] + '</h3><div class="flt-g">' + x[2].map((p) => '<button class="flt-b" data-a="' + o.act + '" data-k="' + x[0] + '" data-v="' + p[0] + '"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.6l4.3 4.3 8.7-9.6"/></svg></i><span>' + p[1] + "</span><em></em></button>").join("") + "</div></section>").join("") +
+      '<div class="flt-ft"><button class="btn" id="fltRs" data-a="' + o.reset + '">リセット</button><button class="btn main" id="fltGo" data-a="shclose"><span></span></button></div>', { cls: "flts", onClose: () => { FLT = null; o.onClose(); } });
+    FLT = o;
+    fltPaint();
+  }
+  function fltPaint() {
+    const o = FLT; if (!o) return;
+    let any = false;
+    $$("#sheet .flt-b").forEach((b) => {
+      const k = b.dataset.k, v = b.dataset.v, on = o.sel(k).indexOf(v) >= 0, n = o.cnt(k, v);
+      any = any || on;
+      b.classList.toggle("on", on); b.classList.toggle("zero", !n && !on); b.setAttribute("aria-pressed", String(on));
+      b.querySelector("em").textContent = nf(n);
+    });
+    const n = o.n(), gb = $("#fltGo"), rs = $("#fltRs");
+    if (gb) { gb.disabled = !n; gb.querySelector("span").textContent = n ? nf(n) + o.unit + "を見る" : "合う" + o.what + "がありません"; }
+    if (rs) rs.disabled = !any;
+  }
+  const fltFlip = (a, v) => { const i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); };
+
   function openGsFilter() {
-    const kind = curKind();
-    const seg = (k, list) => '<div class="seg wrap">' + list.map((p) => '<button class="' + (String(GSF[k]) === String(p[0]) ? "on" : "") + '" data-a="gsfs" data-k="' + k + '" data-v="' + p[0] + '">' + esc(p[1]) + "</button>").join("") + "</div>";
-    const gl = kind === "r" ? [["all", "すべて"]].concat(Object.keys(D.F).map((k) => [k, D.F[k].nm])) : [["all", "すべて"]].concat(gsGrps(kind).map((g) => [g, D.GRP[g]]));
-    sheet('<h2 class="sh-t">' + ic("filter") + " 絞り込み</h2>" +
-      '<div class="st-r"><b>状態</b>' + seg("st", GS_ST) + "</div>" +
-      '<div class="st-r"><b>計算問題</b>' + seg("calc", GS_CALC) + "</div>" +
-      (gl.length > 2 ? '<div class="st-r"><b>' + (kind === "r" ? "分野" : "セットの組") + "</b>" + seg(kind === "r" ? "f" : "grp", gl) + "</div>" : "") +
-      '<div class="sh-btns row"><button class="btn" data-a="gsfReset">リセット</button><button class="btn main" data-a="shclose">' + ic("check") + " この条件で見る</button></div>", { onClose: () => go("sets", true) });
+    const kind = curKind(), pool = gsPool(kind);
+    fltSheet({
+      act: "gsfs", reset: "gsfReset", secs: gsSecs(kind), unit: "セット", what: "セット",
+      sel: (k) => GSF[k],
+      cnt: (k, v) => { const act = gsActive(kind); return pool.filter((g) => gsHit(k, v, g, M.groupStat(g)) && gsKeep(g, act, k)).length; },
+      n: () => { const act = gsActive(kind); return pool.filter((g) => gsKeep(g, act)).length; },
+      onClose: () => go("sets", true),
+    });
   }
   function openGsSort() {
     sheet('<h2 class="sh-t">' + ic("sort") + " 並び替え</h2>" +
@@ -558,7 +626,7 @@
     s: { nm: "応用", ic: "target", c: "#e64980", d: "マーク式の大問（改題）と、大問ごとの関連問題です。セットごとに、改題のあとに関連問題をまとめています。" },
     b: { nm: "標準", ic: "book", c: "#12b886", d: "教科書レベルの大問（改題）と、大問ごとの関連問題です。" },
     /* ★★ 2026-12-07 新しい段「基礎」（教科書の基本問題の改題）・「入門」（これから） */
-    k: { nm: "基礎", ic: "blocks", c: "#f08c00", d: "教科書の基本問題を作り直した大問（改題）です。用語・性質・かんたんな計算を1問ずつ確かめられます。まずはここから。" },
+    k: { nm: "基礎", ic: "blocks", c: "#f08c00", d: (SJ.lvD && SJ.lvD.k) || "教科書の基本問題を作り直した大問（改題）です。用語・性質・かんたんな計算を1問ずつ確かめられます。まずはここから。" },
     i: { nm: "入門", ic: "leaf", c: "#74b816", d: "はじめて学ぶ人のための大問（改題）です。" },
     r: { nm: "単元別", ic: "atom", c: "#0aa2c0", d: "関連問題を単元ごとに並べかえたものです（問題を足すと自動で加わります）。" },
   };
@@ -568,19 +636,21 @@
   /* ★ 2026-12-03 この科目にある段（タブ）だけ：えらんでいた段が無い科目では、ある段の最初へ */
   function kindHas(all, k) { return k === "r" ? all.some((g) => g.kind === "r") : all.some((g) => (g.kind === "x" || g.kind === "o") && M.lvOf(g.grp) === k); }
   function curKind(all) { all = all || M.groups(); return GK_OK[UI.gkind] && kindHas(all, UI.gkind) ? UI.gkind : M.LVS.concat("r").find((k) => kindHas(all, k)) || "r"; }
+  /* 難関タブ＝難関の組の改題（kind o）＋小問の範囲ごとの関連問題（kind x）／標準・基礎タブ＝その組の改題＋大問ごとの関連問題（kind x）／
+     単元別問題タブ＝関連問題を単元ごとに並べかえたもの（kind r・難関 t:／標準 ts:／基礎 tb:） */
+  const gsInTab = (g, k) => k === "r" ? g.kind === "r" : (g.kind === "x" || g.kind === "o") && M.lvOf(g.grp) === k;
+  function curRlv(all) { const has = (v) => all.some((g) => g.kind === "r" && (g.lv || "o") === v); return RLV_OK[UI.rlv] && has(UI.rlv) ? UI.rlv : M.LVS.find(has) || "o"; }
+  /* いまのタブに並ぶセット（絞り込みの前） */
+  function gsPool(kind) { const all = M.groups(), rlv = curRlv(all); return all.filter((g) => gsInTab(g, kind) && (kind !== "r" || (g.lv || "o") === rlv)); }
   function pgSets() {
     const all = M.groups(), kind = curKind(all);
-    /* 難関タブ＝難関の組の改題（kind o）＋小問の範囲ごとの関連問題（kind x）／標準・基礎タブ＝その組の改題＋大問ごとの関連問題（kind x）／
-       単元別問題タブ＝関連問題を単元ごとに並べかえたもの（kind r・難関 t:／標準 ts:／基礎 tb:） */
-    const inTab = (g, k) => k === "r" ? g.kind === "r" : (g.kind === "x" || g.kind === "o") && M.lvOf(g.grp) === k;
-    const rlvHas = (v) => all.some((g) => g.kind === "r" && (g.lv || "o") === v);
-    const rlv = RLV_OK[UI.rlv] && rlvHas(UI.rlv) ? UI.rlv : M.LVS.find(rlvHas) || "o";
+    const inTab = gsInTab, rlv = curRlv(all);
     const gs = all.filter((g) => inTab(g, kind)), cnt = (l) => l.reduce((a, g) => a + g.ids.length, 0);
     const rlvSeg = (lvN) => '<div class="seg rlv">' + M.LVS.filter((v) => gs.some((g) => (g.lv || "o") === v)).map((v) => '<button class="' + (rlv === v ? "on" : "") + '" data-a="rlv" data-v="' + v + '" style="--c:' + GK[v].c + '">' + ic(GK[v].ic) + "<span>" + LV[v] + "レベル" + (lvN ? "<small>" + lvN(v) + "問</small>" : "") + "</span></button>").join("") + "</div>";
     /* ★★ 2026-10-13 絞り込み・並び替えを使っているか */
-    const flat = gsActive(kind).length > 0 || GSF.sort !== "def";
+    const act = gsActive(kind), flat = act.length > 0 || GSF.sort !== "def";
     const pool = kind === "r" ? gs.filter((g) => (g.lv || "o") === rlv) : gs;
-    const shown = flat ? pool.filter((g) => gsKeep(g, kind)) : pool;
+    const shown = flat ? pool.filter((g) => gsKeep(g, act)) : pool;
     let body = "";
     if (flat) {
       body = (kind === "r" ? rlvSeg(null) : "") + gsFlatHTML(shown, kind);
@@ -619,12 +689,12 @@
     /* ★★ 2026-10-07 ごほうびはセットの問題数で変わる（分けたセットは大問ぶんを問題数で分けた額）→ 幅で出す */
     const m = M.mult(), rws = gs.filter((g) => !g.view && (kind !== "r" || (g.lv || "o") === rlv)).map((g) => M.groupReward(g));
     const rg = (k) => { if (!rws.length) return "+0"; const a = Math.min.apply(null, rws.map((r) => r[k])) * m, b = Math.max.apply(null, rws.map((r) => r[k])) * m; return "+" + nf(a) + (a === b ? "" : "〜" + nf(b)); };
-    const tabs = M.LVS.concat("r").filter((k) => k === "r" || k === kind || all.some((g) => inTab(g, k)));
+    const tabs = M.LVS.concat("r").filter((k) => k === kind || all.some((g) => inTab(g, k)));   /* ★ 2026-12-07 問題のない札（英語の単元別）は出さない */
     return psegHTML("sets") +
-      '<div class="gtabs n' + tabs.length + '" role="tablist">' + tabs.map((k) => '<button class="gt' + (kind === k ? " on" : "") + '" role="tab" aria-selected="' + (kind === k) + '" data-a="gkind" data-v="' + k + '" style="--c:' + GK[k].c + '"><span class="gt-i">' + ic(GK[k].ic) + "</span><b>" + GK[k].nm + "</b><small>" + cnt(all.filter((g) => inTab(g, k))) + "問</small></button>").join("") + "</div>" +
+      ('<div class="gtabs n' + tabs.length + '" role="tablist">' + tabs.map((k) => '<button class="gt' + (kind === k ? " on" : "") + '" role="tab" aria-selected="' + (kind === k) + '" data-a="gkind" data-v="' + k + '" style="--c:' + GK[k].c + '"><span class="gt-i">' + ic(GK[k].ic) + "</span><b>" + GK[k].nm + "</b><small>" + nf(cnt(all.filter((g) => inTab(g, k)))) + "問</small></button>").join("") + "</div>") +
       '<p class="gt-d" style="--c:' + GK[kind].c + '">' + GK[kind].d + "開くと問題の一覧から解けます。ぜんぶ習得したら<b>確認テスト</b>に挑戦しよう。</p>" +
       /* ★★ 2026-10-09b 色と印の見かた（小さく1行） */
-      '<p class="gs-lg"><span class="lg-new">未着手</span><span class="lg-mid">習得中</span><span class="lg-done">完全習得</span><span class="lg-calc">' + ic("calc") + '＝計算問題の数</span><button class="lg-help" data-a="mhelp">' + ic("help") + "完全習得までの期間</button></p>" +
+      '<p class="gs-lg"><span class="lg-new">未着手</span><span class="lg-mid">習得中</span><span class="lg-done">完全習得</span>' + (SJ.noCalc ? "" : '<span class="lg-calc">' + ic("calc") + "＝計算問題の数</span>") + '<button class="lg-help" data-a="mhelp">' + ic("help") + "完全習得までの期間</button></p>" +
       gsToolsHTML(kind, shown.length) +
       (rws.length ? '<p class="gs-rw">' + ic("gift") + "<span>完全習得 <b>" + rg("gm") + "</b>・確認テスト（全問正解）<b>" + rg("cf") + "</b> XEVA" + (m > 1 ? "（いまは" + m + "倍）" : "") + "<small>問題数の多いセットほど多くもらえます</small></span></p>"
         : '<p class="gs-rw view">' + ic("gift") + "<span>このまとまりは並べかえて見るためのものです。ごほうびは<b>" + LV[rlv] + "タブの関連問題</b>（" + (rlv === "o" ? "小問の範囲ごと" : "大問ごと") + "）で受け取れます</span></p>") + body;
@@ -692,19 +762,17 @@
   }
 
   /* ── 問題一覧 ── */
-  const LIB = { f: "all", g: "all", st: "all", d: 0, q: "", t: "" };
-  const LIB_LB = { g: { all: "", o: SJ.og || "改題", r: "関連問題" }, st: { all: "", new: "未解答", ng: "まちがえた", ok: "習得中", mas: "習得", bm: "ブックマーク" }, d: { 0: "", 1: "★", 2: "★★", 3: "★★★" } };
-  function libFilter() {
+  /* ★★ 2026-12-07 ご指定「複数選択して絞り込み」：f 分野・g 種類・st 状態・d 難易度は配列（空＝すべて）。t＝単元（ほかの画面から来たとき） */
+  const LIB = { f: [], g: [], st: [], d: [], q: "", t: "" }, LIB_K = ["f", "g", "st", "d"];
+  const LIB_SECS = [["f", "分野", Object.keys(D.F).map((k) => [k, D.F[k].nm])], ["g", "種類", [["o", SJ.og || "改題"], ["r", "関連問題"]].filter((p) => D.Q.some((x) => x.g === p[0]))],   /* この科目に1問もない条件は出さない（英語の関連問題など） */
+    ["st", "状態", [["new", "未解答"], ["ng", "まちがえた"], ["ok", "習得中"], ["mas", "習得"], ["bm", "ブックマーク"]]], ["d", "難易度", [["1", "★"], ["2", "★★"], ["3", "★★★"]].filter((p) => D.Q.some((x) => String(x.d) === p[0]))]];
+  const libHit = (k, v, x, s) => k === "st" ? (v === "bm" ? !!s.bm[x.id] : M.status(x.id) === v) : String(x[k]) === v;
+  /* skip の見出しの条件は見ない（絞り込みの数を出すとき） */
+  function libFilter(skip) {
     const s = M.get(), words = LIB.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return D.Q.filter((x) => {
       if (LIB.t && x.t !== LIB.t) return false;
-      if (LIB.f !== "all" && x.f !== LIB.f) return false;
-      if (LIB.g !== "all" && x.g !== LIB.g) return false;
-      if (LIB.d && x.d !== LIB.d) return false;
-      if (LIB.st !== "all") {
-        if (LIB.st === "bm") { if (!s.bm[x.id]) return false; }
-        else if (M.status(x.id) !== LIB.st) return false;
-      }
+      if (LIB_K.some((k) => k !== skip && LIB[k].length && !LIB[k].some((v) => libHit(k, v, x, s)))) return false;
       if (words.length) {
         const hay = (plainOf(x.id) + " " + (x.o || []).join(" ") + " " + D.T[x.t].nm + " " + (x.k || "") + " " + x.src).toLowerCase();
         if (words.some((w) => hay.indexOf(w) < 0)) return false;
@@ -717,7 +785,7 @@
     return '<button class="qrow st-' + stt + '" data-a="one" data-id="' + id + '"><span class="qdot" title="' + ST_LB[stt] + '"></span><span class="qtx"><em class="' + x.g + '">' + (x.g === "o" ? "改題" : "関連") + "</em>" + esc(short(id, 72)) + '</span><span class="qmeta">' + etaHTML(id) + '<span class="qd">' + "★".repeat(x.d) + "</span>" + (bm ? ic("bm", "bmk") : "") + "</span></button>";
   }
   function libListHTML(ids) {
-    if (!ids.length) return '<div class="empty">' + F.mascot("think") + "<p>条件に合う問題がありません。<br>しぼりこみを変えてみてね。</p></div>";
+    if (!ids.length) return '<div class="empty">' + F.mascot("think") + "<p>条件に合う問題がありません。<br>絞り込みを変えてみてね。</p></div>";
     const by = {}; ids.forEach((id) => { const t = D.BY[id].t; (by[t] = by[t] || []).push(id); });
     return Object.keys(D.T).filter((t) => by[t]).map((t) => {
       const T = D.T[t], st = M.topicStat(t);
@@ -726,21 +794,21 @@
   }
   function libActive() {
     const out = [];
-    if (LIB.t) out.push(["t", sym(LIB.t, "xs") + " " + D.T[LIB.t].nm]);
-    ["g", "st", "d"].forEach((k) => { const l = LIB_LB[k][LIB[k]]; if (l) out.push([k, l]); });
+    if (LIB.t) out.push(["t", "", sym(LIB.t, "xs") + " " + D.T[LIB.t].nm]);
+    LIB_SECS.forEach((x) => x[2].forEach((p) => { if (LIB[x[0]].indexOf(p[0]) >= 0) out.push([x[0], p[0], p[1]]); }));
     return out;
   }
   function pgLib() {
     const ids = libFilter(); UI.libIds = ids;
-    const act = libActive();
+    const act = libActive(), chip = act.filter((a) => a[0] !== "f");   /* 分野は上の札で分かる */
     return psegHTML("lib") +
-      '<label class="search">' + ic("search") + '<input id="libQ" type="search" placeholder="キーワード（例：緩衝液・半減期・浸透圧）" value="' + esc(LIB.q) + '" autocomplete="off"></label>' +
-      '<div class="lib-bar"><div class="chips">' + [["all", "すべて"]].concat(Object.keys(D.F).map((f) => [f, D.F[f].nm])).map((p) => '<button class="cf' + (LIB.f === p[0] ? " on" : "") + '" data-a="lf" data-k="f" data-v="' + p[0] + '">' + p[1] + "</button>").join("") + "</div>" +
-      '<button class="fbtn' + (act.length ? " on" : "") + '" data-a="libFilter">' + ic("filter") + "<span>しぼりこみ</span>" + (act.length ? "<b>" + act.length + "</b>" : "") + "</button></div>" +
-      (act.length ? '<div class="chips act">' + act.map((a) => '<button class="cf on" data-a="lclr" data-k="' + a[0] + '">' + a[1] + " ✕</button>").join("") + "</div>" : "") +
-      '<div class="lib-cnt"><span id="libCnt">' + ids.length + '問</span><span class="lg-lg"><i class="st-new"></i>未解答<i class="st-ng"></i>まちがえた<i class="st-ok"></i>習得中<i class="st-mas"></i>習得</span></div>' +
+      '<label class="search">' + ic("search") + '<input id="libQ" type="search" placeholder="キーワード（例：' + esc(SJ.kw || "緩衝液・半減期・浸透圧") + '）" value="' + esc(LIB.q) + '" autocomplete="off"></label>' +
+      '<div class="lib-bar"><div class="chips">' + [["all", "すべて"]].concat(Object.keys(D.F).map((f) => [f, D.F[f].nm])).map((p) => '<button class="cf' + ((p[0] === "all" ? !LIB.f.length : LIB.f.indexOf(p[0]) >= 0) ? " on" : "") + '" data-a="lf" data-v="' + p[0] + '">' + p[1] + "</button>").join("") + "</div>" +
+      '<button class="fbtn' + (act.length ? " on" : "") + '" data-a="libFilter">' + ic("filter") + "<span>絞り込み</span>" + (act.length ? "<b>" + act.length + "</b>" : "") + "</button></div>" +
+      (chip.length ? '<div class="chips act">' + chip.map((a) => '<button class="cf on" data-a="lclr" data-k="' + a[0] + '" data-v="' + a[1] + '">' + a[2] + " ✕</button>").join("") + "</div>" : "") +
+      '<div class="lib-cnt"><span id="libCnt">' + nf(ids.length) + '問</span><span class="lg-lg"><i class="st-new"></i>未解答<i class="st-ng"></i>まちがえた<i class="st-ok"></i>習得中<i class="st-mas"></i>習得</span></div>' +
       '<div id="libList">' + libListHTML(ids) + "</div>" +
-      '<div class="lib-go"><button class="cta sm" id="libGo" data-a="start" data-mode="list"' + (ids.length ? "" : " disabled") + ">" + ic("play") + "<span>この条件で解く（" + ids.length + "問）</span></button>" +
+      '<div class="lib-go"><button class="cta sm" id="libGo" data-a="start" data-mode="list"' + (ids.length ? "" : " disabled") + ">" + ic("play") + "<span>この条件で解く（" + nf(ids.length) + "問）</span></button>" +
         "</div>";
   }
   after.lib = () => {
@@ -750,17 +818,18 @@
   function paintLibList() {
     const ids = libFilter(); UI.libIds = ids;
     $("#libList").innerHTML = libListHTML(ids);
-    $("#libCnt").textContent = ids.length + "問";
-    const b = $("#libGo"); if (b) { b.disabled = !ids.length; b.querySelector("span").textContent = "この条件で解く（" + ids.length + "問）"; }
+    $("#libCnt").textContent = nf(ids.length) + "問";
+    const b = $("#libGo"); if (b) { b.disabled = !ids.length; b.querySelector("span").textContent = "この条件で解く（" + nf(ids.length) + "問）"; }
     const fb = $("#libFc"); if (fb) { fb.disabled = !ids.length; fb.querySelector("span").textContent = "フラッシュカード（" + ids.length + "枚）"; }
   }
   function openLibFilter() {
-    const seg = (k, list) => '<div class="seg wrap">' + list.map((p) => '<button class="' + (String(LIB[k]) === String(p[0]) ? "on" : "") + '" data-a="lfs" data-k="' + k + '" data-v="' + p[0] + '">' + p[1] + "</button>").join("") + "</div>";
-    sheet('<h2 class="sh-t">' + ic("filter") + " しぼりこみ</h2>" +
-      '<div class="st-r"><b>種類</b>' + seg("g", [["all", "すべて"], ["o", SJ.og || "改題"], ["r", "関連問題"]]) + "</div>" +
-      '<div class="st-r"><b>状態</b>' + seg("st", [["all", "すべて"], ["new", "未解答"], ["ng", "まちがえた"], ["ok", "習得中"], ["mas", "習得"], ["bm", "ブックマーク"]]) + "</div>" +
-      '<div class="st-r"><b>難易度</b>' + seg("d", [[0, "すべて"], [1, "★"], [2, "★★"], [3, "★★★"]]) + "</div>" +
-      '<div class="sh-btns row"><button class="btn" data-a="lfReset">リセット</button><button class="btn main" data-a="shclose">' + ic("check") + " この条件で見る</button></div>", { onClose: () => go("lib", true) });
+    fltSheet({
+      act: "lfs", reset: "lfReset", secs: LIB_SECS.filter((x) => x[2].length > 1), unit: "問", what: "問題",
+      sel: (k) => LIB[k],
+      cnt: (() => { let key = "", list = []; return (k, v) => { const now = k + JSON.stringify(LIB); if (now !== key) { key = now; list = libFilter(k).map((id) => D.BY[id]); } const s = M.get(); return list.filter((x) => libHit(k, v, x, s)).length; }; })(),
+      n: () => libFilter().length,
+      onClose: () => go("lib", true),
+    });
   }
 
   /* ── 復習 ── */
@@ -836,12 +905,12 @@
   }
   function pgTools() {
     return '<h1 class="pt">ツール</h1>' +
-      '<div class="tools-g"><section class="card"><h2 class="sec0">' + ic("calc") + ' 関数電卓</h2><div id="calcHere"></div></section>' +
-      '<section class="card"><h2 class="sec0">' + ic("table") + " " + CONST_T + "</h2>" + constHTML() + "</section></div>" +
-      '<section class="card"><h2 class="sec0">' + ic("card") + " 公式カード</h2>" + formHTML() + "</section>" +
-      '<section class="card about"><h2 class="sec0">' + ic("help") + ' このアプリについて</h2><p>' + SJ.aboutLead + "</p><ul><li>問題は、" + SJ.aboutSrc + "（" + D.Q.filter((x) => x.g === "o").length + "問" + M.LVS.map((v) => { const n = Object.keys(D.GRP || {}).filter((g) => M.lvOf(Number(g)) === v).length; return n ? "・" + { o: "", s: "マーク式の", b: "教科書レベルの", k: "教科書の基本問題の", i: "" }[v] + LV[v] + "セット" + n + "組" : ""; }).join("") + "）と、数値や条件を変えた関連問題（" + D.Q.filter((x) => x.g === "r").length + "問）です。</li>" + (SJL.length > 1 ? "<li>科目（" + SJL.map((s) => esc(s.nm)).join("・") + "）は、ホームのいちばん上か、上のバーの科目の札で切りかえられます。学習の記録は科目ごと・設定は共通です。</li>" : "") + "<li>記録とメモは XEVARION II のアカウントで同期されます。</li></ul></section>";
+      (SJ.noCalc ? "" : '<div class="tools-g"><section class="card"><h2 class="sec0">' + ic("calc") + ' 関数電卓</h2><div id="calcHere"></div></section>' +
+      '<section class="card"><h2 class="sec0">' + ic("table") + " " + CONST_T + "</h2>" + constHTML() + "</section></div>") +
+      '<section class="card"><h2 class="sec0">' + ic("card") + " " + (SJ.card || "公式") + "カード</h2>" + formHTML() + "</section>" +
+      '<section class="card about"><h2 class="sec0">' + ic("help") + ' このアプリについて</h2><p>' + SJ.aboutLead + "</p><ul><li>問題は、" + SJ.aboutSrc + "（" + D.Q.filter((x) => x.g === "o").length + "問" + M.LVS.map((v) => { const n = Object.keys(D.GRP || {}).filter((g) => M.lvOf(Number(g)) === v).length; return n ? "・" + { o: "", s: "マーク式の", b: "教科書レベルの", k: "教科書の基本問題の", i: "" }[v] + LV[v] + "セット" + n + "組" : ""; }).join("") + "）" + (function () { const n = D.Q.filter((x) => x.g === "r").length; return n ? "と、数値や条件を変えた関連問題（" + n + "問）" : ""; })() + "です。</li>" + (SJL.length > 1 ? "<li>科目（" + SJL.map((s) => esc(s.nm)).join("・") + "）は、ホームのいちばん上か、上のバーの科目の札で切りかえられます。学習の記録は科目ごと・設定は共通です。</li>" : "") + "<li>記録とメモは XEVARION II のアカウントで同期されます。</li></ul></section>";
   }
-  after.tools = () => { mountCalc($("#calcHere")); };
+  after.tools = () => { const c = $("#calcHere"); if (c) mountCalc(c); };   /* ★ 2026-12-07 英語には電卓がない */
 
   /* ── 関数電卓 ── */
   const CALC = { tk: [], ans: 0, out: "0" };
@@ -977,7 +1046,7 @@
     el.dataset.built = "1";
     const cols = padColors();
     el.innerHTML = '<div class="pad-wgrip" id="padWGrip" title="左右にドラッグしてメモの幅を変える"><i></i></div><div class="pad-grip" id="padGrip" title="上下にドラッグしてメモの高さを変える"><i></i></div><div class="pad-h"><div class="pad-tabs">' +
-      [["draw", "pen", "手書き"], ["text", "keyboard", "文字"], ["calc", "calc", "電卓"], ["const", "table", "公式"]].map((t) => '<button data-a="padTab" data-v="' + t[0] + '"' + (PAD.tab === t[0] ? ' class="on"' : "") + ">" + ic(t[1]) + "<span>" + t[2] + "</span></button>").join("") +
+      [["draw", "pen", "手書き"], ["text", "keyboard", "文字"]].concat(SJ.noCalc ? [] : [["calc", "calc", "電卓"]]).concat([["const", "table", SJ.card || "公式"]]).map((t) => '<button data-a="padTab" data-v="' + t[0] + '"' + (PAD.tab === t[0] ? ' class="on"' : "") + ">" + ic(t[1]) + "<span>" + t[2] + "</span></button>").join("") +
       '</div><button class="pad-i" data-a="padFull" aria-label="広げる">' + ic(PAD.full ? "shrink" : "expand") + '</button><button class="pad-i" data-a="padClose" aria-label="メモを閉じる">' + ic("x") + "</button></div>" +
       '<div class="pad-tools"><span class="pad-cols">' + cols.map((c, i) => '<button class="pc' + (PAD.col === i && !PAD.er ? " on" : "") + '" data-a="padCol" data-v="' + i + '" style="--pc:' + c + '" aria-label="色"></button>').join("") + "</span>" +
       '<button class="pad-t' + (PAD.er ? " on" : "") + '" data-a="padEr">' + ic("eraser") + "<span>消しゴム</span></button>" +
@@ -987,7 +1056,7 @@
       '<button class="pad-t sq" data-a="padFit" aria-label="全体（最初の位置）" title="全体（最初の位置）">' + ic("fit") + "</button></span>" +
       '<button class="pad-t" data-a="padClear">' + ic("trash") + '<span id="padClrL">全部消す</span></button>' +
       '<label class="pad-auto"><input type="checkbox" id="padAuto"' + (padSt().auto ? " checked" : "") + "><span>次の問題で消す</span></label></div>" +
-      '<div class="pad-b"><canvas class="pad-cv" id="padCv"></canvas><textarea class="pad-ta" id="padTa" placeholder="計算や考えたことを書けます。&#10;（アカウントで同期されます）"></textarea><div class="pad-calc" id="padCalc"></div><div class="pad-const" id="padConst"></div></div>';
+      '<div class="pad-b"><canvas class="pad-cv" id="padCv"></canvas><textarea class="pad-ta" id="padTa" placeholder="' + (SJ.noCalc ? "" : "計算や") + '考えたことを書けます。&#10;（アカウントで同期されます）"></textarea><div class="pad-calc" id="padCalc"></div><div class="pad-const" id="padConst"></div></div>';
     const ta = $("#padTa"); ta.value = padSt().text;
     /* ★★ 2026-12-07 打っている間（input・変換の確定）は、保存を手を止めてからに。決めたとき（change・blur）はすぐ */
     const syncText = (ev) => {
@@ -1335,7 +1404,7 @@
   function paintPadConst() {
     const box = $("#padConst"); if (!box) return;
     const t = P && P.ids ? (D.BY[P.ids[P.i]] || {}).t : null;
-    box.innerHTML = (t ? '<h3 class="sh-h3">この単元の公式</h3>' + formHTML(t, t) : "") + '<h3 class="sh-h3">' + CONST_T + "</h3>" + constHTML() + '<h3 class="sh-h3">ほかの単元</h3>' + formHTML(null);
+    box.innerHTML = (t && D.FORM[t] ? '<h3 class="sh-h3">この単元の' + (SJ.card || "公式") + "</h3>" + formHTML(t, t) : "") + (D.CONST.other.length ? '<h3 class="sh-h3">' + CONST_T + "</h3>" + constHTML() : "") + '<h3 class="sh-h3">ほかの単元</h3>' + formHTML(null);
   }
   function padOpen(tab) {
     padBuild();
@@ -1371,7 +1440,7 @@
     const T = D.T[t], st = M.topicStat(t), Fd = D.F[T.f];
     sheet('<div class="tsh-h" style="--c:' + Fd.c + '">' + sym(t, "lg") + "<div><small>" + Fd.nm + "</small><h2>" + T.nm + "</h2></div></div>" +
       '<div class="setinfo"><div><b>' + st.total + "</b><span>問</span></div><div><b>" + st.mas + "</b><span>習得</span></div><div><b>" + pctTxt(st.acc) + "</b><span>正答率</span></div></div>" +
-      '<div class="form-c"><h3>' + ic("card") + " 公式・考え方</h3><ul>" + (D.FORM[t] || []).map((x) => "<li>" + x + "</li>").join("") + "</ul></div>" +
+      (D.FORM[t] ? '<div class="form-c"><h3>' + ic("card") + " " + (SJ.card || "公式") + "・考え方</h3><ul>" + D.FORM[t].map((x) => "<li>" + x + "</li>").join("") + "</ul></div>" : "") +
       '<div class="sh-btns"><button class="btn main" data-a="startTopic" data-t="' + t + '">' + ic("play") + " この単元を解く（" + st.total + "問）</button>" +
       '<button class="btn" data-a="startTopicUn" data-t="' + t + '"' + (st.total - st.mas ? "" : " disabled") + ">まだ習得していない問題だけ（" + (st.total - st.mas) + "問）</button>" +
       '<button class="btn ghost" data-a="libTopic" data-t="' + t + '">' + ic("list") + " 問題の一覧を見る</button></div>");
@@ -1412,7 +1481,7 @@
   function solHTML(q) {
     return '<section class="sol"><h3>' + ic("hint") + "解説</h3><div class=\"sol-b\">" + fmt(q.s) + "</div>" +
       (q.sfig && F.make(q.sfig) ? '<div class="fig">' + F.make(q.sfig) + "</div>" : "") +
-      (q.sx ? '<details class="sx"><summary>' + ic("table") + " 大問のまとめ</summary>" + q.sx + "</details>" : "") +
+      (q.sx ? '<details class="sx"><summary>' + ic("table") + " " + (q.sxT || "大問のまとめ") + "</summary>" + q.sx + "</details>" : "") +
       (q.k ? '<div class="kpnt">' + ic("spark") + "<span>ポイント</span><b>" + fmt(q.k) + "</b></div>" : "") + "</section>";
   }
   function chipsHTML(q, tag, withBm) {
@@ -1440,9 +1509,9 @@
     const swap = dir && sheetOpen() && $(".sh-card.dtc");
     const q = D.BY[id], r = M.rec(id), s = M.get(), bm = !!s.bm[id];
     const html = dtNavHTML(id) + '<div class="dt">' + chipsHTML(q) + '<div class="qsrc">' + esc(q.src) + "</div>" +
-      (q.ctx ? '<details class="ctx"><summary>' + ic("list") + " 設定（大問の条件）</summary><div>" + fmt(q.ctx) + "</div></details>" : "") + preHTML(q, true) +
-      '<div class="qtext">' + fmt(q.q) + "</div>" + (q.fig ? '<div class="fig">' + F.make(q.fig) + "</div>" : "") +
-      (q.type !== "n" ? '<ol class="dt-o">' + q.o.map((o, i) => '<li class="' + ((q.type === "m" ? q.a.indexOf(i) >= 0 : q.a === i) ? "cor" : "") + '">' + M.fmtOpt(q, o) + "</li>").join("") + "</ol>" : "") +
+      (q.ctx ? '<details class="ctx"><summary>' + ic("list") + " " + CTX_T + "</summary><div>" + fmt(q.ctx) + "</div></details>" : "") + preHTML(q, true) +
+      '<div class="qtext">' + fmt(q.q) + "</div>" + (q.fig ? '<div class="fig">' + F.make(q.fig) + "</div>" : "") + (q.ins ? '<p class="qtype">' + ic(q.o ? "check" : "pen") + "<span>" + q.ins + "</span></p>" : "") +
+      (q.o ? '<ol class="dt-o">' + q.o.map((o, i) => '<li class="' + ((q.type === "m" ? q.a.indexOf(i) >= 0 : q.a === i) ? "cor" : "") + '">' + M.fmtOpt(q, o) + "</li>").join("") + "</ol>" : "") +
       '<div class="dt-a">' + ic("check") + "正解：<b>" + M.answerText(q) + "</b></div>" + solHTML(q) +
       '<p class="dt-rec">' + (r && r.n ? "解いた回数 " + r.n + "・正解 " + (r.ok || 0) + "・" + ST_LB[M.status(id)] : "まだ解いていません") +
       (function () { const e = M.masterEta(id); return e.done ? "" : "・習得まで最短" + (e.days <= 0 ? "で今日（あと1回）" : "あと" + e.days + "日（あと" + e.need + "回）"); })() + "</p>" +
@@ -1483,7 +1552,7 @@
       tg("relAuto", "まちがえたら類題を出す", "同じ考え方の関連問題を、すぐあとに1問はさみます") +
       /* ★★ 2026-11-10 ご指定「タップして選択肢を表示するモード（選択肢を表示する前に考えてから、タップして見る）」 */
       tg("tapOpts", "選択肢はタップしてから表示", "問題を解くとき選択肢をかくしておき、考えてから「選択肢を見る」を押すと出ます（数値で答える問題はそのまま）") +
-      tg("noCalc", "計算なしモード", "おすすめ・ランダム・弱点克服・単元・問題セットから計算問題をとばします（確認テストは全問）") +
+      (SJ.noCalc ? "" : tg("noCalc", "計算なしモード", "おすすめ・ランダム・弱点克服・単元・問題セットから計算問題をとばします（確認テストは全問）")) +
       tg("timer", "1問ごとの時間を表示") +
       tg("sound", "効果音") +
       (navigator.vibrate ? tg("vib", "振動（まちがえたとき）") : "") +
@@ -1505,7 +1574,7 @@
   function openWelcome() {
     const goal = Number(M.get().set.goal) || 10;
     sheet('<div class="wel">' + F.mascot("wow") + "<h2>" + esc(SJ.welT || "MagiLex へようこそ！") + "</h2><p>" + SJ.wel + "</p>" +
-      '<ul class="wel-l"><li>' + ic("target") + "<span><b>おすすめ10問</b>：復習と新しい問題を自動でミックス</span></li><li>" + ic("review") + "<span><b>間隔反復</b>：忘れかけたころに復習が出てくる</span></li><li>" + ic("memo") + "<span><b>メモ</b>：手書きの計算・電卓・定数表を問題の下に</span></li><li>" + ic("gift") + "<span>がんばると <b>XEVA</b> がもらえる" + (M.mult() > 1 ? "（いまは" + M.mult() + "倍！）" : "") + "</span></li></ul>" +
+      '<ul class="wel-l"><li>' + ic("target") + "<span><b>おすすめ10問</b>：復習と新しい問題を自動でミックス</span></li><li>" + ic("review") + "<span><b>間隔反復</b>：忘れかけたころに復習が出てくる</span></li><li>" + ic("memo") + "<span><b>メモ</b>：" + (SJ.noCalc ? "手書きのメモと" + (SJ.card || "公式") + "カードを、問題を見ながら" : "手書きの計算・電卓・定数表を問題の下に") + "</span></li><li>" + ic("gift") + "<span>がんばると <b>XEVA</b> がもらえる" + (M.mult() > 1 ? "（いまは" + M.mult() + "倍！）" : "") + "</span></li></ul>" +
       '<p class="wel-q">1日の目標は？</p><div class="seg">' + [5, 10, 20, 30].map((n) => '<button class="' + (goal === n ? "on" : "") + '" data-a="onbGoal" data-v="' + n + '">' + n + "問</button>").join("") + "</div>" +
       '<button class="btn main wide" data-a="onbStart">' + ic("play") + ' おすすめ10問ではじめる</button><button class="btn wide ghost" data-a="shclose">あとで</button></div>', { onClose: () => { M.setSetting("onb", 1); } });
   }
@@ -1565,10 +1634,44 @@
       (P.exam ? '<button class="pl-nav" data-a="nav">' + ic("grid") + "<span>一覧</span></button>" : '<span class="pl-combo' + (P.combo >= 2 ? " on" : "") + '">' + ic("flame") + "<b>" + P.combo + "</b></span>") +
       '<span class="pl-time' + (P.exam ? " ex" : "") + '" id="plTime">' + timeText() + "</span>";
   }
+  /* ══ ★★ 2026-12-07 ご指定「計算を全て行うと大変な場合もあるので、式を自分で組み立てて解答するものなどを」══
+     js/mcl-build.js の部品（MCLBuild）：type "f" 式を組み立てる・"w" 語句の並べかえ・"t" 空所に入力・"n" で fx つき（式でも数でも答えられる）。
+     答えのらんは <div id="bd">（mountBd が中身を入れる）。P.sel はいつも文字（"" ＝まだ） */
+  const BD = window.MCLBuild || null;
+  const bdOwn = (q) => !!BD && BD.own(q);
+  /* 数の問題を「式を組み立てる」で開くか（答えが入っていれば、その形のまま） */
+  function fxOn(q) { return !!BD && BD.fxq(q) && (P && P.sel ? BD.isTree(P.sel) : M.get().set.numMode !== "n"); }
+  function fxSw(q) {
+    if (!BD || !BD.fxq(q)) return "";
+    const f = fxOn(q);
+    return '<div class="seg fxm" role="tablist" aria-label="答え方"><button class="' + (f ? "on" : "") + '" data-a="numMode" data-v="f">式を組み立てる<small>計算はおまかせ</small></button><button class="' + (f ? "" : "on") + '" data-a="numMode" data-v="n">数値を入力<small>自分で計算</small></button></div>';
+  }
+  const selInit = (q) => (q.type === "m" ? [] : q.o ? null : "");
+  function mountBd() {
+    const el = $("#bd"); if (!el || !BD || !P) return;
+    const q = curQ();
+    BD.mount(el, q, { get: () => (P && P.sel) || "", set: (v) => { if (!P || P.done) return; P.sel = v; afterSel(); }, done: () => !P || P.done || !!P.report, tap: SFX.tap, top: fxSw(q), focus: !isTouch && !PAD.open });
+  }
+  /* 答えのらんを描きなおす（式⇄数値の切りかえ・解いた問題にもどったとき） */
+  function redrawAns() {
+    const old = $(".pl-in > .bd, .pl-in > .numin"); if (!old || !P) return;
+    const w = document.createElement("div"); w.innerHTML = ansHTML(curQ());
+    old.replaceWith(w.firstElementChild);
+    bindAns(); paintSel();
+  }
+  function bindAns() {
+    mountBd();
+    const inp = $("#numIn");
+    if (inp) {
+      inp.addEventListener("input", () => { P.sel = inp.value; afterSel(); });
+      if (!isTouch && !PAD.open) setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+    }
+  }
   const KP = [["7"], ["8"], ["9"], ["bs", "⌫", "fn"], ["4"], ["5"], ["6"], ["-", "−", "fn"], ["1"], ["2"], ["3"], ["e", "×10ⁿ", "fn"], ["0", "0", "w2"], ["."], ["c", "C", "fn"]];
   function ansHTML(q) {
+    if (bdOwn(q) || fxOn(q)) return '<div class="bd" id="bd"></div>';
     if (q.type === "n") {
-      return '<div class="numin"><label class="numbox"><input id="numIn" class="numreal"' + (isTouch ? " readonly" : "") + ' inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="数値を入力" value="' + esc(P.sel || "") + '"><span class="nu">' + (q.u ? fmt(q.u) : "") + "</span></label>" +
+      return '<div class="numin">' + fxSw(q) + '<label class="numbox"><input id="numIn" class="numreal"' + (isTouch ? " readonly" : "") + ' inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="数値を入力" value="' + esc(P.sel || "") + '"><span class="nu">' + (q.u ? fmt(q.u) : "") + "</span></label>" +
         '<div class="numprev" id="numPrev"></div><div class="kp">' + KP.map((k) => '<button class="kpk' + (k[2] ? " " + k[2] : "") + '" data-a="kp" data-k="' + k[0] + '">' + (k[1] || k[0]) + "</button>").join("") + "</div>" +
         '<p class="numnote">指数は「×10ⁿ」キー（例：2.68×10^3）。有効数字は問題文のとおりで OK。</p></div>';
     }
@@ -1584,7 +1687,7 @@
   }
   /* ★★ 2026-11-10 いま選択肢をかくしているか（設定 tapOpts・答えた／見せた問題・模試で答えを入れた問題は見せる） */
   function optsHidden(q) {
-    if (!P || !q || q.type === "n" || !M.get().set.tapOpts || P.done) return false;
+    if (!P || !q || !q.o || !M.get().set.tapOpts || P.done) return false;
     if (P.shown && P.shown[P.i + ":" + q.id]) return false;
     if (P.exam && P.ans[P.i] != null) return false;
     return true;
@@ -1614,9 +1717,9 @@
   function qHTML(q) {
     const tag = P.tags[q.id];
     return chipsHTML(q, tag, true) + '<div class="qsrc">' + esc(q.src) + "</div>" +
-      (q.ctx ? '<details class="ctx" open><summary>' + ic("list") + " 設定（大問の条件）</summary><div>" + fmt(q.ctx) + "</div></details>" : "") + preHTML(q, false) +
+      (q.ctx ? '<details class="ctx" open><summary>' + ic("list") + " " + CTX_T + "</summary><div>" + fmt(q.ctx) + "</div></details>" : "") + preHTML(q, false) +
       '<div class="qtext">' + fmt(q.q) + "</div>" + (q.fig ? '<div class="fig">' + F.make(q.fig) + "</div>" : "") +
-      (q.type === "m" ? '<p class="qtype">' + ic("check") + "あてはまるものを<b>すべて</b>選んでください</p>" : q.type === "n" ? '<p class="qtype">' + ic("pen") + "数値で答えてください" + (q.u ? "（単位：" + fmt(q.u) + "）" : "") + "</p>" : "") +
+      (q.ins ? '<p class="qtype">' + ic(q.o ? "check" : "pen") + "<span>" + q.ins + "</span></p>" : q.type === "m" ? '<p class="qtype">' + ic("check") + "あてはまるものを<b>すべて</b>選んでください</p>" : bdOwn(q) ? '<p class="qtype">' + ic("pen") + "<span>" + BD.typeLabel(q) + "</span></p>" : q.type === "n" ? '<p class="qtype">' + ic("pen") + (BD && BD.fxq(q) ? "式を組み立てるか、数値を入力して答えてください" : "数値で答えてください") + (q.u ? "（単位：" + fmt(q.u) + "）" : "") + "</p>" : "") +
       '<div class="hints" id="plHints"></div>' + ansHTML(q) +
       (P.exam ? "" : '<button class="giveup" data-a="giveup">' + ic("help") + "わからない（答えと解説を見る）</button>");
   }
@@ -1641,7 +1744,7 @@
   function renderQ(first) {
     const q = curQ();
     const stored = P.exam ? P.ans[P.i] : null;
-    P.sel = stored != null ? (Array.isArray(stored) ? stored.slice() : stored) : (q.type === "m" ? [] : q.type === "n" ? "" : null);
+    P.sel = stored != null ? (Array.isArray(stored) ? stored.slice() : stored) : selInit(q);
     P.hint = 0; P.done = false; P.t0 = Date.now();
     if (!first) padNext();
     paintTop();
@@ -1649,16 +1752,13 @@
     $("#plBody").scrollTop = 0;
     $("#plBot").innerHTML = botHTML();
     paintSel();
-    const inp = $("#numIn");
-    if (inp) {
-      inp.addEventListener("input", () => { P.sel = inp.value; afterSel(); });
-      if (!isTouch && !PAD.open) setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
-    }
+    bindAns();
   }
   function canSubmit() {
     const q = curQ(); if (!P || P.done) return false;
     if (q.type === "c") return P.sel != null;
     if (q.type === "m") return P.sel && P.sel.length > 0;
+    if (bdOwn(q) || (BD && BD.isTree(P.sel))) return BD.ready(q, P.sel);   /* ★ 2026-12-07 */
     return isFinite(M.parseNum(P.sel));
   }
   function paintSel() {
@@ -1675,7 +1775,7 @@
   function afterSel() {
     if (P.exam) {
       const q = curQ();
-      const empty = P.sel == null || (q.type === "m" && !P.sel.length) || (q.type === "n" && !String(P.sel).trim());
+      const empty = P.sel == null || (q.type === "m" && !P.sel.length) || (!q.o && !String(P.sel).trim());
       if (empty) delete P.ans[P.i]; else P.ans[P.i] = Array.isArray(P.sel) ? P.sel.slice() : P.sel;
       const bar = $(".pl-bar i"); if (bar) bar.style.width = (Object.keys(P.ans).length / P.ids.length * 100).toFixed(1) + "%";
     }
@@ -1683,7 +1783,7 @@
   }
   function pick(i) {
     if (!P || P.done) return;
-    const q = curQ(); if (q.type === "n" || i < 0 || i >= q.o.length) return;
+    const q = curQ(); if (!q.o || i < 0 || i >= q.o.length) return;
     if (q.type === "m") { const k = P.sel.indexOf(i); if (k >= 0) P.sel.splice(k, 1); else P.sel.push(i); }
     else P.sel = P.exam && P.sel === i ? null : i;
     SFX.tap(); afterSel();
@@ -1709,6 +1809,7 @@
     d.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   function markOpts(q, ok) {
+    if ($("#bd")) { BD.mark(q, P.sel, ok); return; }   /* ★ 2026-12-07 組み立てて答える問題 */
     if (q.type === "n") { const nb = $(".numbox"); if (nb) nb.classList.add(ok ? "ok" : "ng"); $$(".kpk").forEach((b) => { b.disabled = true; }); const inp = $("#numIn"); if (inp) inp.readOnly = true; return; }
     const cor = q.type === "m" ? q.a : [q.a];
     $$(".opt").forEach((b) => {
@@ -1723,6 +1824,8 @@
     const x = D.BY[rid], stt = M.status(rid), q = P && P.ids[P.i + 1] === rid && P.tags[rid] === "rel";
     return '<button class="relc st-' + stt + (q ? " queued" : "") + '" data-a="pushrel" data-id="' + rid + '"><span class="rt"><em class="' + x.g + '">' + (x.g === "o" ? "改題" : "関連") + "</em>" + D.T[x.t].nm + '</span><span class="rq">' + esc(short(rid, 46)) + "</span></button>";
   }
+  /* 数・式・英文の答え（書いたもの）を見せる形に */
+  function yourText(q, a) { return BD && (BD.own(q) || BD.isTree(a)) ? BD.yourHTML(q, a) : esc(a) + (q.u ? " " + fmt(q.u) : ""); }
   function submit(giveup) {
     if (!P || P.done || P.exam) return;
     if (!giveup && !canSubmit()) return;
@@ -1745,7 +1848,7 @@
     markOpts(q, ok);
     const gu = $(".giveup"); if (gu) gu.remove();
     const gain = earned.reduce((a, e) => a + e.amt, 0);
-    const yourNum = q.type === "n" && !ok && !giveup && String(P.sel || "").trim() ? '<small class="your">あなたの答え：' + esc(P.sel) + "</small>" : "";
+    const yourNum = !q.o && !ok && !giveup && String(P.sel || "").trim() ? '<small class="your">あなたの答え：' + yourText(q, P.sel) + "</small>" : "";
     $("#plFb").innerHTML =
       '<div class="fb ' + (ok ? "ok" : "ng") + '">' + F.mascot(ok ? (P.combo >= 5 ? "wow" : "happy") : "sad") +
       '<div class="fb-t"><b>' + (ok ? OKM[Math.floor(Math.random() * OKM.length)] : giveup ? "答えを確認しよう" : "おしい！") + "</b><p>" +
@@ -1783,8 +1886,9 @@
     P.i = ni; renderQ();
     const r = P.res[P.i], q = curQ();
     if (r && r.id === q.id) {
-      P.sel = r.sel != null ? (Array.isArray(r.sel) ? r.sel.slice() : r.sel) : (q.type === "m" ? [] : q.type === "n" ? "" : null);
+      P.sel = r.sel != null ? (Array.isArray(r.sel) ? r.sel.slice() : r.sel) : selInit(q);
       revealOpts(true);   /* ★★ 2026-11-10 選択肢をかくすモードでも、解いた問題は答え合わせの印を付けて見せる */
+      if (!q.o) redrawAns();   /* ★ 2026-12-07 数・式・英文の答えを、解いたときの形にもどす */
       P.done = true; paintSel(); markOpts(q, r.ok);
       const gu = $(".giveup"); if (gu) gu.remove();
       $("#plFb").innerHTML = '<div class="fbn ' + (r.ok ? "mas" : "ngb") + '">' + ic(r.ok ? "check" : "x") + "<span>この問題は" + (r.ok ? "正解しました" : r.giveup ? "答えを見ました" : "まちがえました") + "（正解：<b>" + M.answerText(q) + "</b>）</span></div>" + solHTML(q);
@@ -1872,7 +1976,7 @@
     SFX.done(); if (pct >= 0.8) setTimeout(() => confetti(60), 200);
     UI.lastWrong = rows.filter((r) => !r.ok).map((r) => r.id);
     const byT = {}; rows.forEach((r) => { const t = D.BY[r.id].t; byT[t] = byT[t] || { ok: 0, n: 0 }; byT[t].n++; if (r.ok) byT[t].ok++; });
-    const your = (q, a) => a == null ? "<i>未解答</i>" : q.type === "c" ? M.fmtOpt(q, q.o[a]) : q.type === "m" ? (a.length ? a.map((i) => M.fmtOpt(q, q.o[i])).join("・") : "<i>未解答</i>") : esc(a) + (q.u ? " " + fmt(q.u) : "");
+    const your = (q, a) => a == null ? "<i>未解答</i>" : q.type === "c" ? M.fmtOpt(q, q.o[a]) : q.type === "m" ? (a.length ? a.map((i) => M.fmtOpt(q, q.o[i])).join("・") : "<i>未解答</i>") : yourText(q, a);
     P.exam = false; P.done = true; P.report = true;
     $("#play").classList.remove("exam");
     reportShell(setTitle(P.set) + " の結果",
@@ -1912,6 +2016,11 @@
     navPick: () => openNavPicker(),
     subjPick: () => openSubjPicker(),
     subj: (el) => { if (!(window.MCL_SUBJ && window.MCL_SUBJ.go(el.dataset.v))) closeSheet(); },   /* ★ 2026-12-03 科目の切りかえ（読みなおす） */
+    /* ★★ 2026-12-07 拡充アップデートの一覧と行き先 */
+    updOpen: () => openUpdates(),
+    updGo: (el) => { const to = el.dataset.to || ""; if (window.MCL_SUBJ && window.MCL_SUBJ.go(el.dataset.v, to)) return; closeSheet(); jumpTo(to); },
+    /* ★★ 2026-12-07 数で答える問題：式を組み立てる ⇄ 数値を入力 */
+    numMode: (el) => { if (!P || P.done || P.report) return; const v = el.dataset.v === "n" ? "n" : "f"; P.sel = ""; M.setSetting("numMode", v); SFX.tap(); afterSel(); redrawAns(); },
     navSet: (el) => {
       if (el.dataset.lock) { toast("まだ持っていないキャラです。XEVARION のガチャで手に入れると、ナビにできます"); return; }
       const v = el.dataset.v || "";
@@ -1981,11 +2090,11 @@
         '<div class="rst-b"><button class="btn danger wide" data-a="exResetGo" data-set="' + k + '">' + ic("undo") + "リセットする</button><button class=\"btn ghost wide\" data-a=\"shclose\">やめる</button></div>");
     },
     exResetGo: (el) => { M.resetExam(el.dataset.set); closeSheet(); go(TAB, true); toast("模試の記録をリセットしました"); },
-    libTopic: (el) => { LIB.t = el.dataset.t; LIB.st = "all"; LIB.q = ""; closeSheet(); go("lib"); },
-    lf: (el) => { const k = el.dataset.k; LIB[k] = k === "d" ? Number(el.dataset.v) : el.dataset.v; go("lib", true); },
-    lfs: (el) => { const k = el.dataset.k; LIB[k] = k === "d" ? Number(el.dataset.v) : el.dataset.v; $$('#sheet [data-a="lfs"][data-k="' + k + '"]').forEach((b) => b.classList.toggle("on", b === el)); },
-    lfReset: () => { LIB.g = "all"; LIB.st = "all"; LIB.d = 0; LIB.t = ""; $$('#sheet [data-a="lfs"]').forEach((b) => b.classList.toggle("on", b.dataset.v === "all" || b.dataset.v === "0")); },
-    lclr: (el) => { const k = el.dataset.k; if (k === "t") LIB.t = ""; else LIB[k] = k === "d" ? 0 : "all"; go("lib", true); },
+    libTopic: (el) => { LIB.t = el.dataset.t; LIB_K.forEach((k) => { LIB[k] = []; }); LIB.q = ""; closeSheet(); go("lib"); },
+    lf: (el) => { if (el.dataset.v === "all") LIB.f = []; else fltFlip(LIB.f, el.dataset.v); const x = el.parentElement.scrollLeft; go("lib", true); const c = $(".lib-bar .chips"); if (c) c.scrollLeft = x; },
+    lfs: (el) => { fltFlip(LIB[el.dataset.k], el.dataset.v); fltPaint(); },
+    lfReset: () => { LIB_K.forEach((k) => { LIB[k] = []; }); LIB.t = ""; fltPaint(); },
+    lclr: (el) => { const k = el.dataset.k; if (k === "t") LIB.t = ""; else LIB[k] = LIB[k].filter((v) => v !== el.dataset.v); go("lib", true); },
     libFilter: () => openLibFilter(),
     exam: (el) => openSet(el.dataset.set),
     examGo: (el) => { const k = el.dataset.set; startSession(M.build("set", { set: k, all: true }), { exam: true, set: k, title: setTitle(k) }); },   /* ★★ 2026-10-20 模試は計算なしモードでも全問 */
@@ -2080,10 +2189,10 @@
     /* ★★ 2026-10-13 問題セットの絞り込み・並び替え */
     gsFilter: () => openGsFilter(),
     gsSort: () => openGsSort(),
-    gsfs: (el) => { const k = el.dataset.k; GSF[k] = el.dataset.v; gsfSave(); $$('#sheet [data-a="gsfs"][data-k="' + k + '"]').forEach((b) => b.classList.toggle("on", b === el)); },
-    gsfReset: () => { GSF.st = "all"; GSF.calc = "all"; GSF.grp = "all"; GSF.f = "all"; gsfSave(); $$('#sheet [data-a="gsfs"]').forEach((b) => b.classList.toggle("on", b.dataset.v === "all")); },
+    gsfs: (el) => { fltFlip(GSF[el.dataset.k], el.dataset.v); gsfSave(); fltPaint(); },
+    gsfReset: () => { GSF_K.forEach((k) => { GSF[k] = []; }); gsfSave(); fltPaint(); },
     gsSortPick: (el) => { GSF.sort = el.dataset.v; gsfSave(); closeSheet(); go("sets", true); },
-    gsClr: (el) => { const k = el.dataset.k; if (GSF[k] != null) GSF[k] = "all"; gsfSave(); go("sets", true); },
+    gsClr: (el) => { const k = el.dataset.k; if (GSF_K.indexOf(k) >= 0) GSF[k] = GSF[k].filter((v) => v !== el.dataset.v); gsfSave(); go("sets", true); },
     flipPrev: () => flip(-1),
     flipNext: () => flip(1),
     solveOne: (el) => { const id = el.dataset.id; closeSheet(); if (P) closePlay(); startSession([id], { title: "1問チャレンジ" }); },
@@ -2113,10 +2222,11 @@
       return;
     }
     if (typing) return;
+    if (BD && !P.done && $("#bd") && BD.key(e)) { e.preventDefault(); return; }   /* ★ 2026-12-07 式を組み立てる（札の文字・/・矢印・Backspace） */
     /* ★★ 2026-11-10 選択肢をかくしているあいだは、数字キー・スペースで「選択肢を見る」 */
     if ((/^[1-9]$/.test(e.key) || e.key === " ") && optsHidden(curQ())) { e.preventDefault(); revealOpts(); return; }
     /* ★★ 2026-10-07 数字キーは<b>見えている順</b>（選択肢を混ぜたので、もとの番号に直してから選ぶ） */
-    if (/^[1-9]$/.test(e.key)) { const q = curQ(); if (q && q.type !== "n") { const o = optOrder(q), k = +e.key - 1; if (k < o.length) pick(o[k]); } }
+    if (/^[1-9]$/.test(e.key)) { const q = curQ(); if (q && q.o) { const o = optOrder(q), k = +e.key - 1; if (k < o.length) pick(o[k]); } }
     else if (P.exam && e.key === "ArrowRight") next();
     else if (P.exam && e.key === "ArrowLeft") prev();
     else if (!P.exam && (e.key === "h" || e.key === "H")) hint();
@@ -2136,6 +2246,9 @@
     try { t = sessionStorage.getItem("mcl_tab") || "home"; } catch (e) {}
     const h = (location.hash || "").slice(1); if (PAGES[h]) t = h;
     go(t, false, true);
+    /* ★ 2026-12-07 拡充アップデートの札から、ほかの科目へ来たときの行き先 */
+    let to = ""; try { to = sessionStorage.getItem("mcl_to") || ""; sessionStorage.removeItem("mcl_to"); } catch (e) {}
+    if (to) setTimeout(() => { try { jumpTo(to); } catch (e) {} }, 60);
     if (!M.get().set.onb) setTimeout(openWelcome, 500);
     /* ★★ 2026-10-06c 問題セットを入れる前に完全習得していたぶん（起動・同期のあと） */
     const catchUp = () => {

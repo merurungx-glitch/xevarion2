@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/mcl.css?v=8" />
+<link rel="stylesheet" href="css/mcl.css?v=11" />
 </head>
 <body>
 <!-- ══════════════════════════════════════════════════════════════
@@ -60,12 +60,14 @@
 <!-- ★★ 2026-12-03 科目（化学・物理 …）：読みこむのは、いまの科目の問題・図・ミニゲームだけ（js/mcl-subj.js の LIST に並べたファイル）。
      data＝問題（window.MCL_DATA を作る・最後に finalize）／figs＝図／extra＝ミニゲーム（化学：ビンゴ・ケミカル・ルート・気体スコアアタック）。
      科目の切りかえは「?s=科目」で読みなおす。ファイルを直したら mcl-subj.js の ?v= を上げる -->
-<script src="js/mcl-subj.js?v=3"></script>
+<script src="js/mcl-subj.js?v=5"></script>
+<script src="js/mcl-expr.js?v=1"></script><!-- ★ 2026-12-07 式の道具（問題のファイルより先に） -->
 <script>MCL_SUBJ.write("data");</script>
-<script src="js/mcl-core.js?v=3"></script>
+<script src="js/mcl-core.js?v=4"></script>
 <script src="js/mcl-fig.js?v=1"></script>
 <script>MCL_SUBJ.write("figs");</script>
-<script src="js/mcl-ui.js?v=10"></script>
+<script src="js/mcl-build.js?v=1"></script><!-- ★ 2026-12-07 組み立てて答える問題（式・並べかえ・空所に入力） -->
+<script src="js/mcl-ui.js?v=13"></script>
 <script>MCL_SUBJ.write("extra");</script>
 <script>
   /* 字（Web フォント）がそろったら II のロード画面を消す（1.5 秒まで待つ） */

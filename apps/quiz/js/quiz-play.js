@@ -20,7 +20,7 @@
    ============================================================ */
 (function () {
   "use strict";
-  const MQ = window.MQ, Q = MQ.Data, A = MQ.Account, FX = MQ.FX, U = MQ.U, Pad = MQ.Pad, M = window.MCL;
+  const MQ = window.MQ, Q = MQ.Data, A = MQ.Account, FX = MQ.FX, U = MQ.U, Pad = MQ.Pad;
   const { $, $$, esc, fmtN, ic, avatar, buzzBtn, sheet, closeSheet, sheetOpen, show, toast, COLORS, TEAMS, LET, MODES, UI } = U;
   const lab = (k) => P.lab[k];   /* 見えている順番 k の札（A・B… か 1・2…） */
   const R = Q.RULE;
@@ -242,7 +242,7 @@
       <div class="pd" id="pad" data-tab="draw"></div>`;
   }
   function ask(x) {
-    Object.assign(P, { x, q: x.q, ord: Q.order(x.q), lab: Q.labels(x.q), sel: x.q.type === "m" ? [] : x.q.type === "n" ? "" : null, hidden: {}, hint: "", spent: 0, sec: -1, res: null, paused: false, lim: Q.limitOf(x, G.opt.limit) });
+    Object.assign(P, { x, q: x.q, ord: Q.order(x.q), lab: Q.labels(x.q), sel: x.q.type === "m" ? [] : null, hidden: {}, hint: "", spent: 0, sec: -1, res: null, paused: false, lim: Q.limitOf(x, G.opt.limit) });
     P.left = P.lim;
     G._used.add(x.id); G.used = Array.from(G._used); G.lastCtx = x.q.ctx || "";
     Q.markUsed(x.id);
@@ -293,7 +293,7 @@
   }
   function renderQ() {
     const x = P.x, q = x.q;
-    const tags = [Q.fieldName(q.f), Q.topicName(q.t)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
+    const tags = [Q.tagName(q.f), Q.topicName(q.t)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
     $("#plQ").innerHTML = `<div class="q-tags">${tags}${x.calc ? `<span class="calc">${ic("calc")}計算</span>` : ""}${q.type === "m" ? '<span class="multi">すべて選ぶ</span>' : ""}</div>` +
       (q.ctx ? `<div class="q-ctx">${Q.fmt(q.ctx)}</div>` : "") +
       `<div class="q-tx">${Q.fmt(q.q)}</div>` +
@@ -304,11 +304,6 @@
   const F = () => window.MCLFig;
   function renderOpts() {
     const q = P.q, box = $("#plA");
-    if (q.type === "n") {
-      box.innerHTML = `<div class="ansn"><input id="numIn" inputmode="decimal" autocomplete="off" placeholder="数値を入力" value="${esc(P.sel || "")}"><span>${q.u ? Q.fmt(q.u) : ""}</span></div>`;
-      const inp = $("#numIn"); inp.addEventListener("input", () => { P.sel = inp.value; paintGo(); });
-      return;
-    }
     const vis = P.ord.filter((i) => !P.hidden[i]);
     const short = vis.every((i) => Q.plain(q.o[i]).length <= 9), n = vis.length;
     box.innerHTML = (q.type === "m" ? `<p class="ans-n">${ic("check")}あてはまるものを<b>すべて</b>選んでから、ブザーを押してください</p>` : "") +
@@ -322,7 +317,6 @@
   function canSubmit() {
     const q = P.q;
     if (q.type === "m") return P.sel.length > 0;
-    if (q.type === "n") return !!(M && isFinite(M.parseNum(P.sel)));
     return P.sel != null;
   }
   const ITEM = { ff: ["half", "しぼる"], hint: ["hint", "ヒント"], swap: ["swap", "チェンジ"], ask: ["people", "みんなの声"] };
@@ -341,7 +335,7 @@
     const ok = P.phase !== "result" && canSubmit();
     b.classList.toggle("on", ok);
     if (ok) {
-      const q = P.q, lb = q.type === "m" ? P.sel.map((i) => P.ord.indexOf(i)).sort((a, b) => a - b).map(lab).join("・") : q.type === "n" ? P.sel : lab(P.ord.indexOf(P.sel));
+      const q = P.q, lb = q.type === "m" ? P.sel.map((i) => P.ord.indexOf(i)).sort((a, b) => a - b).map(lab).join("・") : lab(P.ord.indexOf(P.sel));
       b.innerHTML = buzzBtn("decide", `<em>${esc(lb)}</em> で決定`, "wide");
     } else b.innerHTML = "";
   }
@@ -538,7 +532,6 @@
   }
   function markOpts() {
     const q = P.q, cor = Q.answers(q);
-    if (q.type === "n") { const i = $("#numIn"); if (i) { i.readOnly = true; i.classList.add(P.res && P.res.ok ? "ok" : "ng"); } }
     /* 消した選択肢も、答え合わせでは見せる */
     if (Object.keys(P.hidden).length) { P.hidden = {}; renderOpts(); }
     $$("#plA .op").forEach((b) => {
@@ -551,8 +544,8 @@
     paintGo();
   }
   function showResult(r) {
-    const q = P.q, u = cur(), cor = Q.answers(q), lets = q.type === "n" ? M.answerText(q) : cor.map((i) => P.ord.indexOf(i)).sort((a, b) => a - b).map(lab).join("・");
-    const ansTx = q.type === "n" ? M.answerText(q) : cor.map((i) => Q.fmtOpt(q, q.o[i])).join("、");
+    const q = P.q, u = cur(), cor = Q.answers(q), lets = cor.map((i) => P.ord.indexOf(i)).sort((a, b) => a - b).map(lab).join("・");
+    const ansTx = cor.map((i) => Q.fmtOpt(q, q.o[i])).join("、");
     const H = { ok: ["正解！", "good"], ng: ["ざんねん…", "bad"], time: ["時間切れ", "bad"], boom: ["ドカーン！", "boom"], drop: ["ここで降りる", "drop"], none: ["だれも答えられず", "bad"] }[r.kind];
     const nx = nextInfo(r);
     let sub = "";
@@ -577,7 +570,7 @@
     box.className = "pl-res " + r.kind;
     box.innerHTML = `<button class="rs-grip" data-a="resMin" aria-label="問題を見る"><i></i></button>
       <div class="rs-sc"><div class="rs-h"><span class="rs-m ${H[1]}">${r.ok ? ic("check") : r.kind === "boom" ? ic("flame") : r.kind === "drop" ? ic("stop") : r.kind === "time" ? ic("timer") : ic("x")}</span><div class="rs-t"><b>${H[0]}</b>${sub ? `<p>${sub}</p>` : ""}</div></div>
-      ${r.ok ? "" : `<div class="rs-a"><span>正解 ${esc(q.type === "n" ? "" : lets)}</span><b>${ansTx}</b></div>`}
+      ${r.ok ? "" : `<div class="rs-a"><span>正解 ${esc(lets)}</span><b>${ansTx}</b></div>`}
       ${q.k ? `<div class="rs-k"><span>ポイント</span>${Q.fmt(q.k)}</div>` : ""}
       ${sol}</div>
       <div class="rs-f"><p class="rs-stop">${ic("pause")}時間は止まっています。ゆっくり確認してね</p>${buzzBtn("next", nx.label, "wide")}</div>`;
@@ -644,7 +637,7 @@
      ・ブザーは click ではなく pointerdown（2人が同時に押しても、先に届いた1人だけ）。パソコンは数字キー 1〜8 でも押せる。
      ══════════════════════════════════════════════════════════════ */
   const RU = R.RUSH;
-  const resetSel = () => { P.sel = P.q.type === "m" ? [] : P.q.type === "n" ? "" : null; };
+  const resetSel = () => { P.sel = P.q.type === "m" ? [] : null; };
   /* 文字を1文字ずつの span に分ける（opacity で出すので、文の位置は最初から動かない） */
   function splitChars(root, out) {
     Array.from(root.childNodes).forEach((n) => {
@@ -741,9 +734,9 @@
     setTimeout(() => host(u.out ? "out" : "otetsuki", { p: nmOf(u) }), 500);
     /* ★★ 2026-11-10 ご指定「ほかのプレイヤーが答えるときは、前のプレイヤーがまちがえた選択肢を消して」
        → えらんだ選択肢のうち正解でないものを P.hidden に（「しぼる」と同じ消し方・答え合わせの画面ではまた見せる＝markOpts）。
-         複数えらぶ問題は、えらんだうちの不正解だけを消す。数字を入れる問題・時間切れは消すものがない。 */
+         複数えらぶ問題は、えらんだうちの不正解だけを消す。時間切れは消すものがない。 */
     let gone = 0;
-    if (why !== "time" && P.q && P.q.type !== "n") {
+    if (why !== "time" && P.q) {
       const cor = Q.answers(P.q), picked = P.q.type === "m" ? (Array.isArray(P.sel) ? P.sel : []) : (P.sel != null ? [P.sel] : []);
       picked.forEach((i) => { if (cor.indexOf(i) < 0 && !P.hidden[i]) { P.hidden[i] = 1; gone++; } });
     }
@@ -792,7 +785,6 @@
     const u = cur(), q = P.q;
     if (P.phase !== "ask" || P.paused || !u.items[k]) return;
     if (k === "ff") {
-      if (q.type === "n") { toast("この問題では使えません"); return; }
       const cor = Q.answers(q), wrong = P.ord.filter((i) => cor.indexOf(i) < 0 && !P.hidden[i]);
       if (wrong.length < 2) { toast("これ以上しぼれません"); return; }
       const hide = wrong.length === 2 ? 1 : Math.ceil(wrong.length / 2);

@@ -22,7 +22,11 @@
   /* ── 関数電卓（ChemLex と同じキー） ── */
   const CALC = { tk: [], ans: 0, out: "0" };
   const CK = [["7", "8", "9", "÷", "AC"], ["4", "5", "6", "×", "⌫"], ["1", "2", "3", "−", "("], ["0", ".", "EXP", "+", ")"], ["log", "ln", "√", "^", "="], ["10ˣ", "ANS", "R", "F", "Nₐ"]];
-  const CV = { "÷": "/", "×": "*", "−": "-", "+": "+", "(": "(", ")": ")", "^": "^", ".": ".", EXP: "E", log: "log(", ln: "ln(", "√": "sqrt(", "10ˣ": "10^(", R: "(8.31E3)", F: "(9.65E4)", "Nₐ": "(6.02E23)" };
+  const CV = { "÷": "/", "×": "*", "−": "-", "+": "+", "(": "(", ")": ")", "^": "^", ".": ".", EXP: "E", log: "log(", ln: "ln(", "√": "sqrt(", "10ˣ": "10^(", R: "(8.31E3)", F: "(9.65E4)", "Nₐ": "(6.02E23)", h: "(6.63E-34)", e: "(1.60E-19)", "mₑ": "(9.11E-31)" };
+  /* ★ 2026-12-07 物理の問題では、電卓のいちばん下の段を物理の定数（プランク定数 h・電気素量 e・電子の質量 mₑ）にする */
+  const CKP = ["10ˣ", "ANS", "h", "e", "mₑ"];
+  const CKL = { "mₑ": "m<sub>e</sub>" };   /* キーの字（小さい ₑ は丸い字に無くて、点のように見えるので） */
+  const isPhy = (t) => !!(t && D.T[t] && D.T[t].s === "phy");
   const CD = { EXP: "ᴇ", log: "log(", ln: "ln(", "√": "√(", "10ˣ": "10^(", "Nₐ": "Nₐ" };
   function calcEval(str) {
     const tk = str.match(/\d+\.?\d*(?:E[+\-]?\d+)?|\.\d+(?:E[+\-]?\d+)?|log|ln|sqrt|[()+\-*/^]/g) || [];
@@ -49,8 +53,10 @@
     return String(+v.toPrecision(10)).replace("-", "−");
   }
   function mountCalc(box) {
+    const phy = isPhy(PAD.topic), keys = phy ? CK.slice(0, -1).concat([CKP]) : CK;
+    box.dataset.s = phy ? "phy" : "chem";
     box.innerHTML = '<div class="cal"><div class="cal-d"><div class="cal-ex"></div><div class="cal-v">' + CALC.out + '</div></div><div class="cal-k">' +
-      CK.map((r) => r.map((k) => '<button class="' + (/^\d$|^\.$/.test(k) ? "" : k === "=" ? "eq" : k === "AC" || k === "⌫" ? "ac" : "fn") + '" data-k="' + k + '">' + k + "</button>").join("")).join("") + "</div></div>";
+      keys.map((r) => r.map((k) => '<button class="' + (/^\d$|^\.$/.test(k) ? "" : k === "=" ? "eq" : k === "AC" || k === "⌫" ? "ac" : "fn") + '" data-k="' + k + '">' + (CKL[k] || k) + "</button>").join("")).join("") + "</div></div>";
     const exEl = box.querySelector(".cal-ex"), vEl = box.querySelector(".cal-v");
     const paint = () => {
       exEl.textContent = CALC.tk.map((t) => t.d).join("") || " "; vEl.innerHTML = CALC.out || "&nbsp;";
@@ -84,16 +90,21 @@
   }
 
   /* ── 定数・公式 ── */
-  function constHTML() {
-    return '<div class="cgrid">' + D.CONST.mass.map((p) => '<div class="ce"><b>' + p[0] + "</b><span>" + p[1] + "</span></div>").join("") + '</div><table class="ctab">' + D.CONST.other.map((p) => "<tr><th>" + p[0] + "</th><td>" + p[1] + "</td></tr>").join("") + "</table>";
+  const ctab = (list) => '<table class="ctab">' + list.map((p) => "<tr><th>" + p[0] + "</th><td>" + p[1] + "</td></tr>").join("") + "</table>";
+  function constHTML(phy) {
+    if (phy) return ctab(D.CONSTP || []);   /* ★ 2026-12-07 物理の定数 */
+    return '<div class="cgrid">' + D.CONST.mass.map((p) => '<div class="ce"><b>' + p[0] + "</b><span>" + p[1] + "</span></div>").join("") + "</div>" + ctab(D.CONST.other);
   }
-  function formHTML(only) {
-    return Object.keys(D.FORM).filter((t) => !only || t === only).map((t) => '<details class="fcard"' + (only === t ? " open" : "") + "><summary>" + esc(D.T[t].nm) + "</summary><ul>" + D.FORM[t].map((x) => "<li>" + x + "</li>").join("") + "</ul></details>").join("");
+  function formHTML(only, phy) {
+    return Object.keys(D.FORM).filter((t) => (only ? t === only : isPhy(t) === phy)).map((t) => '<details class="fcard"' + (only === t ? " open" : "") + "><summary>" + esc(D.T[t].nm) + "</summary><ul>" + D.FORM[t].map((x) => "<li>" + x + "</li>").join("") + "</ul></details>").join("");
   }
   function paintConst() {
     const box = $("#padConst"); if (!box) return;
-    const t = PAD.topic;
-    box.innerHTML = (t && D.FORM[t] ? '<h4 class="pd-h">この単元の公式</h4>' + formHTML(t) : "") + '<h4 class="pd-h">定数・原子量</h4>' + constHTML() + '<h4 class="pd-h">ほかの単元</h4>' + formHTML(null);
+    const t = PAD.topic, phy = isPhy(t);
+    /* ★ 2026-12-07 いま解いている科目の定数と公式が先（もう一つの科目は、そのあと） */
+    const units = (p) => '<h4 class="pd-h">' + (p ? "物理" : "化学") + "の単元</h4>" + formHTML(null, p);
+    box.innerHTML = (t && D.FORM[t] ? '<h4 class="pd-h">この単元の公式</h4>' + formHTML(t) : "") + '<h4 class="pd-h">' + (phy ? "定数" : "定数・原子量") + "</h4>" + constHTML(phy) + units(phy) + units(!phy);
+    box.scrollTop = 0;
   }
 
   /* ── 組み立て ── */
@@ -146,10 +157,12 @@
     const box = el(); box.dataset.tab = t;
     $$("#pad .pd-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === t));
     if (t === "draw") requestAnimationFrame(fit);
-    else if (t === "calc") { const c = $("#padCalc"); if (!c.firstChild) mountCalc(c); }
+    else if (t === "calc") calcFor();
     else if (t === "const") paintConst();
     paintBtn();
   }
+  /* 電卓：まだ無いか、科目が変わっていたら作り直す（打ちかけの式は CALC に残っている） */
+  function calcFor() { const c = $("#padCalc"); if (c && (!c.firstChild || c.dataset.s !== (isPhy(PAD.topic) ? "phy" : "chem"))) mountCalc(c); }
   function open(tab) {
     build();
     PAD.open = true;
@@ -173,6 +186,7 @@
     PAD.topic = topic || "";
     if (!PAD.keep) clear();
     if (PAD.open && PAD.tab === "const") paintConst();
+    if (PAD.open && PAD.tab === "calc") calcFor();
   }
   /* 問題の下の「メモ」ボタンの光 */
   function paintBtn() {

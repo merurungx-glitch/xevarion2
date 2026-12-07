@@ -1,15 +1,20 @@
 /* XEVARION II — アプリの中を II の形にそろえる（★ 2026-12-01 段階5・第7回 Q4「7本のアプリの上のバー・戻るボタン・字を II の形に」）
    ・橋（portal/bridge.js の attach）が7本のアプリに自動で読みこませる（アプリの CSS のあと＝同じ強さならこちらが勝つ）。公式サイトには読ませない
-   ・字：本文は II と同じ端末の字（ui/tokens.css の --font と同じ並び）。アプリの顔になる字（ロゴの Baloo・MagiDerby の明朝と数字の字）はそのまま
+   ・字：★ 2026-12-08 ご指定「以前 MagiLex などのアプリは丸い文字だった」→ **丸い文字にもどした**（--x2-round＝Google Fonts の M PLUS Rounded 1c。
+     届かないときは iPhone・iPad の丸ゴシック）。MagiDerby だけは、もともと丸くないので II と同じ端末の字（--x2-font）。
+     アプリの顔になる字（ロゴの Baloo・MagiDerby の明朝と数字の字・MagiLex のアーケードのドットの字・英文の字）はそのまま
    ・XEVARION II へもどる（5本の前画面の .t-home・MagiLex と MagiDerby の上のバーの .hd-back）：II の白い札＋もどる矢印＋ロゴの輪＋「XEVARION II」
    ・設定（.t-gear・.hd-gear）：II の白い丸。押すと II と同じように沈む
    ★ アプリの中のゲームの画面（遊んでいるときのボタンなど）はアプリの見た目のまま */
 :root {
   --x2-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
   --x2-disp: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "Avenir Next", "Segoe UI", sans-serif;
-  --font: var(--x2-font) !important;
+  --x2-round: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font: var(--x2-round) !important;
 }
-html body { font-family: var(--x2-font); }
+:root[data-x2-app="derby"] { --font: var(--x2-font) !important; }
+html body { font-family: var(--font); }
+html body #front { --font: var(--x2-round); }   /* MagiShift・ChainParty の前の画面は、自分の --font を持っている */
 /* ★ 2026-12-02 iPhone・iPad でダブルタップしても拡大しない（ui/base.css と同じ・すべての要素に）。
    * は強さ0 → アプリが none・pan-y などを決めた要素（盤・キャンバス・つまみ）はアプリのまま */
 * { touch-action: manipulation; }

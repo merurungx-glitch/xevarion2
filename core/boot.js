@@ -92,7 +92,7 @@ party.onGift(({ sum, apps }) => {
 //   「あとで」のあとも、ひらき直したら（1分以上裏にいて戻ったら・swc の onResume）また聞く。前は「あとで」でその起動中はもう聞かなかった
 let updGo = null;
 let updAsked = false;
-// ★ 2026-12-01 ご指定：板に「アプリもまとめてダウンロード」のスイッチ（portal/device.js の openUpdate）。押したら swc.applyUpdate({ apps })
+// ★ 2026-12-01 ご指定：板に「全部まとめてダウンロード」のスイッチ（portal/device.js の openUpdate）。押したら swc.applyUpdate({ apps })
 function showUpdate() {
   const name = router.currentName();
   if (!updGo || updAsked || name === 'app' || name === 'auth' || name === '') return;
@@ -107,8 +107,8 @@ account.start().then(() => {
   if (!IS_DEV && store.get('analytics') !== false) setTimeout(() => account.analytics(true), 8000);
   // Service Worker は起動が落ちついてから（最初の画面の読みこみとぶつけない）
   setTimeout(() => swc.start((go) => { updGo = go; showUpdate(); }, {
-    // ★ 2026-12-01：更新のときに「アプリもまとめてダウンロード」を選んでいたら、新しい版でダウンロードする（下に進みぐあいの札）
-    onApps: () => import('../portal/device.js').then((m) => m.downloadApps({ auto: true })).catch((e) => console.warn('apps dl', e)),
+    // ★ 2026-12-01：更新のときに「全部まとめてダウンロード」を選んでいたら、新しい版でダウンロードする（下に進みぐあいの札）。★ 2026-12-07 公式サイト・絵も
+    onApps: () => import('../portal/device.js').then((m) => m.downloadAll()).catch((e) => console.warn('dl', e)),
     // ★ 2026-12-02 夜：ひらき直したら（1分以上裏にいて戻ったら）もう一度聞く
     onResume: () => { updAsked = false; if (updGo) setTimeout(showUpdate, 800); },
   }), 2500);

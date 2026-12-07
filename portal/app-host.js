@@ -80,7 +80,7 @@ export async function mount(el, { params, go }) {
     bond.appPlayed();
     cheer('done');
   };
-  // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex・lexPhy の days[今日] の合計＝ミッションと同じ数え方）
+  // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex・lexPhy・lexEng の days[今日] の合計＝ミッションと同じ数え方）
   let offLex = null;
   if (a.id === 'lex') {
     const cnt = () => appdata.lexDay(daily.dayKey());

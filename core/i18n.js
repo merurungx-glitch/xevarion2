@@ -27,7 +27,7 @@ const ja = {
   'menu.instGo': '入れ方',
   'wallet.exchangeLead': 'XEVA をジェムに両替します（200 XEVA → ジェム 1・ジェムから XEVA には戻せません）',
   // アプリのひとこと（home.js・apps.js が t('app.' + id)）
-  'app.lex': '化学・物理の問題集','app.quiz': '見えない爆弾・早押しバトルほか', 'app.derby': '実際の GⅠ を XEVA で予想', 'app.shift': 'コマを押し出す対戦ボードゲーム', 'app.chain': '2〜5人の連鎖の陣取り',
+  'app.lex': '化学・物理・英語の問題集','app.quiz': '見えない爆弾・早押しバトルほか', 'app.derby': '実際の GⅠ を XEVA で予想', 'app.shift': 'コマを押し出す対戦ボードゲーム', 'app.chain': '2〜5人の連鎖の陣取り',
   'app.gura': '1台を囲むパーティーゲーム', 'app.yacht': 'サイコロで役をそろえる', 'app.ngx': 'NGX の公式サイト', 'app.ishida': 'ISHIDA Production の公式サイト',
   // ガチャ・図鑑・最初の10連で使うもの
   'gacha.toPity': '天井まで あと {n}回', 'gacha.pityReady': '天井で好きな子と交換できます', 'gacha.short': 'ジェムが足りません（あと {n}）', 'gacha.new': 'NEW', 'gacha.awk': '{n}凸', 'gacha.max': '完凸',

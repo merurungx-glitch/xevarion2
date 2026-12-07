@@ -103,6 +103,7 @@ export function makeBridge(app, { exit, ready, go, done }) {
     app: app.id,
     attach(win) {
       const de = win.document.documentElement;
+      de.dataset.x2App = app.id;   // ui/app.css の字の決まり（MagiDerby だけ端末の字）が見る
       const put = (s) => {
         de.style.setProperty('--x2-st', s.t + 'px');
         de.style.setProperty('--x2-sr', s.r + 'px');

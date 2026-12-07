@@ -6,6 +6,9 @@
      初代は ChemLex の mcl-data*.js を同じページで読んでいた。
    ・出題範囲は <b>基礎セット1〜4 の改題すべて</b>（ご指定）。前の版で外していた
      図つき・いくつも選ぶ問題・選択肢が7つ以上・長い問題も、ぜんぶ出す。
+   ★★ 2026-12-07 ご指定「MagiQuiz に問題を追加」→ 156問を足して 352問（化学 314・物理 38）＝js/quiz-qdata2.js。
+     ・化学：基礎セット4・5 と、難関セット1 第1問の改題／物理：標準セット1 の関連問題 第2〜4問。どれを出すかは下の SETS
+     ・★ 2026-12-08 ご指定「選択肢の方がよい」：出すのは選択肢の問題だけ（c＝1つ・m＝いくつも）。MagiLex で数を入れて答える13問は、選択肢の問題に直して入れた
    ・書式・判定・計算問題かどうかは js/quiz-chem.js（window.MCL・初代 ChemLex の mcl-core.js の写し）。isCalc で「計算問題」＝ChemLex の指定どおり。
    ・むずかしさ lv（1〜3）は、もとの d・選択肢の数・文の長さから決める（クイズタワーの階に使う）。
    ★ 試験名・大学名・年度などの固有名詞は出さない（MagiChemLex と同じ決まり）。
@@ -20,8 +23,19 @@
   const plain = (s) => String(s == null ? "" : s).replace(/<[^>]+>/g, "").replace(/[{}^_]/g, "");
 
   /* ★ 2026-12-07 MagiLex の難易度が5段階になり、もとの「基礎セット1〜4」は「標準セット1〜4」に名前がかわった（中身・組の番号はそのまま） */
-  const SETS = [[12, "標準セット1"], [13, "標準セット2"], [14, "標準セット3"], [15, "標準セット4"]];
-  const FIELDS = [["inorg", "無機"], ["org", "有機"], ["poly", "高分子"], ["theory", "理論"]];
+  /* ★★ 2026-12-07 出題範囲：科目 → セット。SETS＝[番号, 名前, 科目, そえる字]（画面に出す順）
+     ★ 番号は D.SETS の grp。端末の設定（x2a.quiz.setup）・途中の試合・2台で対戦の部屋に残るので、あとから変えない */
+  const SUBJ = [["chem", "化学", ""], ["phy", "物理", "標準セット1 の関連問題"]];
+  const SETS = [
+    [19, "基礎セット4", "chem", ""], [20, "基礎セット5", "chem", ""],
+    [12, "標準セット1", "chem", ""], [13, "標準セット2", "chem", ""], [14, "標準セット3", "chem", ""], [15, "標準セット4", "chem", ""],
+    [1, "難関セット1", "chem", "第1問"],
+    [102, "光電効果", "phy", "第2問"], [103, "電子線の回折", "phy", "第3問"], [104, "原子核と半減期", "phy", "第4問"],
+  ];
+  const SUBOF = {}; SETS.forEach((s) => { SUBOF[s[0]] = s[2]; });
+  /* 分野＝[f, 名前, 科目]。準備でしぼれるのは化学の分野（CFIELDS）だけ＝物理はセットがそのまま分野ごとなので */
+  const FIELDS = [["inorg", "無機", "chem"], ["org", "有機", "chem"], ["poly", "高分子", "chem"], ["theory", "理論", "chem"], ["patom", "原子", "phy"], ["pwave", "波動", "phy"]];
+  const CFIELDS = FIELDS.filter((f) => f[2] === "chem");
 
   /* ══ ルールの数字（ここだけ見れば全部わかるように） ══ */
   const RULE = {
@@ -63,17 +77,15 @@
   function all() {
     if (ALL) return ALL;
     if (!D || !Array.isArray(D.Q)) return (ALL = []);
-    const basic = {};
-    Object.keys(D.GRPK || {}).forEach((k) => { if (D.GRPK[k] === "basic") basic[k] = 1; });
     ALL = [];
     D.Q.forEach((q) => {
-      const grp = grpOf(q);
-      /* ご指定「MagiChemLex の基礎セット1-4 の改題のみの全てを出題範囲」→ g === "o"（改題）で基礎の組なら、形式を問わずぜんぶ */
-      if (q.g !== "o" || !basic[grp]) return;
-      if (q.type !== "c" && q.type !== "m" && q.type !== "n") return;
-      if (q.type !== "n" && (!Array.isArray(q.o) || q.o.length < 2)) return;
+      const grp = grpOf(q), sub = SUBOF[grp];
+      /* ご指定「MagiChemLex の基礎セット1-4 の改題のみの全てを出題範囲」→ g === "o"（改題）で範囲（SETS）の組なら、形式を問わずぜんぶ */
+      if (q.g !== "o" || !sub) return;
+      if (q.type !== "c" && q.type !== "m") return;
+      if (!Array.isArray(q.o) || q.o.length < 2) return;
       const len = plain(q.ctx).length + plain(q.q).length;
-      ALL.push({ q, id: q.id, grp, f: q.f || "inorg", len, n: (q.o || []).length, lv: lvOf(q, len), calc: !!(M && M.isCalc(q)), fig: !!q.fig });
+      ALL.push({ q, id: q.id, grp, sub, f: q.f || "inorg", len, n: (q.o || []).length, lv: lvOf(q, len), calc: !!(M && M.isCalc(q)), fig: !!q.fig });
     });
     return ALL;
   }
@@ -82,15 +94,19 @@
     const S = {}, F = {};
     (c.sets || []).forEach((v) => { S[v] = 1; });
     (c.fields || []).forEach((v) => { F[v] = 1; });
-    return all().filter((x) => S[x.grp] && F[x.f] && (c.calc !== false || !x.calc));
+    return all().filter((x) => S[x.grp] && (x.sub !== "chem" || F[x.f]) && (c.calc !== false || !x.calc));
   }
   function count(c) { return pool(c).length; }
+  /* ★ 2026-12-07「化学 314問・物理 38問」 */
+  function mix(list) {
+    return SUBJ.map((s) => [s[1], list.filter((x) => x.sub === s[0]).length]).filter((a) => a[1]).map((a) => a[0] + " " + a[1] + "問").join("・");
+  }
 
   /* ══ 最近出した問題（この端末）＝つぎの試合ではできるだけ出さない ══ */
   const RECENT_KEY = "x2a.quiz.recent";
   function recent() { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]") || []; } catch (e) { return []; } }
   function markUsed(id) {
-    try { const a = recent().filter((x) => x !== id); a.unshift(id); localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, 260))); } catch (e) {}
+    try { const a = recent().filter((x) => x !== id); a.unshift(id); localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, 600))); } catch (e) {}
   }
   /* 問題を1つえらぶ。used＝この試合で出した id の集まり（Set）／want＝{ lv:[1,2], notCtx:直前の設定文 } */
   function pick(list, used, want) {
@@ -106,7 +122,8 @@
         const c = list.filter((x) => !used.has(x.id) && ok(x));
         if (!c.length) continue;
         /* 最近出していないものほど選ばれやすく */
-        const w = c.map((x) => (rpos[x.id] == null ? 6 : 1 + rpos[x.id] / 60));
+        /* ★ 2026-12-07 問題が352問になったので、まだ出していない問題がいつもいちばん選ばれやすいようにした（前は 6 と 1＋順番/60） */
+        const w = c.map((x) => (rpos[x.id] == null ? 8 : 1 + Math.min(4.5, rpos[x.id] / 60)));
         let r = Math.random() * w.reduce((a, b) => a + b, 0);
         for (let i = 0; i < c.length; i++) { r -= w[i]; if (r <= 0) return c[i]; }
         return c[c.length - 1];
@@ -149,9 +166,11 @@
   }
   const topicName = (t) => (D && D.T && D.T[t] ? D.T[t].nm : "");
   const fieldName = (f) => { const r = FIELDS.find((x) => x[0] === f); return r ? r[1] : ""; };
+  /* ★ 2026-12-07 問題の札：「化学・無機」「物理・原子」 */
+  const tagName = (f) => { const r = FIELDS.find((x) => x[0] === f), s = r && SUBJ.find((x) => x[0] === r[2]); return r ? (s ? s[1] + "・" : "") + r[1] : ""; };
   const judge = (q, sel) => (M ? M.judge(q, sel) : false);
   /* 正解の番号（配列でそろえる） */
   const answers = (q) => (Array.isArray(q.a) ? q.a.slice() : [q.a]);
 
-  MQ.Data = { ok: !!(D && D.Q && M), RULE, all, pool, count, pick, order, limitOf, markUsed, recent, fmt, fmtOpt, plain, SETS, FIELDS, topicName, fieldName, judge, answers, labels, rushLimit };
+  MQ.Data = { ok: !!(D && D.Q && M), RULE, all, pool, count, pick, order, limitOf, markUsed, recent, fmt, fmtOpt, plain, SUBJ, SETS, SUBOF, FIELDS, CFIELDS, mix, topicName, fieldName, tagName, judge, answers, labels, rushLimit };
 })();

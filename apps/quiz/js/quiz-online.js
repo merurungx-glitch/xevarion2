@@ -22,12 +22,14 @@
   "use strict";
   const MQ = window.MQ, Q = MQ.Data, A = MQ.Account, FX = MQ.FX, U = MQ.U;
   const { $, $$, esc, fmtN, ic, avatar, buzzBtn, sheet, closeSheet, sheetOpen, show, toast, COLORS, LET } = U;
-  const M = window.MCL;
   const RM = () => window.X2.rooms;   /* ★ II の部屋（rooms/quiz/<4桁>） */
   const HOST = () => MQ.Host;
   const PAID_KEY = "x2a.quiz.olpaid";
   const MAXP = 4;   /* 部屋の人数の上限（II の routes.js の roomMax と同じ） */
   const XEVA_IMG = window.X2 ? window.X2.asset("ui/xeva-64.webp") : "";
+  /* ★★ 2026-12-07 問題がふえたので、部屋の全員が新しい問題を持っているかを確かめる：
+     各端末がロビーで state/qv/{uid} に問題の版（QV）を書く。前の版のままの端末が1台でもあれば、もとの問題（標準セット1〜4）だけから出す */
+  const QV = 2, OLD_SETS = { 12: 1, 13: 1, 14: 1, 15: 1 };
   const O = { code: "", pid: "", room: null, loop: 0, view: "", qi: -1, phase: "", sel: null, sent: false, hostBusy: false, said: {}, lastBuild: "" };
 
   /* ══ 自分（XEVARION II でサインインしている人）══ */
@@ -54,6 +56,13 @@
   }
   const limOf = (x) => Math.max(15, Q.limitOf(x, (R().state && R().state.cfg && R().state.cfg.limit) || "mid") || 45);
   const actsAt = (qi) => (((R().state || {}).acts || {})[qi]) || {};
+  const qvOk = (pid) => (((R().state || {}).qv || {})[pid] | 0) >= QV;
+  let qvT = 0;
+  function tellQv() {
+    if (qvT || !O.pid || qvOk(O.pid)) return;
+    qvT = setTimeout(() => { qvT = 0; }, 2500);
+    RM().update("state/qv", { [O.pid]: QV }).catch(() => {});
+  }
 
   /* ══ 入口 ══ */
   async function openEntry() {
@@ -135,7 +144,7 @@
     if (!players()[O.pid]) { drop(); O.code = ""; toast("部屋から出ました"); U.openTitle(); return; }
     takeOverHost();
     const st = room.state || {}, status = room.meta.status;
-    if (status === "lobby") { if (O.view !== "lobby") { O.view = "lobby"; FX.music("title"); } renderLobby(); return; }
+    if (status === "lobby") { if (O.view !== "lobby") { O.view = "lobby"; FX.music("title"); } tellQv(); renderLobby(); return; }
     if (status === "done" || st.phase === "end") {
       if (isHost() && status !== "done") RM().finish();   /* 進める役がホストでなかったときも、ホストが「終わり」の印を付ける */
       if (O.view !== "end") { O.view = "end"; renderEnd(); }
@@ -170,7 +179,7 @@
     const c = cfg(), host = isHost(), list = seatList();
     const seg = (key, label, opts) => '<div class="ru"><div class="ru-l">' + ic(key === "n" ? "list" : key === "limit" ? "timer" : "calc") + "<b>" + label + '</b></div><div class="su-seg sm">' +
       opts.map((o) => '<button class="' + (String(c[key]) === String(o[0]) ? "on" : "") + '" data-a="olCfg" data-k="' + key + '" data-v="' + o[0] + '"' + (host ? "" : " disabled") + ">" + o[1] + "</button>").join("") + "</div></div>";
-    const pool = Q.count({ sets: c.sets || [], fields: c.fields || [], calc: c.calc !== false });
+    const plist = Q.pool({ sets: c.sets || [], fields: c.fields || [], calc: c.calc !== false }), pool = plist.length;
     const slots = [];
     for (let s = 0; s < MAXP; s++) {
       const pid = list.find((p) => (players()[p].slot | 0) === s);
@@ -190,7 +199,7 @@
       seg("n", "問題数", [[5, "5問"], [10, "10問"], [15, "15問"]]) +
       seg("limit", "1問の解答時間", [["short", "みじかめ"], ["mid", "ふつう"], ["long", "ながめ"]]) +
       seg("calc", "計算問題", [[true, "出す"], [false, "出さない"]]) +
-      '<p class="ru-n">出題：化学 標準セットの改題 <b>' + pool + "問</b>から（範囲はホストの「準備」の設定）。<br>正解 100 点（計算 +50）＋速さ 最大 +100＋いちばん早い正解 +30。</p></section>" +
+      '<p class="ru-n">出題：<b>' + (Q.mix(plist) || "0問") + "</b>から（範囲はホストの「準備」の設定）。<br>正解 100 点（計算 +50）＋速さ 最大 +100＋いちばん早い正解 +30。</p></section>" +
       "</div>" +
       '<div class="su-foot">' + (host ? buzzBtn("olStart", list.length >= 2 ? "対戦スタート" : "相手を待っています…", "wide" + (can ? "" : " off")) : '<p class="ol-wait">' + ic("timer") + "ホストが始めるのを待っています…</p>") + "</div>";
   }
@@ -204,8 +213,15 @@
     if (!isHost()) return;
     const c = cfg(), list = seatList();
     if (list.length < 2) { toast("2人以上で始められます"); return; }
-    const pool = Q.pool({ sets: c.sets || [], fields: c.fields || [], calc: c.calc !== false });
+    let pool = Q.pool({ sets: c.sets || [], fields: c.fields || [], calc: c.calc !== false });
     if (pool.length < 5) { toast("出題範囲の問題が少なすぎます"); return; }
+    const old = list.filter((p) => !qvOk(p));   /* ★ 2026-12-07 前の版のままの端末 */
+    if (old.length) {
+      pool = pool.filter((x) => OLD_SETS[x.grp]);
+      const nm = esc(old.map((p) => pinfo(p).name).join("・"));
+      if (pool.length < 5) { toast(nm + " の端末が前の版なので、新しい問題を出せません。XEVARION II を開き直してもらってください", 4200); return; }
+      toast(nm + " の端末が前の版なので、化学の標準セットから出します", 3600);
+    }
     const used = new Set(), qs = [];
     let ctx = "";
     for (let i = 0; i < (c.n || 10); i++) {
@@ -230,7 +246,7 @@
   function buildPlay() {
     const st = R().state, q0 = st.list[st.qi], x = item(q0.id);
     if (!x) { toast("問題が見つかりません（アプリを最新にしてください）"); return; }
-    O.x = x; O.q = x.q; O.ord = q0.ord || Q.order(x.q); O.lab = Q.labels(x.q); O.sel = x.q.type === "m" ? [] : x.q.type === "n" ? "" : null;
+    O.x = x; O.q = x.q; O.ord = q0.ord || Q.order(x.q); O.lab = Q.labels(x.q); O.sel = x.q.type === "m" ? [] : null;
     O.lim = limOf(x);
     const box = $("#online");
     box.className = "scr on ol-play";
@@ -240,7 +256,7 @@
       '<footer class="pl-bot" id="olBot"><div class="bt-go" id="olGo"></div><p class="ol-sent" id="olSent" hidden>' + ic("check") + "<span>回答しました。ほかの人を待っています…</span></p></footer>" +
       '<div class="pl-res" id="olRes" hidden></div><div class="ol-cd" id="olCd" hidden></div>';
     const k = st.qi + 1, n = st.list.length;
-    $("#olLb").innerHTML = "<b>第 " + k + " 問 / " + n + "</b><small>" + esc(Q.fieldName(x.q.f)) + (x.calc ? "・計算" : "") + "・あなた " + fmtN(totals()[O.pid] ? totals()[O.pid].pt : 0) + " 点</small>";
+    $("#olLb").innerHTML = "<b>第 " + k + " 問 / " + n + "</b><small>" + esc(Q.tagName(x.q.f)) + (x.calc ? "・計算" : "") + "・あなた " + fmtN(totals()[O.pid] ? totals()[O.pid].pt : 0) + " 点</small>";
     renderQ(); paintStrip();
     const mine = actsAt(st.qi)[O.pid];
     O.sent = !!(mine && mine.a);
@@ -257,7 +273,7 @@
   }
   function renderQ() {
     const x = O.x, q = O.q, F = window.MCLFig;
-    const tags = [Q.fieldName(q.f), Q.topicName(q.t)].filter(Boolean).map((t) => "<span>" + esc(t) + "</span>").join("");
+    const tags = [Q.tagName(q.f), Q.topicName(q.t)].filter(Boolean).map((t) => "<span>" + esc(t) + "</span>").join("");
     $("#olQ").innerHTML = '<div class="q-tags">' + tags + (x.calc ? '<span class="calc">' + ic("calc") + "計算</span>" : "") + (q.type === "m" ? '<span class="multi">すべて選ぶ</span>' : "") + "</div>" +
       (q.ctx ? '<div class="q-ctx">' + Q.fmt(q.ctx) + "</div>" : "") + '<div class="q-tx">' + Q.fmt(q.q) + "</div>" +
       (q.fig && F ? '<div class="fig">' + (F.make(q.fig) || "") + "</div>" : "");
@@ -266,11 +282,6 @@
   const isSel = (i) => (O.q.type === "m" ? O.sel.indexOf(i) >= 0 : O.sel === i);
   function renderOpts() {
     const q = O.q, box = $("#olA");
-    if (q.type === "n") {
-      box.innerHTML = '<div class="ansn"><input id="olNum" inputmode="decimal" autocomplete="off" placeholder="数値を入力" value="' + esc(O.sel || "") + '"><span>' + (q.u ? Q.fmt(q.u) : "") + "</span></div>";
-      const inp = $("#olNum"); inp.addEventListener("input", () => { O.sel = inp.value; paintGo(); });
-      return;
-    }
     const short = O.ord.every((i) => Q.plain(q.o[i]).length <= 9);
     box.innerHTML = (q.type === "m" ? '<p class="ans-n">' + ic("check") + "あてはまるものを<b>すべて</b>選んでから、ブザーを押してください</p>" : "") +
       '<div class="ans' + (short ? " two" : "") + (O.ord.length > 6 ? " many" : "") + '">' + O.ord.map((i, k) =>
@@ -279,7 +290,6 @@
   function canSubmit() {
     const q = O.q;
     if (q.type === "m") return O.sel.length > 0;
-    if (q.type === "n") return !!(M && isFinite(M.parseNum(O.sel)));
     return O.sel != null;
   }
   function paintGo() {
@@ -288,7 +298,7 @@
     b.classList.toggle("on", ok);
     if (!ok) { b.innerHTML = ""; return; }
     const q = O.q, lab = (i) => O.lab[O.ord.indexOf(i)];
-    const lb = q.type === "m" ? O.sel.slice().sort((a, c) => O.ord.indexOf(a) - O.ord.indexOf(c)).map(lab).join("・") : q.type === "n" ? O.sel : lab(O.sel);
+    const lb = q.type === "m" ? O.sel.slice().sort((a, c) => O.ord.indexOf(a) - O.ord.indexOf(c)).map(lab).join("・") : lab(O.sel);
     b.innerHTML = buzzBtn("olDecide", "<em>" + esc(lb) + "</em> で決定", "wide");
   }
   function pick(i) {
@@ -308,7 +318,7 @@
     const ms = Math.max(0, Math.min(O.lim * 1000, Math.round(now() - st.at)));
     const sel = timeout ? null : Array.isArray(O.sel) ? O.sel.slice() : O.sel;
     const rec = { a: 1, ok: !!ok, ms };
-    if (sel != null && sel !== "") rec.sel = sel;
+    if (sel != null) rec.sel = sel;
     if (timeout) rec.to = 1;
     lockAfterSend();
     FX.sfx(timeout ? "time" : "buzz");
@@ -317,7 +327,6 @@
   }
   function lockAfterSend() {
     $$("#olA .op").forEach((b) => { b.disabled = true; });
-    const n = $("#olNum"); if (n) n.readOnly = true;
     paintGo();
     const s = $("#olSent"); if (s) s.hidden = false;
   }
@@ -389,7 +398,6 @@
     const seats = st.seats || seatList(), f = fastestOf(a, seats), mine = a[O.pid] || {};
     const cor = Q.answers(q);
     /* 選択肢に色 */
-    if (q.type === "n") { const i = $("#olNum"); if (i) { i.readOnly = true; i.classList.add(mine.ok ? "ok" : "ng"); } }
     $$("#olA .op").forEach((b) => {
       const i = +b.dataset.i, picked = q.type === "m" ? (mine.sel || []).indexOf(i) >= 0 : mine.sel === i;
       b.disabled = true; b.classList.remove("sel");
@@ -397,8 +405,8 @@
     });
     $("#olGo").classList.remove("on"); $("#olGo").innerHTML = ""; $("#olSent").hidden = true;
     const lab = (i) => O.lab[O.ord.indexOf(i)];
-    const lets = q.type === "n" ? M.answerText(q) : cor.slice().sort((i, j) => O.ord.indexOf(i) - O.ord.indexOf(j)).map(lab).join("・");
-    const ansTx = q.type === "n" ? M.answerText(q) : cor.map((i) => Q.fmtOpt(q, q.o[i])).join("、");
+    const lets = cor.slice().sort((i, j) => O.ord.indexOf(i) - O.ord.indexOf(j)).map(lab).join("・");
+    const ansTx = cor.map((i) => Q.fmtOpt(q, q.o[i])).join("、");
     const H = mine.ok ? ["正解！", "good", "check"] : mine.to ? ["時間切れ", "bad", "timer"] : ["ざんねん…", "bad", "x"];
     const rows = seats.map((pid) => {
       const r = a[pid], p = pinfo(pid), pt = scoreOne(x, r, f, pid);
@@ -413,7 +421,7 @@
     box.innerHTML = '<button class="rs-grip" data-a="olResMin" aria-label="問題を見る"><i></i></button>' +
       '<div class="rs-sc"><div class="rs-h"><span class="rs-m ' + H[1] + '">' + ic(H[2]) + '</span><div class="rs-t"><b>' + H[0] + "</b><p>" + (mine.ok ? "<b>+" + scoreOne(x, mine, f, O.pid) + " 点</b>" : "この問題は 0 点") + "</p></div></div>" +
       '<div class="ol-rrs">' + rows + "</div>" +
-      (mine.ok ? "" : '<div class="rs-a"><span>正解 ' + esc(q.type === "n" ? "" : lets) + "</span><b>" + ansTx + "</b></div>") +
+      (mine.ok ? "" : '<div class="rs-a"><span>正解 ' + esc(lets) + "</span><b>" + ansTx + "</b></div>") +
       (q.k ? '<div class="rs-k"><span>ポイント</span>' + Q.fmt(q.k) + "</div>" : "") +
       '<details class="rs-sol"' + (open ? " open" : "") + "><summary>" + ic("book") + '解説を見る</summary><div class="rs-tx">' + Q.fmt(q.s) + "</div>" + (q.sfig && F && F.make(q.sfig) ? '<div class="fig">' + F.make(q.sfig) + "</div>" : "") + "</details></div>" +
       '<div class="rs-f"><p class="rs-stop">' + ic("people") + '全員が「次へ」を押すと進みます</p><div id="olNx"></div></div>';

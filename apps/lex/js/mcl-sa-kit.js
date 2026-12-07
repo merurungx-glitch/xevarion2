@@ -47,6 +47,7 @@
 .rtm-t em{font-style:normal;font-size:.66rem;color:#b9c8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rtm-t em b{font-size:inherit;color:#ffe14d}
 .rtm-go{flex:none;font:900 .66rem ui-monospace,"Courier New",monospace;color:#0b1030;background:#ffe14d;padding:5px 6px;border-radius:4px;box-shadow:0 3px 0 #a37c00}
+@media (max-width:430px){.rtm-t small{letter-spacing:.03em}.rtm-t small i{margin-left:4px;padding:0 2px;letter-spacing:0}}
 @media (prefers-reduced-motion:reduce){.rtm-ic{animation:none}}
 
 .mclrt{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;overflow:hidden;color:#eaf2ff;background:#070a1f;opacity:0;transition:opacity .2s;

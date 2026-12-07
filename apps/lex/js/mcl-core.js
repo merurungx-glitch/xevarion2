@@ -209,11 +209,28 @@
     }
     return out;
   }
+  /* ★ 2026-12-08 分数・根号・式のすぐあとの「。」や「）」が、次の行の頭に来ないように、式といっしょにくるむ（<x-nb>＝折り返さない） */
+  const NB_S = /<span class="(?:mf|mr|xf)">/g, NB_T = /<\/?span\b[^>]*>/g;
+  function nobr(h) {
+    if (h.indexOf('<span class="m') < 0 && h.indexOf('<span class="xf"') < 0) return h;
+    let out = "", at = 0, m, t;
+    NB_S.lastIndex = 0;
+    while ((m = NB_S.exec(h))) {
+      let dep = 0, end = 0;
+      NB_T.lastIndex = m.index;
+      while ((t = NB_T.exec(h))) { dep += t[0][1] === "/" ? -1 : 1; if (!dep) { end = NB_T.lastIndex; break; } }
+      if (!end) break;
+      const c = /^[、。，．」』）)】！？]+/.exec(h.slice(end, end + 6));
+      if (c) { out += h.slice(at, m.index) + "<x-nb>" + h.slice(m.index, end) + c[0] + "</x-nb>"; at = end + c[0].length; }
+      NB_S.lastIndex = end;
+    }
+    return out + h.slice(at);
+  }
   function fmt(s) {
-    return String(s == null ? "" : s)
+    return nobr(String(s == null ? "" : s)
       .replace(/\^\{([^}]*)\}/g, (m, x) => "<sup>" + x.replace(/-/g, "−") + "</sup>")
       .replace(/_\{([^}]*)\}/g, "<sub>$1</sub>")
-      .replace(/\{([^{}]+)\}/g, (m, x) => chem(x));
+      .replace(/\{([^{}]+)\}/g, (m, x) => chem(x)));
   }
   function fmtOpt(q, s) { return q.chem ? chem(String(s)) : fmt(s); }
   /* 一覧などの短い文：下つき・上つきの数字は Unicode の小さい数字にして残す（CO₂・10⁻⁴） */
@@ -246,12 +263,16 @@
     if (ans == null) return false;
     if (q.type === "c") return ans === q.a;
     if (q.type === "m") { const a = (ans || []).slice().sort((x, y) => x - y), b = q.a.slice().sort((x, y) => x - y); return a.length === b.length && a.every((v, i) => v === b[i]); }
+    /* ★★ 2026-12-07 組み立てて答える問題（mcl-build.js）：式・語句の並べかえ・空所に入力。数の問題を式で答えたときも */
+    const BD = window.MCLBuild;
+    if (BD && (BD.own(q) || (q.type === "n" && BD.isTree(ans)))) return BD.judge(q, ans);
     if (q.type === "n") return judgeNum(q, parseNum(ans));
     return false;
   }
   function answerText(q) {
     if (q.type === "c") return fmtOpt(q, q.o[q.a]);
     if (q.type === "m") return q.a.map((i) => fmtOpt(q, q.o[i])).join("<span class=\"sep\">・</span>");
+    if (window.MCLBuild && window.MCLBuild.own(q)) return window.MCLBuild.answerHTML(q);   /* ★ 2026-12-07 */
     return fmt(q.as || String(q.a)) + (q.u ? " " + fmt(q.u) : "");
   }
 

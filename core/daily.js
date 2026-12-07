@@ -9,7 +9,7 @@
 //     mclaim flags   … 受け取った印 { 'd:<日付>:<id>' ・ 'd:<日付>:all' ・ 'w:<週>:all' }
 //     shopd  flags   … 今日のチケットを買った日 { 'YYYY-MM-DD': true }
 // ・受け取り・買うまえにクラウドの最新を読む（ほかの端末で受け取りずみなら二度もらわない）。書いたらすぐ送る
-// ・「MagiLex で10問」は MagiLex の学習の記録（lex・lexPhy の days[今日] の合計＝科目をまたいで数える）
+// ・「MagiLex で10問」は MagiLex の学習の記録（lex・lexPhy・lexEng の days[今日] の合計＝科目をまたいで数える）
 import * as store from './store.js';
 import * as wallet from './wallet.js';
 import * as sync from './sync.js';

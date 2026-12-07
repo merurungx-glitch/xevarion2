@@ -153,7 +153,7 @@
       '<button class="t-gear" data-a="opts" aria-label="設定">' + ic("gear") + "</button>" +
       '<div class="t-main">' +
         '<button class="t-logo" data-a="logo" aria-label="あそぶ">' + LOGO + "</button>" +
-        '<p class="t-tag">化学の基礎で、みんなでクイズバトル！</p>' +
+        '<p class="t-tag">化学と物理で、みんなでクイズバトル！</p>' +
         '<div class="t-btns">' +
           (sv ? '<button class="t-resume" data-a="resume"><b>つづきから</b><small>' + esc(MODES[sv.mode].nm) + "・" + esc(sv.who) + "</small></button>" : "") +
           buzzBtn("start", "あそぶ", "lg") +
@@ -162,7 +162,7 @@
           '<button class="t-last t-ol" data-a="online">' + ic("people") + "<span>2台で対戦<small>それぞれの端末で、同じ問題にスピード勝負</small></span></button>" +
           '<div class="t-sub"><button data-a="rules">' + ic("book") + '<span>あそび方</span></button><button data-a="records">' + ic("trophy") + "<span>記録</span></button></div>" +
         "</div>" +
-        '<p class="t-src">' + (n ? "出題：化学 標準セット1〜4 の改題 <b>" + fmtN(n) + "</b>問" : "問題を読みこめませんでした。通信のあるところで開き直してください") + "</p>" +
+        '<p class="t-src">' + (n ? "出題：" + Q.mix(Q.all()).replace(/(\d+)問/g, "<b>$1</b>問") : "問題を読みこめませんでした。通信のあるところで開き直してください") + "</p>" +
       "</div>";
   }
 
@@ -173,12 +173,13 @@
   const blankSeat = (i) => ({ name: "プレイヤー" + (i + 1), link: null, owner: false, team: i % 2, pic: "" });
   const setup = {
     mode: "bomb", team: false, nTeams: 2, n: 3, all: COLORS.map((c, i) => blankSeat(i)),
-    sets: Q && Q.SETS ? Q.SETS.map((s) => s[0]) : [], fields: Q && Q.FIELDS ? Q.FIELDS.map((f) => f[0]) : [], calc: true,
+    sets: Q && Q.SETS ? Q.SETS.map((s) => s[0]) : [], fields: Q && Q.CFIELDS ? Q.CFIELDS.map((f) => f[0]) : [], calc: true,
     limit: "mid", fuse: "mid", hearts: 2, miss: 5, tmiss: 3, rounds: 10, items: true, played: false, rtarget: 5, rhearts: 3, rspeed: "mid",
   };
   function saveSetup() {
     try {
       const o = {}; ["mode", "team", "nTeams", "n", "sets", "fields", "calc", "limit", "fuse", "hearts", "miss", "tmiss", "rounds", "items", "played", "rtarget", "rhearts", "rspeed"].forEach((k) => { o[k] = setup[k]; });
+      o.rv = 2;   /* ★ 2026-12-07 出題範囲の版（loadSetup） */
       o.players = setup.all.map((p) => ({ name: p.name, owner: !!p.owner, pic: p.pic || "", link: p.link && p.link.uid ? { uid: p.link.uid, id: p.link.id || "", name: p.link.name, face: p.link.face || "" } : null }));
       localStorage.setItem(SETUP_KEY, JSON.stringify(o));
     } catch (e) {}
@@ -192,9 +193,11 @@
       if (d.nTeams >= 2 && d.nTeams <= 4) setup.nTeams = d.nTeams;
       if (d.n >= 1 && d.n <= 8) setup.n = d.n;
       if (Array.isArray(d.sets) && d.sets.length) setup.sets = d.sets.filter((v) => Q.SETS.some((s) => s[0] === v));
-      if (Array.isArray(d.fields) && d.fields.length) setup.fields = d.fields.filter((v) => Q.FIELDS.some((s) => s[0] === v));
+      if (Array.isArray(d.fields) && d.fields.length) setup.fields = d.fields.filter((v) => Q.CFIELDS.some((s) => s[0] === v));
+      /* ★★ 2026-12-07 問題がふえた：前の版で「ぜんぶ（標準セット1〜4）」を選んでいた人は、新しい範囲もぜんぶ入れる（しぼっていた人はそのまま） */
+      if (!(d.rv >= 2) && [12, 13, 14, 15].every((v) => setup.sets.indexOf(v) >= 0)) setup.sets = Q.SETS.map((s) => s[0]);
       if (!setup.sets.length) setup.sets = Q.SETS.map((s) => s[0]);
-      if (!setup.fields.length) setup.fields = Q.FIELDS.map((f) => f[0]);
+      if (!setup.fields.length) setup.fields = Q.CFIELDS.map((f) => f[0]);
       if (d.calc === false) setup.calc = false;
       if (Q.RULE.LIMIT[d.limit]) setup.limit = d.limit;
       if (Q.RULE.FUSE[d.fuse]) setup.fuse = d.fuse;
@@ -285,9 +288,11 @@
   }
   function stepRules() {
     const m = setup.mode, L = Q.RULE.LIMIT[setup.limit], F = Q.RULE.FUSE[setup.fuse];
-    const chip = (list, key, cnt) => list.map((s) => '<button class="ch' + (setup[key].indexOf(s[0]) >= 0 ? " on" : "") + '" data-a="chip" data-k="' + key + '" data-v="' + s[0] + '">' + esc(s[1]) + "<small>" + cnt(s[0]) + "</small></button>").join("");
-    const nS = (v) => Q.count({ sets: [v], fields: setup.fields, calc: setup.calc }), nF = (v) => Q.count({ sets: setup.sets, fields: [v], calc: setup.calc });
-    const n = Q.count(setup), calcN = Q.count({ sets: setup.sets, fields: setup.fields, calc: true }) - Q.count({ sets: setup.sets, fields: setup.fields, calc: false });
+    /* ★★ 2026-12-07 出題範囲：科目ごとに、どれも同じ大きさのボタン（□に印・名前・問題の数）。いくつでも選べる */
+    const chemSets = setup.sets.filter((v) => Q.SUBOF[v] === "chem");
+    const box = (key, v, nm, sub) => { const on = setup[key].indexOf(v) >= 0; return '<button class="rg-b' + (on ? " on" : "") + '" data-a="chip" data-k="' + key + '" data-v="' + v + '" aria-pressed="' + on + '"><i>' + ic("check") + "</i><span><b>" + esc(nm) + "</b><small>" + esc(sub) + "</small></span></button>"; };
+    const nS = (v) => Q.count({ sets: [v], fields: setup.fields, calc: setup.calc }), nF = (v) => Q.count({ sets: chemSets, fields: [v], calc: setup.calc });
+    const pl = Q.pool(setup), n = pl.length, mx = Q.mix(pl), calcN = Q.count({ sets: setup.sets, fields: setup.fields, calc: true }) - Q.count({ sets: setup.sets, fields: setup.fields, calc: false });
     let html = '<h2 class="su-h">' + esc(MODES[m].nm) + " のルール</h2>";
     if (m === "bomb") {
       html += '<section class="ru-c">' +
@@ -310,10 +315,15 @@
     html += '<section class="ru-c">' + segRow("limit", m === "rush" ? "答える時間" : "1回の解答時間", "timer", Object.keys(Q.RULE.LIMIT).map((k) => [k, Q.RULE.LIMIT[k].nm]), limNote) +
       (m === "bomb" || m === "tower" ? segRow("items", "アイテム", "star", [[true, "あり"], [false, "なし"]], m === "bomb" ? "しぼる・ヒント・チェンジを1回ずつ" : "しぼる・ヒント・みんなの声を1回ずつ") : "") +
       (m === "rush" ? "" : '<p class="ru-n">順番は、試合のはじめにくじ引きで決めます。</p>') + "</section>";
-    html += '<section class="ru-c"><div class="ru"><div class="ru-l">' + ic("book") + "<b>出題範囲</b><em>化学 標準セットの改題</em></div>" +
-      '<div class="ch-w">' + chip(Q.SETS, "sets", nS) + "</div>" + '<div class="ch-w">' + chip(Q.FIELDS, "fields", nF) + "</div></div>" +
+    html += '<section class="ru-c"><div class="ru rg"><div class="ru-l">' + ic("book") + "<b>出題範囲</b><em>いくつでも選べます</em></div>" +
+      Q.SUBJ.map((sj) => {
+        const L = Q.SETS.filter((s) => s[2] === sj[0]), all = L.every((s) => setup.sets.indexOf(s[0]) >= 0);
+        return '<div class="rg-h"><b>' + sj[1] + "</b>" + (sj[2] ? "<small>" + sj[2] + "</small>" : "") + '<button data-a="subjAll" data-v="' + sj[0] + '">' + (all ? "すべて外す" : "すべて選ぶ") + "</button></div>" +
+          '<div class="rg-g">' + L.map((s) => box("sets", s[0], s[1], (s[3] ? s[3] + "・" : "") + nS(s[0]) + "問")).join("") + "</div>";
+      }).join("") +
+      (chemSets.length ? '<div class="rg-h"><b>化学の分野</b></div><div class="rg-g f4">' + Q.CFIELDS.map((f) => box("fields", f[0], f[1], nF(f[0]) + "問")).join("") + "</div>" : "") + "</div>" +
       segRow("calc", "計算問題", "calc", [[true, "出す（" + calcN + "問）"], [false, "出さない"]], "計算問題は、もとの問題集で計算問題とされているもの。") +
-      '<p class="ru-pool' + (n >= 10 ? "" : " bad") + '">' + (n >= 10 ? "この範囲から <b>" + n + "問</b>" : "この範囲は " + n + "問だけです。10問以上になるように広げてください") + "</p></section>";
+      '<p class="ru-pool' + (n >= 10 ? "" : " bad") + '">' + (n >= 10 ? "この範囲から <b>" + n + "問</b>" + (mx.indexOf("・") > 0 ? "（" + mx + "）" : "") : "この範囲は " + n + "問だけです。10問以上になるように広げてください") + "</p></section>";
     return html;
   }
   /* 初代は連携した人の名前と絵を取り直していた。II では連携したときの名前と顔を使う（取り直さない） */
@@ -479,7 +489,7 @@
     mode = mode || MQ.Play.mode() || setup.mode;
     const tabs = '<div class="su-seg sm rv-seg">' + modeIds().map((k) => '<button class="' + (k === mode ? "on" : "") + '" data-a="rulesTab" data-v="' + k + '">' + MODES[k].nm + "</button>").join("") + "</div>";
     sheet('<h3 class="sh-t">' + ic("book") + "あそび方</h3>" + tabs + '<ul class="rl">' + RULE_TX[mode].map((t) => "<li>" + t + "</li>").join("") + "</ul>" +
-      '<h4 class="rl-h">どの遊び方でも</h4><ul class="rl"><li>問題は化学の標準セット1〜4 の改題（196問）です。図のある問題は図も出ます。</li><li>問題中は<b>メモ・電卓・公式</b>が使えます。</li><li>答えは選んでから<b>ブザー</b>で決定。時間切れはまちがいと同じです。</li><li>順番は試合のはじめにくじ引きで決まります。</li>' +
+      '<h4 class="rl-h">どの遊び方でも</h4><ul class="rl"><li>問題は <b>' + Q.mix(Q.all()) + '</b>。出る範囲は準備の「ルール」で選べます。図のある問題は図も出ます。</li><li>問題中は<b>メモ・電卓・公式</b>が使えます。</li><li>答えは選んでから<b>ブザー</b>で決定。時間切れはまちがいと同じです。</li><li>順番は試合のはじめにくじ引きで決まります。</li>' +
       "<li>チーム戦はくじ引きでチームを決めて、相談して答えます。</li><li>賞金：1位 1,000・2位 700・3位 500・4位 350・5位 250・6位 180・7位 120・8位 80 XEVA（3問以上答えた人）。ひとりプレイは 正解×40 XEVA（最大 400）。</li>" +
       "<li><b>2台で対戦</b>：タイトルの「2台で対戦」から。それぞれの端末で同じ問題に同時に答えるスピード勝負（2〜4台）。</li><li><b>司会キャラ</b>：設定でオン／オフと、司会をするキャラ（持っているキャラ）を選べます。</li></ul>" +
       '<div class="sh-b"><button class="btn pri" data-a="close">とじる</button></div>', { cls: "rules", onClose: UI.rulesBack || null });
@@ -488,7 +498,7 @@
     show("records");
     const st = A.stats(), rows = Object.keys(st).map((k) => Object.assign({ id: k }, st[k])).sort((a, b) => (b.id === "me") - (a.id === "me") || b.wins - a.wins || b.games - a.games);
     const seen = new Set(Q.recent()), tot = Q.all().length, cov = Q.all().filter((x) => seen.has(x.id)).length;
-    const fieldRows = (r) => Q.FIELDS.map((f) => { const a = (r.fields || {})[f[0]]; if (!a || !a.n) return ""; const p = Math.round(a.ok / a.n * 100); return '<div class="rc-f"><span>' + f[1] + '</span><i><b style="width:' + p + '%"></b></i><em>' + p + "%</em></div>"; }).join("");
+    const fieldRows = (r) => Q.FIELDS.map((f) => { const a = (r.fields || {})[f[0]]; if (!a || !a.n) return ""; const p = Math.round(a.ok / a.n * 100); return '<div class="rc-f"><span>' + (f[2] === "phy" ? "物理 " : "") + f[1] + '</span><i><b style="width:' + p + '%"></b></i><em>' + p + "%</em></div>"; }).join("");
     const weak = (r) => Object.keys(r.topics || {}).map((t) => ({ t, ...r.topics[t] })).filter((x) => x.n >= 2 && x.ok / x.n < 0.7).sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 3).map((x) => "<span>" + esc(Q.topicName(x.t)) + " " + Math.round(x.ok / x.n * 100) + "%</span>").join("");
     $("#records").innerHTML = '<div class="su-top"><button class="su-back" data-a="toTitle" aria-label="もどる">' + ic("back") + '</button><h2 class="rc-h">記録</h2><span class="su-help"></span></div>' +
       '<div class="su-body">' +
@@ -542,6 +552,12 @@
     chip: (el) => {
       const k = el.dataset.k, v = k === "sets" ? +el.dataset.v : el.dataset.v, a = setup[k], i = a.indexOf(v);
       if (i >= 0) { if (a.length <= 1) { toast("1つ以上えらんでください"); return; } a.splice(i, 1); } else a.push(v);
+      saveSetup(); FX.sfx("tap"); keepScroll(renderSetup);
+    },
+    /* ★ 2026-12-07 科目のセットを、すべて選ぶ／すべて外す */
+    subjAll: (el) => {
+      const L = Q.SETS.filter((s) => s[2] === el.dataset.v).map((s) => s[0]), rest = setup.sets.filter((v) => L.indexOf(v) < 0);
+      if (L.every((v) => setup.sets.indexOf(v) >= 0)) { if (!rest.length) { toast("1つ以上えらんでください"); return; } setup.sets = rest; } else setup.sets = rest.concat(L);
       saveSetup(); FX.sfx("tap"); keepScroll(renderSetup);
     },
     setOpt: (el) => {

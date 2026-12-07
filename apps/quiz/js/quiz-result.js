@@ -146,7 +146,7 @@
       const sel = Array.isArray(l.sel) ? l.sel : l.sel == null ? [] : [l.sel];
       return `<article class="rv"><div class="rv-h">${st}${multi && u ? `<span class="rv-u" style="--c:${u.color}">${esc(u.name)}</span>` : ""}<span class="rv-tp">${esc(Q.topicName(q.t))}</span></div>` +
         (q.ctx ? `<div class="q-ctx">${Q.fmt(q.ctx)}</div>` : "") + (q.fig && F ? `<div class="fig">${F.make(q.fig) || ""}</div>` : "") + `<div class="q-tx">${Q.fmt(q.q)}</div>` +
-        (q.type === "n" ? `<p class="rv-n">正解：<b>${window.MCL.answerText(q)}</b></p>` : `<div class="rv-o">${l.ord.map((i, k) => `<span class="${cor.indexOf(i) >= 0 ? "ok" : sel.indexOf(i) >= 0 ? "ng" : ""}"><i>${Q.labels(q)[k]}</i><em>${Q.fmtOpt(q, q.o[i])}</em></span>`).join("")}</div>`) +
+        `<div class="rv-o">${l.ord.map((i, k) => `<span class="${cor.indexOf(i) >= 0 ? "ok" : sel.indexOf(i) >= 0 ? "ng" : ""}"><i>${Q.labels(q)[k]}</i><em>${Q.fmtOpt(q, q.o[i])}</em></span>`).join("")}</div>` +
         `<details class="rs-sol"${l.ok === true ? "" : " open"}><summary>${ic("book")}解説</summary><div class="rs-tx">${Q.fmt(q.s)}</div>${q.sfig && F && F.make(q.sfig) ? `<div class="fig">${F.make(q.sfig)}</div>` : ""}</details>` +
         (q.k ? `<div class="rs-k"><span>ポイント</span>${Q.fmt(q.k)}</div>` : "") + "</article>";
     }).join("");
