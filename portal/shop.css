@@ -1,0 +1,121 @@
+/* XEVARION II — ショップ（.sp-・portal/shop.js が開くときに読む）。★ 2026-12-09 ご指定でホームに置いた
+   iPhone・iPad 縦：チケット交換所 → 今日の商品 → 両替／PC・iPad 横：左に交換所・右に今日の商品と両替 */
+@layer portal {
+  .sp { background: var(--page); color: var(--text); }
+  .sp-top { flex: none; position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: calc(var(--st) + 10px) 14px 8px; }
+  .sp-top h1 { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 24px; font-weight: 900; letter-spacing: .04em; line-height: 1.2; white-space: nowrap; }
+  .sp-top h1 small { font: 800 16px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .16em; color: var(--accent); }
+  .sp-back { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-s); }
+  .sp-pills { display: flex; gap: 6px; margin-left: auto; }
+  @media (max-width: 560px) { .sp-pills { width: 100%; margin: 0; } .sp-pills .x-pill { flex: 1 1 0; } }
+  .sp-body { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 6px 14px 30px; display: flex; flex-direction: column; gap: 20px; }
+  .sp-col { display: flex; flex-direction: column; gap: 18px; }
+  .sp-col section[hidden] { display: none; }
+  .sp-h { margin: 0 2px 10px; display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 900; line-height: 1.3; }
+  .sp-h small { font: 800 14px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .16em; color: var(--accent); }
+  .sp-h::after { content: ""; flex: 1; height: 4px; border-radius: 9px; background: var(--grad-soft); }
+
+  /* チケットの札（2枚・選んだほうが前に出る）：ゴールド＝金・シルバー＝夜空の銀 */
+  .sp-tk { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sp-t { --e: #ffe9a8; position: relative; min-width: 0; height: 154px; padding: 0; border-radius: 22px; overflow: hidden; text-align: left; color: #fff; isolation: isolate; transition: transform .25s var(--ease), box-shadow .25s, filter .25s; }
+  .sp-t.gold { background: radial-gradient(110% 90% at 82% 8%, #ffe9a0, rgba(255, 233, 160, 0) 60%), linear-gradient(150deg, #6b3d06 0, #b8740f 42%, #f2b632 78%, #ffdf7d 100%); }
+  .sp-t.silver { --e: #dfeaff; background: radial-gradient(110% 90% at 82% 8%, #eaf4ff, rgba(234, 244, 255, 0) 60%), linear-gradient(150deg, #16204f 0, #2f4aa0 44%, #7ea3e8 78%, #d4e4ff 100%); }
+  .sp-t .ray { position: absolute; z-index: -1; right: -60px; top: -86px; width: 240px; height: 240px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .22) 0 8deg, transparent 8deg 22deg); -webkit-mask: radial-gradient(circle, #000 10%, transparent 66%); mask: radial-gradient(circle, #000 10%, transparent 66%); }
+  .sp-t > img { position: absolute; right: -4px; top: 4px; width: min(66%, 170px); height: auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); transition: transform .3s var(--ease); }
+  .sp-t .tx { position: absolute; left: 13px; right: 8px; bottom: 19px; display: flex; flex-direction: column; text-shadow: 0 1px 4px rgba(30, 14, 0, .55); }
+  .sp-t.silver .tx { text-shadow: 0 1px 4px rgba(8, 16, 60, .6); }
+  .sp-t em { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .02em; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sp-t b { font-size: 14.5px; font-weight: 900; line-height: 1.3; white-space: nowrap; }
+  .sp-t strong { font: 800 27px/1.1 var(--font-disp); font-variant-numeric: tabular-nums; }
+  .sp-t strong small { margin-left: 4px; font: 800 12px/1 var(--font); opacity: .9; }
+  .sp-t .m { position: absolute; left: 13px; right: 13px; bottom: 10px; height: 6px; border-radius: 9px; background: rgba(0, 0, 0, .32); overflow: hidden; }
+  .sp-t .m i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #fff, var(--e)); transition: width .4s var(--ease); }
+  .sp-t:not(.on) { filter: saturate(.72) brightness(.86); transform: scale(.97); }
+  .sp-t.on { box-shadow: 0 0 0 3px #fff, 0 14px 28px rgba(90, 60, 180, .32); }
+  .sp-t.on::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .55); }
+  .sp-t.on > img { transform: scale(1.06) rotate(-3deg); }
+  .sp-t.full .m i { background: linear-gradient(90deg, #fff, #7df0ff, #ff9ade, #fff) 0 0 / 200% 100%; animation: sp-full 2s linear infinite; }
+  @keyframes sp-full { to { background-position: -200% 0; } }
+  :root[data-power="saver"] .sp-t.full .m i, :root[data-motion="reduced"] .sp-t.full .m i { animation: none; }
+
+  /* 交換できる子 */
+  .sp-pn { margin-top: 12px; padding: 14px 12px 14px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow); }
+  .sp-lead { margin: 0 4px 12px; font-size: 12.5px; font-weight: 700; line-height: 1.7; color: var(--text-2); word-break: auto-phrase; }
+  .sp-lead b { color: var(--text); font-weight: 900; }
+  .sp-cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px 10px; }
+  .sp-cs.few { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); max-width: 460px; margin: 0 auto; }
+  .sp-c { --c: var(--accent); position: relative; min-width: 0; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px color-mix(in srgb, var(--c) 55%, transparent), 0 8px 18px rgba(80, 60, 200, .2); transition: transform .14s var(--ease); }
+  .sp-c:active { transform: scale(.97); }
+  .sp-c.flare, .sp-cf.flare { --c: var(--flare); } .sp-c.tide, .sp-cf.tide { --c: var(--tide); } .sp-c.terra, .sp-cf.terra { --c: var(--terra); } .sp-c.nova, .sp-cf.nova { --c: var(--nova); } .sp-c.void, .sp-cf.void { --c: var(--void); }
+  .sp-c .a { position: relative; display: block; aspect-ratio: 5 / 6; overflow: hidden; }
+  .sp-c .a img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 7%; }
+  .sp-c .st { position: absolute; left: 6px; top: 6px; padding: 0 8px; border-radius: 99px; font: 900 10.5px/19px var(--font); font-style: normal; color: #fff; background: rgba(30, 34, 80, .62); }
+  .sp-c.own .st { background: color-mix(in srgb, var(--c) 88%, #000 6%); }
+  .sp-c.mx .st { background: linear-gradient(90deg, #d9940f, #ffd25a); color: #4a2c00; }
+  .sp-c .a em { position: absolute; right: 6px; top: 6px; padding: 0 7px; border-radius: 99px; background: linear-gradient(90deg, #ff4f7b, #ff9a3c); color: #fff; font: 900 9.5px/18px var(--font-en); letter-spacing: .06em; }
+  .sp-c .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 8px 6px; text-align: left; color: #fff; background: linear-gradient(180deg, rgba(20, 16, 60, 0), rgba(20, 16, 60, .72)); line-height: 1.15; }
+  .sp-c .nm b { display: block; font-size: 15px; font-weight: 900; }
+  .sp-c .nm small { display: block; font: 800 10px/1.2 var(--font-en); letter-spacing: .04em; opacity: .95; }
+  .sp-c .bt { display: block; padding: 8px 2px; text-align: center; font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--text-3); background: var(--surface-2); }
+  .sp-c.ok .bt { color: #4a2c00; background: linear-gradient(180deg, #ffe9a0, #ffbf36); }
+  .sp-pn.silver .sp-c.ok .bt { color: #10245e; background: linear-gradient(180deg, #f4f8ff, #a9c4f5); }
+  .sp-c.mx .a img { filter: saturate(.7); }
+
+  /* 今日の商品・両替・オービット */
+  .sp-it { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow); }
+  .sp-it.dt { background: linear-gradient(100deg, rgba(255, 244, 222, .96), rgba(255, 236, 252, .96) 60%, rgba(236, 240, 255, .96)); }
+  .sp-it.or { background: linear-gradient(100deg, rgba(230, 238, 255, .97), rgba(244, 232, 255, .97)); box-shadow: 0 0 0 2px #b9a6ff, var(--shadow); }
+  :root[data-theme="dark"] .sp-it.dt, :root[data-theme="dark"] .sp-it.or { background: var(--glass); }
+  .sp-it > img { flex: none; width: 84px; height: auto; filter: drop-shadow(0 5px 8px rgba(90, 50, 160, .28)); }
+  .sp-it.or > img { width: 62px; }
+  .sp-it > div { flex: 1; min-width: 0; }
+  .sp-it b { display: block; font-size: 15px; font-weight: 900; line-height: 1.4; }
+  .sp-it small { display: block; font-size: 11.5px; font-weight: 700; line-height: 1.5; color: var(--text-3); }
+  .sp-it.or .n { font-size: 13px; font-weight: 900; color: var(--accent); }
+  .sp-it .x-btn { flex: none; height: 42px; padding: 0 14px; font-size: 13.5px; white-space: nowrap; }
+  .sp-it .sw { flex: none; width: 84px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+  .sp-it .sw .x-cur { width: 33px; height: 33px; }
+  .sp-it .sw .x-i { width: 15px; height: 15px; color: var(--text-3); }
+  @media (max-width: 400px) { .sp-it { gap: 9px; padding: 12px; } .sp-it > img, .sp-it .sw { width: 70px; } .sp-it .sw .x-cur { width: 28px; height: 28px; } .sp-it .x-btn { padding: 0 11px; font-size: 12.5px; } }
+
+  /* 交換の確かめ */
+  .sp-cf { --c: var(--accent); display: flex; gap: 16px; align-items: stretch; padding: 6px 6px 4px; }
+  .sp-cf .a { flex: none; width: 44%; max-width: 190px; aspect-ratio: 941 / 1500; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px var(--c), 0 12px 26px rgba(40, 30, 120, .25); }
+  .sp-cf .a img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .sp-cf .i { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; }
+  .sp-cf .i > small { font: 800 11px/1.4 var(--font-en); letter-spacing: .06em; color: var(--text-3); }
+  .sp-cf .i > b { font-size: 24px; font-weight: 900; line-height: 1.2; }
+  .sp-cf p { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.6; color: var(--c); }
+  .sp-cf .c { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 8px 12px; border-radius: 14px; background: var(--surface-2); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sp-cf .c img { width: 39px; height: 26px; }
+  .sp-cf .c .x-i { width: 13px; height: 13px; color: var(--text-3); }
+
+  /* オービットの引きかえ */
+  .sp-swl { margin: 4px 2px 8px; font-size: 13px; font-weight: 900; }
+  .sp-sws { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .sp-sws button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 18px; background: var(--surface); border: 2.5px solid var(--line); transition: border-color .15s, box-shadow .15s; }
+  .sp-sws img { width: 92px; height: auto; }
+  .sp-sws b { font-size: 13.5px; font-weight: 900; }
+  .sp-sws small { font-size: 10.5px; font-weight: 700; color: var(--text-3); }
+  .sp-sws button.on { border-color: #f0b429; box-shadow: 0 0 0 3px rgba(240, 180, 41, .22); }
+  .sp-sws button.silver.on { border-color: #7f9fe8; box-shadow: 0 0 0 3px rgba(127, 159, 232, .25); }
+  .sp-swt { margin: 8px 0 4px; text-align: center; font-size: 15px; font-weight: 900; }
+
+  /* iPad 縦など */
+  @media (min-width: 700px) {
+    .sp-t { height: 196px; }
+    .sp-t em { font-size: 12px; } .sp-t b { font-size: 18px; } .sp-t strong { font-size: 34px; }
+    .sp-t .tx { left: 18px; bottom: 25px; } .sp-t .m { left: 18px; right: 18px; bottom: 13px; }
+    .sp-t > img { width: 200px; max-width: 56%; top: 8px; right: 6px; }
+    .sp-cs { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px 14px; }
+    .sp-cs.few { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .sp-pn { padding: 18px; }
+    .sp-lead { font-size: 13.5px; }
+  }
+  /* PC・iPad 横：左に交換所・右に今日の商品と両替 */
+  @media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px) {
+    .sp-top { padding: 18px 26px 10px; }
+    .sp-body { max-width: 1280px; padding: 8px 26px 34px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 30vw, 420px); align-items: start; gap: 24px; }
+    .sp-it { padding: 16px; }
+  }
+}

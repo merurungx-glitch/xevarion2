@@ -108,6 +108,22 @@
   .hm-info .hm-set { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
   .hm-info .hm-set .x-i { width: 19px; height: 19px; }
   .hm-side { display: contents; }
+  /* ★ 2026-12-09 ご指定「ショップはホームに」：パートナーの板のすぐ下（PC は右の列のいちばん上）。屋根のしま・持っている天井のチケット */
+  .hm-shop { order: 2; position: relative; z-index: 4; display: flex; align-items: center; gap: 10px; margin: 10px 14px 0; padding: 11px 10px 9px 9px; border-radius: 20px; overflow: hidden; text-align: left; color: #4a2c00;
+    background: linear-gradient(100deg, #fff3cf, #ffe2a0 52%, #ffd0de); box-shadow: 0 0 0 2px #fff, 0 8px 20px rgba(200, 120, 40, .24); transition: scale .12s var(--ease); }
+  .hm-shop:active { scale: .98; }
+  .hm-shop::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: repeating-linear-gradient(90deg, #ff7fae 0 14px, #fff 14px 28px); }
+  .hm-shop .ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(150deg, #ffb52e, #ff7a4d 60%, #ff5f9c); box-shadow: 0 3px 8px rgba(230, 100, 60, .4), inset 0 0 0 1.5px rgba(255, 255, 255, .6); }
+  .hm-shop .ic svg { width: 23px; height: 23px; stroke-width: 2.1; }
+  .hm-shop .tx { flex: 1; min-width: 0; line-height: 1.25; }
+  .hm-shop .tx b { display: flex; align-items: baseline; gap: 7px; font-size: 17px; font-weight: 900; letter-spacing: .03em; }
+  .hm-shop .tx i { font: 800 12.5px/1 var(--font-disp); font-style: normal; font-stretch: condensed; letter-spacing: .16em; color: #d0622e; }
+  .hm-shop .tx small { display: block; font-size: 11.5px; font-weight: 800; color: #8a5a24; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hm-shop .tk { flex: none; display: flex; flex-direction: column; gap: 2px; }
+  .hm-shop .tk em { display: flex; align-items: center; gap: 4px; font-style: normal; }
+  .hm-shop .tk img { width: 27px; height: 18px; }
+  .hm-shop .tk b { min-width: 20px; font: 800 13px/1 var(--font-en); font-variant-numeric: tabular-nums; text-align: right; }
+  .hm-shop > svg.x-i { width: 16px; height: 16px; color: #b5782e; }
   /* ★ 2026-11-29 イベントの札はいまひけるガチャごとに1枚（期間限定のフェスを先に）＝ .hm-evs に包んだ */
   .hm-evs { order: 3; display: flex; flex-direction: column; gap: 8px; margin: 10px 14px 0; }
   .hm-ev { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px 6px 6px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: var(--shadow); text-align: left; }
@@ -185,6 +201,7 @@
     .hm-head b { font-size: clamp(88px, 9.4vw, 132px); }
     .hm-info { grid-area: info; margin: 0; height: 58px; }
     .hm-side { grid-area: side; display: flex; flex-direction: column; gap: 12px; }
+    .hm-shop { margin: 0; }
     .hm-evs { margin: 0; gap: 10px; }
     .hm-ev { margin: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 6px; }
     .hm-ev img { width: 100%; height: auto; aspect-ratio: 1200 / 643; }

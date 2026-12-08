@@ -237,6 +237,7 @@
   .x-dlp i.bar > i { display: block; height: 100%; border-radius: 99px; background: var(--grad-btn); transition: width .3s; }
   .x-dlp.done i.bar > i { background: #7be0ae; }
   html[data-app] .x-dlp { display: none; }   /* アプリの下のバーに重ならないように（★ 2026-12-07） */
+  body:has([data-screen="title"]) .x-dlp { bottom: calc(var(--sb) + 106px); }   /* タイトルでは TAP TO START の上（ロゴにも重ねない・★ 2026-12-09） */
   @media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px) { .x-dlp { bottom: calc(var(--sb) + 18px); } }
 
   /* 読み込み中（軌道の輪） */

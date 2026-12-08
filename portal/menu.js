@@ -14,7 +14,7 @@ import { ico } from '../ui/icons.js';
 import { esc, fmt, bindActs, loadCSS } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
-import { balancesHTML, openWallet } from './wallet-sheet.js';
+import { balancesHTML } from './wallet-sheet.js';
 import { headHTML, decoHTML } from './shell.js';
 import * as bond from '../core/bond.js';
 import { openBirthday, birthdayText } from './bond-ui.js';
@@ -36,7 +36,7 @@ addWords({
   'menu.signout': 'サインアウト',
   'menu.signoutAsk': 'サインアウトしますか？ この端末に残ったデータは、次にサインインしたときに使われます。',
   'menu.wallet': 'お財布',
-  'menu.exchange': '両替・今日のチケット',
+  'menu.shop': 'ショップをひらく',
   'menu.daily': '毎日',
   'menu.open': 'ひらく',
   'menu.msNote': '今日の3つ・今週の3つ',
@@ -180,7 +180,7 @@ export async function mount(el, { go }) {
       </div>` : ''}
 
       <div class="mn-h">${t('menu.wallet')}</div>
-      <div class="x-card">${balancesHTML()}<button type="button" class="x-btn secondary block small" data-act="exchange">${ico('swap')}${t('menu.exchange')}</button></div>
+      <div class="x-card">${balancesHTML()}<button type="button" class="x-btn secondary block small" data-act="shop">${ico('shop')}${t('menu.shop')}</button></div>
 
       <div class="mn-h">${t('menu.daily')}</div>
       <div class="x-card">
@@ -278,7 +278,7 @@ export async function mount(el, { go }) {
     },
     install() { import('./install.js').then((m) => m.openInstall()); },
     device() { import('./device.js').then((m) => m.openDevice()); },
-    exchange() { openWallet(); },
+    shop() { go('shop'); },   // ★ 2026-12-09 ショップ（両替・今日のチケット・チケット交換）はホームから開く画面に
     missions() { import('./missions.js').then((m) => m.openMissions()); },
     logbo() { import('./logbo.js').then((m) => m.openLogbo()); },
     news() { import('./news.js').then((N) => N.openNews()); },

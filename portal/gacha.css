@@ -6,7 +6,7 @@
   .gc .p-stars { display: none; }
   .gc-body { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 4px 16px 26px; }
   /* ★ 2026-11-30 第8回 案1 ショーケース：切りかえは小さな札・金のふちのバナー（光が流れる）・ピックアップは全身の絵のカード・
-       天井は丸いメーター（まん中にオービット）・10回ひくは金のボタン。光の流れは省電力・動きを減らすでは止める */
+       天井は丸いメーター（まん中に天井のチケット）・10回ひくは金のボタン。光の流れは省電力・動きを減らすでは止める */
   /* ガチャの切りかえ（いまひけるガチャが2つ以上のとき）：バナーの小さな絵＋期間の札＋名前 */
   .gc-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
   .gc-tabs[hidden] { display: none; }
@@ -46,6 +46,7 @@
   .gc-puh b { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 900; }
   .gc-puh b::before { content: ""; width: 5px; height: 15px; border-radius: 3px; background: var(--grad-btn); }
   .gc-puh small { font-size: 11.5px; font-weight: 800; color: var(--text-2); text-align: right; }
+  .gc-pux { margin: -4px 4px 8px; font-size: 11px; font-weight: 700; line-height: 1.5; color: var(--text-3); text-align: right; }
   /* ★ 2026-11-30 夜 ご指定：どのガチャも同じ大きさのカード（1列に5枚の幅・少ないときはまん中に寄せる・PC では大きくしすぎない）。
      絵は LD なし（banner-470）を同じ倍率で＝どの子も顔と上半身が同じ大きさに見える */
   /* ★ 2026-12-02 夜 ご指定「増えすぎるので、スライドする形に・新しいのが始めに」：横にスライドする1列（portal/gacha.js の paintPickup）。
@@ -88,12 +89,13 @@
   .gc-pvi .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 4px; }
   .gc-pvi p { margin: 6px 2px 0; font-size: 13.5px; line-height: 1.65; }
   .gc-pvi .gc-pvn { font-size: 12.5px; font-weight: 800; color: var(--c); }
-  /* 天井：丸いメーター（たまったぶんだけ色が回る・まん中にオービット）。100 たまると光って「天井で交換」 */
+  /* 天井：丸いメーター（たまったぶんだけ色が回る・まん中に天井のチケット＝ゴールドかシルバー）。100 たまると光る・右はショップへ */
   .gc-pity { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 12px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; box-shadow: var(--shadow); }
   .gc-ring { --pct: 0%; position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
     background: conic-gradient(#4fd8ff 0, #8f7bff calc(var(--pct) * .6), #ff86c4 var(--pct), color-mix(in srgb, var(--accent) 14%, transparent) 0); }
   .gc-ring::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 1px 3px rgba(80, 60, 200, .15); }
-  .gc-ring img { position: relative; width: 38px; height: 38px; }
+  .gc-ring img { position: relative; width: 45px; height: 30px; }
+  .gc-pity.gold .gc-ring { background: conic-gradient(#ffe48a 0, #ffb520 calc(var(--pct) * .6), #ff8a1f var(--pct), color-mix(in srgb, #e0a020 18%, transparent) 0); }
   .gc-ring.full { box-shadow: 0 0 0 3px #fff, 0 0 16px rgba(143, 123, 255, .7); animation: gc-ready 1.6s ease-in-out infinite; }
   @keyframes gc-ready { 50% { box-shadow: 0 0 0 3px #fff, 0 0 26px rgba(255, 134, 196, .85); } }
   :root[data-power="saver"] .gc-ring.full, :root[data-motion="reduced"] .gc-ring.full { animation: none; }
@@ -119,14 +121,11 @@
   .gc-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .gc-tbl th, .gc-tbl td { padding: 9px 4px; border-bottom: 1px solid var(--line); text-align: left; }
   .gc-tbl th { font-size: 11.5px; color: var(--text-3); font-weight: 800; }
+  .gc-tbl tr.hd td { padding: 12px 4px 5px; font-size: 12px; font-weight: 900; color: var(--accent); }
+  .gc-tbl tr.ms td { border-top: 2px solid var(--line); }
   .gc-tbl td.r, .gc-tbl th.r { text-align: right; font-variant-numeric: tabular-nums; }
   .gc-tbl td .who { display: flex; align-items: center; gap: 8px; font-weight: 800; }
   .gc-tbl td .who img { width: 28px; height: 28px; border-radius: var(--r-face); }
-  .gc-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .gc-pick button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 18px; background: var(--surface); border: 2px solid var(--line); font-weight: 800; font-size: 13px; }
-  .gc-pick button img { width: 64px; height: 64px; border-radius: var(--r-face); }
-  .gc-pick button:disabled { opacity: .45; }
-  .gc-pick.two { grid-template-columns: repeat(2, 1fr); }
   .x-chip.ch-fest { color: #fff; background: linear-gradient(90deg, #e0303f, #b5121b); border-color: transparent; }
   .gc-log { list-style: none; margin: 0; padding: 0; }
   .gc-log li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
@@ -149,7 +148,7 @@
   .gx-spot.r { right: -14%; transform: rotate(18deg); }
   .gx-floor { position: absolute; left: -10%; right: -10%; top: 58%; height: 46%; pointer-events: none; background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--lc2) 38%, transparent), transparent 70%); }
   .gx-st.lv3 .gx-spot, .gx-st.lv3 .gx-floor { animation: gx-hue 2.4s linear infinite; }
-  /* カード（10連＝5×2・1回＝1枚）。裏はロゴの印と金の線・まわりは舞台の色で光る。表はオービットかキャラの顔 */
+  /* カード（10連＝5×2・1回＝1枚）。裏はロゴの印と金の線・まわりは舞台の色で光る。表はチケット（ゴールド・シルバー）かキャラの顔 */
   .gx-deck { position: absolute; z-index: 4; left: 50%; top: calc(var(--st) + 24vh); translate: -50% 0; width: min(88vw, 520px); display: grid; grid-template-columns: repeat(5, 1fr); gap: min(2.4vw, 12px); }
   .gx-deck.one { grid-template-columns: 1fr; width: min(38vw, 180px); top: calc(var(--st) + 22vh); }
   .gx-deck .gx-c { transition: filter .4s; }
@@ -159,7 +158,8 @@
   .gx-c .bk { background: url("../assets/brand/mark-256.webp") center / 64% no-repeat, linear-gradient(160deg, #2a2370, #120c35);
     box-shadow: inset 0 0 0 2px #c9a64a, inset 0 0 0 4px rgba(255, 255, 255, .08), 0 4px 10px rgba(0, 0, 0, .4), 0 0 14px color-mix(in srgb, var(--lc) 60%, transparent); }
   .gx-c .fr { transform: rotateY(180deg); background: linear-gradient(160deg, #1c2a6a, #0d1236); box-shadow: inset 0 0 0 2px #7fb6ff; }
-  .gx-c .fr img.ob { width: 78%; height: auto; }
+  .gx-c .fr img.tk { width: 94%; height: auto; filter: drop-shadow(0 0 8px rgba(255, 200, 80, .6)); }
+  .gx-c .fr img.tk.silver { filter: drop-shadow(0 0 8px rgba(150, 205, 255, .7)); }
   /* ★ 2026-12-02 キャラ以外で低い確率のジェム（1・3・5個） */
   .gx-c .fr img.gm { width: 56%; height: auto; filter: drop-shadow(0 0 10px rgba(120, 220, 255, .75)); }
   .gx-c .fr .gmn { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font: 900 15px/1 var(--font-disp); color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
@@ -214,16 +214,20 @@
   .gx-card .tag { position: absolute; top: 4px; left: 4px; font: 800 8.5px/1 var(--font-en); letter-spacing: .06em; padding: 3px 6px; border-radius: 99px; background: var(--grad); }
   .gx-card.xeva .x-cur.xeva { width: 30px; height: 30px; }
   .gx-card.xeva b { font-size: 12px; font-variant-numeric: tabular-nums; }
-  /* キャラ以外（2026-11-24〜 何も出ない＝オービット＋1 だけ）。★ 2026-11-30 オービットの絵（クリスタル） */
+  /* キャラ以外（2026-11-24〜 何も出ない＝天井のチケット＋1 だけ）。★ 2026-12-09 ゴールドチケット・シルバーチケット */
   .gx-card.gem { gap: 2px; background: linear-gradient(160deg, rgba(90, 200, 255, .32), rgba(20, 40, 90, .55)); border-color: rgba(160, 230, 255, .5); }
   .gx-card.gem img { width: 56%; height: auto; filter: drop-shadow(0 0 8px rgba(120, 220, 255, .7)); }
   .gx-card.gem b { font-size: 10.5px; font-weight: 900; color: #c4f4ff; letter-spacing: .02em; }
-  .gx-card.orbit { gap: 2px; background: linear-gradient(160deg, rgba(64, 90, 200, .28), rgba(20, 24, 70, .5)); border-color: rgba(159, 216, 255, .28); }
-  .gx-card.orbit img { width: 70%; height: auto; }
-  .gx-card.orbit b { font-size: 9.5px; font-weight: 800; color: var(--on-night-2); letter-spacing: .02em; }
-  /* 結果のまとめ：オービットがいくつたまったか・天井まであと何回 */
+  .gx-card.tk { gap: 4px; background: linear-gradient(160deg, rgba(64, 90, 200, .28), rgba(20, 24, 70, .5)); border-color: rgba(159, 216, 255, .28); }
+  .gx-card.tk.gold { background: linear-gradient(160deg, rgba(214, 150, 40, .36), rgba(60, 34, 6, .6)); border-color: rgba(255, 214, 120, .4); }
+  .gx-card.tk img { width: 90%; height: auto; }
+  .gx-card.tk b { font-size: 9px; font-weight: 800; line-height: 1.3; text-align: center; color: var(--on-night-2); letter-spacing: .02em; }
+  .gx-card.tk.gold b { color: #ffe3a8; }
+  .gx-grid.one .gx-card.tk b { font-size: 14px; }
+  /* 結果のまとめ：天井のチケットがいくつたまったか・交換まであと何枚 */
   .gx-sum { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin: 14px 0 0; font-size: 14px; }
   .gx-sum img { width: 30px; height: 30px; }
+  .gx-sum img.tk { width: 42px; height: 28px; }
   .gx-sum b { font-weight: 900; }
   .gx-sum small { font-size: 12px; font-weight: 700; color: var(--on-night-2); }
   .gx-foot { display: flex; gap: 10px; width: 100%; max-width: 420px; padding-top: 14px; }

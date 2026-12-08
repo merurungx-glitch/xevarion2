@@ -1,0 +1,248 @@
+// XEVARION II — ショップ（#/shop・#/shop/gold・#/shop/silver）
+// ★ 2026-12-09 ご指定「ショップがメニューにあると分かりづらいのでホームに置いてください」：ホームの「ショップ」から開く1つの画面に（前はメニューの「お財布」の板の中）
+// ・チケット交換所：ガチャの天井のゴールドチケット（期間限定のガチャ）／シルバーチケット（GRAND DEBUT GACHA）100枚で、
+//   そのチケットがもらえるガチャのピックアップの子1人と交換（決まりは core/gacha.js の TICKETS・exchangeList・exchangePity）
+// ・今日のガチャチケット（1日1枚・800 XEVA＝core/daily.js）・両替（XEVA → ジェム＝お財布の板 wallet-sheet.js）
+// ・前のオービットが残っている人だけ：オービットの引きかえ（1個＝1枚・ゴールドかシルバーを選ぶ）
+import { t, addWords } from '../core/i18n.js';
+import * as router from '../core/router.js';
+import * as store from '../core/store.js';
+import * as gacha from '../core/gacha.js';
+import * as wallet from '../core/wallet.js';
+import * as daily from '../core/daily.js';
+import * as chara from '../core/chara.js';
+import { ico } from '../ui/icons.js';
+import { fmt, esc, bindActs, loadCSS } from '../ui/dom.js';
+import { openSheet } from '../ui/sheet.js';
+import { toast } from '../ui/toast.js';
+import { decoHTML } from './shell.js';
+import { ROUTES } from './routes.js';
+
+addWords({
+  'shop.ex': 'チケット交換所',
+  'shop.from.gold': '期間限定ガチャ',
+  'shop.from.silver': 'GRAND DEBUT GACHA',
+  'shop.n': '{n}<small>/ {max}枚</small>',
+  'shop.lead.gold': '<b>{g}</b>を1回ひくごとに1枚もらえます。{max}枚で、ピックアップの子1人と交換できます（期間限定ガチャ全部で共通・なくなりません）。',
+  'shop.lead.none': 'いまは期間限定ガチャを開催していません。ゴールドチケットはなくならないので、次の期間限定ガチャで使えます。',
+  'shop.lead.silver': '<b>GRAND DEBUT GACHA</b> を1回ひくごとに1枚もらえます。{max}枚で、好きな子1人と交換できます（なくなりません）。',
+  'shop.until': '{t} まで',
+  'shop.get': '{n}枚で交換',
+  'shop.short': 'あと {n}枚',
+  'shop.maxed': '完凸ずみ',
+  'shop.toGacha': 'ガチャへ',
+  'shop.day': '今日の商品',
+  'shop.dt': '今日のガチャチケット',
+  'shop.dtNote': '1日1枚・0:00 に更新',
+  'shop.dtHave': '持っている数 {n}枚',
+  'shop.dtBuy': '{n} XEVA',
+  'shop.dtDone': '今日は買いました',
+  'shop.dtOk': 'ガチャチケットを1枚買いました',
+  'shop.xShort': 'XEVA が足りません',
+  'shop.change': '両替',
+  'shop.chT': 'XEVA をジェムに',
+  'shop.chNote': '{r} XEVA → ジェム 1',
+  'shop.chMax': 'いまは最大 {n} 個',
+  'shop.chNone': 'あと {n} XEVA でジェム 1',
+  'shop.chGo': '両替する',
+  'shop.orb': 'オービットの引きかえ',
+  'shop.orbNote': 'これまでのオービットは、1個＝1枚で、ゴールドかシルバーのチケットに引きかえられます。',
+  'shop.orbN': 'のこり {n}個',
+  'shop.orbGo': '引きかえる',
+  'shop.orbPick': 'どちらのチケットにしますか？',
+  'shop.orbHow': '引きかえる数',
+  'shop.orbSum': 'オービット {n}個 → {name} {n}枚',
+  'shop.orbWarn': 'あとからオービットにもどしたり、もう一方のチケットに変えたりはできません。',
+  'shop.orbOk': '{name}を {n}枚受け取りました',
+  'shop.cfT': 'この子と交換しますか？',
+  'shop.cfNew': 'はじめての仲間になります',
+  'shop.cfAwk': '{a} → {b} になります',
+  'shop.cfFrom': '{g}',
+  'shop.cfGo': '{n}枚で交換する',
+  'shop.cfShort': '{name}があと {n}枚たりません。',
+  'shop.cfMax': 'この子はもう完凸しています。',
+  'shop.awk0': '0凸',
+  'shop.fail': '交換できませんでした',
+});
+
+store.define('shopTk', { scope: 'device', def: '' });   // 最後に見ていたチケットの面（この端末だけ）
+
+const KINDS = ['gold', 'silver'];
+const awkName = (n) => (n >= chara.MAX_AWK ? t('chara.max') : n > 0 ? t('chara.awk', { n }) : t('shop.awk0'));
+
+export async function mount(el, { params, go }) {
+  await Promise.all([loadCSS('portal/shop.css'), loadCSS('portal/wallet.css')]);
+  el.classList.add('sp');
+  const from = router.currentName();   // どこから来たか（もどる先）
+  const back = () => { if (ROUTES[from]?.tab && from !== 'shop') history.back(); else go('home', { replace: true }); };
+  let k = [params[0], store.get('shopTk')].find((x) => KINDS.includes(x)) || (gacha.exchangeList('gold').length ? 'gold' : 'silver');
+
+  const pill = (key) => `<button type="button" class="x-pill" data-act="wallet" data-earn="${key}" aria-label="${t('cur.' + key)}"><i class="x-cur ${key}"></i><span data-v="${key}" data-num></span></button>`;
+  el.innerHTML = `${decoHTML()}
+    <header class="sp-top"><button type="button" class="sp-back" data-act="back" aria-label="${t('btn.back')}">${ico('back')}</button><h1>${t('tab.shop')}<small>SHOP</small></h1>
+      <div class="sp-pills">${['xeva', 'gem', 'ticket'].map(pill).join('')}</div></header>
+    <div class="p-body x-scroll"><div class="sp-body">
+      <section class="sp-ex">
+        <h2 class="sp-h">${t('shop.ex')}<small>EXCHANGE</small></h2>
+        <div class="sp-tk" role="tablist">${KINDS.map((x) => `<button type="button" class="sp-t ${x}" role="tab" data-act="tk" data-k="${x}">
+          <i class="ray"></i><img src="${gacha.TICKETS[x].big}" alt=""><span class="tx"><em>${t('shop.from.' + x)}</em><b>${gacha.TICKETS[x].name}</b><strong></strong></span><span class="m"><i></i></span></button>`).join('')}</div>
+        <div class="sp-pn"><p class="sp-lead"></p><div class="sp-cs"></div></div>
+      </section>
+      <div class="sp-col">
+        <section class="sp-orb" hidden></section>
+        <section><h2 class="sp-h">${t('shop.day')}<small>DAILY</small></h2><div class="sp-it dt"></div></section>
+        <section><h2 class="sp-h">${t('shop.change')}<small>CHANGE</small></h2><div class="sp-it ch"></div></section>
+      </div>
+    </div></div>`;
+  const q = (s) => el.querySelector(s);
+
+  let csSig = '';
+  function paintTickets() {
+    for (const b of el.querySelectorAll('.sp-t')) {
+      const x = b.dataset.k, n = gacha.tickets(x), max = gacha.GRAND_DEBUT.pity;
+      b.classList.toggle('on', x === k);
+      b.classList.toggle('full', n >= max);
+      b.setAttribute('aria-selected', x === k);
+      b.querySelector('strong').innerHTML = t('shop.n', { n: fmt(n), max });
+      b.querySelector('.m i').style.width = Math.min(100, (n / max) * 100) + '%';
+    }
+    const list = gacha.exchangeList(k);
+    const have = gacha.tickets(k);
+    const sig = k + ':' + have + ':' + list.map((x) => x.id + chara.copies(x.id)).join();
+    if (sig === csSig) return;
+    csSig = sig;
+    q('.sp-pn').className = 'sp-pn ' + k;
+    const gs = [...new Set(list.map((x) => x.g))];
+    const max = gacha.GRAND_DEBUT.pity;
+    q('.sp-lead').innerHTML = k === 'silver' ? t('shop.lead.silver', { max })
+      : gs.length ? t('shop.lead.gold', { g: gs.map((g) => `${esc(g.name)}（${esc(t('shop.until', { t: gacha.untilStr(gacha.lastMinute(g)) }))}）`).join('・'), max }) : t('shop.lead.none');
+    // 新しく加わった子が先（ガチャのピックアップと同じ並び）
+    q('.sp-cs').className = 'sp-cs' + (list.length <= 3 ? ' few' : '');
+    q('.sp-cs').innerHTML = [...list].reverse().map(({ id, g }) => {
+      const c = chara.byId(id);
+      if (!c) return '';
+      const mx = chara.isMax(id), own = chara.owned(id), left = g.pity - have;
+      const nm = c.base ? chara.byId(c.base)?.name || c.name : c.name;
+      return `<button type="button" class="sp-c ${c.el}${own ? ' own' : ''}${mx ? ' mx' : ''}${!mx && left <= 0 ? ' ok' : ''}" data-act="ex" data-id="${id}" data-g="${g.id}">
+        <span class="a"><img class="x-sk" src="${chara.art(id, 'banner-470')}" alt="" loading="lazy" decoding="async"><i class="st">${mx ? t('chara.max') : own ? awkName(chara.awk(id)) : t('chara.notOwned')}</i>${gacha.isNew(id, g) ? '<em>NEW</em>' : ''}
+        <span class="nm"><b>${esc(nm)}</b>${c.ver ? `<small>${esc(c.ver)}</small>` : ''}</span></span>
+        <span class="bt">${mx ? t('shop.maxed') : left > 0 ? t('shop.short', { n: left }) : t('shop.get', { n: g.pity })}</span></button>`;
+    }).join('') || `<button type="button" class="x-btn secondary" data-act="gacha">${t('shop.toGacha')}</button>`;
+  }
+  function paintSide() {
+    const w = wallet.get();
+    for (const key of ['xeva', 'gem', 'ticket']) { const e = q(`[data-v="${key}"]`); if (!e.dataset.hold) e.textContent = fmt(w[key]); }
+    const dt = daily.dailyTicket();
+    q('.sp-it.dt').innerHTML = `<img src="assets/ui/ticket-360.webp" alt=""><div><b>${t('shop.dt')}</b><small>${t('shop.dtNote')}</small><small>${t('shop.dtHave', { n: fmt(w.ticket) })}</small></div>
+      <button type="button" class="x-btn ${dt.bought ? 'secondary' : 'primary'}" data-act="buy" ${dt.bought || w.xeva < dt.price ? 'disabled' : ''}>${dt.bought ? `${ico('check')}${t('shop.dtDone')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(dt.price) })}`}</button>`;
+    const gems = Math.floor(w.xeva / wallet.RATE);
+    q('.sp-it.ch').innerHTML = `<span class="sw"><i class="x-cur xeva"></i>${ico('next')}<i class="x-cur gem"></i></span><div><b>${t('shop.chT')}</b><small>${t('shop.chNote', { r: wallet.RATE })}</small><small>${gems ? t('shop.chMax', { n: fmt(gems) }) : t('shop.chNone', { n: fmt(wallet.RATE - w.xeva) })}</small></div>
+      <button type="button" class="x-btn primary" data-act="wallet" ${gems ? '' : 'disabled'}>${t('shop.chGo')}</button>`;
+    const o = gacha.orbit();
+    const ob = q('.sp-orb');
+    ob.hidden = !o;
+    if (o) ob.innerHTML = `<div class="sp-it or"><img src="assets/ui/orbit-128.webp" alt=""><div><b>${t('shop.orb')}</b><small>${t('shop.orbNote')}</small><small class="n">${t('shop.orbN', { n: fmt(o) })}</small></div><button type="button" class="x-btn primary" data-act="orb">${t('shop.orbGo')}</button></div>`;
+  }
+  const paint = () => { paintTickets(); paintSide(); };
+  paint();
+  const tick = setInterval(() => { if (!document.hidden) paint(); }, 30e3);   // 期間限定ガチャの終わり・今日のチケットの入れかわり
+
+  /** 前のオービット → チケット：どちらにするか・いくつか */
+  function openSwap() {
+    const max = gacha.orbit();
+    if (!max) return;
+    let kk = k, n = max;
+    const s = openSheet({
+      title: t('shop.orb'),
+      body: `<p class="sp-swl">${t('shop.orbPick')}</p>
+        <div class="sp-sws">${KINDS.map((x) => `<button type="button" class="${x}" data-kk="${x}"><img src="${gacha.TICKETS[x].big}" alt=""><b>${gacha.TICKETS[x].name}</b><small>${t('shop.from.' + x)}</small></button>`).join('')}</div>
+        <p class="sp-swl">${t('shop.orbHow')}</p>
+        <div class="wl-row"><button type="button" class="wl-st" data-st="-1">−</button><label class="wl-n"><input data-n type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"><small>/ ${fmt(max)}</small></label><button type="button" class="wl-st" data-st="1">＋</button></div>
+        <input class="wl-rng" type="range" min="1" max="${max}" step="1">
+        <p class="sp-swt"></p><p class="mn-note">${t('shop.orbWarn')}</p>`,
+      actions: [{ label: t('btn.cancel'), value: false }, { label: t('shop.orbGo'), kind: 'primary', value: true }],
+    });
+    const $ = (x) => s.el.querySelector(x);
+    const inp = $('[data-n]'), rng = $('.wl-rng');
+    const fit = (v) => Math.max(1, Math.min(max, Math.floor(+v) || 1));
+    const draw = (keep) => {
+      s.el.querySelectorAll('[data-kk]').forEach((b) => b.classList.toggle('on', b.dataset.kk === kk));
+      if (!keep) inp.value = n;
+      rng.value = n;
+      rng.style.setProperty('--p', (max > 1 ? ((n - 1) / (max - 1)) * 100 : 100) + '%');
+      $('.sp-swt').textContent = t('shop.orbSum', { n: fmt(n), name: gacha.TICKETS[kk].name });
+    };
+    draw();
+    inp.addEventListener('input', () => { const d = inp.value.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\D/g, ''); if (d) { n = fit(d); draw(true); } });
+    inp.addEventListener('blur', () => draw());
+    rng.addEventListener('input', () => { n = fit(rng.value); draw(); });
+    s.el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-kk]');
+      if (b) { kk = b.dataset.kk; draw(); }
+      const st = e.target.closest('[data-st]');
+      if (st) { n = fit(n + +st.dataset.st); draw(); }
+    });
+    s.closed.then((ok) => {
+      if (ok !== true) return;
+      const got = gacha.swapOrbit(kk, n);
+      if (got) { k = kk; toast(t('shop.orbOk', { name: gacha.TICKETS[kk].name, n: fmt(got) })); }
+      csSig = '';
+      paint();
+    });
+  }
+
+  let busy = false;
+  const acts = {
+    back,
+    tk(b) {
+      if (b.dataset.k === k) return;
+      k = b.dataset.k;
+      store.set('shopTk', k);
+      history.replaceState(null, '', '#/shop/' + k);
+      paintTickets();
+      q('.sp-cs').animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
+    },
+    wallet() { import('./wallet-sheet.js').then((m) => m.openWallet({ only: true })); },
+    gacha() { go('gacha'); },
+    orb: openSwap,
+    async buy(b) {
+      if (busy || b.disabled) return;
+      busy = true;
+      b.disabled = true;
+      try {
+        const r = await daily.buyDailyTicket();
+        toast(r === 'ok' ? t('shop.dtOk') : r === 'done' ? t('shop.dtDone') : t('shop.xShort'));
+        if (r === 'ok') {
+          const im = q('.sp-it.dt img').getBoundingClientRect();
+          import('../ui/earn.js').then((m) => m.earnFly({ ticket: 1 }, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});
+        }
+      } finally { busy = false; paintSide(); }
+    },
+    /** 子を選んだ：大きな絵と、凸がどう変わるか・チケットの残りを見せて確かめる → 交換 → 登場の演出 */
+    async ex(b) {
+      const c = chara.byId(b.dataset.id), g = gacha.byId(b.dataset.g);
+      if (!c || !g || busy) return;
+      const K = gacha.TICKETS[gacha.ticketOf(g)];
+      const have = gacha.tickets(K.id), mx = chara.isMax(c.id), own = chara.owned(c.id), a = chara.awk(c.id);
+      const can = !mx && have >= g.pity;
+      const say = mx ? t('shop.cfMax') : !can ? t('shop.cfShort', { name: K.name, n: g.pity - have }) : own ? t('shop.cfAwk', { a: awkName(a), b: awkName(a + 1) }) : t('shop.cfNew');
+      const s = openSheet({
+        title: can ? t('shop.cfT') : c.name,
+        body: `<div class="sp-cf ${c.el}"><div class="a"><img src="${chara.art(c.id, 'banner-940')}" alt="${esc(c.name)}"></div>
+          <div class="i"><small>${esc(g.name)}</small><b>${esc(c.name)}</b><span class="x-chip x-el ${c.el}">${chara.ELEMENTS[c.el].en}</span><p>${esc(say)}</p>
+          <div class="c"><img src="${K.img}" alt=""><span>${fmt(have)}枚</span>${can ? `${ico('next')}<b>${fmt(have - g.pity)}枚</b>` : ''}</div></div></div>`,
+        actions: can ? [{ label: t('btn.cancel'), value: false }, { label: t('shop.cfGo', { n: g.pity }), kind: 'primary', value: true }] : [{ label: t('btn.ok'), kind: 'primary', value: false }],
+      });
+      if ((await s.closed) !== true || busy) return;
+      busy = true;
+      try {
+        const r = gacha.exchangePity(c.id, g);
+        if (!r) { toast(gacha.isOpen(g) ? t('shop.fail') : t('shop.lead.none')); return; }
+        const m = await import('./gacha-result.js');
+        await m.showResult([r]);
+      } finally { busy = false; paint(); }
+    },
+  };
+  const offs = [wallet.on(paintSide), gacha.onTickets(paint), chara.onChange(paintTickets), daily.onChange(paintSide), bindActs(el, acts)];
+  return () => { clearInterval(tick); offs.forEach((f) => f()); };
+}

@@ -3,23 +3,31 @@
 // ★ ここ（src/sw.js）は「ひな形」。tools/release.py が BUILD とファイルの一覧を入れて release/sw.js に書き出す。
 //   手元の src（試験用サーバー 8800）では登録しない（core/swc.js：BUILD が 'dev' のときは使わない）
 //
-// ・一覧 FILES＝{ パス: [中身のハッシュ, 組, 大きさ（バイト・2026-11-28〜）] }。組：
-//     shell   … 入れたときに保存する（起動に要るプログラムと、タイトルまでの絵）
-//     app:<x> … そのアプリを初めて開いたときに、アプリのファイルをまとめて保存する（次からオフラインで遊べる）
-//     sites   … 公式サイト（NGX・ISHIDA Production）と、サイトが使う絵。どちらかのサイトを初めて開いたときに、まとめて保存する（★ 2026-12-07）
-//     lazy    … 表示したときに保存する（大きな絵など）
-// ・保存は1つの箱（x2-files）。中身ごとにハッシュの札（x2-h）を付けておき、新しい版ではハッシュが変わったものだけ取り直す
-//   （新しい版は、待っているあいだ別の箱に集め、入れかわるときに移す＝遊んでいる途中で古い版と混ざらない）
-// ・新しい版は「待機」する。画面で「更新する」を押す（message 'skip'）と入れかわる。初めて入るときだけ、すぐ動く
+// ★★ 2026-12-09 ご指定「更新がうまくいっていないと、オフラインで開けない。オンラインのときに全部ダウンロードする形に」で作り直した：
+//   **その版のファイルが全部そろってから、はじめて入れかわる**（前は本体だけを受け取って入れかわり、アプリの古いファイルを消していた
+//   ＝入れかわったあと通信が切れると、アプリが開けない・一部だけ新しいアプリが途中で止まる。アプリを閉じて開くだけでも入れかわるので、知らないうちに起きた）
+//   ① 受け取る（install）：変わったファイルを**全部**（本体・アプリ・公式サイト・絵）。1つでも足りなければ入れかわらない（前の版がそのまま動く・次に続きから）
+//     はじめて入るときだけは本体だけで動きはじめ、残りは画面（portal/device.js の downloadAll）が裏で取る
+//   ② 中身を確かめる：取ったファイルのハッシュが一覧と同じかを見る。配った直後は、GitHub Pages の途中の置き場から古いファイルが来ることがある
+//     （前はそれを「新しい」と札を付けて保存していた）→ 取るときの URL にハッシュを付ける（?x2h=…＝途中の置き場の古いものに当たらない）
+//   ③ 保存の鍵＝パス＋ハッシュ：前の版と新しい版のファイルが、同じ箱の中で混ざらない（入れかえで移す・消すの途中で止まっても壊れない）
+//   ④ アプリ・公式サイトは、全部そろっていないのに通信できないときは「まだ入っていません」を出す（半分だけで開いて止まらないように）
+//
+// ・一覧 FILES＝{ パス: [中身のハッシュ（SHA-256 の先頭12けた）, 組, 大きさ] }。組：
+//     shell   … 起動に要るプログラムと、タイトルまでの絵（はじめて入れるときに保存する）
+//     app:<x> … アプリ
+//     sites   … 公式サイト（NGX・ISHIDA Production）と、サイトが使う絵
+//     lazy    … 大きな絵など
+// ・新しい版は「待機」する。画面で「更新する」を押す（message 'skip'）か、ぜんぶ閉じて開き直すと入れかわる
 // ・ほかのサイトで保存するのは Google Fonts と Firebase の SDK（版つきの URL）だけ。データ・サインインの通信はさわらない
 //   ★ 2026-12-07：SDK（サインインと記録のプログラム）は別の箱（x2-sdk）。前はフォントと同じ箱（60件まで）で、フォントが増えると押し出され、
 //   通信できないところで起動したときにサインインできなくなることがあった。新しい版を受け取るときに、先に入れておく
-const BUILD = '2026-12-08-1';
-const FILES = {"apps/chainparty/css/front.css":["9ac5039d8466","app:chainparty",24020],"apps/chainparty/css/style.css":["81226b42aab6","app:chainparty",43826],"apps/chainparty/img/logo.webp":["5a0e87fa4c2a","app:chainparty",47792],"apps/chainparty/index.html":["c40fcb5a4e7a","app:chainparty",13031],"apps/chainparty/js/chain-front.js":["214d43eb7e16","app:chainparty",26209],"apps/chainparty/js/game.js":["258a816f275f","app:chainparty",87423],"apps/chainparty/js/online.js":["2b4e5da86333","app:chainparty",4035],"apps/derby/css/md.css":["273832038772","app:derby",78644],"apps/derby/index.html":["1574d5c5142b","app:derby",6044],"apps/derby/js/md-bet.js":["e82fa4ccd2f0","app:derby",38972],"apps/derby/js/md-data.js":["7146f2ef25df","app:derby",10803],"apps/derby/js/md-help.js":["7a880283baf3","app:derby",17827],"apps/derby/js/md-intro.js":["5c4a58c9a44d","app:derby",25339],"apps/derby/js/md-net.js":["5c270f4c1588","app:derby",18803],"apps/derby/js/md-race.js":["13c2f0d78733","app:derby",32346],"apps/derby/js/md-ui.js":["a02e5797d036","app:derby",115470],"apps/guraplate/css/style.css":["c8fa3f7977fd","app:guraplate",9865],"apps/guraplate/css/xevarion.css":["5c3192bc25ae","app:guraplate",28853],"apps/guraplate/img/logo.webp":["b188470c5663","app:guraplate",45022],"apps/guraplate/index.html":["1ca1b471968f","app:guraplate",6812],"apps/guraplate/js/account.js":["f5976c39805a","app:guraplate",5245],"apps/guraplate/js/audio.js":["67b9050447e4","app:guraplate",5338],"apps/guraplate/js/bgm.js":["859a0a07ef67","app:guraplate",10723],"apps/guraplate/js/game.js":["21ae6a773005","app:guraplate",36278],"apps/guraplate/js/physics.js":["cd8bca61f143","app:guraplate",30128],"apps/guraplate/js/render.js":["78f562474033","app:guraplate",27479],"apps/guraplate/js/setup.js":["c1a090c86c62","app:guraplate",37940],"apps/lex/css/mcl.css":["86312247aad7","app:lex",190937],"apps/lex/index.html":["80af69dc6113","app:lex",7575],"apps/lex/js/mcl-bingo.js":["fe9b105523f3","app:lex",37276],"apps/lex/js/mcl-build.js":["d01acea93856","app:lex",26171],"apps/lex/js/mcl-core.js":["11b1b1297c41","app:lex",60856],"apps/lex/js/mcl-data.js":["f5982558ddaa","app:lex",117579],"apps/lex/js/mcl-data10.js":["7c47db3aba21","app:lex",63359],"apps/lex/js/mcl-data11.js":["ad96327ff3e8","app:lex",54439],"apps/lex/js/mcl-data12.js":["012a25b3c03c","app:lex",71425],"apps/lex/js/mcl-data13.js":["37ca0357b2a7","app:lex",164918],"apps/lex/js/mcl-data2.js":["b4f5cea5c21c","app:lex",117622],"apps/lex/js/mcl-data3.js":["926d445c6556","app:lex",110368],"apps/lex/js/mcl-data4.js":["21b3444494bb","app:lex",87644],"apps/lex/js/mcl-data5.js":["5c8e19f3f947","app:lex",92289],"apps/lex/js/mcl-data6.js":["2a62a4517cd3","app:lex",98181],"apps/lex/js/mcl-data7.js":["fd3e640d26d7","app:lex",108461],"apps/lex/js/mcl-data8.js":["2644e5dacf6d","app:lex",104877],"apps/lex/js/mcl-data9.js":["59718e1eaec7","app:lex",95024],"apps/lex/js/mcl-eng-fig.js":["481544632263","app:lex",4164],"apps/lex/js/mcl-eng.js":["dd24b287926e","app:lex",71474],"apps/lex/js/mcl-eng2.js":["cdc7d8f128ac","app:lex",52580],"apps/lex/js/mcl-eng3.js":["177af61e02dd","app:lex",42236],"apps/lex/js/mcl-expr.js":["e1936511f1d0","app:lex",9709],"apps/lex/js/mcl-fig.js":["bf8ddfaf38d0","app:lex",25996],"apps/lex/js/mcl-fig2.js":["32c8e53f217c","app:lex",18074],"apps/lex/js/mcl-fig3.js":["3e37a0dc11d7","app:lex",14331],"apps/lex/js/mcl-fig4.js":["a1df08634259","app:lex",18285],"apps/lex/js/mcl-fig5.js":["7a2fbdabd867","app:lex",15740],"apps/lex/js/mcl-fig6.js":["1fb1b6e1b924","app:lex",4709],"apps/lex/js/mcl-gas.js":["80e444e90dea","app:lex",37078],"apps/lex/js/mcl-phy-fig.js":["df9b5c65f2d8","app:lex",12406],"apps/lex/js/mcl-phy-fig2.js":["ba6dec7862c0","app:lex",29168],"apps/lex/js/mcl-phy.js":["2e14f2e2da84","app:lex",78432],"apps/lex/js/mcl-phy2.js":["b96f5ee46392","app:lex",68974],"apps/lex/js/mcl-phy3.js":["9bbd8caa995e","app:lex",65251],"apps/lex/js/mcl-phy4.js":["3575cd3aa4c5","app:lex",42742],"apps/lex/js/mcl-route.js":["84daa8b2b8ff","app:lex",74546],"apps/lex/js/mcl-sa-kit.js":["39916f6e2234","app:lex",29947],"apps/lex/js/mcl-sa.js":["9edd23ce2c4c","app:lex",38829],"apps/lex/js/mcl-subj.js":["cc7c72b20806","app:lex",12111],"apps/lex/js/mcl-ui.js":["939ce7ec91ff","app:lex",223811],"apps/quiz/css/quiz.css":["f67a4241fd6a","app:quiz",84297],"apps/quiz/index.html":["c3f08f76f436","app:quiz",4592],"apps/quiz/js/quiz-account.js":["0154498e9e6d","app:quiz",6244],"apps/quiz/js/quiz-chem.js":["b27276df66e9","app:quiz",6064],"apps/quiz/js/quiz-data.js":["106de282dcec","app:quiz",12689],"apps/quiz/js/quiz-fx.js":["f2b9cac841c6","app:quiz",23754],"apps/quiz/js/quiz-host.js":["d680632d3fcd","app:quiz",27283],"apps/quiz/js/quiz-online.js":["26d27e2280ec","app:quiz",44032],"apps/quiz/js/quiz-pad.js":["f2771d7529e6","app:quiz",21358],"apps/quiz/js/quiz-play.js":["652e74453388","app:quiz",57666],"apps/quiz/js/quiz-qdata.js":["19bf090cfc81","app:quiz",304200],"apps/quiz/js/quiz-qdata2.js":["c95355c84645","app:quiz",174729],"apps/quiz/js/quiz-result.js":["323ca18ad40b","app:quiz",20375],"apps/quiz/js/quiz-ui.js":["d40793c010a0","app:quiz",55080],"apps/shift/css/front.css":["ec5d48fc2108","app:shift",22481],"apps/shift/css/shift.css":["f8769a5e9537","app:shift",56028],"apps/shift/img/logo.webp":["802fd7023848","app:shift",33834],"apps/shift/index.html":["8a4baba71730","app:shift",9367],"apps/shift/js/shift-account.js":["7b874321c5f2","app:shift",4468],"apps/shift/js/shift-ai.js":["09c009dffcf5","app:shift",12683],"apps/shift/js/shift-core.js":["aae085c32804","app:shift",27195],"apps/shift/js/shift-front.js":["35c554857154","app:shift",26233],"apps/shift/js/shift-ui.js":["18f15fc45194","app:shift",85380],"apps/yacht/css/yacht.css":["71c5f261bd80","app:yacht",68769],"apps/yacht/img/logo.webp":["e8773d090eeb","app:yacht",76310],"apps/yacht/index.html":["38da42848f75","app:yacht",5595],"apps/yacht/js/account.js":["4f14b5f07136","app:yacht",8580],"apps/yacht/js/audio.js":["f1a626c4ba9c","app:yacht",5992],"apps/yacht/js/bgm.js":["cb4e1127da33","app:yacht",11465],"apps/yacht/js/dice3d.js":["8f2b336b16d6","app:yacht",86392],"apps/yacht/js/game.js":["bac82eed42a7","app:yacht",36935],"apps/yacht/js/howto.js":["e51466acdb96","app:yacht",10368],"apps/yacht/js/rules.js":["08d367552cf3","app:yacht",13058],"apps/yacht/js/setup.js":["92a53a56e206","app:yacht",37971],"assets/apps/chain-192.webp":["c5d28091aa43","shell",16204],"assets/apps/chain-96.webp":["e12e6d1192a4","lazy",5034],"assets/apps/derby-192.webp":["7544ebdea210","shell",17290],"assets/apps/derby-96.webp":["4365a8d90f5f","lazy",5224],"assets/apps/gura-192.webp":["44d449381c31","shell",14676],"assets/apps/gura-96.webp":["58f59c96f850","lazy",4786],"assets/apps/ishida-192.webp":["b81f90f48638","shell",2106],"assets/apps/ishida-96.webp":["451d97a0b744","sites",922],"assets/apps/lex-192.webp":["5b16e9bb67cc","shell",5372],"assets/apps/lex-96.webp":["e02e75b83497","sites",2052],"assets/apps/ngx-192.webp":["5f3628004818","shell",2448],"assets/apps/ngx-96.webp":["ccc338883c9a","sites",1006],"assets/apps/quiz-192.webp":["5545f6217910","shell",5754],"assets/apps/quiz-96.webp":["15f70040ff76","lazy",2486],"assets/apps/shift-192.webp":["40779b3fc3bc","shell",11558],"assets/apps/shift-96.webp":["6d110a0d3ac4","lazy",4112],"assets/apps/yacht-192.webp":["d7fdb1d0733f","shell",16114],"assets/apps/yacht-96.webp":["0c0d19c226db","lazy",5200],"assets/brand/app-icon-256.webp":["51e1e04149d4","shell",13946],"assets/brand/icon-180.png":["dc772935ee57","shell",39608],"assets/brand/icon-192.png":["85b47459352c","lazy",46270],"assets/brand/icon-32.png":["7be66e515bf5","lazy",2402],"assets/brand/icon-512.png":["429093f46af9","lazy",272212],"assets/brand/icon-64.png":["5d518b1c4b39","shell",7381],"assets/brand/icon-maskable-512.png":["f05e32b172c1","lazy",191466],"assets/brand/ishida-on-dark-480.webp":["1a0a6dde74d5","shell",24584],"assets/brand/logo-card-640.webp":["35d9653f5309","sites",20350],"assets/brand/mark-256.webp":["af6928b6057c","shell",17616],"assets/brand/mark-512.webp":["06a3881d57eb","sites",39950],"assets/brand/ngx-on-dark-480.webp":["c635de09d51e","shell",27050],"assets/brand/wordmark-navy-560.webp":["5c6cc35f2d11","shell",13468],"assets/chara/mana/banner-470.webp":["3eda2d3b155c","lazy",50134],"assets/chara/mana/banner-940.webp":["20a8badc0e01","lazy",145596],"assets/chara/mana/face-256.webp":["fed0081ce14e","shell",15794],"assets/chara/mana/face-96.webp":["2dfa0b818838","shell",2696],"assets/chara/mana/full-1024.webp":["dc7dc39e8f77","shell",62600],"assets/chara/mana/full-1672.webp":["cc1cc40b42e3","lazy",166770],"assets/chara/mana/full-512.webp":["35070bc73694","lazy",21438],"assets/chara/mana-xmas/banner-470.webp":["d415dd973196","lazy",75570],"assets/chara/mana-xmas/banner-940.webp":["6290ac1f5f6c","lazy",222240],"assets/chara/mana-xmas/face-256.webp":["3341b8692c85","lazy",19164],"assets/chara/mana-xmas/face-96.webp":["78bd831d5706","lazy",3228],"assets/chara/mana-xmas/full-1024.webp":["61673cdd53ef","lazy",88940],"assets/chara/mana-xmas/full-1672.webp":["2b2dce817107","lazy",224096],"assets/chara/mana-xmas/full-512.webp":["989d5bb8a904","lazy",30530],"assets/chara/miduki/banner-470.webp":["5f5c6b9c05b0","sites",69930],"assets/chara/miduki/banner-940.webp":["6f1888c42daf","lazy",209616],"assets/chara/miduki/face-256.webp":["f66d7d823d14","shell",20030],"assets/chara/miduki/face-96.webp":["f09e0433ea34","shell",3382],"assets/chara/miduki/full-1024.webp":["35add0c39d50","shell",87802],"assets/chara/miduki/full-1672.webp":["ef6fd7c52373","lazy",233548],"assets/chara/miduki/full-512.webp":["cb74f0b888f4","lazy",28154],"assets/chara/miduki-xmas/banner-470.webp":["faa85fdd0dce","lazy",70900],"assets/chara/miduki-xmas/banner-940.webp":["f2d45ce4458b","lazy",210236],"assets/chara/miduki-xmas/face-256.webp":["34f6c3daa567","lazy",19922],"assets/chara/miduki-xmas/face-96.webp":["9ff9ccee9884","lazy",3392],"assets/chara/miduki-xmas/full-1024.webp":["11c2cccd2373","lazy",91514],"assets/chara/miduki-xmas/full-1672.webp":["6909e69e0c35","lazy",241532],"assets/chara/miduki-xmas/full-512.webp":["0805ad8771e7","lazy",29426],"assets/chara/minase/banner-470.webp":["c857c390abc8","sites",56438],"assets/chara/minase/banner-940.webp":["a87dfde7d1ea","lazy",166918],"assets/chara/minase/face-256.webp":["5cbfffd3aa10","shell",17362],"assets/chara/minase/face-96.webp":["90bd3afcdb49","shell",2714],"assets/chara/minase/full-1024.webp":["0d5a0fd398c5","shell",86268],"assets/chara/minase/full-1672.webp":["d1b9c397f788","lazy",232746],"assets/chara/minase/full-512.webp":["d978157a716a","lazy",26926],"assets/chara/rion/banner-470.webp":["32a2594f4fe0","lazy",48746],"assets/chara/rion/banner-940.webp":["0c6cbc8b9726","lazy",149028],"assets/chara/rion/face-256.webp":["248f5ca137e2","shell",13528],"assets/chara/rion/face-96.webp":["ae60eebcbf77","shell",2230],"assets/chara/rion/full-1024.webp":["5518dd0ea70f","shell",85038],"assets/chara/rion/full-1672.webp":["b7ee8e6e47f6","lazy",217114],"assets/chara/rion/full-512.webp":["3eb776b17397","lazy",28658],"assets/chara/sana/banner-470.webp":["aace9bccf4c1","lazy",46738],"assets/chara/sana/banner-940.webp":["ae650052ca6e","lazy",131392],"assets/chara/sana/face-256.webp":["324a4bfc2567","shell",15872],"assets/chara/sana/face-96.webp":["a385db563e03","shell",2826],"assets/chara/sana/full-1024.webp":["1b921214f192","shell",78396],"assets/chara/sana/full-1672.webp":["5a3de58d466c","lazy",201512],"assets/chara/sana/full-512.webp":["4136f48812ba","lazy",25592],"assets/chara/sui/banner-470.webp":["8ae9a1d51e7f","lazy",71342],"assets/chara/sui/banner-940.webp":["1d20e9cf53db","lazy",218640],"assets/chara/sui/face-256.webp":["b3ddddbd7ed3","shell",16952],"assets/chara/sui/face-96.webp":["201251a9bb82","shell",2572],"assets/chara/sui/full-1024.webp":["91dbf7c2fbe0","shell",144964],"assets/chara/sui/full-1672.webp":["4fcd5e0bc0d5","lazy",377106],"assets/chara/sui/full-512.webp":["190157868264","lazy",46454],"assets/chara/yuduki/banner-470.webp":["8e6fffa85798","lazy",47672],"assets/chara/yuduki/banner-940.webp":["f08404b16822","lazy",141902],"assets/chara/yuduki/face-256.webp":["0faefd4ef392","shell",14916],"assets/chara/yuduki/face-96.webp":["2d368a8cadcb","shell",2426],"assets/chara/yuduki/full-1024.webp":["6085d60b807e","shell",88162],"assets/chara/yuduki/full-1672.webp":["f98a37ad1acc","lazy",228640],"assets/chara/yuduki/full-512.webp":["55042a8e08e6","lazy",28476],"assets/chara/yuzuha/banner-470.webp":["c6c5edc085fb","sites",47186],"assets/chara/yuzuha/banner-940.webp":["72b337edd235","lazy",136748],"assets/chara/yuzuha/face-256.webp":["1217f60c3702","shell",15528],"assets/chara/yuzuha/face-96.webp":["f384f4ad4af5","shell",2428],"assets/chara/yuzuha/full-1024.webp":["497798d37294","shell",61050],"assets/chara/yuzuha/full-1672.webp":["049cbf87e45d","lazy",159256],"assets/chara/yuzuha/full-512.webp":["e88b177de59a","lazy",20572],"assets/gacha/grand-debut-1200.webp":["ec37d99a1579","lazy",213180],"assets/gacha/grand-debut-600.webp":["e10a1961cb3d","lazy",60158],"assets/gacha/holy-night-1200.webp":["731918568976","lazy",239510],"assets/gacha/holy-night-600.webp":["7615d81a72e8","lazy",71860],"assets/lobby/park-940.webp":["3100ce215035","lazy",248480],"assets/lobby/terrace-470.webp":["d078e2450e3a","shell",76804],"assets/lobby/terrace-940.webp":["6f84f7a4bc0b","lazy",215152],"assets/sites/apps/magiabyss-192.webp":["66ebf6f50b11","sites",18974],"assets/sites/apps/magiarena-192.webp":["c4277b546098","sites",13496],"assets/sites/apps/magibattle-192.webp":["f5b1e7d8b133","sites",6258],"assets/sites/apps/magibocciarush-192.webp":["75b9d3c46f09","sites",15744],"assets/sites/apps/magiburst-192.webp":["880173dd0303","sites",17294],"assets/sites/apps/magichemlex-192.webp":["725f645eaac7","sites",8432],"assets/sites/apps/magicounter-192.webp":["301a19878857","sites",17504],"assets/sites/apps/magicraft-192.webp":["de43563063ac","sites",16848],"assets/sites/apps/magidominiongrid-192.webp":["e53fad4d298a","sites",14898],"assets/sites/apps/magiempire-192.webp":["b9ca23fe7470","sites",7094],"assets/sites/apps/magifocus-192.webp":["bfa1bc638052","sites",11696],"assets/sites/apps/magijackpot-192.webp":["ea66129e37c0","sites",18496],"assets/sites/apps/magilink-192.webp":["b1ae6b5f967f","sites",4644],"assets/sites/apps/magilotto-192.webp":["26f67454a98e","sites",19392],"assets/sites/apps/magimanor-192.webp":["80e6aae9f0b9","sites",9438],"assets/sites/apps/magimusic-192.webp":["0607420505b5","sites",12948],"assets/sites/apps/magiportfolio-192.webp":["535a793908e2","sites",6078],"assets/sites/apps/magirail-192.webp":["b091f3b198c2","sites",14352],"assets/sites/apps/magiranking-192.webp":["13950b605194","sites",5792],"assets/sites/apps/magiscope-192.webp":["f9b00cc7402b","sites",12922],"assets/sites/apps/magitier-192.webp":["9855d1e32f67","sites",5694],"assets/sites/apps/ordyxis-192.webp":["60a8e7aa3780","sites",2628],"assets/sites/apps/ordyxis-512.webp":["e03e4d63a4e4","sites",8216],"assets/sites/apps/xevarion-192.webp":["153b1b46d2ad","sites",2732],"assets/sites/apps/xevynar-192.webp":["cefc2b7db6fd","sites",2554],"assets/sites/brand/ishida-540.webp":["b1c14dd0549b","sites",6168],"assets/sites/brand/kawagani-540.webp":["6bcf183f9de7","sites",6322],"assets/sites/brand/magicalfuture-540.webp":["c118a9072e02","sites",12102],"assets/sites/brand/ngx-540.webp":["07bd4c920355","sites",6580],"assets/sites/brand/studiodoga-540.webp":["1a07a4cc5179","sites",6152],"assets/sites/brand/yra-540.webp":["04a3e3ab90aa","sites",7596],"assets/title/miduki-940.webp":["0b2a20778f75","shell",267976],"assets/title/miduki-blur.webp":["502609aadb97","shell",3184],"assets/ui/gem-128.webp":["a1de73de9142","lazy",8980],"assets/ui/gem-64.webp":["48a86ae1660b","shell",3380],"assets/ui/orbit-128.webp":["004422e44021","shell",11598],"assets/ui/orbit-256.webp":["07b7d7b71f94","shell",29314],"assets/ui/orbit-s.svg":["fec4a3d2894a","lazy",1668],"assets/ui/orbit.svg":["ce679af44474","lazy",2588],"assets/ui/ticket-128.webp":["d4375810a002","shell",6904],"assets/ui/ticket-640.webp":["2dbeecd9d7aa","lazy",62894],"assets/ui/xeva-64.webp":["871d3213ba48","shell",3198],"core/account.js":["b7bb4317687a","shell",5629],"core/achieve-keys.js":["bd0f3147bc54","shell",1393],"core/achieve.js":["158d89028731","shell",16353],"core/admin.js":["9dbb0e7c40cd","shell",4532],"core/appdata.js":["fc2a8f7d337e","shell",3009],"core/backend/firebase.js":["030b42e07772","shell",9826],"core/backend/index.js":["18bde72a7c61","shell",525],"core/backend/local.js":["17c1836d2d27","shell",10168],"core/bond-keys.js":["3afd895ebacc","shell",1187],"core/bond.js":["2c85a99e4c24","shell",18337],"core/boot.js":["28649f80cd60","shell",7964],"core/chara.js":["361e08fef4bc","shell",14066],"core/clock.js":["09d09ef491f4","shell",1200],"core/config.js":["d414e50e8ff5","shell",4042],"core/daily.js":["25d8e293518c","shell",8866],"core/devnotes.js":["8f7a1b7734f6","shell",810],"core/dir.js":["d7cad304ca1d","shell",3705],"core/gacha.js":["8826e50a9351","shell",11735],"core/i18n.js":["ae9489f5d9b8","shell",4634],"core/install.js":["bf39bad5cea6","shell",2803],"core/lines-data.js":["6451fe4d1d15","shell",38010],"core/mail.js":["49eb8f62fcc9","shell",11465],"core/merge.js":["ef75cea3c426","shell",11338],"core/news.js":["c9c0de8db6cc","shell",787],"core/party.js":["52083adc7b8b","shell",8603],"core/power.js":["c888faa7c727","shell",7300],"core/rooms.js":["ce16be1072a5","shell",10454],"core/router.js":["1b7550d76fff","shell",3373],"core/store.js":["b3a15c223709","shell",7621],"core/swc.js":["65ddac33ea66","shell",12305],"core/sync.js":["801fae0ec1e5","shell",3349],"core/tops.js":["2f3e6a3b587a","shell",4374],"core/veteran.js":["698a18a0004a","shell",5197],"core/viewport.js":["1b6589c1a80c","shell",6328],"core/wallet.js":["b412cd88f9bc","shell",1170],"index.html":["23fcd8dda2f9","shell",1593],"manifest.webmanifest":["a0aafc90a917","shell",590],"portal/admin.css":["ad8b99f2af0d","shell",6501],"portal/admin.js":["9c4dc946cc33","shell",33719],"portal/app-host.js":["7f1487f00c4e","shell",6967],"portal/apps.css":["0a668235fb7f","shell",2206],"portal/apps.js":["b0fdc6d3398b","shell",3157],"portal/auth.js":["90782574a09b","shell",4909],"portal/bond-ui.js":["c8eae9d27ab5","shell",8659],"portal/bond.css":["b273b06e4367","shell",5137],"portal/bridge.js":["776c73c0ca15","shell",14423],"portal/chara.css":["ee84f5c90270","shell",11125],"portal/chara.js":["d3483f66d2b8","shell",14833],"portal/derby-sign.js":["aec29178e89c","shell",12970],"portal/device.css":["119225deed1e","shell",4003],"portal/device.js":["54bbcf0c4593","shell",21773],"portal/devnotes-data.js":["3fed100efad0","shell",56071],"portal/devnotes.css":["6efd2f0adb80","shell",5405],"portal/devnotes.js":["8bf0d0c7ecc9","shell",6654],"portal/empty.js":["9aad2b418a81","shell",5001],"portal/first.js":["22740433ec08","shell",3800],"portal/fx.css":["c7b98f72a7b2","shell",11500],"portal/gacha-result.js":["bce4fd65a126","shell",15894],"portal/gacha.css":["9dd1f92489b7","shell",28014],"portal/gacha.js":["6584f5aaa08a","shell",21588],"portal/home.js":["86bf9b17a289","shell",16564],"portal/idcard.js":["9ccbb55b2708","shell",16171],"portal/install.css":["f859ab27b537","shell",3137],"portal/install.js":["9ae3878bef15","shell",6024],"portal/intro.js":["09dc77922ed7","shell",2427],"portal/live-rigs.js":["5b0f5bcdc6c9","shell",11785],"portal/live.js":["e16a21f559ae","shell",29830],"portal/lobby.css":["d367c7931c50","shell",3436],"portal/lobby.js":["67bd0c39c51b","shell",4864],"portal/lobbyset.js":["996cb6fbe1ef","shell",3586],"portal/logbo.js":["c1d132fc23d8","shell",3307],"portal/mail.css":["34f42450299b","shell",2379],"portal/mail.js":["2235a7fb97ad","shell",7738],"portal/menu.js":["d7bdfd65e031","shell",23155],"portal/missions.css":["ef064231d72e","shell",2879],"portal/missions.js":["be8cf0773d70","shell",4887],"portal/news-data.js":["9a394306c6d1","shell",42739],"portal/news.css":["e34c49e3103f","shell",1504],"portal/news.js":["ae048806655b","shell",9139],"portal/portal.css":["059500ca85ec","shell",34853],"portal/profile.css":["e1c8c2e4da6e","shell",12827],"portal/profile.js":["b5a252f960d0","shell",16498],"portal/routes.js":["6ef4526db836","shell",3246],"portal/shell.js":["3a7a9e5c21f9","shell",10778],"portal/start.css":["56ce73c4d2d6","shell",3438],"portal/title.js":["80c57e0d6f6d","shell",6378],"portal/veteran.css":["6c09cc15d23f","shell",1995],"portal/veteran.js":["d9796e0cebbe","shell",5590],"portal/wallet-sheet.js":["4638abc9700b","shell",9000],"portal/wallet.css":["1f0806a6829f","shell",3936],"sites/embed.js":["c578d5ded8d6","sites",2252],"sites/ishida/css/style.css":["b47ec5dc9ced","sites",23268],"sites/ishida/index.html":["3bc11e83f02a","sites",41507],"sites/ishida/js/main.js":["bfecf3637426","sites",4833],"sites/ngx/index.html":["a8b0cc7b1b93","sites",50163],"ui/app.css":["29d348da9729","shell",4455],"ui/base.css":["235923097633","shell",4355],"ui/components.css":["ba2a5c4fe465","shell",23420],"ui/dom.js":["b85ababa534d","shell",1779],"ui/earn.js":["a2a9d67fdd2b","shell",6639],"ui/feel.js":["048eaef2e761","shell",2389],"ui/fx.js":["fb48f46ddba4","shell",4969],"ui/icons.js":["f59d8ccee755","shell",7858],"ui/loading.js":["911eaace79b6","shell",1592],"ui/sheet.js":["e755fb7a60df","shell",3393],"ui/toast.js":["b580dc2809b3","shell",439],"ui/tokens.css":["6c453da9f77c","shell",6362]};
+const BUILD = '2026-12-09-1';
+const FILES = {"apps/chainparty/css/front.css":["9ac5039d8466","app:chainparty",24020],"apps/chainparty/css/style.css":["81226b42aab6","app:chainparty",43826],"apps/chainparty/img/logo.webp":["5a0e87fa4c2a","app:chainparty",47792],"apps/chainparty/index.html":["c40fcb5a4e7a","app:chainparty",13031],"apps/chainparty/js/chain-front.js":["214d43eb7e16","app:chainparty",26209],"apps/chainparty/js/game.js":["258a816f275f","app:chainparty",87423],"apps/chainparty/js/online.js":["2b4e5da86333","app:chainparty",4035],"apps/derby/css/md.css":["273832038772","app:derby",78644],"apps/derby/index.html":["1574d5c5142b","app:derby",6044],"apps/derby/js/md-bet.js":["e82fa4ccd2f0","app:derby",38972],"apps/derby/js/md-data.js":["7146f2ef25df","app:derby",10803],"apps/derby/js/md-help.js":["7a880283baf3","app:derby",17827],"apps/derby/js/md-intro.js":["5c4a58c9a44d","app:derby",25339],"apps/derby/js/md-net.js":["5c270f4c1588","app:derby",18803],"apps/derby/js/md-race.js":["13c2f0d78733","app:derby",32346],"apps/derby/js/md-ui.js":["a02e5797d036","app:derby",115470],"apps/guraplate/css/style.css":["c8fa3f7977fd","app:guraplate",9865],"apps/guraplate/css/xevarion.css":["5c3192bc25ae","app:guraplate",28853],"apps/guraplate/img/logo.webp":["b188470c5663","app:guraplate",45022],"apps/guraplate/index.html":["1ca1b471968f","app:guraplate",6812],"apps/guraplate/js/account.js":["f5976c39805a","app:guraplate",5245],"apps/guraplate/js/audio.js":["67b9050447e4","app:guraplate",5338],"apps/guraplate/js/bgm.js":["859a0a07ef67","app:guraplate",10723],"apps/guraplate/js/game.js":["21ae6a773005","app:guraplate",36278],"apps/guraplate/js/physics.js":["cd8bca61f143","app:guraplate",30128],"apps/guraplate/js/render.js":["78f562474033","app:guraplate",27479],"apps/guraplate/js/setup.js":["c1a090c86c62","app:guraplate",37940],"apps/lex/css/mcl.css":["86312247aad7","app:lex",190937],"apps/lex/index.html":["014c3d7ff1e0","app:lex",7575],"apps/lex/js/mcl-bingo.js":["fe9b105523f3","app:lex",37276],"apps/lex/js/mcl-build.js":["d01acea93856","app:lex",26171],"apps/lex/js/mcl-core.js":["bf5888a79d43","app:lex",61102],"apps/lex/js/mcl-data.js":["f5982558ddaa","app:lex",117579],"apps/lex/js/mcl-data10.js":["7c47db3aba21","app:lex",63359],"apps/lex/js/mcl-data11.js":["ad96327ff3e8","app:lex",54439],"apps/lex/js/mcl-data12.js":["012a25b3c03c","app:lex",71425],"apps/lex/js/mcl-data13.js":["37ca0357b2a7","app:lex",164918],"apps/lex/js/mcl-data2.js":["b4f5cea5c21c","app:lex",117622],"apps/lex/js/mcl-data3.js":["926d445c6556","app:lex",110368],"apps/lex/js/mcl-data4.js":["21b3444494bb","app:lex",87644],"apps/lex/js/mcl-data5.js":["5c8e19f3f947","app:lex",92289],"apps/lex/js/mcl-data6.js":["2a62a4517cd3","app:lex",98181],"apps/lex/js/mcl-data7.js":["fd3e640d26d7","app:lex",108461],"apps/lex/js/mcl-data8.js":["2644e5dacf6d","app:lex",104877],"apps/lex/js/mcl-data9.js":["59718e1eaec7","app:lex",95024],"apps/lex/js/mcl-eng-fig.js":["481544632263","app:lex",4164],"apps/lex/js/mcl-eng.js":["dd24b287926e","app:lex",71474],"apps/lex/js/mcl-eng2.js":["cdc7d8f128ac","app:lex",52580],"apps/lex/js/mcl-eng3.js":["177af61e02dd","app:lex",42236],"apps/lex/js/mcl-expr.js":["e1936511f1d0","app:lex",9709],"apps/lex/js/mcl-fig.js":["bf8ddfaf38d0","app:lex",25996],"apps/lex/js/mcl-fig2.js":["32c8e53f217c","app:lex",18074],"apps/lex/js/mcl-fig3.js":["3e37a0dc11d7","app:lex",14331],"apps/lex/js/mcl-fig4.js":["a1df08634259","app:lex",18285],"apps/lex/js/mcl-fig5.js":["7a2fbdabd867","app:lex",15740],"apps/lex/js/mcl-fig6.js":["1fb1b6e1b924","app:lex",4709],"apps/lex/js/mcl-gas.js":["80e444e90dea","app:lex",37078],"apps/lex/js/mcl-phy-fig.js":["df9b5c65f2d8","app:lex",12406],"apps/lex/js/mcl-phy-fig2.js":["faa58fdb9172","app:lex",34668],"apps/lex/js/mcl-phy.js":["55f7f495e16f","app:lex",78867],"apps/lex/js/mcl-phy2.js":["b96f5ee46392","app:lex",68974],"apps/lex/js/mcl-phy3.js":["9bbd8caa995e","app:lex",65251],"apps/lex/js/mcl-phy4.js":["3575cd3aa4c5","app:lex",42742],"apps/lex/js/mcl-phy5.js":["8d480f1a0cca","app:lex",42553],"apps/lex/js/mcl-route.js":["84daa8b2b8ff","app:lex",74546],"apps/lex/js/mcl-sa-kit.js":["39916f6e2234","app:lex",29947],"apps/lex/js/mcl-sa.js":["9edd23ce2c4c","app:lex",38829],"apps/lex/js/mcl-subj.js":["2a09755bd9a4","app:lex",12183],"apps/lex/js/mcl-ui.js":["fb662789e68a","app:lex",224357],"apps/quiz/css/quiz.css":["f67a4241fd6a","app:quiz",84297],"apps/quiz/index.html":["3449af9b48d2","app:quiz",4592],"apps/quiz/js/quiz-account.js":["0154498e9e6d","app:quiz",6244],"apps/quiz/js/quiz-chem.js":["b27276df66e9","app:quiz",6064],"apps/quiz/js/quiz-data.js":["06672ef84a73","app:quiz",12834],"apps/quiz/js/quiz-fx.js":["f2b9cac841c6","app:quiz",23754],"apps/quiz/js/quiz-host.js":["d680632d3fcd","app:quiz",27283],"apps/quiz/js/quiz-online.js":["26d27e2280ec","app:quiz",44032],"apps/quiz/js/quiz-pad.js":["f2771d7529e6","app:quiz",21358],"apps/quiz/js/quiz-play.js":["652e74453388","app:quiz",57666],"apps/quiz/js/quiz-qdata.js":["19bf090cfc81","app:quiz",304200],"apps/quiz/js/quiz-qdata2.js":["c95355c84645","app:quiz",174729],"apps/quiz/js/quiz-result.js":["323ca18ad40b","app:quiz",20375],"apps/quiz/js/quiz-ui.js":["d40793c010a0","app:quiz",55080],"apps/shift/css/front.css":["ec5d48fc2108","app:shift",22481],"apps/shift/css/shift.css":["f8769a5e9537","app:shift",56028],"apps/shift/img/logo.webp":["802fd7023848","app:shift",33834],"apps/shift/index.html":["8a4baba71730","app:shift",9367],"apps/shift/js/shift-account.js":["7b874321c5f2","app:shift",4468],"apps/shift/js/shift-ai.js":["09c009dffcf5","app:shift",12683],"apps/shift/js/shift-core.js":["aae085c32804","app:shift",27195],"apps/shift/js/shift-front.js":["35c554857154","app:shift",26233],"apps/shift/js/shift-ui.js":["18f15fc45194","app:shift",85380],"apps/yacht/css/yacht.css":["71c5f261bd80","app:yacht",68769],"apps/yacht/img/logo.webp":["e8773d090eeb","app:yacht",76310],"apps/yacht/index.html":["38da42848f75","app:yacht",5595],"apps/yacht/js/account.js":["4f14b5f07136","app:yacht",8580],"apps/yacht/js/audio.js":["f1a626c4ba9c","app:yacht",5992],"apps/yacht/js/bgm.js":["cb4e1127da33","app:yacht",11465],"apps/yacht/js/dice3d.js":["8f2b336b16d6","app:yacht",86392],"apps/yacht/js/game.js":["bac82eed42a7","app:yacht",36935],"apps/yacht/js/howto.js":["e51466acdb96","app:yacht",10368],"apps/yacht/js/rules.js":["08d367552cf3","app:yacht",13058],"apps/yacht/js/setup.js":["92a53a56e206","app:yacht",37971],"assets/apps/chain-192.webp":["c5d28091aa43","shell",16204],"assets/apps/chain-96.webp":["e12e6d1192a4","lazy",5034],"assets/apps/derby-192.webp":["7544ebdea210","shell",17290],"assets/apps/derby-96.webp":["4365a8d90f5f","lazy",5224],"assets/apps/gura-192.webp":["44d449381c31","shell",14676],"assets/apps/gura-96.webp":["58f59c96f850","lazy",4786],"assets/apps/ishida-192.webp":["b81f90f48638","shell",2106],"assets/apps/ishida-96.webp":["451d97a0b744","sites",922],"assets/apps/lex-192.webp":["5b16e9bb67cc","shell",5372],"assets/apps/lex-96.webp":["e02e75b83497","sites",2052],"assets/apps/ngx-192.webp":["5f3628004818","shell",2448],"assets/apps/ngx-96.webp":["ccc338883c9a","sites",1006],"assets/apps/quiz-192.webp":["5545f6217910","shell",5754],"assets/apps/quiz-96.webp":["15f70040ff76","lazy",2486],"assets/apps/shift-192.webp":["40779b3fc3bc","shell",11558],"assets/apps/shift-96.webp":["6d110a0d3ac4","lazy",4112],"assets/apps/yacht-192.webp":["d7fdb1d0733f","shell",16114],"assets/apps/yacht-96.webp":["0c0d19c226db","lazy",5200],"assets/brand/app-icon-256.webp":["51e1e04149d4","shell",13946],"assets/brand/icon-180.png":["dc772935ee57","shell",39608],"assets/brand/icon-192.png":["85b47459352c","lazy",46270],"assets/brand/icon-32.png":["7be66e515bf5","lazy",2402],"assets/brand/icon-512.png":["429093f46af9","lazy",272212],"assets/brand/icon-64.png":["5d518b1c4b39","shell",7381],"assets/brand/icon-maskable-512.png":["f05e32b172c1","lazy",191466],"assets/brand/ishida-on-dark-480.webp":["1a0a6dde74d5","shell",24584],"assets/brand/logo-card-640.webp":["35d9653f5309","sites",20350],"assets/brand/mark-256.webp":["af6928b6057c","shell",17616],"assets/brand/mark-512.webp":["06a3881d57eb","sites",39950],"assets/brand/ngx-on-dark-480.webp":["c635de09d51e","shell",27050],"assets/brand/wordmark-navy-560.webp":["5c6cc35f2d11","shell",13468],"assets/chara/mana/banner-470.webp":["3eda2d3b155c","lazy",50134],"assets/chara/mana/banner-940.webp":["20a8badc0e01","lazy",145596],"assets/chara/mana/face-256.webp":["fed0081ce14e","shell",15794],"assets/chara/mana/face-96.webp":["2dfa0b818838","shell",2696],"assets/chara/mana/full-1024.webp":["dc7dc39e8f77","shell",62600],"assets/chara/mana/full-1672.webp":["cc1cc40b42e3","lazy",166770],"assets/chara/mana/full-512.webp":["35070bc73694","lazy",21438],"assets/chara/mana-xmas/banner-470.webp":["d415dd973196","lazy",75570],"assets/chara/mana-xmas/banner-940.webp":["6290ac1f5f6c","lazy",222240],"assets/chara/mana-xmas/face-256.webp":["3341b8692c85","lazy",19164],"assets/chara/mana-xmas/face-96.webp":["78bd831d5706","lazy",3228],"assets/chara/mana-xmas/full-1024.webp":["61673cdd53ef","lazy",88940],"assets/chara/mana-xmas/full-1672.webp":["2b2dce817107","lazy",224096],"assets/chara/mana-xmas/full-512.webp":["989d5bb8a904","lazy",30530],"assets/chara/miduki/banner-470.webp":["5f5c6b9c05b0","sites",69930],"assets/chara/miduki/banner-940.webp":["6f1888c42daf","lazy",209616],"assets/chara/miduki/face-256.webp":["f66d7d823d14","shell",20030],"assets/chara/miduki/face-96.webp":["f09e0433ea34","shell",3382],"assets/chara/miduki/full-1024.webp":["35add0c39d50","shell",87802],"assets/chara/miduki/full-1672.webp":["ef6fd7c52373","lazy",233548],"assets/chara/miduki/full-512.webp":["cb74f0b888f4","lazy",28154],"assets/chara/miduki-xmas/banner-470.webp":["faa85fdd0dce","lazy",70900],"assets/chara/miduki-xmas/banner-940.webp":["f2d45ce4458b","lazy",210236],"assets/chara/miduki-xmas/face-256.webp":["34f6c3daa567","lazy",19922],"assets/chara/miduki-xmas/face-96.webp":["9ff9ccee9884","lazy",3392],"assets/chara/miduki-xmas/full-1024.webp":["11c2cccd2373","lazy",91514],"assets/chara/miduki-xmas/full-1672.webp":["6909e69e0c35","lazy",241532],"assets/chara/miduki-xmas/full-512.webp":["0805ad8771e7","lazy",29426],"assets/chara/minase/banner-470.webp":["c857c390abc8","sites",56438],"assets/chara/minase/banner-940.webp":["a87dfde7d1ea","lazy",166918],"assets/chara/minase/face-256.webp":["5cbfffd3aa10","shell",17362],"assets/chara/minase/face-96.webp":["90bd3afcdb49","shell",2714],"assets/chara/minase/full-1024.webp":["0d5a0fd398c5","shell",86268],"assets/chara/minase/full-1672.webp":["d1b9c397f788","lazy",232746],"assets/chara/minase/full-512.webp":["d978157a716a","lazy",26926],"assets/chara/rion/banner-470.webp":["32a2594f4fe0","lazy",48746],"assets/chara/rion/banner-940.webp":["0c6cbc8b9726","lazy",149028],"assets/chara/rion/face-256.webp":["248f5ca137e2","shell",13528],"assets/chara/rion/face-96.webp":["ae60eebcbf77","shell",2230],"assets/chara/rion/full-1024.webp":["5518dd0ea70f","shell",85038],"assets/chara/rion/full-1672.webp":["b7ee8e6e47f6","lazy",217114],"assets/chara/rion/full-512.webp":["3eb776b17397","lazy",28658],"assets/chara/sana/banner-470.webp":["aace9bccf4c1","lazy",46738],"assets/chara/sana/banner-940.webp":["ae650052ca6e","lazy",131392],"assets/chara/sana/face-256.webp":["324a4bfc2567","shell",15872],"assets/chara/sana/face-96.webp":["a385db563e03","shell",2826],"assets/chara/sana/full-1024.webp":["1b921214f192","shell",78396],"assets/chara/sana/full-1672.webp":["5a3de58d466c","lazy",201512],"assets/chara/sana/full-512.webp":["4136f48812ba","lazy",25592],"assets/chara/sui/banner-470.webp":["8ae9a1d51e7f","lazy",71342],"assets/chara/sui/banner-940.webp":["1d20e9cf53db","lazy",218640],"assets/chara/sui/face-256.webp":["b3ddddbd7ed3","shell",16952],"assets/chara/sui/face-96.webp":["201251a9bb82","shell",2572],"assets/chara/sui/full-1024.webp":["91dbf7c2fbe0","shell",144964],"assets/chara/sui/full-1672.webp":["4fcd5e0bc0d5","lazy",377106],"assets/chara/sui/full-512.webp":["190157868264","lazy",46454],"assets/chara/yuduki/banner-470.webp":["8e6fffa85798","lazy",47672],"assets/chara/yuduki/banner-940.webp":["f08404b16822","lazy",141902],"assets/chara/yuduki/face-256.webp":["0faefd4ef392","shell",14916],"assets/chara/yuduki/face-96.webp":["2d368a8cadcb","shell",2426],"assets/chara/yuduki/full-1024.webp":["6085d60b807e","shell",88162],"assets/chara/yuduki/full-1672.webp":["f98a37ad1acc","lazy",228640],"assets/chara/yuduki/full-512.webp":["55042a8e08e6","lazy",28476],"assets/chara/yuzuha/banner-470.webp":["c6c5edc085fb","sites",47186],"assets/chara/yuzuha/banner-940.webp":["72b337edd235","lazy",136748],"assets/chara/yuzuha/face-256.webp":["1217f60c3702","shell",15528],"assets/chara/yuzuha/face-96.webp":["f384f4ad4af5","shell",2428],"assets/chara/yuzuha/full-1024.webp":["497798d37294","shell",61050],"assets/chara/yuzuha/full-1672.webp":["049cbf87e45d","lazy",159256],"assets/chara/yuzuha/full-512.webp":["e88b177de59a","lazy",20572],"assets/gacha/grand-debut-1200.webp":["ec37d99a1579","lazy",213180],"assets/gacha/grand-debut-600.webp":["e10a1961cb3d","lazy",60158],"assets/gacha/holy-night-1200.webp":["731918568976","lazy",239510],"assets/gacha/holy-night-600.webp":["7615d81a72e8","lazy",71860],"assets/load/bow-4.webp":["d61244714e75","shell",156942],"assets/lobby/park-940.webp":["3100ce215035","lazy",248480],"assets/lobby/terrace-470.webp":["d078e2450e3a","shell",76804],"assets/lobby/terrace-940.webp":["6f84f7a4bc0b","lazy",215152],"assets/sites/apps/magiabyss-192.webp":["66ebf6f50b11","sites",18974],"assets/sites/apps/magiarena-192.webp":["c4277b546098","sites",13496],"assets/sites/apps/magibattle-192.webp":["f5b1e7d8b133","sites",6258],"assets/sites/apps/magibocciarush-192.webp":["75b9d3c46f09","sites",15744],"assets/sites/apps/magiburst-192.webp":["880173dd0303","sites",17294],"assets/sites/apps/magichemlex-192.webp":["725f645eaac7","sites",8432],"assets/sites/apps/magicounter-192.webp":["301a19878857","sites",17504],"assets/sites/apps/magicraft-192.webp":["de43563063ac","sites",16848],"assets/sites/apps/magidominiongrid-192.webp":["e53fad4d298a","sites",14898],"assets/sites/apps/magiempire-192.webp":["b9ca23fe7470","sites",7094],"assets/sites/apps/magifocus-192.webp":["bfa1bc638052","sites",11696],"assets/sites/apps/magijackpot-192.webp":["ea66129e37c0","sites",18496],"assets/sites/apps/magilink-192.webp":["b1ae6b5f967f","sites",4644],"assets/sites/apps/magilotto-192.webp":["26f67454a98e","sites",19392],"assets/sites/apps/magimanor-192.webp":["80e6aae9f0b9","sites",9438],"assets/sites/apps/magimusic-192.webp":["0607420505b5","sites",12948],"assets/sites/apps/magiportfolio-192.webp":["535a793908e2","sites",6078],"assets/sites/apps/magirail-192.webp":["b091f3b198c2","sites",14352],"assets/sites/apps/magiranking-192.webp":["13950b605194","sites",5792],"assets/sites/apps/magiscope-192.webp":["f9b00cc7402b","sites",12922],"assets/sites/apps/magitier-192.webp":["9855d1e32f67","sites",5694],"assets/sites/apps/ordyxis-192.webp":["60a8e7aa3780","sites",2628],"assets/sites/apps/ordyxis-512.webp":["e03e4d63a4e4","sites",8216],"assets/sites/apps/xevarion-192.webp":["153b1b46d2ad","sites",2732],"assets/sites/apps/xevynar-192.webp":["cefc2b7db6fd","sites",2554],"assets/sites/brand/ishida-540.webp":["b1c14dd0549b","sites",6168],"assets/sites/brand/kawagani-540.webp":["6bcf183f9de7","sites",6322],"assets/sites/brand/magicalfuture-540.webp":["c118a9072e02","sites",12102],"assets/sites/brand/ngx-540.webp":["07bd4c920355","sites",6580],"assets/sites/brand/studiodoga-540.webp":["1a07a4cc5179","sites",6152],"assets/sites/brand/yra-540.webp":["04a3e3ab90aa","sites",7596],"assets/title/miduki-940.webp":["0b2a20778f75","shell",267976],"assets/title/miduki-blur.webp":["502609aadb97","shell",3184],"assets/ui/gem-128.webp":["a1de73de9142","lazy",8980],"assets/ui/gem-64.webp":["48a86ae1660b","shell",3380],"assets/ui/gold-128.webp":["2f75e28e3523","shell",6982],"assets/ui/gold-360.webp":["51bddb5d0d1b","lazy",27818],"assets/ui/orbit-128.webp":["004422e44021","lazy",11598],"assets/ui/orbit-s.svg":["fec4a3d2894a","lazy",1668],"assets/ui/orbit.svg":["ce679af44474","lazy",2588],"assets/ui/silver-128.webp":["4f838d6b0875","shell",6824],"assets/ui/silver-360.webp":["c9789762b68a","lazy",28054],"assets/ui/ticket-128.webp":["790c71651069","shell",7556],"assets/ui/ticket-360.webp":["c50a795c58a9","lazy",31050],"assets/ui/xeva-64.webp":["871d3213ba48","shell",3198],"core/account.js":["a63de220b0bc","shell",7209],"core/achieve-keys.js":["bd0f3147bc54","shell",1393],"core/achieve.js":["5f4cffbe17c3","shell",16396],"core/admin.js":["9dbb0e7c40cd","shell",4532],"core/appdata.js":["fc2a8f7d337e","shell",3009],"core/backend/firebase.js":["030b42e07772","shell",9826],"core/backend/index.js":["18bde72a7c61","shell",525],"core/backend/local.js":["a20c75044821","shell",10422],"core/bond-keys.js":["3afd895ebacc","shell",1187],"core/bond.js":["2c85a99e4c24","shell",18337],"core/boot.js":["8d9c5462bca8","shell",8773],"core/chara.js":["361e08fef4bc","shell",14066],"core/clock.js":["09d09ef491f4","shell",1200],"core/config.js":["dc9270cf8c30","shell",4027],"core/daily.js":["25d8e293518c","shell",8866],"core/devnotes.js":["8f7a1b7734f6","shell",810],"core/dir.js":["d7cad304ca1d","shell",3705],"core/gacha.js":["b53f32089776","shell",16180],"core/i18n.js":["45e946f05030","shell",6051],"core/install.js":["bf39bad5cea6","shell",2803],"core/lines-data.js":["6451fe4d1d15","shell",38010],"core/mail.js":["49eb8f62fcc9","shell",11465],"core/merge.js":["ef75cea3c426","shell",11338],"core/news.js":["c9c0de8db6cc","shell",787],"core/party.js":["52083adc7b8b","shell",8603],"core/power.js":["c888faa7c727","shell",7300],"core/rooms.js":["ce16be1072a5","shell",10454],"core/router.js":["1b7550d76fff","shell",3373],"core/store.js":["b3a15c223709","shell",7621],"core/swc.js":["27be94758d8b","shell",12565],"core/sync.js":["801fae0ec1e5","shell",3349],"core/tops.js":["2f3e6a3b587a","shell",4374],"core/veteran.js":["698a18a0004a","shell",5197],"core/viewport.js":["1b6589c1a80c","shell",6328],"core/wallet.js":["b412cd88f9bc","shell",1170],"index.html":["23fcd8dda2f9","shell",1593],"manifest.webmanifest":["a0aafc90a917","shell",590],"portal/admin.css":["ad8b99f2af0d","shell",6501],"portal/admin.js":["d501500e24fb","shell",33864],"portal/app-host.js":["919d578e3614","shell",7089],"portal/apps.css":["0a668235fb7f","shell",2206],"portal/apps.js":["b0fdc6d3398b","shell",3157],"portal/auth.js":["90782574a09b","shell",4909],"portal/bond-ui.js":["c8eae9d27ab5","shell",8659],"portal/bond.css":["b273b06e4367","shell",5137],"portal/bridge.js":["776c73c0ca15","shell",14423],"portal/chara.css":["ee84f5c90270","shell",11125],"portal/chara.js":["d3483f66d2b8","shell",14833],"portal/derby-sign.js":["aec29178e89c","shell",12970],"portal/device.css":["be055ff944d6","shell",3820],"portal/device.js":["7bd70135347a","shell",19929],"portal/devnotes-data.js":["8e834d989440","shell",60179],"portal/devnotes.css":["6efd2f0adb80","shell",5405],"portal/devnotes.js":["8bf0d0c7ecc9","shell",6654],"portal/empty.js":["9aad2b418a81","shell",5001],"portal/first.js":["22740433ec08","shell",3800],"portal/fx.css":["33d5dc73d4b9","shell",19524],"portal/gacha-result.js":["f44edda3820a","shell",16180],"portal/gacha.css":["92c86f88bafe","shell",28521],"portal/gacha.js":["a0e8ac56c225","shell",22146],"portal/home.js":["69c992827171","shell",18286],"portal/idcard.js":["9ccbb55b2708","shell",16171],"portal/install.css":["f859ab27b537","shell",3137],"portal/install.js":["9ae3878bef15","shell",6024],"portal/intro.js":["09dc77922ed7","shell",2427],"portal/live-rigs.js":["5b0f5bcdc6c9","shell",11785],"portal/live.js":["e16a21f559ae","shell",29830],"portal/lobby.css":["d367c7931c50","shell",3436],"portal/lobby.js":["67bd0c39c51b","shell",4864],"portal/lobbyset.js":["996cb6fbe1ef","shell",3586],"portal/logbo.js":["c1d132fc23d8","shell",3307],"portal/mail.css":["34f42450299b","shell",2379],"portal/mail.js":["2235a7fb97ad","shell",7738],"portal/menu.js":["dcdea35f713e","shell",23242],"portal/missions.css":["ef064231d72e","shell",2879],"portal/missions.js":["be8cf0773d70","shell",4887],"portal/news-data.js":["d2add0049b36","shell",47637],"portal/news.css":["e34c49e3103f","shell",1504],"portal/news.js":["3584b45c1151","shell",9199],"portal/portal.css":["a6d7e92815bc","shell",36939],"portal/profile.css":["e1c8c2e4da6e","shell",12827],"portal/profile.js":["b5a252f960d0","shell",16498],"portal/routes.js":["522f502bfd0f","shell",3445],"portal/shell.js":["3a7a9e5c21f9","shell",10778],"portal/shop.css":["517ebdde4f51","shell",12440],"portal/shop.js":["f4f6fb0dd0bd","shell",16048],"portal/start.css":["56ce73c4d2d6","shell",3438],"portal/title.js":["80c57e0d6f6d","shell",6378],"portal/veteran.css":["6c09cc15d23f","shell",1995],"portal/veteran.js":["d9796e0cebbe","shell",5590],"portal/wallet-sheet.js":["2575d0e0302f","shell",9358],"portal/wallet.css":["1f0806a6829f","shell",3936],"sites/embed.js":["c578d5ded8d6","sites",2252],"sites/ishida/css/style.css":["b47ec5dc9ced","sites",23268],"sites/ishida/index.html":["b62bd95139b5","sites",41797],"sites/ishida/js/main.js":["bfecf3637426","sites",4833],"sites/ngx/index.html":["cd3c34de0a8b","sites",50842],"ui/app.css":["29d348da9729","shell",4455],"ui/base.css":["235923097633","shell",4355],"ui/components.css":["46da427a1937","shell",23592],"ui/dom.js":["b85ababa534d","shell",1779],"ui/earn.js":["a2a9d67fdd2b","shell",6639],"ui/feel.js":["048eaef2e761","shell",2389],"ui/fx.js":["fb48f46ddba4","shell",4969],"ui/icons.js":["bd4ee23b2cd1","shell",8110],"ui/loading.js":["be4825a342ab","shell",4804],"ui/sheet.js":["e755fb7a60df","shell",3393],"ui/toast.js":["b580dc2809b3","shell",439],"ui/tokens.css":["6c453da9f77c","shell",6362]};
 const SDK_VER = '12.16.0';   // Firebase の SDK の版（release.py が core/config.js の FIREBASE.sdk を入れる）
 
-const LIVE = 'x2-files';
-const STAGE = 'x2-stage-' + BUILD;
+const BOX = 'x2-box';        // 保存の箱（鍵＝パス＋?x2h=ハッシュ）
+const OLD_BOX = 'x2-files';  // 〜1.6.0 の箱（鍵＝パス・ハッシュは札 x2-h）。中身を確かめて写したら、入れかわるときに消す
 const EXT = 'x2-ext';
 const EXT_MAX = 400;   // ★ 2026-12-07 60 → 400（日本語のフォントは、字の組ごとに細かく分かれている）
 const SDK = 'x2-sdk';
@@ -37,8 +45,12 @@ function rel(href) {
   if (p === '' || p.endsWith('/')) p += 'index.html';
   return p;
 }
-const hashOf = (res) => (res ? res.headers.get('x2-h') : null);
 const groupOf = (p) => (FILES[p] ? FILES[p][1] : '');
+const isWin = (g) => g.startsWith('app:') || g === 'sites';   // 窓で開くもの（アプリ・公式サイト）
+/** 保存の鍵（取ってくるときの URL も同じ） */
+const keyOf = (p) => BASE + p + '?x2h=' + FILES[p][0];
+/** 箱に入っている鍵の集まり */
+const keySet = async (box) => new Set((await box.keys()).map((r) => r.url));
 
 /** 同時に n 本まで */
 async function pool(list, n, fn) {
@@ -49,58 +61,139 @@ async function pool(list, n, fn) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** 取ってきて、ハッシュの札を付ける（★ GitHub Pages の10分のキャッシュは使わない＝いつも確かめる） */
+/** 中身のハッシュ（一覧と同じ形＝SHA-256 の先頭12けた） */
+async function sha(buf) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  let s = '';
+  for (let i = 0; i < 6; i++) s += d[i].toString(16).padStart(2, '0');
+  return s;
+}
+const pack = (p, buf, type) => new Response(buf, { status: 200, headers: { 'Content-Type': type || 'application/octet-stream', 'x2-h': FILES[p][0] } });
+
+/** 取ってきて、中身がこの版の一覧のとおりかを確かめる。ちがえば1回だけ取り直す。それでもちがえば err.stale（＝サーバーはもう別の版） */
 async function fetchFile(p) {
-  const res = await fetch(BASE + p, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(p + ' ' + res.status);
-  const headers = new Headers(res.headers);
-  headers.set('x2-h', FILES[p][0]);
-  return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers });
+  let err = null;
+  for (let i = 0; i < 2; i++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const res = await fetch(keyOf(p) + (i ? '&r=' + Date.now() : ''), { cache: 'no-store', credentials: 'same-origin', signal: ctl.signal });
+      if (!res.ok) throw new Error(p + ' ' + res.status);
+      const buf = await res.arrayBuffer();
+      if ((await sha(buf)) === FILES[p][0]) return pack(p, buf, res.headers.get('Content-Type'));
+      err = new Error(p + ' の中身が、この版とちがいます');
+      err.stale = true;
+    } finally { clearTimeout(timer); }
+  }
+  throw err;
 }
 
-// ---- 入れる：shell のうち、変わったものだけを待機の箱へ ----
+/** list のうち、入っていないものを取ってくる。1つ終わるたびに progress({ done, total, bytes, all })（bytes／all＝入った大きさ／取る大きさ）。
+ *  取れなかったものは、少し待って2回までやり直す（★ 2026-12-07 電波が一瞬切れただけで「全部は入っていない」にならないように）。
+ *  → { bad: 取れなかった数, total, full: 置く場所が足りなかった, stale: サーバーが別の版だった } */
+async function fill(list, progress) {
+  const box = await caches.open(BOX);
+  const keys = await keySet(box);
+  let need = list.filter((p) => !keys.has(keyOf(p)));
+  if (need.length && (await caches.has(OLD_BOX))) need = await copyOld(box, need);
+  const total = need.length;
+  const all = need.reduce((a, p) => a + (FILES[p][2] || 0), 0);
+  let done = 0;
+  let bytes = 0;
+  let full = false;
+  let stale = false;
+  const tick = () => { if (progress) progress({ done, total, bytes, all }); };
+  tick();
+  let left = need;
+  for (let i = 0; left.length && i < 3; i++) {
+    if (i) await wait(1500 * i);
+    const miss = [];
+    await pool(left, 5, async (p) => {
+      try {
+        await box.put(keyOf(p), await fetchFile(p));
+      } catch (e) {
+        if (e && e.name === 'QuotaExceededError') full = true;
+        if (e && e.stale) stale = true;
+        miss.push(p);
+        return;
+      }
+      done++;
+      bytes += FILES[p][2] || 0;
+      tick();
+    });
+    left = miss;
+    if (full || stale) break;   // 待っても変わらない
+  }
+  return { bad: left.length, total, full, stale };
+}
+
+/** 〜1.6.0 の箱から、中身がこの版と同じものを写す（はじめて作り直した版になるとき、取り直さなくてすむように）。残り（取ってくるもの）を返す */
+async function copyOld(box, need) {
+  const old = await caches.open(OLD_BOX);
+  const rest = [];
+  await pool(need, 6, async (p) => {
+    try {
+      const hit = await old.match(BASE + p);
+      if (hit && hit.headers.get('x2-h') === FILES[p][0]) {
+        const buf = await hit.arrayBuffer();
+        if ((await sha(buf)) === FILES[p][0]) {   // 札だけ新しくて、中身が古いものは写さない
+          await box.put(keyOf(p), pack(p, buf, hit.headers.get('Content-Type')));
+          return;
+        }
+      }
+    } catch (e) { /* 取ってくる */ }
+    rest.push(p);
+  });
+  return rest;
+}
+
+/** 開いている画面みんなに知らせる（受け取りの進み・サーバーが別の版だった） */
+async function tell(msg) {
+  try { for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ x2sw: 1, build: BUILD, ...msg }); } catch (e) { /* 画面がない */ }
+}
+
+// ---- ① 入れる：変わったものを全部 ----
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
-    const live = await caches.open(LIVE);
-    const stage = await caches.open(STAGE);
-    const want = Object.keys(FILES).filter((p) => groupOf(p) === 'shell');
-    let bad = 0;
-    await pool(want, 6, async (p) => {
-      const old = await live.match(BASE + p);
-      if (old && hashOf(old) === FILES[p][0]) return;
-      const st = await stage.match(BASE + p);
-      if (st && hashOf(st) === FILES[p][0]) return;
-      try { await stage.put(BASE + p, await fetchFile(p)); } catch (err) { bad++; throw err; }
+    const first = !self.registration.active;   // はじめて入る＝本体だけで動きはじめる（残りは画面が裏で取る）
+    const all = Object.keys(FILES);
+    const shell = all.filter((p) => groupOf(p) === 'shell');
+    let last = 0;
+    const r = await fill(first ? shell : all, (g) => {
+      const now = Date.now();
+      if (now - last < 200 && g.done < g.total) return;
+      last = now;
+      if (!first) tell({ t: 'install', ...g });
     });
-    if (bad) throw new Error('shell: ' + bad + ' 件を取れませんでした');   // 足りないまま入らない（次の機会にやり直す）
+    // 足りないまま入らない（前の版がそのまま動く・次の機会に続きから）。置く場所が足りない端末だけは、本体がそろっていれば入る
+    if (r.bad && !(r.full && (await isFull('shell')))) {
+      if (!first) tell({ t: 'install', fail: true });
+      throw new Error('受け取れませんでした：' + r.bad + ' 件');
+    }
     await Promise.race([keepSdk().catch(() => {}), wait(8000)]);   // 取れなくても止めない
-    if (!self.registration.active) self.skipWaiting();   // 初めて入るときは、すぐ動く
+    if (first) self.skipWaiting();
   })());
 });
 
-// ---- 入れかわる：待機の箱を移して、古いものを消す ----
+// ---- 入れかわる：いらなくなったものを消す（移しかえはない＝途中で止まっても壊れない） ----
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    const live = await caches.open(LIVE);
-    const stage = await caches.open(STAGE);
-    for (const req of await stage.keys()) await live.put(req, await stage.match(req));
-    for (const req of await live.keys()) {
-      const p = rel(req.url);
-      const f = p && FILES[p];
-      if (!f) { await live.delete(req); continue; }
-      if (hashOf(await live.match(req)) !== f[0]) await live.delete(req);
-    }
-    for (const k of await caches.keys()) if (k.startsWith('x2-stage-')) await caches.delete(k);
+    await self.clients.claim();
+    const box = await caches.open(BOX);
+    const want = new Set(Object.keys(FILES).map(keyOf));
+    for (const req of await box.keys()) if (!want.has(req.url)) await box.delete(req);
+    for (const k of await caches.keys()) if (k === OLD_BOX || k.startsWith('x2-stage-')) await caches.delete(k);
     if (SDK_VER) {   // SDK の古い版は捨てる
       const sdk = await caches.open(SDK);
       for (const req of await sdk.keys()) if (!req.url.startsWith(SDK_BASE)) await sdk.delete(req);
     }
-    await self.clients.claim();
   })());
 });
 
 // ---- 画面からの知らせ ----
 //   'skip'   … 「更新する」：待っている新しい版に入れかわる
+//   'build'  … この SW の版 → { t:'build', build }（別のタブで入れかわったとき、開いたままの画面が古いかを見る）
+//   'has'    … 組 g が全部入っているか → { t:'has', ok }（通信できないときに、アプリを開けるか）
 //   'status' … この端末に入っているもの（★ 2026-11-28 メニューの「更新とダウンロード」）→ { t:'status', build, groups: { 組: { n, have, bytes, haveBytes } } }
 //   'get'    … 組（groups: ['app:lex', 'lazy', …]）をまとめてダウンロード → 途中 { t:'progress', done, total }・終わり { t:'done', bad, …status }
 //   ★ 答えは e.ports[0]（MessageChannel）へ。core/swc.js の ask()
@@ -109,55 +202,43 @@ self.addEventListener('message', (e) => {
   if (d.t === 'skip') { self.skipWaiting(); return; }
   const port = e.ports && e.ports[0];
   if (!port) return;
+  if (d.t === 'build') port.postMessage({ t: 'build', build: BUILD });
+  if (d.t === 'has') e.waitUntil(isFull(String(d.g)).then((ok) => port.postMessage({ t: 'has', ok })).catch(() => port.postMessage({ t: 'error' })));
   if (d.t === 'status') e.waitUntil(status().then((s) => port.postMessage(s)).catch(() => port.postMessage({ t: 'error' })));
   if (d.t === 'get') {
     e.waitUntil((async () => {
       const want = new Set(Array.isArray(d.groups) ? d.groups : []);
-      const r = await fill(Object.keys(FILES).filter((p) => want.has(FILES[p][1])), (done, total) => port.postMessage({ t: 'progress', done, total }));
-      if (!r.bad) for (const g of want) warmed.add(g);
+      const r = await fill(Object.keys(FILES).filter((p) => want.has(FILES[p][1])), (g) => port.postMessage({ t: 'progress', ...g }));
+      if (r.stale) tell({ t: 'stale' });
       await Promise.race([keepSdk().catch(() => {}), wait(8000)]);
-      port.postMessage({ ...(await status()), t: 'done', bad: r.bad });
+      port.postMessage({ ...(await status()), t: 'done', bad: r.bad, full: r.full, stale: r.stale });
     })().catch(() => port.postMessage({ t: 'error' })));
   }
 });
 
-/** この端末に入っているもの（組ごとの数と大きさ）。一覧のハッシュと同じものだけを「入っている」と数える */
+/** この端末に入っているもの（組ごとの数と大きさ） */
 async function status() {
-  const live = await caches.open(LIVE);
+  const keys = await keySet(await caches.open(BOX));
   const groups = {};
-  await pool(Object.keys(FILES), 8, async (p) => {
-    const [h, g, size] = FILES[p];
+  for (const p of Object.keys(FILES)) {
+    const [, g, size] = FILES[p];
     const s = (groups[g] ||= { n: 0, have: 0, bytes: 0, haveBytes: 0 });
     s.n++;
     s.bytes += size || 0;
-    const hit = await live.match(BASE + p);
-    if (hit && hashOf(hit) === h) { s.have++; s.haveBytes += size || 0; }
-  });
+    if (keys.has(keyOf(p))) { s.have++; s.haveBytes += size || 0; }
+  }
   return { t: 'status', build: BUILD, groups };
 }
 
-/** list のうち、入っていない（または古い）ものを取ってくる。1つ終わるたびに progress(done, total)。
- *  ★ 2026-12-07 取れなかったものは、少し待って2回までやり直す（電波が一瞬切れただけで「全部は入っていない」にならないように） */
-async function fill(list, progress) {
-  const live = await caches.open(LIVE);
-  const need = [];
-  for (const p of list) {
-    const old = await live.match(BASE + p);
-    if (!(old && hashOf(old) === FILES[p][0])) need.push(p);
-  }
-  let done = 0;
-  let left = need;
-  progress(0, need.length);
-  for (let i = 0; left.length && i < 3; i++) {
-    if (i) await wait(1500 * i);
-    const miss = [];
-    await pool(left, 4, async (p) => {
-      try { await live.put(BASE + p, await fetchFile(p)); } catch (err) { miss.push(p); return; }
-      progress(++done, need.length);
-    });
-    left = miss;
-  }
-  return { bad: left.length, total: need.length };
+/** 組 g が全部入っているか（一度そろったら覚えておく） */
+const fullG = new Set();
+async function isFull(g) {
+  if (fullG.has(g)) return true;
+  const keys = await keySet(await caches.open(BOX));
+  let n = 0;
+  for (const p of Object.keys(FILES)) if (FILES[p][1] === g) { n++; if (!keys.has(keyOf(p))) return false; }
+  if (n) fullG.add(g);
+  return n > 0;
 }
 
 // ---- 出す ----
@@ -167,7 +248,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     const p = rel(url.href);
-    if (!p || !FILES[p]) return;   // 一覧に無いもの（sw.js など）は SW を通さない
+    if (!p || !FILES[p]) return;   // 一覧に無いもの（sw.js・version.json など）は SW を通さない
     e.respondWith(serve(p, e));
     return;
   }
@@ -177,38 +258,34 @@ self.addEventListener('fetch', (e) => {
 });
 
 async function serve(p, e) {
-  const f = FILES[p];
-  const live = await caches.open(LIVE);
-  const hit = await live.match(BASE + p);
-  const whole = f[1].startsWith('app:') || p.startsWith('sites/') ? f[1] : '';   // アプリ・公式サイトを開いた＝まるごと保存
-  if (hit && hashOf(hit) === f[0]) {
-    if (whole) e.waitUntil(warm(whole));
-    return hit;
-  }
+  const g = groupOf(p);
+  const nav = e.request.mode === 'navigate';
+  const box = await caches.open(BOX);
+  const hit = await box.match(keyOf(p));
+  // ★ 窓（アプリ・公式サイト）を開くときに、まだ全部はそろっていなければ、先に通信できるかを見る（④）
+  if (hit && !(nav && isWin(g) && !(await isFull(g)))) return hit;
   try {
     const res = await fetchFile(p);
-    await live.put(BASE + p, res.clone());
-    if (whole) e.waitUntil(warm(whole));
+    e.waitUntil(box.put(keyOf(p), res.clone()).catch(() => {}));
+    if (isWin(g)) e.waitUntil(warm(g));   // アプリ・公式サイトを開いた＝まるごと保存
     return res;
   } catch (err) {
-    if (hit) return hit;   // 古い版のものでも、無いよりは出す
-    if (e.request.mode === 'navigate') return offlinePage(p);
+    if (err && err.stale) {   // サーバーはもう新しい版：いまはサーバーのものをそのまま出す（保存はしない）・画面に新しい版を確かめてもらう
+      e.waitUntil(tell({ t: 'stale' }));
+      try { return await fetch(e.request); } catch (err2) { /* 下へ */ }
+    }
+    if (nav) return offlinePage(p);
     return Response.error();
   }
 }
 
-/** アプリ・公式サイトを初めて開いたとき：そのファイルをまとめて保存（この SW が動いているあいだに1回） */
+/** アプリ・公式サイトを開いたとき：そのファイルをまとめて保存（取りきれなければ、次に開いたときにもう一度） */
 const warmed = new Set();
 async function warm(g) {
   if (warmed.has(g)) return;
   warmed.add(g);
-  const live = await caches.open(LIVE);
-  const list = Object.keys(FILES).filter((p) => FILES[p][1] === g);
-  await pool(list, 4, async (p) => {
-    const old = await live.match(BASE + p);
-    if (old && hashOf(old) === FILES[p][0]) return;
-    await live.put(BASE + p, await fetchFile(p));
-  });
+  const r = await fill(Object.keys(FILES).filter((p) => FILES[p][1] === g)).catch(() => ({ bad: 1 }));
+  if (r.bad) warmed.delete(g);
 }
 
 /** Firebase の SDK を先に入れておく（通信できないところでも起動してサインインできるように）。もう入っていれば何もしない */
@@ -222,7 +299,8 @@ async function keepSdk() {
   });
 }
 
-/** Google Fonts・Firebase の SDK：フォントの本体と SDK は版つき＝保存したものをそのまま。フォントの CSS は保存したものを出して裏で新しく */
+/** Google Fonts・Firebase の SDK：フォントの本体と SDK は版つき＝保存したものをそのまま。フォントの CSS は保存したものを出して裏で新しく。
+ *  ★ 2026-12-09 電波が弱くて返事が来ないときに、ずっと待たない（フォント 8秒・SDK 25秒であきらめる） */
 async function ext(e, url) {
   const sdk = url.hostname === 'www.gstatic.com';
   const c = await caches.open(sdk ? SDK : EXT);
@@ -238,12 +316,12 @@ async function ext(e, url) {
     return res;
   }).catch(() => null);
   if (hit) { e.waitUntil(net); return hit; }
-  return (await net) || Response.error();
+  return (await Promise.race([net, wait(sdk ? 25000 : 8000)])) || Response.error();
 }
 
-/** 通信できないうえに保存も無いとき（まだ開いたことのないアプリなど） */
+/** 通信できないうえに、全部は入っていないとき */
 function offlinePage(p) {
-  const inApp = p.startsWith('apps/');
+  const inApp = p.startsWith('apps/') || p.startsWith('sites/');
   const html = '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>オフライン</title><style>html,body{margin:0;height:100%;background:#0b0e1f;color:#eef1ff;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif}' +
     'main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center}' +
@@ -251,7 +329,7 @@ function offlinePage(p) {
     'button{margin-top:6px;padding:12px 26px;border:0;border-radius:99px;background:linear-gradient(90deg,#3a6bff,#9a3dff 62%,#e35bff);color:#fff;font:inherit;font-weight:800;font-size:15px}</style></head><body><main>' +
     '<b>オフラインです</b>' +
     (inApp
-      ? '<p>このアプリは、まだこの端末に入っていません。通信できるときに一度ひらくと、次からはオフラインでも遊べます。</p><button onclick="try{parent.X2.exit()}catch(e){history.back()}">もどる</button>'
+      ? '<p>まだ全部はこの端末に入っていません。通信できるときに XEVARION II をひらいておくと、自動で全部ダウンロードします。</p><button onclick="try{parent.X2.exit()}catch(e){history.back()}">もどる</button>'
       : '<p>通信できるときに、もう一度ひらいてください。一度ひらくと、次からはオフラインでも起動できます。</p><button onclick="location.reload()">もう一度ためす</button>') +
     '</main></body></html>';
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });

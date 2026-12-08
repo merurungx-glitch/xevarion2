@@ -120,7 +120,7 @@ export function statsOf(get, rec) {
     max: chara.CHARS.filter((c) => num(cp[c.id]) >= chara.MAX_COPIES).length,
     bond: base.filter((c) => ownsAny(c.id)).reduce((s, c) => s + lv(c.id), 0),
     bondTop: base.reduce((s, c) => Math.max(s, ownsAny(c.id) ? lv(c.id) : 0), 0),
-    pull: plusTotal(rec('orbit'), 'pt'),   // オービットは1回ひくごとに +1（天井の交換で引いたぶんは数えない）＝はじめからのひいた回数
+    pull: plusTotal(rec('orbit'), 'pt') + plusTotal(rec('orbit'), 'n'),   // はじめからのひいた回数：1.6.0 までのオービット（1回 +1）＋ 1.7.0 からの回数 n（★ 2026-12-09・core/gacha.js）
     lexQ: lx.q,
     lexM: lx.m,
     derbyHit: dy.hit,

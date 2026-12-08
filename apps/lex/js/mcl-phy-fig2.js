@@ -1,5 +1,5 @@
 /* ============================================================
-   MagiLex — mcl-phy-fig2.js（物理の基礎セット1〜7の図・2026-12-07 新規）
+   MagiLex — mcl-phy-fig2.js（物理の基礎セット1〜7の図・2026-12-07 新規。★ 2026-12-09 標準セット1 の第1・2問の図も）
    ・MCLFig.add(名前, 関数) で登録する（問題の fig / sfig に名前を書く）。どれもここで描いたもの。
    ・色は CSS（.fig の中のクラス）で決める＝ダークでも読める。
    ============================================================ */
@@ -365,5 +365,63 @@
     g += arrow(ox + 30, oy, ox + 30, oy - 44) + arrow(ox + 150, oy, ox + 150, oy - 44);
     g += T(ox + 40, oy - 52, "電場", "tx b c1") + T(ox - 8, 26, it("x"), "lb", "end") + T(22, 136, it("y"), "lb", "end") + T(258, oy - 10, it("z") + "（進む向き）", "tx b") + T(ox - 6, oy + 4, "O", "tx s", "end");
     return svg(352, 158, "電磁波の進む向きと電場", g);
+  });
+
+  /* ★ 2026-12-09 標準セット1 の第1問（変圧器）・第2問（交流回路）の図 ────────────────── */
+  /* ══ tfc：変圧器（2つのコイルと、電流・電圧・磁束の正の向き）／tfc:2：コイル1に電源・コイル2に抵抗 ══
+     巻く向きは、I₁・I₂ が矢印の向きに流れると、どちらも Φ の矢印の向きに磁束をつくる向き（右ねじ）に描いてある */
+  F.add("tfc", function (p) {
+    const on = p[1] === "2";
+    let g = '<path d="M124 28H256V158H124zM152 56H228V130H152z" class="cM" fill-rule="evenodd" style="stroke-dasharray:none"/>';
+    const coil = (x1, x2, n) => { let d = ""; for (let i = 0; i < n; i++) { const y = 68 + i * (45 / (n - 1)); d += "M" + x1 + " " + f1(y) + "L" + x2 + " " + f1(y + 6); } return P(d, "ls", ' style="stroke-width:2.6"'); };
+    g += coil(156, 120, 6) + coil(224, 260, 5);
+    if (on) {
+      g += W("M124 66H34V80") + W("M120 119H34V106") + ac(34, 93) + T(34, 142, it("V") + sub("0") + " cos " + it("ωt"), "tx", "middle");
+      g += W("M256 66H348V74") + W("M260 119H348V112") + resV(348, 74, 38) + T(362, 97, it("R"), "lb");
+    } else g += W("M124 66H72") + W("M120 119H72") + W("M256 66H308") + W("M260 119H308");
+    [[69, 66, "a", -1], [69, 119, "b", -1], [311, 66, "c", 1], [311, 119, "d", 1]].forEach((t) => {
+      g += C(t[0], t[1], 3.4, "ptw") + T(t[0] + t[3] * (on ? 7 : 11), t[1] + (on ? -7 : 4), t[2], "lb", t[3] < 0 ? "end" : "start");
+    });
+    g += arrow(88, 113, 88, 74) + T(94, 97, it("V") + sub("1"), "tx b") + arrow(292, 113, 292, 74) + T(286, 97, it("V") + sub("2"), "tx b", "end");
+    g += arrow(112, 132, 84, 132) + T(98, 148, it("I") + sub("1"), "tx b", "middle") + arrow(268, 132, 296, 132) + T(282, 148, it("I") + sub("2"), "tx b", "middle");
+    g += arrow(206, 42, 168, 42, "ar") + T(214, 46, "Φ", "lb") + arrow(174, 144, 212, 144, "ar") + T(166, 148, "Φ", "lb", "end");
+    g += T(164, 97, it("N") + " 回", "tx") + T(216, 97, it("M") + " 回", "tx", "end") + T(98, 50, "コイル1", "tx", "middle") + T(282, 50, "コイル2", "tx", "middle") + T(190, 176, "鉄しん", "tx s", "middle");
+    return svg(380, 184, "変圧器", g);
+  });
+
+  /* ══ acz:1 直列の回路／acz:2 抵抗と、コイル・コンデンサーの並列 ══ */
+  function acz(k) {
+    let g = ac(52, 92) + T(32, 96, it("V"), "lb", "end") + W("M52 79V42H112") + resH(112, 42, 48) + T(136, 28, it("R"), "lb", "middle") + arrow(66, 33, 96, 33) + T(81, 25, it("I"), "tx b", "middle");
+    if (k === "1") g += W("M160 42H278V58") + coilV(278, 58, 106, 4) + T(297, 86, it("L"), "lb") + W("M278 106V142H184") + capH(180, 142) + T(180, 124, it("C"), "lb", "middle") + W("M176 142H52V105");
+    else g += W("M160 42H292V86") + W("M216 42V64") + coilV(216, 64, 112, 4) + T(234, 92, it("L"), "lb") + W("M216 112V142") + capV(292, 90) + T(311, 94, it("C"), "lb") + W("M292 94V142H52V105") + C(216, 42, 3, "el") + C(216, 142, 3, "el");
+    return svg(340, 164, k === "1" ? "直列の回路" : "コイルとコンデンサーが並列の回路", g + T(12, 18, "回路" + k, "tx b"));
+  }
+  F.add("acz", (p) => String(p[1] || "1,2").split(",").map(acz).join(""));
+
+  /* ══ aczv：回路1 の電圧の関係（電流を基準にした図・解説）══ */
+  F.add("aczv", function () {
+    const x = 96, y = 74, r = 150, net = 54;
+    let g = L(x, y, 318, y, "gd") + T(320, y - 8, "電流 " + it("I") + " の向き", "tx s", "end");
+    g += arrow(x, y, x + r, y) + T(x + r - 8, y - 9, it("RI") + sub("0"), "tx b", "end");
+    g += arrow(x, y, x, y - 46) + T(x - 9, y - 32, it("ωLI") + sub("0"), "tx b", "end");
+    g += arrow(x, y, x, y + 100) + T(x - 9, y + 92, it("I") + sub("0") + "/" + it("ωC"), "tx b", "end");
+    g += L(x + r, y, x + r, y + net, "gd") + L(x, y + net, x + r, y + net, "gd") + C(x, y + net, 2.6, "el");
+    g += L(x, y, x + r - 3, y + net - 1, "ls") + '<g style="color:var(--pri)">' + head(x + r, y + net, Math.atan2(net, r), 9) + "</g>" + T(x + r + 6, y + net + 10, it("V") + sub("0"), "tx b c1");
+    const a = Math.atan2(net, r);
+    g += P("M" + (x + 46) + " " + y + "A46 46 0 0 1 " + f1(x + 46 * Math.cos(a)) + " " + f1(y + 46 * Math.sin(a)), "ar") + T(x + 54, y + 14, "φ", "lb");
+    return svg(340, 190, "直列の回路の電圧の関係", g + T(170, 186, "電圧は、電流より φ だけおくれる（電流が φ だけ進む）", "tx s", "middle"));
+  });
+
+  /* ══ aczg：角周波数 ω と電流の最大値 I₀ のグラフ（ア・イ・ウ）══ */
+  F.add("aczg", function () {
+    const one = (x0, nm, fn, w0) => {
+      const y0 = 108, X = (t) => x0 + t * 27;
+      return axes(x0, y0, x0 + 88, 34) + P(line((t) => [X(t), y0 - 60 * fn(t)], 0.02, 3.1, 120), "ls") + (w0 ? L(X(1), y0, X(1), y0 - 60 * Math.max(fn(1), 0.02), "gd") : "") +
+        T(x0 + 44, 18, nm, "tx b", "middle") + T(x0 - 4, 38, it("I") + sub("0"), "tx s", "end") + T(x0 + 92, y0 + 14, it("ω"), "tx s", "end") + T(x0 - 4, y0 + 12, "O", "tx s", "end");
+    };
+    const a = (t) => 1 / Math.sqrt(1 + 5 * (t - 1 / t) * (t - 1 / t));
+    const b = (t) => { const v = 1 / t - t; return Math.abs(v) < 1e-6 ? 0 : 1 / Math.sqrt(1 + 0.7 / (v * v)); };
+    const c = (t) => t / Math.sqrt(t * t + 1.2);
+    return svg(340, 126, "角周波数と電流の最大値のグラフ", one(26, "ア", a, 1) + one(138, "イ", b, 0) + one(250, "ウ", c, 0));
   });
 })();

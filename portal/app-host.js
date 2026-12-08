@@ -16,12 +16,11 @@ import * as store from '../core/store.js';
 import * as bond from '../core/bond.js';
 import * as appdata from '../core/appdata.js';
 import { BUILD, IS_DEV } from '../core/config.js';
+import * as swc from '../core/swc.js';
 import { esc } from '../ui/dom.js';
 
-/** ★ 2026-12-01 段階5：アプリのファイルがこの端末に入っているか（Service Worker の置き場） */
-async function hasApp(a) {
-  try { return 'caches' in window && !!(await caches.match(new URL(a.path, document.baseURI).href)); } catch { return false; }
-}
+/** ★ 2026-12-01 段階5：アプリ（公式サイト）のファイルがこの端末に**全部**入っているか（Service Worker に聞く・★ 2026-12-09 前は入口のファイルだけを見ていた） */
+const hasApp = (a) => swc.has(a.path.startsWith('apps/') ? 'app:' + a.path.split('/')[1] : 'sites').catch(() => false);
 /** ★ 2026-12-01 段階5「通信できないときの画面」（第7回 Q3）：通信できず、アプリもまだダウンロードしていないとき。もどる／もう一度（つながったら自動で開く）
  *  手元の試験では localStorage の x2dev.offApp に何か入れると、この画面になる */
 async function offline(el, a, exit, retry) {
@@ -31,8 +30,8 @@ async function offline(el, a, exit, retry) {
   el.innerHTML = `<div class="ah-offb">
       <img class="x-appic" src="${icon}" alt="">
       <h2>${esc(a.name)}</h2>
-      ${emptyHTML('off', 'このアプリはまだこの端末に入っていないため、通信できないときは開けません。')}
-      <p class="ah-offn">通信できるときに「メニュー → この端末の状態 → 更新とダウンロード」でダウンロードしておくと、電波がなくても遊べます。つながったら自動で開きます。</p>
+      ${emptyHTML('off', 'まだ全部はこの端末に入っていないため、通信できないときは開けません。')}
+      <p class="ah-offn">通信できるときに XEVARION II をひらいておくと、自動で全部ダウンロードします（進みぐあいは「メニュー → この端末の状態 → 更新とダウンロード」）。つながったら自動で開きます。</p>
       <div class="ah-offa"><button type="button" class="x-btn secondary" data-x="back">もどる</button><button type="button" class="x-btn primary" data-x="retry">もう一度</button></div>
     </div>`;
   el.addEventListener('click', (e) => {

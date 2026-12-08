@@ -1,4 +1,4 @@
-// XEVARION II — お財布（残高と両替・ショップの今日のチケット）
+// XEVARION II — お財布（残高と両替・今日のチケット）。★ 2026-12-09 ショップは別の画面になった（portal/shop.js・ホームから）。この板は、上のお金の札やガチャから開く両替
 // ★ ショップは両替＋今日のチケット（ガチャチケットを1日1枚まで 800 XEVA・2026-11-24 第5回で決定）。お財布の中に置く
 // ★ 2026-12-02 両替は「ジェムの数を自分で選ぶ（−・＋・数を入れる・スライダー・1/10/100/最大）→ 両替する → 確かめ（ask）」（ご指定）。
 //   前は 200／1,000／10,000／ぜんぶ の4つのボタンで、押すとすぐ両替していた。
@@ -18,6 +18,7 @@ addWords({
   'shop.dtDone': '今日は買いました',
   'shop.dtOk': 'ガチャチケットを1枚買いました',
   'wallet.title': 'お財布',
+  'wallet.exTitle': '両替',
   'wallet.exDone': 'ジェム {n} に両替しました',
   'wallet.exShort': 'XEVA が足りません',
   'wallet.pick': '両替するジェムの数',
@@ -45,7 +46,7 @@ export function balancesHTML() {
 
 const QUICK = [1, 10, 100];
 
-/** @param {{need?: number}} [o] need＝はじめに選んでおくジェムの数（ガチャで足りない数） */
+/** @param {{need?: number, only?: boolean}} [o] need＝はじめに選んでおくジェムの数（ガチャで足りない数）・only＝両替だけ（ショップから開いたとき＝今日のチケットはショップにある） */
 export async function openWallet(o = {}) {
   await loadCSS('portal/wallet.css');   // 数えらびの見た目（起動では読まない）
   const R = wallet.RATE;
@@ -56,7 +57,7 @@ export async function openWallet(o = {}) {
   const top = () => {
     const w = wallet.get();
     const dt = daily.dailyTicket();
-    return `${balancesHTML()}
+    return o.only ? balancesHTML() : `${balancesHTML()}
       <div class="wl-dt">
         <img src="assets/ui/ticket-128.webp" alt="">
         <div><b>${t('shop.dt')}</b><small>${t('shop.dtNote')}</small></div>
@@ -81,7 +82,7 @@ export async function openWallet(o = {}) {
       <p class="wl-left" data-left></p>
       <button type="button" class="x-btn primary block" data-go>${t('wallet.go')}</button>
     </div>`;
-  const s = openSheet({ title: t('wallet.title'), body: `<div data-top>${top()}</div><p class="mn-note">${t('wallet.exchangeLead')}</p>${pick}` });
+  const s = openSheet({ title: o.only ? t('wallet.exTitle') : t('wallet.title'), body: `<div data-top>${top()}</div><p class="mn-note">${t('wallet.exchangeLead')}</p>${pick}` });
   const b = s.el.querySelector('.x-sheet-b');
   const $ = (q) => b.querySelector(q);
   const inp = $('[data-n]');

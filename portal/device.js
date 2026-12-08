@@ -5,14 +5,11 @@
 // ・この端末に入っているもの：本体・アプリ7本・大きな絵などが、オフラインで使えるだけ入っているか（Service Worker の保存）。
 //   アプリごとに「ダウンロード」・「すべてダウンロード」（sw.js の message 'status'／'get'・core/swc.js の ask）
 // ・手元の試験（8800・BUILD 'dev'）では SW を使わないので、版と「手元の試験モード」だけを出す
-// ★ 2026-12-01 ご指定「更新のときに、全部のアプリをオフライン用にダウンロードも選べるように」
-//   openUpdate()＝「新しい版があります」の板（boot.js の showUpdate から）に「全部まとめてダウンロード」のスイッチ（前に選んだ値を覚える・
-//   まだ選んでいなければ、いまアプリが全部入っている端末だけ ON）。あと何 MB かは待っている新しい版の SW に聞く（swc.askWaiting）。
-//   ダウンロード中の組は、この板の表とも共有（busy）
-// ★ 2026-12-07 ご指定「更新する・アプリもダウンロードにチェックを入れても、サイトなどのダウンロードが全部は済まない」
-//   真因：まとめてダウンロードがアプリの組（app:*）だけで、公式サイトとキャラの大きな絵（lazy・107ファイル 約7MB）が入っていなかった
-//   → downloadAll()＝足りない組を全部（本体 → アプリ → 公式サイト sites → 絵 lazy）。1組ずつ順に取り、終わったら入りぐあいを確かめて、
-//   足りなければもう2回までやり直す。途中で切れても、画面にもどったとき・通信がもどったときに続きから（core/swc.js の auto）
+// ★★ 2026-12-09 ご指定「更新がうまくいっていないと、オフラインで開けない。オンラインのときに全部ダウンロードする形に」
+//   ・新しい版は、Service Worker が**全部**（本体・アプリ・公式サイト・絵）受け取ってから「更新する」を聞く（openUpdate・sw.js と core/swc.js の頭に説明）。
+//     受け取っているあいだは、下に進みぐあいの札（watchInstall）。前の「全部まとめてダウンロード」のスイッチ（2026-12-01）はなくした＝いつも全部
+//   ・はじめて入れた端末など、この版のものがまだ全部は入っていないときは、通信できるときに自動で取る（downloadAll：本体 → アプリ → 公式サイト sites → 絵 lazy。
+//     1組ずつ順に取り、終わったら入りぐあいを確かめて、足りなければもう2回までやり直す。途中で切れても、画面にもどったとき・通信がもどったときに続きから）
 import { t, addWords } from '../core/i18n.js';
 import { VERSION, BUILD } from '../core/config.js';
 import * as swc from '../core/swc.js';
@@ -22,20 +19,20 @@ import { ico } from '../ui/icons.js';
 import { esc, loadCSS } from '../ui/dom.js';
 import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
+import { showLoading } from '../ui/loading.js';
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
-  'upd.title': '新しい版があります',
-  'upd.body': '更新すると、最新の XEVARION II になります（数秒で終わります）。古い版のままだと、アプリや記録がうまく動かないことがあります。',
+  'upd.title': '新しい版の準備ができました',
+  'upd.body': '新しい版のダウンロードが、全部終わりました。更新すると、最新の XEVARION II になります（数秒で終わります）。',
+  'upd.note': 'アプリも公式サイトもキャラの絵も、全部入っています。更新のあと、電波がなくても使えます。',
   'upd.go': '更新する',
   'upd.later': 'あとで',
-  'upd.apps': '全部まとめてダウンロード',
-  'upd.appsNote': 'アプリ{n}本・公式サイト・キャラの絵などを、更新のあと裏で入れます。電波がなくても使えます',
-  'upd.appsSize': 'アプリ{n}本・公式サイト・キャラの絵などを、更新のあと裏で入れます（あと {mb}）。電波がなくても使えます',
-  'upd.appsIn': 'アプリ{n}本・公式サイト・キャラの絵などは、もう全部入っています',
+  'upd.inst': '新しい版をダウンロード中',
   'upd.dlBusy': 'ダウンロード中：{name}',
   'upd.dlDone': '全部入りました（電波がなくても使えます）',
   'upd.dlFail': 'ダウンロードできなかったものがあります（押して、もう一度）',
+  'upd.dlFull': 'この端末の空きが足りません（全部は入りませんでした）',
   'dv.title': '更新とダウンロード',
   'dv.here': 'この端末',
   'dv.latest': 'いちばん新しい版',
@@ -43,8 +40,10 @@ addWords({
   'dv.check': '新しい版を確かめる',
   'dv.checking': '確かめています…',
   'dv.st.latest': 'いちばん新しい版です',
-  'dv.st.waiting': '新しい版の準備ができました',
-  'dv.st.installing': '新しい版を受け取っています…',
+  'dv.st.waiting': '新しい版の準備ができました（全部ダウンロードずみ）',
+  'dv.st.installing': '新しい版をダウンロードしています…',
+  'dv.st.instP': '新しい版をダウンロードしています… {p}%（{a} / {b}）',
+  'dv.st.stopped': '新しい版のダウンロードが途中で止まりました。通信できるときに、続きから受け取ります（いまの版はそのまま使えます）',
   'dv.st.offline': '通信できないので確かめられません',
   'dv.st.dev': '手元の試験モード（直したものがいつもそのまま出ます）',
   'dv.st.none': 'このブラウザは、更新とオフラインのしくみ（Service Worker）が使えません',
@@ -54,7 +53,7 @@ addWords({
   'dv.appOn': 'ホーム画面から開いています',
   'dv.appOff': 'ブラウザで開いています',
   'dv.dl': 'この端末に入っているもの',
-  'dv.dlNote': 'アプリと公式サイトは、はじめて開いたときに自動で入ります。先にダウンロードしておくと、電波のないところでも使えます。',
+  'dv.dlNote': '通信できるときに、全部自動でダウンロードします。新しい版も、全部そろってから入れかわります。全部入っていれば、電波のないところでも使えます。',
   'dv.g.shell': '本体（ホーム・ガチャ・キャラなど）',
   'dv.g.sites': '公式サイト',
   'dv.g.lazy': 'キャラの大きな絵など',
@@ -64,8 +63,6 @@ addWords({
   'dv.get': 'ダウンロード',
   'dv.getting': 'ダウンロード中… {p}%',
   'dv.wait': '順番を待っています',
-  'dv.auto': '更新のたびに、全部ダウンロード',
-  'dv.autoNote': '新しい版になったら、アプリ・公式サイト・絵を自動で入れます',
   'dv.all': 'すべてダウンロード（あと {mb}）',
   'dv.allDone': 'すべて入っています',
   'dv.fail': 'ダウンロードできなかったものがあります。電波のよいところでもう一度ためしてください',
@@ -80,9 +77,6 @@ const hhmm = (ms) => new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit',
 const bkey = (b) => String(b || '').split('-').map((x) => Number(x) || 0);
 const newer = (a, b) => { const x = bkey(a), y = bkey(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 
-const appGroups = (G) => Object.keys(G || {}).filter((g) => g.startsWith('app:'));
-const appCount = () => APPS.filter((a) => a.path).length;
-
 // ---- ダウンロードの列（この板のボタンと、更新のあとの自動ダウンロードで共有・1組ずつ順に） ----
 const busy = {};              // 組 → 0〜1（順番を待っている組は 0）
 let now = '';                 // いま取っている組
@@ -92,22 +86,24 @@ const busySubs = new Set();
 const emitBusy = () => { for (const f of [...busySubs]) { try { f(); } catch (e) { console.error(e); } } };
 /** 全部入っているか */
 const allIn = (G) => Object.values(G || {}).every((s) => s.have >= s.n);
-/** 組を1つずつダウンロード（SW の 'get'）。{ bad: うまくいかなかった組の数 } */
+/** 組を1つずつダウンロード（SW の 'get'）。{ bad: うまくいかなかった組の数, full: 端末の空きが足りない } */
 function fetchGroups(groups) {
   for (const g of groups) busy[g] ??= 0;
   emitBusy();
   const run = async () => {
     let bad = 0;
+    let full = false;
     for (const g of groups) {
       now = g;
-      const r = await swc.ask({ t: 'get', groups: [g] }, (p) => { busy[g] = p.total ? p.done / p.total : 1; emitBusy(); });
+      const r = await swc.ask({ t: 'get', groups: [g] }, (p) => { busy[g] = p.all ? p.bytes / p.all : p.total ? p.done / p.total : 1; emitBusy(); });
       if (r && r.groups) state = r;
       if (!r || r.t === 'error' || r.bad) bad++;
+      if (r && r.full) full = true;
       delete busy[g];
       emitBusy();
     }
-    if (state && allIn(state.groups)) swc.appsDone();
-    return { bad };
+    if (state && allIn(state.groups)) swc.fullDone();
+    return { bad, full };
   };
   const p = queue.then(run);
   queue = p.catch(() => {});
@@ -136,78 +132,74 @@ function pillHide(ms) {
   pillTimer = setTimeout(() => { if (pillEl) pillEl.classList.remove('show'); }, ms);
 }
 
-/** 全部まとめてダウンロード（更新のあと・自動）：足りない組を全部。全部入ったら印を消す（swc.appsDone）。true＝全部入った */
+/** 全部まとめてダウンロード（自動・core/swc.js の fill から）：足りない組を全部。全部入ったら、その版を覚える（swc.fullDone）。true＝全部入った */
 let dlRun = null;
 export function downloadAll() {
   if (dlRun) return dlRun;
   dlRun = (async () => {
     let shown = false;
+    let full = false;
     for (let i = 0; ; i++) {
       const st = await swc.ask({ t: 'status' });
-      if (!st || !st.groups) break;                        // まだ SW が答えない（印は残す＝次のときにやり直す）
+      if (!st || !st.groups) break;                        // まだ SW が答えない（次のときにやり直す）
       state = st;
       const G = st.groups;
       const need = rowsOf(G).map((r) => r.g).filter((g) => G[g].have < G[g].n);
       if (!need.length) {
-        swc.appsDone();
+        swc.fullDone();
         if (shown) { pill(t('upd.dlDone'), null, { done: true }); pillHide(3600); }
         return true;
       }
-      if (i >= 3 || navigator.onLine === false) break;     // 3回ためしてもだめなら、あとで
+      if (i >= 3 || full || navigator.onLine === false) break;     // 3回ためしてもだめなら、あとで
       shown = true;
       const rest = (g) => Math.max(1, G[g].bytes - G[g].haveBytes);
       const all = need.reduce((a, g) => a + rest(g), 0);
       const draw = () => pill(t('upd.dlBusy', { name: nameOf(now || need[0]) }), need.reduce((a, g) => a + rest(g) * (g in busy ? busy[g] : 1), 0) / all);
       busySubs.add(draw);
-      try { await fetchGroups(need); } finally { busySubs.delete(draw); }
+      try { full = (await fetchGroups(need)).full; } finally { busySubs.delete(draw); }
     }
-    if (shown) { pill(t('upd.dlFail'), null); pillHide(6000); }
+    if (shown) { pill(t(full ? 'upd.dlFull' : 'upd.dlFail'), null); pillHide(6000); }
     return false;
   })().finally(() => { dlRun = null; });
   return dlRun;
 }
 
-/** 「新しい版があります」の板（更新する／あとで＋全部まとめてダウンロード） */
+/** 新しい版を受け取っているあいだの札（boot.js から1回だけ）。受け取り終わったら消える（「更新する」の板が出る） */
+let instOn = false;
+export function watchInstall() {
+  if (instOn) return;
+  instOn = true;
+  let shown = false;
+  const draw = () => {
+    const p = swc.info().inst;
+    if (p && p.total) {
+      shown = true;
+      pill(t('upd.inst'), p.all ? p.bytes / p.all : p.done / p.total);
+    } else if (shown) { shown = false; pillHide(400); }
+  };
+  swc.onState(draw);
+  draw();
+}
+
+/** 「新しい版の準備ができました」の板（更新する／あとで）。★ 2026-12-09：もう全部入っている（選ぶものはない） */
 const CSS = 'portal/device.css';   // 2つの板の見た目（起動では読まない・2026-12-03）
 let updOpen = null;
+function go() {
+  const L = showLoading({ delay: 0 });
+  if (!swc.applyUpdate()) L.done();
+}
 export async function openUpdate() {
   await loadCSS(CSS);
   if (updOpen) return updOpen;
-  let apps = swc.appsPref();
-  let touched = apps !== null;   // 自分で選んだことがあるか（無ければ、いまの入りぐあいで決める）
-  const n = appCount();
-  const row = () => `<div class="x-row dv-upa"><div><b>${t('upd.apps')}</b><small data-upa-note>${t('upd.appsNote', { n })}</small></div>
-      <button type="button" class="x-switch${apps ? ' on' : ''}" data-upa role="switch" aria-checked="${!!apps}" aria-label="${t('upd.apps')}"></button></div>`;
   updOpen = openSheet({
     title: t('upd.title'),
-    body: `<p class="dv-upb">${t('upd.body')}</p>${row()}`,
+    body: `<p class="dv-upb">${t('upd.body')}</p><p class="dv-upn">${ico('check')}<span>${t('upd.note')}</span></p>`,
     actions: [{ label: t('upd.later'), kind: 'secondary', value: false }, { label: t('upd.go'), kind: 'primary', value: true }],
   });
   const s = updOpen;
-  const sw = () => s.el.querySelector('[data-upa]');
-  const setSw = (v) => { apps = !!v; const b = sw(); if (b) { b.classList.toggle('on', apps); b.setAttribute('aria-checked', String(apps)); } };
-  s.el.addEventListener('click', (e) => {
-    if (!e.target.closest('.dv-upa')) return;   // 行のどこを押しても切りかえ
-    touched = true;
-    setSw(!apps);
-  });
-  // まだ選んだことがなければ：いまアプリが全部入っている端末は ON（更新で変わったぶんを取り直して、オフラインのままにする）
-  if (!touched) swc.ask({ t: 'status' }).then((r) => {
-    if (touched || !r || !r.groups) return;
-    const gs = appGroups(r.groups);
-    setSw(gs.length > 0 && gs.every((g) => r.groups[g].have >= r.groups[g].n));
-  });
-  // あと何 MB か（待っている新しい版の一覧で、この端末に足りないもの。本体は「更新する」の前にもう受け取ってある）
-  swc.askWaiting({ t: 'status' }).then((r) => {
-    const note = s.el.querySelector('[data-upa-note]');
-    if (!note || !r || !r.groups) return;
-    const rest = Object.entries(r.groups).reduce((a, [g, s]) => a + (g === 'shell' ? 0 : Math.max(0, (s.bytes || 0) - (s.haveBytes || 0))), 0);
-    note.textContent = rest > 0 ? t('upd.appsSize', { n, mb: size(rest) }) : t('upd.appsIn', { n });
-  });
   s.closed.then((v) => {
     updOpen = null;
-    if (v === true) swc.applyUpdate({ apps: !!apps });
-    else if (touched) swc.setAppsPref(apps);   // 「あとで」でも、スイッチの選んだ値は覚える
+    if (v === true) go();
   });
   return s;
 }
@@ -233,9 +225,6 @@ export async function openDevice() {
   let latestTried = false;
   let noCtl = false;
   let est = null;           // 保存の使用量
-  let upApps = swc.appsPref() ?? false;   // ★ 2026-12-01 更新のときに全部まとめてダウンロード（更新の板と同じ覚え）
-  const upRow = (label, note) => `<div class="x-row dv-upa" data-dv="upApps"><div><b>${label}</b><small>${note}</small></div>
-      <button type="button" class="x-switch${upApps ? ' on' : ''}" role="switch" aria-checked="${upApps}" aria-label="${label}"></button></div>`;
 
   function verPart() {
     const I = swc.info();
@@ -244,10 +233,12 @@ export async function openDevice() {
     if (I.dev) { cls = 'dev'; msg = t('dv.st.dev'); }
     else if (!I.enabled) { cls = 'dev'; msg = t('dv.st.none'); }
     else if (I.waiting) { cls = 'new'; msg = t('dv.st.waiting'); }
+    else if (I.inst && I.inst.all) { cls = 'busy'; msg = t('dv.st.instP', { p: Math.floor((100 * I.inst.bytes) / I.inst.all), a: size(I.inst.bytes), b: size(I.inst.all) }); }
     else if (I.installing) { cls = 'busy'; msg = t('dv.st.installing'); }
+    else if (I.stopped) { cls = 'off'; msg = t('dv.st.stopped'); }
     else if (I.checking) { cls = 'busy'; msg = t('dv.checking'); }
     else if (latest && newer(latest.build, BUILD)) { cls = 'busy'; msg = t('dv.st.behind', { b: latest.build }); }
-    else if (I.failed || (latestTried && !latest && navigator.onLine === false)) { cls = 'off'; msg = t('dv.st.offline'); }
+    else if (I.failed || (latestTried && !latest)) { cls = 'off'; msg = t('dv.st.offline'); }
     const icon = { ok: 'check', new: 'star', busy: 'sync', off: 'info', dev: 'info' }[cls];
     return `<div class="dv-sec">
       <div class="dv-ver">
@@ -255,8 +246,7 @@ export async function openDevice() {
         <div><small>${t('dv.latest')}</small><b>${I.dev ? '—' : latest ? esc(latest.build) : latestTried ? '—' : '…'}</b><span>${latest && latest.at ? esc(String(latest.at).slice(0, 16).replace('T', ' ')) : ''}</span></div>
       </div>
       <p class="dv-st ${cls}">${ico(icon)}<span>${msg}</span></p>
-      ${I.waiting ? `${upRow(t('upd.apps'), t('upd.appsNote', { n: appCount() }))}
-        <button type="button" class="x-btn primary block" data-dv="apply">${ico('sync')}${t('dv.go')}</button>` : ''}
+      ${I.waiting ? `<button type="button" class="x-btn primary block" data-dv="apply">${ico('sync')}${t('dv.go')}</button>` : ''}
       ${I.enabled && !I.dev ? `<button type="button" class="x-btn secondary block small" data-dv="check" ${I.checking ? 'disabled' : ''}>${I.checking ? t('dv.checking') : t('dv.check')}</button>
         ${I.lastOk ? `<p class="mn-note">${t('dv.checked', { t: hhmm(I.lastOk) })}</p>` : ''}` : ''}
     </div>`;
@@ -298,7 +288,7 @@ export async function openDevice() {
       ? `<button type="button" class="x-btn primary block" data-dv="all" ${anyBusy ? 'disabled' : ''}>${ico('install')}${t('dv.all', { mb: size(restB) })}</button>`
       : `<p class="dv-st ok">${ico('check')}<span>${t('dv.allDone')}</span></p>`;
     const use = est && est.quota ? `<p class="mn-note">${t('dv.use', { u: size(est.usage || 0), q: size(est.quota) })}</p>` : '';
-    return `<div class="dv-sec">${head}${list}${all}${I.waiting ? '' : upRow(t('dv.auto'), t('dv.autoNote'))}${use}</div>`;
+    return `<div class="dv-sec">${head}${list}${all}${use}</div>`;
   }
 
   const body = () => `<div class="dv">${verPart()}${appPart()}${dlPart()}</div>`;
@@ -314,7 +304,7 @@ export async function openDevice() {
     if (!swc.info().enabled) return;
     const r = await swc.ask({ t: 'status' });
     if (!alive) return;
-    if (r && r.groups) { state = r; noCtl = false; if (allIn(r.groups)) swc.appsDone(); } else if (!r) noCtl = true;
+    if (r && r.groups) { state = r; noCtl = false; if (allIn(r.groups)) swc.fullDone(); } else if (!r) noCtl = true;
     try { est = await navigator.storage?.estimate?.(); } catch { est = null; }
     paint();
   }
@@ -335,8 +325,7 @@ export async function openDevice() {
     const x = e.target.closest('[data-dv]');
     if (!x) return;
     const k = x.dataset.dv;
-    if (k === 'upApps') { upApps = !upApps; swc.setAppsPref(upApps); paint(); }
-    if (k === 'apply') swc.applyUpdate({ apps: upApps });
+    if (k === 'apply') go();
     if (k === 'check') { await swc.checkNow(); await loadLatest(); }
     if (k === 'install') import('./install.js').then((m) => m.openInstall());
     if (k === 'get' && busy[x.dataset.g] === undefined) get([x.dataset.g]);

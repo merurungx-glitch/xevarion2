@@ -1,4 +1,4 @@
-// XEVARION II — 画面の一覧（public＝サインインしなくても開ける・tab＝下のタブに出る画面）
+// XEVARION II — 画面の一覧（public＝サインインしなくても開ける・tab＝下のタブに出る画面・sub＝タブの画面から開く奥の画面）
 export const ROUTES = {
   title: { public: true, load: () => import('./title.js') },
   auth: { public: true, load: () => import('./auth.js') },
@@ -8,6 +8,7 @@ export const ROUTES = {
   gacha: { tab: 'gacha', load: () => import('./gacha.js') },
   chara: { tab: 'chara', load: () => import('./chara.js') },
   menu: { tab: 'menu', load: () => import('./menu.js') },
+  shop: { tab: 'home', sub: true, load: () => import('./shop.js') }, // ★ 2026-12-09 ショップ（ホームから・#/shop/gold・#/shop/silver）
   lobby: { load: () => import('./lobby.js') },
   profile: { load: () => import('./profile.js') }, // ★ 2026-12-01 段階4：ID カード・称号と実績（#/profile・/title・/rec）
   admin: { load: () => import('./admin.js') }, // 運営の管理画面（運営のアカウントだけ・メニューの「運営」から）

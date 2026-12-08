@@ -197,7 +197,7 @@ export async function mount(el, { go }) {
       </div>
       <h3 class="ad-h">お財布</h3>
       <div class="ad-dl ad-dl2">
-        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('ガチャチケット', fmt(w.ticket))}${row('オービット', fmt(orbit.pt))}
+        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('ガチャチケット', fmt(w.ticket))}${row('ゴールドチケット', fmt(orbit.gold))}${row('シルバーチケット', fmt(orbit.silver))}${orbit.pt > 0 ? row('オービット（引きかえ前）', fmt(orbit.pt)) : ''}
       </div>
       <h3 class="ad-h">キャラ（${S.meet} / ${S.charsAll} 人・完凸 ${S.max} 人）</h3>
       <div class="ad-chs">${charsHTML}</div>

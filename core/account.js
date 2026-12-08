@@ -2,6 +2,9 @@
 // ・アカウントが無いと遊べない（タイトル → サインイン／アカウントを作る）
 // ・サインインしたら、その人の置き場（store.useUser）に切りかえて同期を始める
 // ・新しい端末でサインインしたときは、クラウドを読み終えてから画面を決める（最初の10連の判定がずれないように）
+// ★ 2026-12-09 電波がない・弱いとき：前にこの端末でサインインした人（who）なら、サインインの確かめ（Firebase）を待たずに、この端末の記録で始める
+//   （前は、確かめのプログラムが取れないとサインインの画面になり、電波が弱いと「準備しています…」のまま長く待った）。
+//   確かめが終わったら、いつもどおり同期が始まる（それまでに書いたものは「未送信」の印で残っている）
 import * as store from './store.js';
 import * as sync from './sync.js';
 import { backend } from './backend/index.js';
@@ -11,6 +14,7 @@ import { grantWelcome } from './gacha.js';
 
 store.define('profile', { kind: 'lww', def: null }); // { name }
 store.define('lastId', { scope: 'device', def: '' }); // サインインの欄に前回の ID を入れておく
+store.define('who', { scope: 'device', def: null }); // この端末でサインインしている人 { uid, id }（電波がないときに使う・サインアウトしたら消す）
 store.define('analytics', { scope: 'device', def: true }); // 利用状況の送信（公開版だけ）
 
 let be = null;
@@ -39,34 +43,58 @@ function adopt(u) {
   user = u;
   store.useUser(u.uid);
   store.set('lastId', u.id);
+  store.set('who', { uid: u.uid, id: u.id });
   if (syncedUid !== u.uid) {
     syncedUid = u.uid;
     syncP = sync.start(be, u.uid).catch((e) => console.warn(e));
   }
 }
 
+/** 確かめを待たずに、前にこの端末でサインインした人で始める（もう始まっていれば何もしない） */
+function useWho(w) {
+  if (ready || !w || !w.uid) return false;
+  user = { uid: w.uid, id: w.id };
+  store.useUser(w.uid);
+  ready = true;
+  readyResolve(user);
+  emit();
+  return true;
+}
+
+let linked = null;   // 裏方の準備（1回だけ・できなければ次にもう一度）
+function connect() {
+  linked ||= be.init().then(() => {
+    be.onAuth((u) => {
+      if (u) adopt(u);
+      else {
+        sync.stop();
+        syncedUid = null;
+        user = null;
+        store.useUser(null);
+        store.set('who', null);
+      }
+      if (!ready) { ready = true; readyResolve(user); }
+      emit();
+    });
+    return true;
+  }).catch((e) => {
+    console.error('backend: 準備できませんでした', e);
+    linked = null;
+    return false;
+  });
+  return linked;
+}
+
 export async function start() {
   be = await backend();
-  try {
-    await be.init();
-  } catch (e) {
-    console.error('backend: 準備できませんでした', e);
-    ready = true;
-    readyResolve(null);
-    emit();
-    return;
-  }
-  be.onAuth((u) => {
-    if (u) adopt(u);
-    else {
-      sync.stop();
-      syncedUid = null;
-      user = null;
-      store.useUser(null);
-    }
-    if (!ready) { ready = true; readyResolve(user); }
-    emit();
-  });
+  const w = store.get('who');
+  if (w && w.uid) setTimeout(() => useWho(w), navigator.onLine === false ? 1500 : 6000);
+  if (await connect()) return;
+  addEventListener('online', () => setTimeout(connect, 800));
+  if (useWho(w) || ready) return;
+  ready = true;
+  readyResolve(null);
+  emit();
 }
 
 export const checkId = (id) => (ID_RULE.test(id) ? '' : t('err.idFormat'));

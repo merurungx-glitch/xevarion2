@@ -45,7 +45,7 @@ function depth(name, params) {
   const R = ROUTES[name];
   if (!R || R.public || name === 'first') return -1;
   if (R.app) return 2;
-  if (R.tab) return params.length ? 1 : 0;
+  if (R.tab) return params.length || R.sub ? 1 : 0;
   return 1;
 }
 function motion(a, ap, b, bp) {
@@ -57,6 +57,7 @@ function motion(a, ap, b, bp) {
   return a === b ? '' : 'fade';
 }
 
+let swap = false;   // 別のタブで新しい版に入れかわった（swc の onSwap）
 router.configure({
   routes: ROUTES,
   onShow: (name, R) => {
@@ -66,6 +67,7 @@ router.configure({
   loading: () => showLoading({ delay: 400 }), // 画面の読みこみが 0.4 秒をこえたらロード画面（C）
   motion, // ★ 2026-12-01 段階5：画面の切りかわりの向き
   guard(name, params) {
+    if (swap && router.currentName()) { swap = false; location.reload(); }   // 別のタブで更新した＝次の画面を開く前に読みなおす（古い画面に新しいファイルを混ぜない）
     const R = ROUTES[name];
     const signed = !!account.current();
     if (!R.public && !signed) {
@@ -90,9 +92,9 @@ party.onGift(({ sum, apps }) => {
 // ★ アプリで遊んでいるあいだ・サインインの画面では聞かない（もどったときに聞く）
 // ★ 2026-12-02 夜 ご指定「起動時に、オンラインで最新でないときは更新の表示を毎度」：タイトルでも聞く（起動ロゴと絵が出てから）・
 //   「あとで」のあとも、ひらき直したら（1分以上裏にいて戻ったら・swc の onResume）また聞く。前は「あとで」でその起動中はもう聞かなかった
+// ★★ 2026-12-09 ご指定「オンラインのときに、全部ダウンロードする形に」：新しい版は全部受け取ってから聞く（sw.js・swc.js）＝前のスイッチはなくした
 let updGo = null;
 let updAsked = false;
-// ★ 2026-12-01 ご指定：板に「全部まとめてダウンロード」のスイッチ（portal/device.js の openUpdate）。押したら swc.applyUpdate({ apps })
 function showUpdate() {
   const name = router.currentName();
   if (!updGo || updAsked || name === 'app' || name === 'auth' || name === '') return;
@@ -107,11 +109,19 @@ account.start().then(() => {
   if (!IS_DEV && store.get('analytics') !== false) setTimeout(() => account.analytics(true), 8000);
   // Service Worker は起動が落ちついてから（最初の画面の読みこみとぶつけない）
   setTimeout(() => swc.start((go) => { updGo = go; showUpdate(); }, {
-    // ★ 2026-12-01：更新のときに「全部まとめてダウンロード」を選んでいたら、新しい版でダウンロードする（下に進みぐあいの札）。★ 2026-12-07 公式サイト・絵も
-    onApps: () => import('../portal/device.js').then((m) => m.downloadAll()).catch((e) => console.warn('dl', e)),
+    // ★ 2026-12-09：この版のもの（アプリ・公式サイト・絵）がまだ全部は入っていない端末は、自動で全部ダウンロードする（サインインしてから・下に進みぐあいの札）
+    onFill: () => { if (account.current()) import('../portal/device.js').then((m) => m.downloadAll()).catch((e) => console.warn('dl', e)); },
     // ★ 2026-12-02 夜：ひらき直したら（1分以上裏にいて戻ったら）もう一度聞く
     onResume: () => { updAsked = false; if (updGo) setTimeout(showUpdate, 800); },
+    onSwap: () => { swap = true; },
   }), 2500);
+  account.onChange((u) => { if (u) setTimeout(swc.fill, 4000); });   // はじめてサインインした端末
+  // 新しい版を受け取っているあいだ、下に進みぐあいの札
+  const offInst = swc.onState(() => {
+    if (!swc.info().inst) return;
+    offInst();
+    import('../portal/device.js').then((m) => m.watchInstall()).catch((e) => console.warn('dl', e));
+  });
   // ★ 2026-11-30 夜 ご指定：MagiDerby の一覧と結果を先に取っておく（開いていなくても・オフラインで見られるように）
   import('../portal/derby-sign.js').then((m) => m.startPrefetch(account.onChange)).catch((e) => console.warn('derby prefetch', e));
   // ★ 2026-11-30 段階3：なかよし度の Lv が上がったときの知らせ（Lv.10 は手紙）

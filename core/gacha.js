@@ -1,17 +1,25 @@
 // XEVARION II — ガチャのしくみ（GRAND DEBUT GACHA ＋ 期間限定のフェス）
 // ・みんなまとめて（案1）：キャラ 6%（3人で等分）・10連の10回目は 20%
 //   ★ 2026-11-25 第7回：翠・愛菜を足して5人（G1）。1人あたりはいまと同じ 2%（10回目 6.7%）になるよう、キャラ 10%・10回目 1/3 に上げた
-// ・それ以外は何も出ない（オービット＋1 だけ）。★ 2026-11-24 第5回の相談で決定（前は XEVA 200〜5,000＝平均 約610 が戻っていた）
-// ・天井：1回ごとにオービット1つ → 100 で好きな子1人
+// ・それ以外は何も出ない（天井のチケット＋1 だけ）。★ 2026-11-24 第5回の相談で決定（前は XEVA 200〜5,000＝平均 約610 が戻っていた）
+// ・天井：1回ごとに天井のチケット1枚 → 100枚で好きな子1人（下の ★ 2026-12-09）
 // ・凸：4人目で完凸（3凸・★ 2026-11-25 ご指定で 4凸→3凸）。完凸のあとに出たらジェム25 に変わる
 // ・最初の10連は、キャラが1人かならず出る（どのガチャでも・最初の1回だけ）
 // ★ 2026-11-29 ご指定：期間限定の HOLY NIGHT FEST（美月:Christmas・愛菜:Christmas＝別仕様の2人）を足した → ガチャは GACHAS の表で複数
 //   ・フェスは 1人あたり 3%（GRAND DEBUT の 1.5倍）・10回目は 1人 10%。値段・天井・完凸のあとのジェムは同じ
-//   ・オービット（天井）はガチャ共通（どのガチャでひいてもたまる・なくならない）。交換できる子は、交換するガチャの子
+//   ・（前は、オービット〔天井〕がガチャ共通だった → ★ 2026-12-09 からゴールド・シルバーの2つ）
 //   ・期間（start〜end・日本の時刻）が終わったフェスは一覧から消え、ひけない・交換できない（出た子はそのまま）
 // ★ 2026-12-02 ご指定：GRAND DEBUT に紗奈・結月を足して7人・**キャラ全体 18%**（1人 約2.57%・10回目は前のまま全体 1/3）。
 //   **キャラが出なかったときに、低い確率でジェム 1・3・5 個**（gems の表＝ひいた回数ぜんぶに対する確率：💎5 1%・💎3 2%・💎1 5%）。
-//   ジェムの回もオービットは +1（どの回も +1）。ひいた記録（glog）はキャラだけのまま
+//   ジェムの回も天井のチケットは +1（どの回も +1）。ひいた記録（glog）はキャラだけのまま
+// ★★ 2026-12-09 ご指定：天井は オービット（ガチャ共通）をやめて、ゴールドチケットとシルバーチケットの2つに
+//   ・期間限定のガチャ（kind: 'fest'）＝ゴールドチケット（期間限定のガチャ全部で共通・ガチャが終わってもなくならない）
+//   ・GRAND DEBUT GACHA（kind: 'always'）＝シルバーチケット
+//   ・1回ひくごとに1枚（キャラが出た回も）・100枚で、そのチケットがもらえるガチャ（いま開いているもの）のピックアップの子1人と交換＝ホームのショップ（portal/shop.js）
+//   ・前のオービットの残りはなくさない：ショップで1つ＝1枚、ゴールドかシルバーに引きかえられる（swapOrbit）
+//   ・記録は前と同じキー 'orbit'（counter）の中の欄：gold・silver＝枚数／n＝ひいた回数（1.7.0 から・実績「ガチャ」で使う）／pt＝前のオービット（1.6.0 までは1回 +1）
+// ★ 2026-12-09 ご指定「期間限定ガチャの中に、恒常キャラをあまり高すぎない確率で」：期間限定のガチャに、恒常の子（GRAND DEBUT GACHA の全員）を合計 4%（EXTRA）で入れた。
+//   ピックアップの確率はそのまま（何も出なかった回から 4% を分ける）・10連の10回目も同じ 4%・ゴールドチケットの交換はピックアップの子だけ
 // ★ 数字は叩き台。変えるときは各ガチャの表（GRAND_DEBUT・HOLY_NIGHT）だけ直せばよい（提供割合の表も同じ数字から作る）
 import * as store from './store.js';
 import * as wallet from './wallet.js';
@@ -58,6 +66,10 @@ export const HOLY_NIGHT = {
   end: '2026-12-26T00:00:00+09:00',   // 12/25 いっぱい（この時刻になったら終わり）
 };
 
+/** ★ 2026-12-09 期間限定のガチャに入る恒常の子：確率の合計（これから足す期間限定のガチャにも自動で入る。ガチャごとに変えるなら、その表に extra: 0.04 のように書く・0 で入れない） */
+const EXTRA = 0.04;
+export const extraOf = (g) => (g && g.kind === 'fest' ? { rate: g.extra ?? EXTRA, chars: GRAND_DEBUT.chars } : { rate: 0, chars: [] });
+
 /** ガチャの一覧（ガチャの画面の並び＝期間限定を先に） */
 export const GACHAS = [HOLY_NIGHT, GRAND_DEBUT];
 export const byId = (id) => GACHAS.find((g) => g.id === id) || null;
@@ -97,7 +109,34 @@ export function cost(n, g = GRAND_DEBUT) {
   return { tickets, gems: (n - tickets) * g.price };
 }
 export const shortBy = (n, g = GRAND_DEBUT) => Math.max(0, cost(n, g).gems - wallet.get().gem);
+/** 天井のチケット（★ 2026-12-09）：絵は img＝小さな印・big＝カードやショップ */
+export const TICKETS = {
+  gold: { id: 'gold', name: 'ゴールドチケット', img: 'assets/ui/gold-128.webp', big: 'assets/ui/gold-360.webp' },
+  silver: { id: 'silver', name: 'シルバーチケット', img: 'assets/ui/silver-128.webp', big: 'assets/ui/silver-360.webp' },
+};
+/** そのガチャでもらえるチケット（期間限定＝gold・いつでも＝silver） */
+export const ticketOf = (g) => (g && g.kind === 'fest' ? 'gold' : 'silver');
+/** 持っているチケットの枚数 */
+export const tickets = (k) => Math.max(0, store.get('orbit')[k] || 0);
+export const onTickets = (fn) => store.on('orbit', fn);
+/** そのチケットで、いま交換できる子 → [{ id, g }]（開いているガチャのピックアップの子。期間限定が開いていなければ gold は空） */
+export function exchangeList(k) {
+  const out = [];
+  for (const g of active()) if (ticketOf(g) === k) for (const id of g.chars) if (!out.some((x) => x.id === id)) out.push({ id, g });
+  return out;
+}
+/** いま、そのチケットで交換できる子がいるか（枚数が足りていて、完凸でない子がいる） */
+export const canExchange = (k) => exchangeList(k).some((x) => tickets(k) >= x.g.pity && copies(x.id) < MAX_COPIES);
+/** 前のオービットの残り（★ 2026-12-09 からはふえない。ショップでチケットに引きかえる） */
 export const orbit = () => Math.max(0, store.get('orbit').pt || 0);
+/** オービット n 個 → ゴールド（シルバー）チケット n 枚。引きかえた数を返す */
+export function swapOrbit(k, n) {
+  n = Math.min(orbit(), Math.floor(Number(n) || 0));
+  if (!TICKETS[k] || n <= 0) return 0;
+  store.add('orbit', 'pt', -n);
+  store.add('orbit', k, n);
+  return n;
+}
 export const firstTenDone = () => !!store.get('gflags').firstTen;
 export const log = () => store.get('glog') || [];
 
@@ -112,6 +151,8 @@ export function pull(n, g = GRAND_DEBUT) {
     return null;
   }
   const guarantee = n === 10 && !firstTenDone();
+  const X = extraOf(g);
+  const oneOf = (a) => a[Math.floor(rnd() * a.length)];
   const out = [];
   for (let i = 0; i < n; i++) {
     const tenth = n === 10 && i === 9;
@@ -119,15 +160,19 @@ export function pull(n, g = GRAND_DEBUT) {
     const u = rnd();
     let hit = u < rate;
     if (guarantee && tenth && !out.some((r) => r.type === 'char')) hit = true;
-    if (hit) { out.push({ type: 'char', id: g.chars[Math.floor(rnd() * g.chars.length)], g: g.id }); continue; }
-    // ★ 2026-12-02 キャラ以外：同じ乱数のつづき（u − rate）でジェム 5・3・1 個を決める＝ふつうの回も10回目も、gems の確率そのまま
-    const gem = gemOf(g, Math.max(0, u - rate));
-    out.push(gem ? { type: 'gem', n: gem, g: g.id } : { type: 'orbit' });
+    if (hit) { out.push({ type: 'char', id: oneOf(g.chars), g: g.id }); continue; }
+    // ピックアップ以外：同じ乱数のつづき（u − rate）で決める＝ふつうの回も10回目も、書いてある確率そのまま
+    //   ★ 2026-12-09 期間限定のガチャの恒常の子 → ★ 2026-12-02 ジェム 5・3・1 個 → チケットだけ
+    const rest = Math.max(0, u - rate);
+    if (rest < X.rate) { out.push({ type: 'char', id: oneOf(X.chars), g: g.id }); continue; }
+    const gem = gemOf(g, rest - X.rate);
+    out.push(gem ? { type: 'gem', n: gem, g: g.id } : { type: 'tk', g: g.id });
   }
-  store.add('orbit', 'pt', n);
+  store.add('orbit', ticketOf(g), n);   // 天井のチケット（ゴールドかシルバー）を1回ごとに1枚
+  store.add('orbit', 'n', n);           // ひいた回数（実績）
   if (guarantee) store.flag('gflags', 'firstTen');
   out.forEach((r) => apply(r, g));
-  addLog(out.filter((r) => r.type === 'char'));   // 記録はキャラだけ（ジェム・オービットは「ひいた記録」に残さない）
+  addLog(out.filter((r) => r.type === 'char'));   // 記録はキャラだけ（ジェム・チケットは「ひいた記録」に残さない）
   pulled(n);
   return out;
 }
@@ -145,8 +190,8 @@ function gemOf(g, v) {
 }
 
 function apply(r, g = GRAND_DEBUT) {
-  if (r.type === 'orbit') return;                                 // キャラ以外：オービット（上でまとめて足した）だけ
-  if (r.type === 'gem') { wallet.add('gem', r.n); return; }       // ★ 2026-12-02 キャラ以外で低い確率のジェム（オービットも +1）
+  if (r.type === 'tk') return;                                    // キャラ以外：天井のチケット（上でまとめて足した）だけ
+  if (r.type === 'gem') { wallet.add('gem', r.n); return; }       // ★ 2026-12-02 キャラ以外で低い確率のジェム（チケットも +1）
   if (r.type === 'xeva') { wallet.add('xeva', r.n); return; }     // （2026-11-24 より前の記録の形）
   const before = copies(r.id);
   if (before >= MAX_COPIES) { r.over = g.overGem; wallet.add('gem', g.overGem); return; }
@@ -157,11 +202,12 @@ function apply(r, g = GRAND_DEBUT) {
   if (!store.get('partner')) setPartner(r.id); // はじめての子はそのままパートナーに
 }
 
-/** 天井：オービット100 で、そのガチャの好きな子1人（完凸の子・期間外のガチャは選べない） */
+/** 天井の交換（ショップ）：そのガチャでもらえるチケット 100枚で、そのガチャの好きな子1人（完凸の子・期間外のガチャは選べない） */
 export function exchangePity(id, g = GRAND_DEBUT) {
   if (!isOpen(g) || !g.chars.includes(id)) return null;
-  if (orbit() < g.pity || copies(id) >= MAX_COPIES) return null;
-  store.add('orbit', 'pt', -g.pity);
+  const k = ticketOf(g);
+  if (tickets(k) < g.pity || copies(id) >= MAX_COPIES) return null;
+  store.add('orbit', k, -g.pity);
   const r = { type: 'char', id, pity: true, g: g.id };
   apply(r, g);
   addLog([r]);
@@ -189,12 +235,14 @@ export function freshChars() {
 export function rates(g = GRAND_DEBUT) {
   const gems = (g.gems || []).map((x) => ({ n: x.n, p: x.p }));   // ★ 2026-12-02 ジェム（ふつうも10回目も同じ確率）
   const gemSum = gems.reduce((s, x) => s + x.p, 0);
+  const X = extraOf(g);
   return {
     each: g.charRate / g.chars.length,
     eachTenth: g.tenthRate / g.chars.length,
     gems,
-    miss: 1 - g.charRate - gemSum,          // キャラ以外（オービット＋1 だけ）
-    missTenth: 1 - g.tenthRate - gemSum,
+    extra: X.rate ? { rate: X.rate, each: X.rate / X.chars.length, chars: X.chars } : null,   // ★ 2026-12-09 期間限定のガチャの恒常の子（ふつうも10回目も同じ）
+    miss: 1 - g.charRate - X.rate - gemSum,          // キャラ以外（天井のチケット＋1 だけ）
+    missTenth: 1 - g.tenthRate - X.rate - gemSum,
   };
 }
 

@@ -41,9 +41,9 @@
   .tt-tap { padding: 12px 22px 12px 28px; border-radius: 99px; background: linear-gradient(90deg, #22b8ff, #3a6bff 45%, #9a3dff); color: #fff; font: 700 14px/1 var(--font-en); letter-spacing: .34em; white-space: nowrap; box-shadow: 0 6px 20px rgba(40, 80, 220, .35); }
   .tt-wait { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 99px; background: rgba(255, 255, 255, .85); color: #26305c; font-size: 12px; font-weight: 800; }
   .tt-wait .x-spin { width: 26px; height: 26px; }
-  .tt-cred { font: 700 9.5px/1.5 var(--font-en); letter-spacing: .2em; color: #24418f; text-align: center; }
+  .tt-cred { font: 700 9.5px/1.5 var(--font-en); letter-spacing: .2em; color: #fff; text-shadow: 0 1px 5px rgba(30, 10, 50, .6); text-align: center; }
   .tt-cred span { margin-left: 10px; }
-  .tt.wide .tt-cred { color: #fff; text-shadow: 0 1px 6px rgba(0, 40, 120, .5); text-align: right; }
+  .tt.wide .tt-cred { text-align: right; }
   /* 横長でせまい窓：TAP TO START は下のまん中（絵の下の白い枠の上）・運営の名前もまん中 */
   .tt.wide.narrow .tt-foot { left: 0; right: 0; bottom: calc(var(--sb) + 26px); align-items: center; }
   .tt.wide.narrow .tt-cred { text-align: center; }
@@ -72,17 +72,86 @@
   @keyframes tt-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @keyframes tt-pulse { 50% { opacity: .55; } }
 
-  /* ===== ロード（C：全身＋ヒント）★ 第6回の刷新：明るい地（空のグラデーション・ななめの帯）に全身をうすく ===== */
-  .fx-load { position: fixed; inset: 0; z-index: 940; background: var(--page); color: var(--text); opacity: 0; transition: opacity .25s; overflow: hidden; }
+  /* ===== ロード（★ 2026-12-09 ご指定で作り直し：おじぎの子・コラム TIPS・動く線。ui/loading.js） =====
+     地は空の青→すみれ→桃（白い髪の子が映える濃さ）。まわる輪・ななめの帯の流れる文字・きらきらは transform だけで動かす（電池） */
+  .fx-load { --ld-x: 50%; --ld-foot: calc(var(--sb) + 246px); --ld-h: min(calc(100% - var(--ld-foot) - var(--st) - 46px), 760px);
+    position: fixed; inset: 0; z-index: 940; overflow: hidden; color: #fff; opacity: 0; transition: opacity .28s; user-select: none; -webkit-user-select: none;
+    background: radial-gradient(90% 42% at 50% 108%, #ffb3dc, rgba(255, 179, 220, 0)), radial-gradient(70% 40% at 100% 0, rgba(150, 110, 255, .55), rgba(150, 110, 255, 0)), linear-gradient(180deg, #3b7cff 0, #5f93ff 26%, #7d8bff 54%, #a37cf6 76%, #e58be4 100%); }
   .fx-load.show { opacity: 1; }
-  .fx-load::before { content: ""; position: absolute; left: -40%; right: -40%; top: calc(var(--st) + 150px); height: 210px; background: var(--band); opacity: .5; transform: rotate(-12deg); }
-  .fx-load .ch { position: absolute; left: 50%; bottom: -5%; translate: -50% 0; height: min(86vh, 860px); width: auto; max-width: none; opacity: .38; }
-  .fx-load .tip { position: absolute; left: 20px; right: 20px; bottom: calc(var(--sb) + 78px); max-width: 520px; margin: 0 auto; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; padding: 12px 16px; box-shadow: var(--shadow); font-size: 13.5px; font-weight: 700; line-height: 1.7; }
-  .fx-load .tip b { display: block; margin-bottom: 4px; font: 800 15px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .2em; color: var(--accent); }
-  .fx-load .bar { position: absolute; left: 20px; right: 20px; bottom: calc(var(--sb) + 46px); max-width: 520px; margin: 0 auto; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .7); overflow: hidden; }
-  .fx-load .bar i { display: block; height: 100%; width: 0; background: var(--grad-btn); border-radius: 99px; transition: width .2s; }
-  .fx-load .bar.ind i { width: 34%; animation: fx-ind 1.2s ease-in-out infinite; }
-  @keyframes fx-ind { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  .ld-bg { position: absolute; inset: 0; }
+  .ld-bg::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(118deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 22px), radial-gradient(44% 30% at var(--ld-x) 44%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); }
+  .ld-band { position: absolute; left: -20%; right: -20%; top: calc(50% - 200px); height: 104px; transform: rotate(-12deg); overflow: hidden; background: linear-gradient(90deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .24) 50%, rgba(255, 255, 255, .06)); border: solid rgba(255, 255, 255, .5); border-width: 1px 0; }
+  .ld-band > div { display: flex; width: max-content; height: 100%; align-items: center; animation: ld-mq 60s linear infinite; }
+  .ld-band span { display: flex; align-items: center; flex: none; font: 800 62px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .04em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.2px rgba(255, 255, 255, .62); }
+  .ld-band s { width: 16px; height: 16px; margin: 0 26px; background: #fff; opacity: .7; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+  .ld-st { position: absolute; background: #fff; clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); animation: ld-tw 3.2s ease-in-out infinite; }
+  /* 舞台：足もと（--ld-foot）に光の床・キャラの高さ（--ld-h）に合わせて輪 */
+  .ld-stage { position: absolute; left: var(--ld-x); bottom: var(--ld-foot); height: var(--ld-h); width: 0; }
+  .ld-ring { position: absolute; left: 0; top: 43%; height: 92%; width: auto; aspect-ratio: 1; max-width: none; translate: -50% -50%; overflow: visible; }
+  .ld-ring.a { animation: ld-rot 46s linear infinite; }
+  .ld-ring.b { animation: ld-rot 30s linear infinite reverse; }
+  .ld-floor, .ld-floor::before, .ld-floor::after { position: absolute; border-radius: 50%; }
+  .ld-floor { left: 0; bottom: 0; height: 15%; aspect-ratio: 5.2; transform: translate(-50%, 50%); background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, .42) 52%, rgba(255, 255, 255, 0) 78%); }
+  .ld-floor::before { content: ""; inset: 8% 9%; border: 1.5px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 5px rgba(255, 255, 255, .16), inset 0 0 0 7px rgba(255, 255, 255, .2); }
+  .ld-floor::after { content: ""; inset: 26% 34%; background: radial-gradient(closest-side, rgba(52, 34, 140, .55), rgba(52, 34, 140, 0)); }
+  /* ★ 2026-12-09 ご指定「足もとのまん中に、まん中が来るように」：絵の中で、くつのまん中は左から 55.3%・くつの前後のまん中は下から 3.4% → そこを床のまん中に合わせる */
+  .ld-ch { position: absolute; left: 0; bottom: 0; height: 100%; aspect-ratio: 393 / 879; transform: translate(-55.3%, calc(3.4% + 14px)); opacity: 0; transition: transform .5s var(--ease), opacity .35s; filter: drop-shadow(0 8px 14px rgba(50, 30, 150, .3)); }
+  .fx-load.show .ld-ch { transform: translate(-55.3%, 3.4%); opacity: 1; }
+  .ld-ch > div { height: 100%; overflow: hidden; }
+  .ld-ch img { width: 400%; max-width: none; height: 100%; opacity: 0; transition: opacity .25s; animation: ld-bow 3.6s step-end infinite; }
+  .ld-ch img.on { opacity: 1; }
+  /* 下：コラム・いまの言葉と％・動く線 */
+  .ld-b { position: absolute; left: 18px; right: 18px; bottom: calc(var(--sb) + 30px); max-width: 540px; margin: 0 auto; }
+  .ld-big { display: none; }
+  .ld-tip { position: relative; min-height: 122px; padding: 27px 20px 14px; border-radius: 22px; background: linear-gradient(180deg, #fff, #f6f3ff); color: #26305c; box-shadow: 0 18px 38px rgba(64, 36, 160, .34), inset 0 0 0 1px #fff; cursor: pointer; transform: translateY(18px); transition: transform .5s var(--ease) .06s; }
+  .fx-load.show .ld-tip { transform: none; }
+  .ld-tip::before { content: ""; position: absolute; inset: 7px; border: 1px solid #e3ddfb; border-radius: 16px; pointer-events: none; }
+  .ld-tip::after { content: ""; position: absolute; right: 18px; bottom: 16px; width: 54px; height: 54px; background: radial-gradient(circle, #cfc5fb 1.3px, transparent 1.6px) 0 0 / 9px 9px; -webkit-mask: linear-gradient(315deg, #000, transparent 70%); mask: linear-gradient(315deg, #000, transparent 70%); pointer-events: none; }
+  .ld-tip .lb { position: absolute; z-index: 1; left: 18px; top: -15px; display: flex; align-items: center; gap: 7px; height: 31px; padding: 0 16px 0 11px; border-radius: 99px; background: linear-gradient(90deg, #2f86ff, #8a6bff 60%, #ff7cc0); color: #fff; font: 800 16px/1 var(--font-disp); letter-spacing: .2em; box-shadow: 0 6px 14px rgba(84, 60, 210, .4), inset 0 0 0 1.5px rgba(255, 255, 255, .75); }
+  .ld-tip .lb svg { width: 14px; height: 14px; fill: #fff; }
+  .ld-tip .no { position: absolute; right: 20px; top: 15px; font: 700 11.5px/1 var(--font-disp); letter-spacing: .12em; color: #a39bd6; }
+  .ld-tip h4 { margin: 0 0 3px; font-size: 16px; font-weight: 900; line-height: 1.45; transition: opacity .18s, transform .18s; }
+  .ld-tip p { position: relative; z-index: 1; margin: 0; word-break: auto-phrase; text-wrap: pretty; font-size: 13.5px; font-weight: 700; line-height: 1.65; color: #5a6496; transition: opacity .18s, transform .18s; }
+  .ld-tip.chg h4, .ld-tip.chg p { opacity: 0; transform: translateX(-10px); }
+  .ld-cap { display: flex; align-items: flex-end; justify-content: space-between; height: 24px; margin: 13px 4px 8px; font: 800 15px/1 var(--font-disp); letter-spacing: .3em; text-shadow: 0 1px 8px rgba(70, 30, 150, .5); }
+  .ld-cap i { display: inline-block; font-style: normal; animation: ld-wave 1.8s ease-in-out infinite; }
+  .ld-cap b { font-size: 23px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .fx-load .bar { position: relative; height: 6px; border-radius: 99px; background: rgba(92, 50, 170, .38); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); clip-path: inset(-14px 0 round 4px); }
+  .fx-load .bar i { position: relative; display: block; height: 100%; width: 0; min-width: 6px; border-radius: 99px; background: linear-gradient(90deg, rgba(255, 255, 255, .55), #fff 70%); box-shadow: 0 0 12px rgba(255, 255, 255, .9); transition: width .25s; }
+  .fx-load .bar i::after { content: ""; position: absolute; right: -1px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px rgba(255, 220, 245, .95); }
+  .fx-load .bar.ind i { width: 42%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 86%); box-shadow: none; animation: fx-ind 1.5s cubic-bezier(.45, .1, .5, .95) infinite; }
+  @keyframes fx-ind { from { transform: translateX(-110%); } to { transform: translateX(250%); } }
+  @keyframes ld-mq { to { transform: translateX(-50%); } }
+  @keyframes ld-rot { to { rotate: 360deg; } }
+  @keyframes ld-tw { 0%, 100% { transform: scale(.2) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: .95; } }
+  @keyframes ld-wave { 0%, 45%, 100% { transform: none; opacity: 1; } 20% { transform: translateY(-5px); opacity: .75; } }
+  /* おじぎ：立つ → 1 → 2 → ふかく（少し止まる）→ もどる（4コマ・1コマぶん＝-25%） */
+  @keyframes ld-bow { 0% { transform: none; } 34% { transform: translateX(-25%); } 38.5% { transform: translateX(-50%); } 43% { transform: translateX(-75%); } 66% { transform: translateX(-50%); } 70.5% { transform: translateX(-25%); } 75% { transform: none; } }
+  /* 横長（PC・iPad 横・iPhone 横）：左に子・右に言葉とコラムと線 */
+  @media (min-aspect-ratio: 11 / 10) {
+    .fx-load { --ld-x: 30%; --ld-foot: 13%; --ld-h: min(72vh, 720px); }
+    .ld-band { top: calc(50% - 130px); height: 150px; }
+    .ld-band span { font-size: 92px; }
+    .ld-b { left: 50%; right: max(6vw, env(safe-area-inset-right, 0px)); bottom: 50%; transform: translateY(50%); margin: 0; max-width: 620px; }
+    .ld-big { display: block; margin: 0 0 30px -3px; font: 800 clamp(34px, 6.4vw, 96px)/.92 var(--font-disp); font-stretch: condensed; letter-spacing: .02em; text-shadow: 0 8px 30px rgba(60, 30, 150, .35); }
+    .ld-cap { justify-content: flex-end; }
+    .ld-cap span { display: none; }
+  }
+  @media (min-aspect-ratio: 11 / 10) and (max-height: 520px) {
+    .ld-big { display: none; }
+    .ld-cap { justify-content: space-between; }
+    .ld-cap span { display: inline; }
+    .fx-load { --ld-foot: 10%; --ld-h: 80vh; }
+  }
+  @media (min-width: 1000px) {
+    .ld-tip { min-height: 136px; padding: 32px 26px 18px; }
+    .ld-tip h4 { font-size: 19px; }
+    .ld-tip p { font-size: 15.5px; }
+  }
+  /* 縦で低い画面：子を小さくして、札に重ならないように */
+  @media (max-aspect-ratio: 11 / 10) and (max-height: 620px) {
+    .ld-tip { min-height: 104px; }
+  }
 
   /* ===== ガチャをひいたときの演出（.gx-）は portal/gacha.css（★ 2026-12-01 段階5：開くときに読む） ===== */
 

@@ -1,14 +1,15 @@
 // XEVARION II — ホーム
 // ★ 2026-11-24 第6回の刷新：E2 BLOOM POSTER（3人の絵を斜めに重ねたポスター＋大きな英字の名前）× D1（幅で組みかえる）
-//   iPhone：上のバー → ポスター → パートナーの板（ロビーへ）→ イベント → あそぶ → ミッション・メール・お知らせ
+//   iPhone：上のバー → ポスター → パートナーの板（ロビーへ）→ ショップ（★ 2026-12-09）→ イベント → あそぶ → ミッション・メール・お知らせ
 //   iPad 縦：同じ並びを大きく／PC・iPad 横：左のメニュー（shell）・まん中に絵・右に今日のこと・アプリは横並び（CSS の grid）
 // ★ 絵の決まり：パートナーは全身（完凸バナーはごほうびなので、ロビーの「完凸バナー」で見る）。ほかの2人も全身
 // ★ 2026-11-25 第7回 M2：パートナーの板だけ動く（portal/live.js：見えていないとき・1分さわらないとき・アプリ中・省電力では止まる）。ほかの絵は止まっている
 import { t, addWords } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
-import { GRAND_DEBUT, newChars, freshChars, active as activeGachas, gachaOf, lastMinute, untilStr } from '../core/gacha.js';
+import { GRAND_DEBUT, newChars, freshChars, active as activeGachas, gachaOf, lastMinute, untilStr, tickets, orbit, canExchange, onTickets } from '../core/gacha.js';
+import * as wallet from '../core/wallet.js';
 import { ico } from '../ui/icons.js';
-import { esc, bindActs } from '../ui/dom.js';
+import { esc, fmt, bindActs } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { topbarHTML, bindTopbar, decoHTML } from './shell.js';
 import { APPS, appById } from './routes.js';
@@ -42,6 +43,10 @@ addWords({
   'derby.left': 'あと{t}',
   'derby.res': '結果 {n}',
   'ms.homeSub': '今日 {d}/{dn}・今週 {w}/{wn}',
+  'shop.homeSub': 'チケット交換・今日のチケット・両替',
+  'shop.homeEx': '好きな子と交換できます',
+  'shop.homeOrb': 'オービットを引きかえられます',
+  'shop.homeDt': '今日のガチャチケットがあります',
 });
 
 export async function mount(el, { go }) {
@@ -58,6 +63,7 @@ export async function mount(el, { go }) {
       <section class="hm-hero"><div class="hm-pans"></div><div class="hm-day"></div><div class="hm-bubble" aria-live="polite"></div></section>
       <div class="hm-info"></div>
       <div class="hm-side">
+        <button type="button" class="hm-shop" data-act="shop"><span class="ic">${ico('shop')}</span><span class="tx"><b>${t('tab.shop')}<i>SHOP</i></b><small data-sp></small></span><span class="tk"><em><img src="assets/ui/gold-128.webp" alt="ゴールドチケット"><b data-tk="gold"></b></em><em><img src="assets/ui/silver-128.webp" alt="シルバーチケット"><b data-tk="silver"></b></em></span><em class="hm-badge" data-spn hidden>!</em>${ico('next')}</button>
         <div class="hm-evs">${activeGachas().map(evHTML).join('')}</div>
         <div class="hm-rows">
           <button type="button" class="hm-row" data-act="missions">${ico('mission')}<span><b>${t('ms.title')}</b><small data-ms></small></span><em class="hm-badge" data-msn hidden></em>${ico('next')}</button>
@@ -168,6 +174,18 @@ export async function mount(el, { go }) {
   };
   paintMs();
 
+  // ★ 2026-12-09 ご指定「ショップをホームに」：持っている天井のチケット・いまできること（交換できる子がいる → オービットの引きかえ → 今日のチケット）
+  const spText = el.querySelector('[data-sp]');
+  const spBadge = el.querySelector('[data-spn]');
+  const paintShop = () => {
+    for (const k of ['gold', 'silver']) el.querySelector(`[data-tk="${k}"]`).textContent = fmt(tickets(k));
+    const dt = daily.dailyTicket();
+    const now = canExchange('gold') || canExchange('silver') ? 'shop.homeEx' : orbit() ? 'shop.homeOrb' : !dt.bought && wallet.get().xeva >= dt.price ? 'shop.homeDt' : '';
+    spText.textContent = t(now || 'shop.homeSub');
+    spBadge.hidden = !now;
+  };
+  paintShop();
+
   // メール（受け取れる数）。一覧は core/mail.js（5分に1回まで読む）
   const mlText = el.querySelector('[data-ml]');
   const mlBadge = el.querySelector('[data-mln]');
@@ -229,7 +247,9 @@ export async function mount(el, { go }) {
     bindTopbar(el.querySelector('.hm-top')),
     chara.onChange(paint),
     onSign(paintDerby),
-    daily.onChange(paintMs),
+    daily.onChange(() => { paintMs(); paintShop(); }),
+    wallet.on(paintShop),
+    onTickets(paintShop),
     mail.onChange(paintMail),
     bindActs(el, {
       talk() {
@@ -252,6 +272,7 @@ export async function mount(el, { go }) {
       },
       gacha(b) { go(b?.dataset?.g ? 'gacha/' + b.dataset.g : 'gacha'); },
       missions() { openMissions(); },
+      shop() { go('shop'); },
       app(b) {
         if (appById(b.dataset.id)?.path) go('app/' + b.dataset.id);
         else toast(t('soon', { name: b.dataset.name }));

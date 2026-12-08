@@ -30,6 +30,9 @@ function setUser(u) {
 }
 
 export async function init() {
+  const slow = Number(localStorage.getItem('x2dev.slowInit')) || 0;   // 試験用：サインインの確かめを遅らせる（ミリ秒・マイナス＝できない）
+  if (slow < 0) throw new BackendError('network');
+  if (slow) await wait(slow);
   try { user = JSON.parse(localStorage.getItem(SK)); } catch { user = null; }
   if (user && !load().users[user.uid]) user = null; // 試験データを消したあと
 }

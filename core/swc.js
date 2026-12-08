@@ -6,88 +6,105 @@
 // ★ 2026-11-28 ご指定「自分の端末の更新状況やダウンロード状況を見られるように」（メニューの「更新とダウンロード」＝portal/device.js）
 //   info()（いまの状態）・onState(fn)・checkNow()（新しい版を確かめる）・applyUpdate()（更新する）・latest()（配っている版＝version.json）
 //   ask(msg, onProgress)：動いている SW に聞く（{t:'status'} 入っているもの・{t:'get', groups} ダウンロード）。答えは MessageChannel で
-// ★ 2026-12-01 ご指定「更新のときに、全部のアプリをオフライン用にダウンロードも選べるように」
-//   applyUpdate({ apps: true }) → 印 updGet（前の版）を置いて入れかえる → 読みなおした新しい版で start() が印を見て onApps()（portal/device.js の downloadApps）
-//   ＝新しい版の SW が、新しいファイルを取る（古い SW に取らせると古い版を取ってしまう）。スイッチの選んだ値は updApps に覚える
-//   askWaiting(msg)：待っている新しい版の SW に聞く（更新の板で「あと何 MB」を出す）
-//   ★ 2026-12-07 ご指定「更新する・アプリもダウンロードにチェックを入れても、サイトなどのダウンロードが全部は済まない」：
-//   ダウンロードするもの＝アプリだけ → **足りないもの全部**（公式サイト・キャラの大きな絵なども＝portal/device.js の downloadAll）。
-//   スイッチが入のままなら、「更新する」を押さずに（閉じて開き直して）新しい版になったときも取る。全部入った版は updFull に覚える。
-//   途中で切れたら、画面にもどったとき・通信がもどったときに続きから
 // ★ 2026-12-02 夜 ご指定「起動時に、オンラインで最新でないときは更新の表示を毎度（古い版だとアプリの進行に不具合が出るかもしれない）」
 //   checkLatest()：配っている版（version.json・SW を通さない）と比べ、ちがえば新しい版の受け取りを始める（起動のたび・裏から戻ったとき）
 //   onResume：1分以上裏にいて戻った＝ひらき直した（iPhone のアプリ表示は読みなおさず裏から戻るだけ）→ boot.js がもう一度聞く
+// ★★ 2026-12-09 ご指定「オンラインのときに、全部ダウンロードする形に」（sw.js を作り直した・くわしくは sw.js の頭）
+//   ・新しい版は、SW が**全部（本体・アプリ・公式サイト・絵）受け取ってから**「待っている」になる＝「更新する」を聞くときには、もう全部入っている。
+//     受け取っているあいだは info().inst に進み（{ done, total, bytes, all }）。途中で止まったら、間をあけて続きから（again）
+//   ・この版のものがまだ全部は入っていないとき（はじめて入れた端末など）は、通信できるときに自動で取る（fill → onFill＝portal/device.js の downloadAll）。
+//     全部入った版は updFull に覚える。前の「全部まとめてダウンロード」のスイッチ（updApps）はなくした＝いつも全部
+//   ・別のタブで「更新する」を押したとき：開いたままの古い画面が、新しい版のファイルを混ぜて読まないように onSwap（boot.js が次の画面の前に読みなおす）
 import { BUILD } from './config.js';
 import * as power from './power.js';
 import * as store from './store.js';
 
-store.define('updApps', { scope: 'device', sync: false });   // 更新のとき「アプリもまとめてダウンロード」のスイッチ（true／false・null＝まだ選んでいない）
-store.define('updGet', { scope: 'device', sync: false });    // 更新のあとにダウンロードする印 { from: 前の版, at }
 store.define('updFull', { scope: 'device', sync: false });   // 全部入りおわった版（BUILD）
-const GET_TTL = 86400000;                                   // 印は1日で捨てる（更新できないまま残ったとき）
 
 let want = false;
 let onUpd = null;   // 新しい版が待っているときに呼ぶ（start の onUpdate）
+let onFillFn = null;
 let lastCheck = 0;   // 前に見に行った時刻（30分ごとの間引き）
 let lastOk = 0;      // うまく確かめられた時刻（画面に出す）
 let reg = null;
 let checking = false;
 let failed = false;
+let inst = null;     // 新しい版の受け取りの進み { done, total, bytes, all }
+let stopped = false; // 受け取りが途中で止まった（続きを待っている）
+let retry = 0;
 const subs = new Set();
 const emit = () => { for (const fn of subs) { try { fn(); } catch (e) { console.error(e); } } };
 
 export const enabled = () => BUILD !== 'dev' && 'serviceWorker' in navigator;
 
-/** いまの状態：{ enabled, dev, ready（登録できた）, waiting（新しい版が待っている）, installing（受け取り中）, checking, failed, lastOk（うまく確かめた時刻）, build } */
+/** いまの状態：{ enabled, dev, ready（登録できた）, waiting（新しい版が全部そろって待っている）, installing（受け取り中）, inst（受け取りの進み）,
+ *  stopped（受け取りが途中で止まった）, checking, failed, lastOk（うまく確かめた時刻）, build } */
 export function info() {
   return {
     enabled: enabled(), dev: BUILD === 'dev', ready: !!reg, build: BUILD,
     waiting: !!(reg && reg.waiting && navigator.serviceWorker.controller),
-    installing: !!(reg && reg.installing), checking, failed, lastOk,
+    installing: !!(reg && reg.installing && navigator.serviceWorker.controller), inst, stopped, checking, failed, lastOk,
   };
 }
 export function onState(fn) { subs.add(fn); return () => subs.delete(fn); }
 
-/** まとめてダウンロードするか：①更新のときに選んだ印（updGet）があって、新しい版になった
- *  ②スイッチが入のままで、この版がまだ全部は入っていない（★ 2026-12-07・新しい版が待っているあいだは、古い版のものを取らない） */
-function wantAll() {
-  const p = store.get('updGet');
-  if (p && !(Date.now() - Number(p.at) < GET_TTL)) store.set('updGet', null);
-  else if (p && p.from !== BUILD) return true;
-  return appsPref() === true && store.get('updFull') !== BUILD && !(reg && reg.waiting);
-}
-
-/** start(onUpdate, { onApps })：onApps＝足りないものをまとめてダウンロードする（wantAll のとき） */
-export function start(onUpdate, { onApps, onResume } = {}) {
+/** start(onUpdate, { onFill, onResume, onSwap })：onFill＝この版の足りないものをまとめてダウンロードする */
+export function start(onUpdate, { onFill, onResume, onSwap } = {}) {
   if (!enabled()) return;
+  const sw = navigator.serviceWorker;
+  let had = !!sw.controller;
   // 入れかわったら読みなおす（★ 自分で「更新する」を押したときだけ。初めて入ったときは読みなおさない）
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (want) location.reload(); else emit(); });
-  navigator.serviceWorker.register('sw.js').then((r) => {
+  sw.addEventListener('controllerchange', () => {
+    if (want) { location.reload(); return; }
+    if (had) ask({ t: 'build' }).then((r) => { if (r && r.build && r.build !== BUILD && onSwap) onSwap(); });   // 別のタブで更新した
+    else setTimeout(fill, 1500);   // はじめて入った＝残りを取る
+    had = true;
+    emit();
+  });
+  sw.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (!d.x2sw) return;
+    if (d.t === 'stale') { checkLatest(); return; }   // この版のファイルを取りに行ったら、サーバーはもう新しい版だった
+    if (d.t !== 'install') return;
+    inst = d.fail ? null : { done: d.done, total: d.total, bytes: d.bytes, all: d.all };
+    if (!d.fail) stopped = false;
+    emit();
+  });
+  sw.register('sw.js').then((r) => {
     reg = r;
-    const auto = () => { if (onApps && navigator.serviceWorker.controller && navigator.onLine !== false && wantAll()) onApps(); };
-    auto();   // 新しい版になった＝ダウンロードする（全部入ったら印を消す＝appsDone）
-    addEventListener('online', () => setTimeout(auto, 1500));
     onUpd = onUpdate;
+    onFillFn = onFill || null;
     ready();
     // ★ 2026-12-02 夜：ページを開いた直後に、ブラウザが登録の終わる前から新しい版を受け取り始めていると updatefound を聞きのがし、
     //   受け取り終わっても聞かなかった（試して見つけた）→ 受け取り中のものにも、その場で耳をつける
     watch(reg.installing);
     reg.addEventListener('updatefound', () => { watch(reg.installing); emit(); });
     lastCheck = Date.now();
-    if (navigator.onLine !== false) lastOk = lastCheck;   // 登録のときにも新しい版を見に行っている（通信があれば）
-    checkLatest();   // ★ 2026-12-02 夜：配っている版と比べて、古ければすぐ受け取りを始める（受け取れたら ready() → 聞く）
+    fill();   // ★ 配っている版と比べて（古ければすぐ受け取りを始める）、この版のものが足りなければ取る
+    addEventListener('online', () => setTimeout(() => { retry = 0; fill(); }, 1500));
     let hiddenAt = 0;
     power.onVisible((v) => {
       if (!v) { hiddenAt = Date.now(); return; }
-      setTimeout(auto, 1500);   // 裏にいるあいだに止まったダウンロードの続き
       const back = hiddenAt > 0 && Date.now() - hiddenAt > 60 * 1000;   // ★ 1分以上裏にいた＝ひらき直した
       hiddenAt = 0;
-      if (back) { if (onResume) onResume(); checkLatest(); }
+      if (back) { retry = 0; if (onResume) onResume(); }
+      if (back || stopped) setTimeout(fill, 1500);   // 裏にいるあいだに止まったダウンロードの続き
       else if (Date.now() - lastCheck > 30 * 60 * 1000) checkNow();
     });
     emit();
   }).catch((e) => console.warn('sw: 登録できませんでした', e));
 }
+
+/** この版のものがまだ全部は入っていなければ、まとめてダウンロードする（onFill）。新しい版が来ている・来るときは、そちらで全部そろうので取らない。
+ *  起動・サインイン・画面にもどった・通信がもどったときに呼ぶ（何度呼んでもよい） */
+export async function fill() {
+  if (!reg || navigator.onLine === false) return;
+  const newer = await checkLatest();
+  if (newer || !onFillFn || !navigator.serviceWorker.controller || reg.waiting || reg.installing || store.get('updFull') === BUILD) return;
+  onFillFn();
+}
+/** 全部入った（この版を覚える） */
+export function fullDone() { if (store.get('updFull') !== BUILD) store.set('updFull', BUILD); }
 
 /** 新しい版を今すぐ確かめる（メニューの「新しい版を確かめる」・30分ごと）。確かめられたら true */
 export async function checkNow() {
@@ -109,22 +126,13 @@ export async function checkNow() {
   }
 }
 
-/** 待っている新しい版に入れかえて読みなおす（「更新する」）。apps：true＝読みなおしたあとに、全部まとめてダウンロード（スイッチの値は覚える） */
-export function applyUpdate({ apps } = {}) {
+/** 待っている新しい版に入れかえて読みなおす（「更新する」）。全部もう入っているので、すぐ終わる */
+export function applyUpdate() {
   if (!reg || !reg.waiting) return false;
-  if (apps !== undefined) store.set('updApps', !!apps);
-  store.set('updGet', apps ? { from: BUILD, at: Date.now() } : null);
   want = true;
   reg.waiting.postMessage({ t: 'skip' });
+  setTimeout(() => location.reload(), 6000);   // 入れかわった知らせ（controllerchange）が来ないことがある端末のため
   return true;
-}
-/** 「全部まとめてダウンロード」のスイッチ（前に選んだ値・null＝まだ選んでいない） */
-export const appsPref = () => { const v = store.get('updApps'); return typeof v === 'boolean' ? v : null; };
-export const setAppsPref = (v) => store.set('updApps', !!v);
-/** 全部入った（印を消して、この版を覚える） */
-export function appsDone() {
-  if (store.get('updGet')) store.set('updGet', null);
-  if (store.get('updFull') !== BUILD) store.set('updFull', BUILD);
 }
 
 /** ★ 2026-12-02 夜：配っている版と比べる。通信できて、この版とちがう版が配られていれば、新しい版の受け取りを始めて（待っている版が古いときも取り直す）
@@ -147,12 +155,27 @@ function ready() {
   if (!reg || !reg.waiting || !navigator.serviceWorker.controller || !onUpd) return;
   onUpd(applyUpdate);
 }
-/** 受け取り中の新しい版に耳をつける（受け取り終わったら ready）。同じものに2回つけない */
+/** 受け取り中の新しい版に耳をつける（受け取り終わったら ready・途中で止まったら again）。同じものに2回つけない */
 const watched = new WeakSet();
 function watch(w) {
   if (!w || watched.has(w)) return;
   watched.add(w);
-  w.addEventListener('statechange', () => { if (w.state === 'installed') ready(); else emit(); });
+  let st = w.state;
+  w.addEventListener('statechange', () => {
+    const was = st;
+    st = w.state;
+    if (st !== 'installing') inst = null;
+    if (st === 'installed') { retry = 0; stopped = false; ready(); return; }
+    if (st === 'redundant' && was === 'installing' && navigator.serviceWorker.controller) again();
+    emit();
+  });
+}
+/** 受け取りが途中で止まった：間をあけて、続きから（5回まで。そのあとは、画面にもどったとき・通信がもどったとき・次の起動に） */
+function again() {
+  stopped = true;
+  if (retry >= 5) return;
+  retry++;
+  setTimeout(() => { if (navigator.onLine !== false) checkNow(); }, 15000 * retry);
 }
 
 /** 配っている版（サーバーの version.json）。読めなければ null */
@@ -160,26 +183,25 @@ export async function latest() {
   try {
     const r = await fetch('version.json', { cache: 'no-store' });
     if (!r.ok) return null;
-    return await r.json();
+    const v = await r.json();
+    lastOk = Date.now();
+    return v;
   } catch { return null; }
 }
+
+/** 組 g（'app:lex' など）が全部この端末に入っているか（通信できないときに、アプリを開けるか） */
+export const has = (g) => ask({ t: 'has', g }).then((r) => !!(r && r.ok));
 
 /** 動いている SW に聞く。onProgress があれば途中の知らせ（{t:'progress'}）も受ける。答えがなければ null（30秒・ダウンロードは1つも進まないまま60秒。
  *  ★ 2026-12-07 前は10分＝iPhone で裏に回して SW が止まると、もどっても10分は続きを取れなかった） */
 export function ask(msg, onProgress) {
-  return askTo(enabled() && navigator.serviceWorker.controller, msg, onProgress);
-}
-/** 待っている新しい版の SW に聞く（{t:'status'}＝新しい版の一覧で、この端末に足りないもの）。答えがなければ null（ms まで） */
-export function askWaiting(msg, ms = 5000) {
-  return askTo(enabled() && reg && reg.waiting, msg, null, ms);
-}
-function askTo(ctl, msg, onProgress, ms) {
+  const ctl = enabled() && navigator.serviceWorker.controller;
   if (!ctl) return Promise.resolve(null);
   return new Promise((resolve) => {
     const ch = new MessageChannel();
     const get = msg.t === 'get';
     const stop = () => { ch.port1.close(); resolve(null); };
-    let limit = setTimeout(stop, ms || (get ? 60000 : 30000));
+    let limit = setTimeout(stop, get ? 60000 : 30000);
     ch.port1.onmessage = (e) => {
       const d = e.data || {};
       if (d.t === 'progress') {

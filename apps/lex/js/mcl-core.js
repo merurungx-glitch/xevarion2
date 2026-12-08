@@ -367,10 +367,12 @@
     /* ★★ 2026-10-12 標準セットの関連問題は単元のまとまりと別に、大問ごと（sg ＝ 組・sd ＝ 大問）。id "x:<組>:<大問>" */
     const sx = {};
     D.Q.forEach((x) => { if (x.g === "r" && x.sg) { const k = x.sg + ":" + (x.sd || 0); (sx[k] = sx[k] || []).push(x.id); } });
-    Object.keys(sx).sort((a, b) => { const p = a.split(":").map(Number), q = b.split(":").map(Number); return p[0] - q[0] || p[1] - q[1]; }).forEach((k) => {
+    /* ★ 2026-12-09 大問の番号をずらしても、まとまりの id（記録・ごほうびの印）は変えない：画面の番号だけ D.SDNO（{"組:sd": 番号}）で読みかえる */
+    const sdNo = (k) => (D.SDNO && D.SDNO[k]) || Number(k.split(":")[1]);
+    Object.keys(sx).sort((a, b) => Number(a.split(":")[0]) - Number(b.split(":")[0]) || sdNo(a) - sdNo(b)).forEach((k) => {
       const sg = Number(k.split(":")[0]), sd = Number(k.split(":")[1]), ids = sx[k], tn = [];
       ids.forEach((id) => { const q = D.BY[id], nm = q && D.T[q.t] ? D.T[q.t].nm : ""; if (nm && tn.indexOf(nm) < 0) tn.push(nm); });
-      out.push({ id: "x:" + k, kind: "x", grp: sg, sd, nm: "第" + sd + "問の関連問題", sub: tn.slice(0, 4).join("・"), ids });
+      out.push({ id: "x:" + k, kind: "x", grp: sg, sd, nm: "第" + sdNo(k) + "問の関連問題", sub: tn.slice(0, 4).join("・"), ids });
     });
     /* ★★ 2026-10-12b 難関セットの関連問題も大問ごとに（ご指定「標準問題のように、本番セットの問題もそれぞれで関連問題を」）。
        難関の関連問題（g:"r"・sg なし）を、いちばん多く「関連」にあげている難関の大問へ1問ずつ割りふる
