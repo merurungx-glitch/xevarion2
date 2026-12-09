@@ -31,6 +31,7 @@
     again: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V9h-4.5"/>',
     home: '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5v9.5h11V9.5"/><path d="M10 19v-5h4v5"/>',
     crown: '<path d="M4 17.5 3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z"/><path d="M5 20h14"/>',
+    train: '<rect x="5.5" y="3" width="13" height="14" rx="3.5"/><path d="M5.5 10.5h13M9.5 6h5M8.5 20.5l1.6-3.5M15.5 20.5l-1.6-3.5"/><circle class="fl" cx="9" cy="13.8" r="1"/><circle class="fl" cx="15" cy="13.8" r="1"/>',   /* ★ 2026-12-10 山手線ボーナス */
     hint: '<path d="M9 18h6M10 21h4"/><path d="M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5z"/>',
     people: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3.3 2.7-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.6 14.4c2.5-.3 4.3 1.2 4.9 4.1"/>',
     half: '<circle cx="12" cy="12" r="8.5"/><path class="fl" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/>',
@@ -175,11 +176,13 @@
     mode: "bomb", team: false, nTeams: 2, n: 3, all: COLORS.map((c, i) => blankSeat(i)),
     sets: Q && Q.SETS ? Q.SETS.map((s) => s[0]) : [], fields: Q && Q.CFIELDS ? Q.CFIELDS.map((f) => f[0]) : [], calc: true,
     limit: "mid", fuse: "mid", hearts: 2, miss: 5, tmiss: 3, rounds: 10, items: true, played: false, rtarget: 5, rhearts: 3, rspeed: "mid",
+    yama: true,   /* ★ 2026-12-10 山手線ボーナス（スコアアタック・見えない爆弾・クイズタワー） */
+    ybpt: "mid",   /* ★ 12-10 山手線ボーナスの点（スコアアタック）：low 少なめ（最大 300）・mid ふつう（最大 400）・high 多め（最大 500） */
   };
   function saveSetup() {
     try {
-      const o = {}; ["mode", "team", "nTeams", "n", "sets", "fields", "calc", "limit", "fuse", "hearts", "miss", "tmiss", "rounds", "items", "played", "rtarget", "rhearts", "rspeed"].forEach((k) => { o[k] = setup[k]; });
-      o.rv = 2;   /* ★ 2026-12-07 出題範囲の版（loadSetup） */
+      const o = {}; ["mode", "team", "nTeams", "n", "sets", "fields", "calc", "limit", "fuse", "hearts", "miss", "tmiss", "rounds", "items", "played", "rtarget", "rhearts", "rspeed", "yama", "ybpt"].forEach((k) => { o[k] = setup[k]; });
+      o.rv = 3;   /* ★ 2026-12-07 出題範囲の版（loadSetup）。★ 12-10 基礎セット6 で 3 */
       o.players = setup.all.map((p) => ({ name: p.name, owner: !!p.owner, pic: p.pic || "", link: p.link && p.link.uid ? { uid: p.link.uid, id: p.link.id || "", name: p.link.name, face: p.link.face || "" } : null }));
       localStorage.setItem(SETUP_KEY, JSON.stringify(o));
     } catch (e) {}
@@ -196,6 +199,8 @@
       if (Array.isArray(d.fields) && d.fields.length) setup.fields = d.fields.filter((v) => Q.CFIELDS.some((s) => s[0] === v));
       /* ★★ 2026-12-07 問題がふえた：前の版で「ぜんぶ（標準セット1〜4）」を選んでいた人は、新しい範囲もぜんぶ入れる（しぼっていた人はそのまま） */
       if (!(d.rv >= 2) && [12, 13, 14, 15].every((v) => setup.sets.indexOf(v) >= 0)) setup.sets = Q.SETS.map((s) => s[0]);
+      /* ★ 2026-12-10 基礎セット6 がふえた：前の版で化学のセットをぜんぶ選んでいた人は、基礎セット6 も入れる */
+      if (!(d.rv >= 3) && [19, 20, 12, 13, 14, 15, 1].every((v) => setup.sets.indexOf(v) >= 0) && setup.sets.indexOf(21) < 0) setup.sets.push(21);
       if (!setup.sets.length) setup.sets = Q.SETS.map((s) => s[0]);
       if (!setup.fields.length) setup.fields = Q.CFIELDS.map((f) => f[0]);
       if (d.calc === false) setup.calc = false;
@@ -209,6 +214,8 @@
       if ([1, 2, 3].indexOf(d.rhearts) >= 0) setup.rhearts = d.rhearts;
       if (Q.RULE.RUSH.read[d.rspeed]) setup.rspeed = d.rspeed;
       if (d.items === false) setup.items = false;
+      if (d.yama === false) setup.yama = false;
+      if (Q.RULE.SCORE.bonus[d.ybpt]) setup.ybpt = d.ybpt;
       setup.played = !!d.played;
       if (Array.isArray(d.players)) d.players.slice(0, 8).forEach((sp, i) => {
         const p = setup.all[i]; if (!sp) return;
@@ -308,6 +315,16 @@
         segRow("rspeed", "問題文が出る速さ", "book", Object.keys(Q.RULE.RUSH.read).map((k) => [k, Q.RULE.RUSH.read[k].nm])) + "</section>";
     } else {
       html += '<section class="ru-c">' + segRow("rounds", "1人あたりの問題数", "list", [[5, "5問"], [10, "10問"], [15, "15問"]], "全部で " + (setup.rounds * Math.max(1, setup.team ? setup.nTeams : setup.n)) + " 問くらい。") + "</section>";
+    }
+    /* ★ 2026-12-10 山手線ボーナス（早押しには出さない） */
+    if (m !== "rush" && MQ.Yama) {
+      const S = Q.RULE.SCORE, yp = "（1問ごとに " + Math.round(Q.RULE.YAMA_P * 100) + "%）", bp = S.bonus[setup.ybpt] || S.bonus.mid;
+      html += '<section class="ru-c">' + segRow("yama", "山手線ボーナス", "train", [[true, "あり"], [false, "なし"]],
+        m === "score" ? "ときどき" + yp + "電車の案内画面の8択（山手線の駅・乗り換え）。"
+          : m === "tower" ? "4階から、ときどき" + yp + "電車の案内画面の8択（山手線の駅・乗り換え）。正解でライフ +1（へっていれば）・まちがえても転落しません。"
+          : "ときどき" + yp + "電車の案内画面の8択（山手線の駅・乗り換え）。正解でミス −1・まちがえてもミスになりません。") +
+        /* ★ 12-10 ご指定「最大点数はプレイするときに多め、少なめで調節可能に」「追加で中間で400を」（スコアアタックだけ） */
+        (m === "score" && setup.yama ? segRow("ybpt", "ボーナスの点", "crown", [["low", "少なめ"], ["mid", "ふつう"], ["high", "多め"]], "正解で " + bp + "点＋速さ（最大 " + (bp + S.time) + "点）。") : "") + "</section>";
     }
     const RL = Q.RULE.RUSH.limit[setup.limit] || Q.RULE.RUSH.limit.mid;
     const limNote = m === "rush" ? (RL[0] ? "ブザーを押してから 約" + RL[0] + "秒・<b>計算問題 " + RL[1] + "秒</b>" : "押してからの時間制限なし")

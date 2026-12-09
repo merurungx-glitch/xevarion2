@@ -967,3 +967,102 @@ body[data-scr="title"] .mh,body[data-scr="setup"] .mh,body[data-scr="records"] .
 .rd-op u{text-decoration:none;font-size:10px;font-weight:900;color:#b77400}
 /* ★ 2026-11-30 顔のアイコンは II と同じ「角の丸い四角」に（ご提案「全てのアプリでアイコン表示を角が取れた四角に統一」・丸だと顔のはしが切れることがあった）。角の丸みは II の --r-face と同じ 30% */
 .av, .mqpic-av, .mqpic-im, .mh-f, .mh-cut-f { border-radius: 30%; }
+
+/* ══════════════════════════════════════════════════════════════
+   ★ 2026-12-10 山手線ボーナス（quiz-yama.js）：電車の案内画面ふう（オリジナルの絵・会社のロゴやマークは使わない。路線の色はめやす）
+   ご指定「実際の LCD に似せて」→ 上は黒い帯（○回り・方面・次は・駅の番号・駅名・時刻）／下は左に乗換えのご案内（間の駅は山手線の輪）・右に線の色の帯と次の駅々。
+   大きさは幅で決める：.yl を container にして 1em＝幅の 1/60（cqw）。cqw が使えない端末は 6px。せまい幅（460px まで）は下を高く・字を大きく
+   ══════════════════════════════════════════════════════════════ */
+.yl{--yg:#7cbf32;container-type:inline-size;width:100%;max-width:720px;margin:2px auto 10px;border-radius:12px;overflow:hidden;background:#0d1014;box-shadow:0 0 0 3px #2a2f37,0 8px 20px rgba(10,14,30,.28);-webkit-user-select:none;user-select:none}
+.yl-in{font-size:6px;font-size:calc(100cqw/60);line-height:1.2}
+.yl-hd{display:grid;grid-template-columns:12.5em .9em 7.8em minmax(0,1fr) 8.6em;align-items:center;height:11.5em;background:linear-gradient(180deg,#252a31,#131519 60%,#0b0d10);color:#fff}
+.yl-dir{display:grid;justify-items:start;gap:.45em;padding-left:1.4em}
+.yl-dir i{font-style:normal;padding:.12em .7em;border-radius:.4em;background:#fff;color:#16181c;font-size:1.5em;font-weight:900;letter-spacing:.08em}
+.yl-dir b{font-size:1.9em;font-weight:900;white-space:nowrap}
+.yl-dir small{margin-top:-.35em;font-size:1.35em;font-weight:800;opacity:.9}
+.yl-bar{align-self:stretch;background:linear-gradient(180deg,#a3df52,var(--yg) 40%,#5a9e22)}
+.yl-nx{display:grid;justify-items:center;gap:.7em}
+.yl-nx small{font-size:2.1em;font-weight:900;letter-spacing:.1em}
+.yl-no{display:grid;justify-items:center;align-content:center;width:4.9em;height:4.9em;border-radius:.7em;background:#fff;box-shadow:inset 0 0 0 .5em var(--yg);color:#16181c;line-height:1}
+.yl-no em{font-style:normal;font-size:1.35em;font-weight:900}
+.yl-no b{font-size:2.3em;font-weight:900;font-variant-numeric:tabular-nums}
+.yl-nm{display:grid;justify-items:center;min-width:0;padding:0 .6em}
+.yl-nm b{max-width:100%;overflow:hidden;white-space:nowrap;font-size:5em;font-weight:900;letter-spacing:.32em;text-indent:.32em;line-height:1.15}
+.yl-nm b[data-n="4"]{font-size:4.4em;letter-spacing:.14em;text-indent:.14em}
+.yl-nm b[data-n="5"]{font-size:3.9em;letter-spacing:.06em;text-indent:.06em}
+.yl-nm b[data-n="6"],.yl-nm b[data-n="7"],.yl-nm b[data-n="8"]{font-size:3.3em;letter-spacing:0;text-indent:0}
+.yl-nm small{max-width:100%;overflow:hidden;white-space:nowrap;font-size:1.75em;font-weight:800;letter-spacing:.06em;opacity:.88}
+.yl-nm.q b{color:#ffd21f;animation:ylBlink 1.1s steps(2,jump-none) infinite}
+.yl-nm.an b{color:#c8f27c}
+@keyframes ylBlink{50%{opacity:.35}}
+.yl-ck{display:grid;justify-items:end;gap:.55em;padding-right:1.4em}
+.yl-ck b{font-size:2.3em;font-weight:900;font-variant-numeric:tabular-nums}
+.yl-ck small{font-size:1.4em;font-weight:800;white-space:nowrap}
+.yl-ck small em{margin-right:.1em;font-style:normal;font-size:1.5em;font-weight:900}
+.yl-bd{position:relative;height:26em;background:linear-gradient(180deg,#fbfcfd,#eceff3);color:#1a1d22;overflow:hidden}
+.yl-map{position:absolute;right:0;top:0;width:39em;height:26em}
+.yl-map .ed{fill:none;stroke:rgba(20,40,10,.13);stroke-width:58;stroke-linecap:round}
+.yl-map .ln{fill:none;stroke:var(--yg);stroke-width:46;stroke-linecap:round}
+.yl-map .mk{fill:#fff;stroke:#3d7a12;stroke-width:4}
+.yl-map .mk.nx{fill:#ffd21f;stroke:#fff;stroke-width:5}
+.yl-map .mn{font-size:27px;font-weight:900;text-anchor:middle;fill:#1a1d22}
+.yl-map .mu{font-size:20px;font-weight:900;text-anchor:end;fill:#2c3a1d}
+.yl-map .pvm{fill:#c4cad2;stroke:#fff;stroke-width:4}
+.yl .trn{fill:#22262d;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}
+.yl-map .lb rect{fill:#fff;stroke:var(--yg);stroke-width:5}
+.yl-map .lb .jy{font-size:15px;font-weight:900;text-anchor:middle;fill:#1a1d22}
+.yl-map .lb .no{font-size:24px;font-weight:900;text-anchor:middle;fill:#1a1d22}
+.yl-map .lb .sn{font-size:42px;font-weight:900;fill:#1a1d22}
+.yl-map .lb.pv{opacity:.5}
+.yl-map .lb.pv .sn{font-size:34px}
+.yl-map .lb.q rect{fill:#ffd21f;stroke:#e0a800}
+.yl-map .lb.q .sn{fill:#c98a00}
+.yl-map .lb.an .sn{fill:#3d7a12}
+.yl-tr,.yl-rg{position:absolute;z-index:1;left:1.4em;top:1.3em;bottom:2.8em;width:22em;display:flex;flex-direction:column;border-radius:.7em;background:#fff;box-shadow:0 .2em .8em rgba(20,30,50,.18);overflow:hidden}
+.yl-tr h4,.yl-rg h4{flex:none;display:flex;align-items:baseline;gap:.4em;margin:0;padding:.45em .8em;background:#2a2f37;color:#fff;font-size:1.45em;font-weight:800;white-space:nowrap}
+.yl-tr h4 b,.yl-rg h4 b{font-size:1.2em;font-weight:900}
+.yl-tr ul{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,2.7em);align-content:start;margin:0;padding:.4em .7em;list-style:none}   /* 行は 2.7em まで（駒込のように1路線だけでも伸びすぎない）・多いときは等分に縮む */
+.yl-tr li{display:flex;align-items:center;gap:.6em;min-height:0;border-bottom:.1em solid #e4e8ee;font-size:1.55em;font-weight:800;white-space:nowrap}
+.yl-tr li:last-child{border-bottom:0}
+.yl-tr li i{flex:none;display:grid;place-items:center;width:1.8em;height:1.42em;border-radius:.3em;background:var(--c);color:#fff;font-style:normal;font-size:.82em;font-weight:900;letter-spacing:-.02em}
+.yl-tr li i.lt{color:#1a1d22}
+.yl-tr li span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.yl-tr ul.n7 li,.yl-tr ul.n8 li,.yl-tr ul.n9 li{font-size:1.3em}
+.yl-tr li.q{margin:0 -.35em;padding:0 .35em;border-radius:.35em;background:#fff6c4;box-shadow:inset 0 0 0 .12em #f0b400;color:#b57d00;animation:ylBlink 1.1s steps(2,jump-none) infinite}
+.yl-tr li.q i{background:#ffd21f;color:#6a4b00}
+.yl-tr li.an{margin:0 -.35em;padding:0 .35em;border-radius:.35em;background:#eaf8d6;box-shadow:inset 0 0 0 .12em var(--yg);color:#2f6a0c}
+.yl-rg svg{flex:1;min-height:0;width:100%;overflow:visible}
+.yl-rg .rg{fill:none;stroke:var(--yg);stroke-width:9}
+.yl-rg .d{fill:#fff;stroke:#4f8f1c;stroke-width:1.4}
+.yl-rg .d.mj{stroke:#1a1d22;stroke-width:2}
+.yl-rg text{font-weight:900;dominant-baseline:central}
+.yl-rg .mj{font-size:13px;fill:#3b4048}
+.yl-rg .pv{fill:#b9c0c9;stroke:#fff;stroke-width:2}
+.yl-rg .cn{fill:#1a1d22;stroke:#fff;stroke-width:2}
+.yl-rg .qd{fill:#ffd21f;stroke:#fff;stroke-width:2.5}
+.yl-rg .qd.an{fill:var(--yg)}
+.yl-rg .ql{font-size:13px;text-anchor:middle;fill:#6a4b00}
+.yl-rg .lb.an{font-size:13px;fill:#2f6a0c}
+.yl-ft{position:absolute;left:1.6em;bottom:.75em;margin:0;font-size:1.15em;font-weight:700;color:#59606b;white-space:nowrap}
+@container (max-width:460px){
+  .yl-bd{height:31em}
+  .yl-tr,.yl-rg{width:25.5em;bottom:3.3em}
+  .yl-tr h4,.yl-rg h4{font-size:1.65em}
+  .yl-tr li{font-size:1.8em}
+  .yl-tr ul.n7 li,.yl-tr ul.n8 li,.yl-tr ul.n9 li{font-size:1.5em}
+  .yl-map{width:36em;height:31em}
+  .yl-ft{font-size:1.4em}
+}
+/* ★ container-type:inline-size は中身から幅を決めない（幅を書かないと、見直しの .rv のような並びの中で幅 0 になる）→ 幅はいつも書く */
+.pl-q .yl{width:calc(100% + 8px);margin:2px -4px 10px}
+@media (min-width:760px){.pl-q .yl{width:100%;margin:2px auto 10px}}
+.q-tags .yb{background:linear-gradient(180deg,#8fd043,#4f9a1c);color:#fff;letter-spacing:.06em}
+.q-tags .yb svg.ic{width:13px;height:13px}
+.q-tags .ybp{background:#eef8e2;color:#3d7a12}
+.opn-yb{display:flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:100%;margin:8px auto 0;padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.2);font-size:13px;font-weight:800;line-height:1.5}
+.opn-yb svg.ic{flex:none;width:16px;height:16px}
+.tn-yb{display:inline-flex;align-items:center;gap:3px;margin-right:6px;padding:1px 10px;border-radius:99px;background:#7cbf32;color:#fff;font-size:12px;letter-spacing:.08em;vertical-align:1px}
+.tn-yb svg.ic{width:14px;height:14px}
+.ans.many .op{min-height:46px;padding-top:5px;padding-bottom:5px}
+.ans.many .op-l{width:30px;height:30px;font-size:16px}
+@media (prefers-reduced-motion:reduce){.yl-nm.q b,.yl-tr li.q{animation:none}}

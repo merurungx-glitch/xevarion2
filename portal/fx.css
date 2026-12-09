@@ -20,6 +20,16 @@
   .fx-intro .co { display: block; max-width: none; height: auto; }
   .fx-intro .co.ngx { width: min(50vw, 220px); }
   .fx-intro .co.ishida { width: min(48vw, 210px); }
+  /* ★ 2026-12-10 2社のロゴのあとのタイトル動画（portal/intro.js）。縦長＝画面いっぱい（左右を少し切る）／横長（幅÷高さ 3/4 以上）＝動画はまん中・
+     左右は動画のはしの色をのばした地（9×16 のキャンバスを広げてぼかす）・動画の左右のはしはぼかして地になじませる */
+  .fx-intro .op { position: absolute; inset: 0; opacity: 0; background: #eaf0fd; }
+  .fx-intro .op-v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fx-intro .op-bg { display: none; }
+  @media (min-aspect-ratio: 3/4) {
+    .fx-intro .op-bg { display: block; position: absolute; left: -8%; top: -8%; width: 116%; height: 116%; filter: blur(26px); }
+    .fx-intro .op-v { left: 50%; right: auto; width: auto; aspect-ratio: 720 / 1280; translate: -50% 0;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  }
 
   /* ===== タイトル（2026-11-24 第6回 T1：ひかりの中から・いただいた絵をそのまま） =====
      絵の大きさと置き場所は title.js の layout()（縦長＝横いっぱい・横長＝高さいっぱいでまん中）。.go で演出が始まる */
@@ -29,6 +39,11 @@
   .tt-card { position: absolute; overflow: hidden; }
   .tt.wide .tt-card { border-radius: 6px; box-shadow: 0 24px 70px rgba(0, 50, 140, .35), 0 0 0 1px rgba(255, 255, 255, .5); }
   .tt-pic { display: block; width: 100%; height: 100%; }
+  /* ★ 2026-12-09 ご回答「d 下をなじませる」：縦長は絵の下のはし 2割を地（ぼかした絵）へ消す・下にうすい紺の影（TAP TO START を読みやすく） */
+  .tt.fade .tt-card { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 80%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 80%, transparent 100%); }
+  .tt-scrim { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 200px; pointer-events: none; background: linear-gradient(0deg, rgba(30, 40, 120, .45), rgba(30, 40, 120, 0)); }
+  .tt.fade .tt-scrim { display: block; }
+  .tt.go .tt-scrim { animation: tt-fade .8s ease-out both; }
   /* ロゴに走る光：絵の中のロゴのあたり（絵の 横 9.6〜92.6%・縦 0.6〜20%）を、絵の箱の中で数える＝どの大きさでもずれない */
   /* ★ 2026-12-02 夜 ご指定「タイトルの絵のロゴだけ光るのもおかしいので、絵の全体を一度光らせてもよい」→ 光の帯が絵の全体を1回横切る（前はロゴの箱の中だけ） */
   .tt-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

@@ -36,6 +36,10 @@ export const GRAND_DEBUT = {
   kind: 'always',              // いつでも
   banner: 'assets/gacha/grand-debut-1200.webp',
   bannerSmall: 'assets/gacha/grand-debut-600.webp',
+  // ★ 2026-12-09 ガチャの画面（相談ボード 第9回 案1 全画面スライド）：文字のロゴ（バナーから切り抜いた題字・並べて出す）・舞うもの（petal 花びら／snow 雪）
+  // ★ 2026-12-10 ご指定「GRAND DEBUT GACHA バナーを新しくした・ガチャロゴも変更」：新しいバナーの王冠つきのプレート1枚（tools/build_assets.py の build_grand）
+  logo: ['assets/gacha/logo-grand-debut.webp'],
+  fx: 'petal',
   price: 5, // ジェム／1回（ガチャチケットは1枚で1回）
   charRate: 0.18,              // ★ 2026-12-02 ご指定「全体18%」（前は 5人で 10%）
   tenthRate: 1 / 3,
@@ -55,6 +59,8 @@ export const HOLY_NIGHT = {
   kind: 'fest',                // 期間限定
   banner: 'assets/gacha/holy-night-1200.webp',
   bannerSmall: 'assets/gacha/holy-night-600.webp',
+  logo: ['assets/gacha/logo-holy.webp'],
+  fx: 'snow',
   price: 5,
   charRate: 0.06,              // 2人で 6%＝1人 3%
   tenthRate: 0.2,              // 10回目は 2人で 20%＝1人 10%

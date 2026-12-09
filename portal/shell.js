@@ -1,5 +1,6 @@
 // XEVARION II — 画面の枠（下のタブ／左のメニュー）と、上のバー（アイコン・名前・お金）
-// ★ 2026-11-24 第6回の刷新（D1 幅で組みかえる）：iPhone・iPad 縦＝下のタブ／PC・iPad 横＝左に縦のメニュー（ロゴ・タブ・プロフィール）
+// ★ 2026-11-24 第6回の刷新（D1 幅で組みかえる）：iPhone・iPad 縦＝下のタブ／PC・iPad 横＝左に縦のメニュー（ロゴ・タブ）
+//   ★ 2026-12-09 ご回答（第9回のアンケート）：左のメニューは幅 84px の細い帯に・自分の札（プロフィール）はやめた＝ホームの左上に出る
 //   どちらも同じ <nav>。形は ui/components.css の幅の決まり（1024px 以上の横向き・または 1200px 以上）で変わる
 import { fmt, esc } from '../ui/dom.js';
 import { t } from '../core/i18n.js';
@@ -28,33 +29,18 @@ let bar = null;
 export function buildShell(app) {
   app.innerHTML = `<main id="screen"></main>
     <nav class="x-tabbar" id="tabbar" hidden>
-      <div class="x-side-logo"><img class="mk" src="assets/brand/mark-256.webp" alt=""><img class="wm" src="assets/brand/wordmark-navy-560.webp" alt="XEVARION II"></div>
+      <div class="x-side-logo"><img class="mk" src="assets/brand/mark-256.webp" alt="XEVARION II"></div>
       ${TABS.map((k) => `<button type="button" class="x-tab" data-tab="${k}">${tabIco(k)}<span>${t('tab.' + k)}<small>${EN[k]}</small></span></button>`).join('')}
-      <button type="button" class="x-side-me" data-go="profile" aria-label="${t('pf.title')}"><img alt="" data-sm="ava" hidden><div class="p-who"><b><span data-sm="name"></span><i class="p-ttl" data-sm="ttl" hidden></i></b><small><i class="p-vet" data-sm="vet" hidden>${t('vet.badge')}</i><span data-sm="id"></span></small></div></button>
     </nav>`;
   bar = app.querySelector('#tabbar');
   bar.addEventListener('click', (e) => {
-    const g = e.target.closest('[data-go]');
-    if (g) { router.go(g.dataset.go); return; }   // ★ 2026-12-01 段階4：左のメニューの自分の札 → プロフィール（ID カード）
     const b = e.target.closest('[data-tab]');
     if (b) router.go(b.dataset.tab);
   });
-  // 左のメニューのプロフィール（PC・iPad 横だけ見える）
-  const q = (k) => bar.querySelector(`[data-sm="${k}"]`);
-  const paintMe = () => {
-    const u = account.current();
-    q('name').textContent = u ? account.profile().name : '';
-    q('id').textContent = u ? 'ID ' + u.id : '';
-    q('vet').hidden = !vet.mark();
-    paintTitle(q('ttl'));
-    paintAva(q('ava'));
-    paintDot();
-  };
+  // メニューのタブの赤い点（受け取れる実績）。実績の決まり（core/achieve.js）はサインインしていれば読む
+  const paintMe = () => { if (account.current()) loadAch(); paintDot(); };
   paintMe();
-  chara.onChange(paintMe);
-  store.on('profile', paintMe);
   account.onChange(paintMe);
-  vet.onMark(paintMe);
   onAch(paintMe);
 }
 

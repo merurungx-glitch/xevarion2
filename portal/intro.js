@@ -3,6 +3,13 @@
 // ★ 2026-12-02 夜 ご指定「NGX と ISHIDA Production のロゴを一度に上下に表示・光るのもやめた方が良い」：
 //   2社を上下にならべて1回で出す（前は NGX → ISHIDA の順に1社ずつ・ロゴに光が走り、最後に白い光がひらいていた）。
 //   光の演出はやめて、黒の上に静かに出て消える → タイトルも黒から絵が出る（title.js の .tt-white.dark＝つなぎ目が見えない）
+// ★ 2026-12-10 ご指定「始めのタイトルのアニメーション動画をダウンロードに置いたので使用してください」：
+//   2社のロゴのあとに、光の輪から XEVARION II のロゴが現れる動画（8秒・縦 720×1280）→ 動画は白にとけて終わる → タイトルは白から絵が出る
+//   ・assets/title/opening-720.mp4（元は art/title/title-anim.mp4。音声は外した＝ポータルに音はなく、自動再生できるのは音なしだけ）
+//   ・2社のロゴのあいだに丸ごと読む（fetch → blob：SW から Range なしで受け取れる・iPhone でも再生できる）。
+//     ロゴが終わって 1.5 秒たっても読めていなければ、この回は出さない（遅い回線で待たせない。次からは保存したものですぐ出る）
+//   ・タップでとばせる（ロゴのときはロゴだけ・動画のときは動画）。省電力・「演出を短く」・再生できない端末では出さない
+//   ・縦長の画面は画面いっぱい（左右を少し切る）／横長の画面は動画をまん中に。左右は動画のはしの色をのばした地（小さなキャンバスに1コマずつ写す）
 // ・アプリを開いたときだけ（このページの読みこみで1回）。裏から戻ったときは出さない
 // ・タップでとばせる。省電力・「演出を短く」では約半分の時間
 import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
@@ -11,11 +18,28 @@ const SRC = {
   ngx: 'assets/brand/ngx-on-dark-480.webp',
   ishida: 'assets/brand/ishida-on-dark-480.webp',
 };
+const OPENING = 'assets/title/opening-720.mp4';
+const WIDE = matchMedia('(min-aspect-ratio: 3/4)');   // fx.css の .op-v と同じ決まり（横に広い画面＝動画はまん中・左右に地）
 let played = false;
 export const introPlayed = () => played;
 
-export async function playIntro() {
+/** 動画を丸ごと読む（とちゅうでやめられる） */
+function loadOpening() {
+  const ac = new AbortController();
+  const p = fetch(OPENING, { signal: ac.signal })
+    .then((r) => (r.ok ? r.blob() : null))
+    .then((b) => (b && b.size > 1000 ? b : null))
+    .catch(() => null);
+  return { p, abort: () => ac.abort() };
+}
+
+/**
+ * @param {{ light?: () => void }} o light … 動画を出したとき、最後に消える前に呼ぶ（タイトルの幕を白にする）
+ * @returns {Promise<{ opening: boolean }>}
+ */
+export async function playIntro({ light } = {}) {
   played = true;
+  const op = short() || document.hidden ? null : loadOpening();
   const el = document.createElement('div');
   el.className = 'fx-intro';
   el.setAttribute('role', 'img');
@@ -24,9 +48,12 @@ export async function playIntro() {
   document.body.appendChild(el);
   const box = el.querySelector('.cos');
   const R = runner();
+  let phase = 'logo', endOp = null, opAt = 0;
   el.addEventListener('click', () => {
-    R.skip();
-    el.getAnimations?.({ subtree: true }).forEach((a) => a.cancel());
+    if (phase === 'logo') {
+      R.skip();
+      el.getAnimations?.({ subtree: true }).forEach((a) => a.cancel());
+    } else if (phase === 'video' && performance.now() - opAt > 400) endOp?.();   // ロゴをとばした指で、動画まですぐとばさない
   });
   const k = short() ? 0.45 : 1;
   await preloadAll(Object.values(SRC), 1200);
@@ -38,8 +65,75 @@ export async function playIntro() {
   } catch (e) {
     if (e !== SKIP && e !== STOP) console.error(e);
   }
-  // とばしたときも、最後は黒のまま消える（タイトルは黒から絵が出る）
+  // とばしたときも、最後は黒のまま（タイトルは黒から絵が出る・動画は黒からふわっと出る）
   box.style.opacity = '0';
-  await anim(el, [{ opacity: 1 }, { opacity: 0 }], { d: 160 });
+  let opening = false;
+  if (op) {
+    phase = 'video';
+    opening = await playOpening(el, op, (f) => { endOp = f; opAt = performance.now(); });
+    phase = 'end';
+  }
+  if (opening) light?.();
+  await anim(el, [{ opacity: 1 }, { opacity: 0 }], { d: opening ? 420 : 160 });
   el.remove();
+  return { opening };
+}
+
+/** 動画を出す。出せなかったら false（黒のまま次へ） */
+async function playOpening(el, op, setEnd) {
+  const blob = await Promise.race([op.p, new Promise((r) => setTimeout(() => r(null), 1500))]);
+  if (!blob || !el.isConnected || document.hidden) { op.abort(); return false; }
+  const url = URL.createObjectURL(blob);
+  const wrap = document.createElement('div');
+  wrap.className = 'op';
+  wrap.innerHTML = '<canvas class="op-bg" width="9" height="16" aria-hidden="true"></canvas><video class="op-v" muted playsinline webkit-playsinline disablepictureinpicture preload="auto"></video>';
+  const v = wrap.querySelector('video');
+  v.muted = true;
+  v.defaultMuted = true;
+  v.playsInline = true;
+  v.src = url;
+  el.appendChild(wrap);
+  const cv = wrap.querySelector('canvas');
+  const g = cv.getContext('2d');
+  let rv = 0, live = true;
+  const finish = () => {
+    live = false;
+    if (v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(rv); else cancelAnimationFrame(rv);
+    v.pause();
+    URL.revokeObjectURL(url);
+  };
+  const ready = await new Promise((res) => {
+    const to = setTimeout(() => res(false), 2000);
+    v.addEventListener('loadeddata', () => { clearTimeout(to); res(true); }, { once: true });
+    v.addEventListener('error', () => { clearTimeout(to); res(false); }, { once: true });
+  });
+  if (!ready || !(await v.play().then(() => true, () => false))) {   // 自動再生できない（iPhone の低電力モードなど）
+    finish();
+    wrap.remove();
+    return false;
+  }
+  el.setAttribute('aria-label', 'XEVARION II');
+  // 横長の画面：左右の地＝動画の左はし・右はしの色を 9×16 のキャンバスに写して広げる（ぼかしは CSS）
+  const paint = () => {
+    if (!live) return;
+    if (WIDE.matches && v.videoWidth) {
+      const w = v.videoWidth, h = v.videoHeight;
+      try {
+        g.drawImage(v, 0, 0, w * 0.08, h, 0, 0, 4, 16);
+        g.drawImage(v, w * 0.92, 0, w * 0.08, h, 5, 0, 4, 16);
+        g.drawImage(v, w * 0.46, 0, w * 0.08, h, 4, 0, 1, 16);
+      } catch (e) { /* まだ絵がない */ }
+    }
+    rv = v.requestVideoFrameCallback ? v.requestVideoFrameCallback(paint) : requestAnimationFrame(paint);
+  };
+  paint();
+  anim(wrap, [{ opacity: 0 }, { opacity: 1 }], { d: 380, ease: 'ease-out' });
+  await new Promise((res) => {
+    const to = setTimeout(res, ((v.duration || 8) + 2) * 1000);   // 念のため（ended が来ないとき）
+    const done = () => { clearTimeout(to); res(); };
+    v.addEventListener('ended', done, { once: true });
+    setEnd(done);
+  });
+  finish();
+  return true;
 }

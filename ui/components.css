@@ -152,39 +152,38 @@
   .x-tab.on .x-ti .w { fill: var(--p); }
   :root[data-theme="dark"] .x-tab.on { color: color-mix(in srgb, var(--p) 65%, #fff); }
   .x-tab .x-dot { position: absolute; z-index: 2; top: 4px; right: calc(50% - 20px); }
-  .x-side-logo, .x-side-me { display: none; }
+  .x-side-logo { display: none; }
   /* iPad 縦など：5つのタブが離れすぎないように、まん中 620px に寄せる */
   @media (min-width: 700px) { .x-tabbar { padding-left: max(8px, calc(50% - 310px)); padding-right: max(8px, calc(50% - 310px)); } }
 
   @media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px) {
     #app { flex-direction: row; }
+    /* ★ 2026-12-09 ご回答（相談ボード 第9回のアンケート）「左のメニューは見本と同じ細い形に」：
+       前は幅 232px の白い板（ロゴ・文字つきのタブ・下に自分の札）。→ 幅 84px の紺の帯（上にロゴの輪・アイコンと小さい字のタブ・
+       えらんだタブは白い板に金のふち）。自分の札（.x-side-me）はやめた＝ホームの左上に出る */
     .x-tabbar {
-      order: -1; width: var(--side-w); height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
-      margin: calc(var(--st) + 16px) 0 calc(var(--sb) + 16px) 16px; padding: 22px 14px 14px !important; border-radius: 26px; box-shadow: var(--shadow);
-      background: var(--glass); border: 1px solid var(--glass-line);
+      order: -1; width: var(--side-w); height: auto; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      margin: 0; padding: calc(var(--st) + 18px) 0 calc(var(--sb) + 14px) !important; border-radius: 0; border: 0;
+      background: linear-gradient(180deg, #0b1440, #10205e 60%, #0c1748); box-shadow: 1px 0 0 rgba(229, 194, 124, .55), 8px 0 30px rgba(6, 16, 80, .16);
     }
-    /* 左のメニュー：アイコンは色のまま・えらんだ行はうすい色の地＋アイコンのうしろに色の丸（★ 2026-11-30 下のバーの案A にそろえた） */
-    .x-tab { flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; height: auto; margin: 0; padding: 8px 12px; border-radius: 16px; font-size: 15.5px; color: var(--text-2); }
-    .x-tab::before { left: 8px; top: 50%; width: 44px; height: 44px; margin: -22px 0 0;box-shadow: 0 4px 10px color-mix(in srgb, var(--p) 40%, transparent); }
-    .x-tab svg.x-ti { width: 30px; height: 30px; margin: 0 3px; }
-    .x-tab.on { background: color-mix(in srgb, var(--p) 13%, transparent); }
-    .x-tab.on svg.x-ti { transform: scale(.86); }
-    .x-tab:active svg.x-ti, .x-tab.on:active svg.x-ti { transform: scale(.8); }
-    .x-tab:hover:not(.on) { background: color-mix(in srgb, var(--p) 7%, transparent); }
+    .x-tab { flex: none; width: 70px; height: 72px; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 0; border-radius: 18px; font-size: 11px; color: #d4deff; transition: background .2s; }
+    .x-tab::before { display: none; }
+    .x-tab svg.x-ti { width: 32px; height: 32px; margin: 0; }
+    .x-tab.on, :root[data-theme="dark"] .x-tab.on { background: linear-gradient(180deg, #fff, #dde7ff); color: var(--k); box-shadow: 0 6px 18px rgba(0, 8, 60, .45), 0 0 0 1.5px #e5c27c; }
+    .x-tab.on svg.x-ti, .x-tab.on:active svg.x-ti { transform: scale(.94); }
+    .x-tab.on .x-ti .p { fill: var(--p); }
+    .x-tab.on .x-ti .s { fill: var(--s); }
+    .x-tab.on .x-ti .w { fill: #fff; }
+    .x-tab.on .x-ti .k { stroke: var(--k); }
+    .x-tab:active svg.x-ti { transform: scale(.88); }
+    .x-tab:hover:not(.on) { background: rgba(255, 255, 255, .1); }
     /* ★ 2026-11-25 左のメニューはホームが上（下のタブはまん中＝shell.js の TABS の順） */
     .x-side-logo { order: -2; }
     .x-tab[data-tab="home"] { order: -1; }
-    .x-tab span { align-items: flex-start; }
-    .x-tab span small { display: block; font: 700 10px/1.2 var(--font-en); letter-spacing: .16em; opacity: .75; }
-    .x-tab .x-dot { top: 8px; right: 12px; }
-    .x-side-logo { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 18px; }
-    .x-side-logo .mk { width: 84px; }
-    .x-side-logo .wm { width: 160px; }
-    .x-side-me { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-s); text-align: left; }
-    .x-side-me img { width: 40px; height: 40px; border-radius: var(--r-face); object-fit: cover; flex: none; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #9fe0c2; }
-    .x-side-me div { min-width: 0; line-height: 1.3; }
-    .x-side-me b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .x-side-me small { display: block; font: 700 10.5px/1.3 var(--font-en); color: var(--text-3); white-space: nowrap; }
+    .x-tab .x-dot { top: 9px; right: 14px; }
+    .x-side-logo { display: flex; margin: 0 0 14px; }
+    .x-side-logo .mk { width: 54px; filter: drop-shadow(0 4px 12px rgba(80, 120, 255, .8)); }
+    .x-side-logo .wm { display: none; }
   }
 
   /* 赤い点 */
@@ -261,8 +260,8 @@
   .x-btn.danger:active { transform: translateY(3px); box-shadow: 0 1px 0 #c8305a; }
   :root[data-theme="dark"] .x-btn.secondary { box-shadow: 0 3px 0 rgba(0, 0, 0, .35), var(--shadow-s); }
   /* 板・札・行：押すと少し小さく（scale は transform と別＝かたむけたポスターにも重ねられる） */
-  .x-tap, .x-pill, .x-seg button, .x-side-me, .hm-row, .hm-app, .hm-ev, .hm-pan, .hm-set, .ap-row, .mn-me, .pf-tl, .ls-f, .ch-slot, .ch-lsb, .ch-fbtn, .chf-o, .ch-on { transition: scale .12s var(--ease); }
-  .x-tap:active, .x-pill:active, .x-seg button:active, .x-side-me:active, .hm-row:active, .hm-app:active, .hm-ev:active, .hm-pan:active, .hm-set:active, .ap-row:active, .mn-me:active, .pf-tl:active, .ls-f:active, .ch-slot:active, .ch-lsb:active, .ch-fbtn:active, .chf-o:active, .ch-on:active { scale: .965; }
+  .x-tap, .x-pill, .x-seg button, .hm-app, .hm-set, .hm-sub, .hm-lob, .ap-row, .mn-me, .pf-tl, .ls-f, .ch-slot, .ch-lsb, .ch-fbtn, .chf-o, .ch-on { transition: scale .12s var(--ease); }
+  .x-tap:active, .x-pill:active, .x-seg button:active, .hm-app:active, .hm-set:active, .hm-sub:active, .hm-lob:active, .ap-row:active, .mn-me:active, .pf-tl:active, .ls-f:active, .ch-slot:active, .ch-lsb:active, .ch-fbtn:active, .chf-o:active, .ch-on:active { scale: .965; }
   /* 光の輪（ui/feel.js が押した所に出す） */
   .x-ring { position: fixed; z-index: 2000; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; pointer-events: none;
     border: 2px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 2px rgba(143, 123, 255, .32), 0 0 22px rgba(143, 123, 255, .5), inset 0 0 14px rgba(255, 255, 255, .55);

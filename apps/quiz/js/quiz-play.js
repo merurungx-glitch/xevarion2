@@ -17,6 +17,12 @@
    ★ 1回の解答時間（RULE.LIMIT）：時間切れ＝まちがいと同じ。計算問題は長い。長い文・図などは Data.limitOf が少し足す。
    ★ 試合は1手ごとに保存（x2a.quiz.game）＝アプリが閉じても「つづきから」で戻れる。_ で始まる項目は保存しない。
    ★ 賞金は結果の画面を出すときに1回だけ（quiz-result.js）。保存を先に消すので二重にならない。
+   ★ 2026-12-10 山手線ボーナス（quiz-yama.js・ご指定「特にスコアタ」「点数は多めに」）：
+       出る確率＝3つのモードとも1問ごとに RULE.YAMA_P（15%）・同じ人に続けては出さない・タワーは4階から。スコアアタックは手番の画面で前もって知らせる。
+       スコアアタックは正解 RULE.SCORE.bonus（少なめ 200・ふつう 300・多め 400＝setup.ybpt）＋速さ（最大100）＝最大 300／400／500。連続の点は足さない。爆弾は正解でミス −1・まちがえてもミスにならない／
+       タワーは正解でライフ +1（へっていれば）・まちがえても転落しない（ライフもへらない）。
+       ★ ご指摘「ライフ +1 はなくてもよい」→ そのあと「タワーのみライフ +1 はしてもよい」→ ライフ +1 はタワーだけ
+       早押しと2台で対戦には出さない。分野・単元の成績には入れない（u.yb に別に数える）。設定のスイッチ＝setup.yama（G.opt.yama）
    ============================================================ */
 (function () {
   "use strict";
@@ -74,7 +80,7 @@
   }
   function attach() { G._pool = Q.pool(G.range); G._used = new Set(G.used || []); }
   function start(S, list) {
-    G = { v: 2, id: Date.now(), mode: S.mode, team: !!S.team, opt: { limit: S.limit, fuse: S.fuse, hearts: S.mode === "rush" ? S.rhearts : S.mode === "tower" ? S.tmiss : S.hearts, miss: S.mode === "bomb" ? S.miss : S.mode === "tower" ? S.tmiss : 0, rounds: S.rounds, items: S.items && (S.mode === "bomb" || S.mode === "tower"), target: S.rtarget, speed: S.rspeed },
+    G = { v: 2, id: Date.now(), mode: S.mode, team: !!S.team, opt: { limit: S.limit, fuse: S.fuse, hearts: S.mode === "rush" ? S.rhearts : S.mode === "tower" ? S.tmiss : S.hearts, miss: S.mode === "bomb" ? S.miss : S.mode === "tower" ? S.tmiss : 0, rounds: S.rounds, items: S.items && (S.mode === "bomb" || S.mode === "tower"), target: S.rtarget, speed: S.rspeed, yama: S.yama !== false && S.mode !== "rush" && !!MQ.Yama, ybpt: R.SCORE.bonus[S.ybpt] ? S.ybpt : "mid" },
       range: { sets: S.sets.slice(), fields: S.fields.slice(), calc: S.calc }, units: makeUnits(S, list), cur: 0, used: [], log: [], outN: 0, b: null, round: 0, done: false, pend: null, lastCtx: "" };
     attach();
     Pad.reset(); buildShell();
@@ -106,8 +112,10 @@
       : G.mode === "tower" ? "1問ずつ交互に10階をめざす。まちがえると転落。"
       : G.mode === "rush" ? "わかった瞬間にブザー！ 先に " + G.opt.target + " 問正解で勝ち。"
       : "1人 " + G.opt.rounds + " 問。速く正確に答えて点を積み上げる。";
+    /* ★ 2026-12-10 山手線ボーナス */
+    const yrule = !G.opt.yama ? "" : G.mode === "score" ? "ときどき山手線ボーナス（最大 " + (ybPt() + R.SCORE.time) + " 点）" : "ときどき山手線ボーナス（まちがえても罰なし）";
     const draw = G.units.length > 1 && G.mode !== "rush";
-    box.innerHTML = `<div class="tn-w"></div><div class="tn-in opn"><p class="opn-en">${m.en}</p><h2 class="opn-nm">${esc(m.nm)}</h2><p class="opn-rule">${rule}</p>
+    box.innerHTML = `<div class="tn-w"></div><div class="tn-in opn"><p class="opn-en">${m.en}</p><h2 class="opn-nm">${esc(m.nm)}</h2><p class="opn-rule">${rule}${yrule ? `<small class="opn-yb">${ic("train")}${yrule}</small>` : ""}</p>
       ${draw ? '<p class="odh" id="odH">順番を決めています…</p><div class="odb" id="odB"></div>' : ""}<div class="odg" id="odG"></div></div>`;
     UI.turnGo = () => { if (G.mode === "bomb") bombRound(); else if (G.mode === "rush") rushNext(); else nextTurn(); };
     const ready = () => { $("#odG").innerHTML = buzzBtn("turnGo", "スタート", "lg"); if (draw) setTimeout(() => host("order", { p: G.units[0].name }), 250); };
@@ -216,11 +224,31 @@
     if (G.mode === "tower") {
       turnScreen({ u, head: (u.floor + 1) + "階に挑戦", sub: fmtN(R.LADDER[u.floor]) + " pt" + (R.SAFE[u.floor + 1] ? "・チェックポイント" : ""), extra: towerHTML(), ms: 1700, go: askFor });
     } else {
-      turnScreen({ u, head: "第 " + (u.asked + 1) + " 問 / " + G.opt.rounds, extra: standings(), go: askFor });
+      /* スコアアタックは、ボーナスかどうかをここで決めて手番の画面で知らせる（askFor は G.ybk を使う） */
+      const yb = yamaNow(u); G.ybk = yb ? u.k + 1 : 0;
+      turnScreen({ u, head: "第 " + (u.asked + 1) + " 問 / " + G.opt.rounds, sub: yb ? `<b class="tn-yb">${ic("train")}BONUS</b>山手線ボーナス問題（最大 ${ybPt() + R.SCORE.time} 点）` : "", extra: standings(), go: askFor });
     }
   }
+  /* ══ ★ 2026-12-10 山手線ボーナス（quiz-yama.js） ══ */
+  const YB_C = "#7cbf32";
+  const ybPt = () => R.SCORE.bonus[G.opt.ybpt] || R.SCORE.bonus.mid;   /* 正解の点（少なめ 200・ふつう 300・多め 400） */
+  function yamaNow(u) {
+    if (!G.opt.yama || !MQ.Yama || G.mode === "rush") return false;
+    if (G.mode === "tower" && u.floor + 1 <= 3) return false;
+    for (let i = G.log.length - 1; i >= 0; i--) if (G.log[i].u === u.k) { if (G.log[i].yb) return false; break; }   /* 同じ人に続けては出さない */
+    return Math.random() < R.YAMA_P;
+  }
+  function yamaPick() {
+    const Y = MQ.Yama, us = Y.usedOf(G.log.map((l) => l.id));   /* この試合で出した駅はさけ、種類（間の駅・乗り換え）は交互に */
+    return Y.item(Y.gen(us.st, us.last));
+  }
   function askFor() {
-    const u = cur(), want = { notCtx: G.lastCtx };
+    const u = cur(), want = { notCtx: G.lastCtx }, pre = G.ybk;
+    G.ybk = 0;
+    if (pre ? pre === u.k + 1 : yamaNow(u)) {   /* pre＝手番の画面で決めた（スコアアタック） */
+      const y = yamaPick();
+      if (y) { FX.sweep("BONUS", YB_C); FX.sfx("check"); ask(y); return; }
+    }
     if (G.mode === "tower") { const f = u.floor + 1; want.lv = f <= 3 ? [1] : f <= 7 ? [1, 2] : [2, 3]; }
     const x = Q.pick(G._pool, G._used, want);
     if (!x) { toast("問題がありません"); finish(); return; }
@@ -244,8 +272,10 @@
   function ask(x) {
     Object.assign(P, { x, q: x.q, ord: Q.order(x.q), lab: Q.labels(x.q), sel: x.q.type === "m" ? [] : null, hidden: {}, hint: "", spent: 0, sec: -1, res: null, paused: false, lim: Q.limitOf(x, G.opt.limit) });
     P.left = P.lim;
-    G._used.add(x.id); G.used = Array.from(G._used); G.lastCtx = x.q.ctx || "";
-    Q.markUsed(x.id);
+    if (!x.bonus) {   /* ★ 2026-12-10 山手線ボーナスは「出した問題」「最近出した問題」に数えない */
+      G._used.add(x.id); G.used = Array.from(G._used); G.lastCtx = x.q.ctx || "";
+      Q.markUsed(x.id);
+    }
     Pad.next(x.q.t);
     show("play");
     hideResult();
@@ -293,6 +323,13 @@
   }
   function renderQ() {
     const x = P.x, q = x.q;
+    if (x.bonus && MQ.Yama) {   /* ★ 2026-12-10 山手線ボーナス：電車の案内画面（quiz-yama.js）＋問い。答えは結果が出てから（P.res。ask() の中では P.phase がまだ前の問題の "result"） */
+      $("#plQ").innerHTML = `<div class="q-tags"><span class="yb">${ic("train")}BONUS</span><span>山手線</span><span class="ybp">${G.mode === "score" ? "最大 " + (ybPt() + R.SCORE.time) + " 点" : "まちがえても罰なし"}</span></div>` +
+        MQ.Yama.lcd(q, !!P.res) + `<div class="q-tx">${Q.fmt(q.q)}</div>` +
+        (P.hint ? `<div class="q-hint">${ic("hint")}<span>${Q.fmt(P.hint)}</span></div>` : "");
+      renderOpts();
+      return;
+    }
     const tags = [Q.tagName(q.f), Q.topicName(q.t)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
     $("#plQ").innerHTML = `<div class="q-tags">${tags}${x.calc ? `<span class="calc">${ic("calc")}計算</span>` : ""}${q.type === "m" ? '<span class="multi">すべて選ぶ</span>' : ""}</div>` +
       (q.ctx ? `<div class="q-ctx">${Q.fmt(q.ctx)}</div>` : "") +
@@ -305,7 +342,7 @@
   function renderOpts() {
     const q = P.q, box = $("#plA");
     const vis = P.ord.filter((i) => !P.hidden[i]);
-    const short = vis.every((i) => Q.plain(q.o[i]).length <= 9), n = vis.length;
+    const short = vis.every((i) => Q.plain(q.o[i]).length <= (P.x && P.x.bonus ? 10 : 9)), n = vis.length;   /* ★ 12-10 山手線ボーナスは路線名（10字まで）も2列に */
     box.innerHTML = (q.type === "m" ? `<p class="ans-n">${ic("check")}あてはまるものを<b>すべて</b>選んでから、ブザーを押してください</p>` : "") +
       `<div class="ans${short ? " two" : ""}${n > 6 ? " many" : ""}">` + P.ord.map((i, k) => {
         if (P.hidden[i]) return "";
@@ -421,7 +458,7 @@
     if (B.passAt >= 0 && B.fuse - B.passAt <= 15) { const pu = G.units.find((x) => x.name === B.passBy); if (pu && pu !== u) pu.near = (pu.near || 0) + 1; }
     const isOut = u.lives <= 0;
     if (isOut) { u.out = true; u.outAt = ++G.outN; }
-    G.log.push({ id: q.id, u: u.k, m: u.mi || 0, ok: null, sel: null, ord: P.ord.slice(), why: "boom", ms: Math.round(P.spent * 1000) });
+    G.log.push({ id: q.id, u: u.k, m: u.mi || 0, ok: null, sel: null, ord: P.ord.slice(), why: "boom", ms: Math.round(P.spent * 1000), yb: P.x && P.x.bonus ? 1 : undefined });
     FX.ambOn(false); FX.bgmStop(); FX.sfx("boom"); FX.vib([220, 70, 260]);
     $("#play").classList.add("blast");
     FX.explode(); FX.shake("bshake");
@@ -450,10 +487,15 @@
     u.n++; if (ok) u.ok++;
     u.ms += P.spent * 1000;
     if (x.calc) { u.calcN++; if (ok) u.calcOk++; }
-    const fa = u.fs[x.f] || (u.fs[x.f] = { ok: 0, n: 0 }); fa.n++; if (ok) fa.ok++;
-    const ta = u.ts[q.t] || (u.ts[q.t] = { ok: 0, n: 0 }); ta.n++; if (ok) ta.ok++;
+    const yb = !!x.bonus;   /* ★ 2026-12-10 山手線ボーナスは分野・単元の成績に入れない（u.yb に別に数える） */
+    if (yb) { const a = u.yb || (u.yb = { ok: 0, n: 0 }); a.n++; if (ok) a.ok++; }
+    else {
+      const fa = u.fs[x.f] || (u.fs[x.f] = { ok: 0, n: 0 }); fa.n++; if (ok) fa.ok++;
+      const ta = u.ts[q.t] || (u.ts[q.t] = { ok: 0, n: 0 }); ta.n++; if (ok) ta.ok++;
+    }
     /* ★★ 2026-11-13 結果詳細（quiz-result.js の openDetail）で出すので、スコアアタックの点の内訳（pt・parts）とタワーの階（fl）もこの記録に足す */
     const le = { id: x.id, u: u.k, m: u.mi || 0, ok: !!ok, sel: Array.isArray(P.sel) ? P.sel.slice() : P.sel, ord: P.ord.slice(), why, ms: Math.round(P.spent * 1000) };
+    if (yb) le.yb = 1;
     G.log.push(le);
     if (ok) { u.combo++; u.best = Math.max(u.best, u.combo); } else u.combo = 0;
     if (rush) { rushJudge(ok, why); return; }
@@ -462,6 +504,9 @@
     if (G.mode === "bomb") {
       if (ok) {
         r.after = "pass"; const B = G.b; B.passAt = B.fuse; B.passBy = u.name;
+        if (yb && u.miss > 0) { u.miss--; r.bonus = "ミス −1"; }   /* ★ 2026-12-10 山手線ボーナス：正解でミスが1つへる */
+      } else if (yb) {
+        r.after = "again"; r.free = true;   /* ボーナスはまちがえてもミスにならない（同じ人がもう1問） */
       } else {
         u.miss++;
         /* ★★ 2026-11-05 ご指定「間違えすぎのアウトはハートが一つなくなるように」→ ミスの上限でライフ −1。ミスは0に戻り、爆弾は次の人へ。ライフ0でアウト */
@@ -475,6 +520,9 @@
         u.floor++; u.score = R.LADDER[u.floor - 1];
         r.safe = !!R.SAFE[u.floor]; r.floor = u.floor;
         if (u.floor >= R.LADDER.length) { u.done = true; r.top = true; }
+        if (yb && u.miss > 0) { u.miss--; r.bonus = "ライフ +1"; }   /* ★ 2026-12-10 山手線ボーナス：正解でライフが1つもどる（タワーだけ） */
+      } else if (yb) {
+        r.free = true; r.floor = u.floor;   /* ボーナスはまちがえても転落しない・ライフもへらない */
       } else {
         const from = u.floor; let f = 0;
         Object.keys(R.SAFE).forEach((k) => { if (from >= +k) f = Math.max(f, +k); });
@@ -486,7 +534,8 @@
     } else {
       u.asked++;
       if (ok) {
-        const S = R.SCORE, base = S.base[x.lv] + (x.calc ? S.calc : 0), tm = P.lim ? Math.round(S.time * Math.max(0, P.left) / P.lim) : Math.round(S.time * 0.5), cb = Math.min(S.comboMax, (u.combo - 1) * S.comboStep);
+        /* ★ 2026-12-10 山手線ボーナス：正解 ybPt()（少なめ 200・ふつう 300・多め 400）＋速さ（最大 S.time）。連続の点は足さない（連続の数はつづく） */
+        const S = R.SCORE, base = yb ? ybPt() : S.base[x.lv] + (x.calc ? S.calc : 0), tm = P.lim ? Math.round(S.time * Math.max(0, P.left) / P.lim) : Math.round(S.time * 0.5), cb = yb ? 0 : Math.min(S.comboMax, (u.combo - 1) * S.comboStep);
         r.gain = base + tm + cb; r.parts = [base, tm, cb]; u.score += r.gain;
         le.pt = r.gain; le.parts = r.parts;
       }
@@ -507,6 +556,8 @@
       if (r.top) { setTimeout(() => { FX.sfx("win"); FX.confetti(160); }, 300); }
       else if (r.safe) setTimeout(() => FX.sfx("check"), 260);
       else if (G.mode === "tower") setTimeout(() => FX.sfx("climb", u.floor), 240);
+      if (r.bonus) setTimeout(() => { FX.sfx("item"); FX.stamp(r.bonus, "good", 1100); }, 700);   /* ★ 12-10 山手線ボーナス */
+      else if (yb && G.mode === "score") setTimeout(() => FX.sfx("coin"), 300);
     } else {
       FX.sfx(why === "time" ? "time" : "ng"); FX.vib([30, 40, 30]);
       FX.stamp(BAD, "bad", 750);
@@ -542,6 +593,7 @@
     });
     $$("#plBot button").forEach((b) => { b.disabled = true; });
     paintGo();
+    if (P.x && P.x.bonus && MQ.Yama) { const el = $("#plQ .yl"); if (el) el.outerHTML = MQ.Yama.lcd(q, true); }   /* ★ 12-10 案内画面にも答え */
   }
   function showResult(r) {
     const q = P.q, u = cur(), cor = Q.answers(q), lets = cor.map((i) => P.ord.indexOf(i)).sort((a, b) => a - b).map(lab).join("・");
@@ -552,16 +604,17 @@
     if (r.kind === "boom") {
       sub = `<b>${esc(u.name)}</b> ${r.isOut ? "はライフがなくなって<b>アウト</b>" : "のライフ −1（のこり " + u.lives + "）"}<br><small>爆弾の長さ ${U.mmss(r.len)}${r.gap >= 0 && r.by ? "・" + esc(r.by) + " が渡してから " + Math.round(r.gap) + " 秒" : ""}</small>`;
     } else if (G.mode === "bomb") {
-      sub = r.ok ? "" : r.isOut ? `ミスが上限に達してライフ −1。<b>アウト</b>` : r.heart ? `ミスが上限に達して<b>ライフ −1</b>（のこり ${u.lives}）` : `ミス ${u.miss}${G.opt.miss ? " / " + G.opt.miss : ""}`;
+      sub = r.free ? "ボーナス問題なので、ミスにはなりません" : r.ok ? (r.bonus ? `<b>BONUS</b> ${r.bonus}（ミス ${u.miss}${G.opt.miss ? " / " + G.opt.miss : ""}）` : "") : r.isOut ? `ミスが上限に達してライフ −1。<b>アウト</b>` : r.heart ? `ミスが上限に達して<b>ライフ −1</b>（のこり ${u.lives}）` : `ミス ${u.miss}${G.opt.miss ? " / " + G.opt.miss : ""}`;
     } else if (G.mode === "rush") {
       sub = r.ok ? `<b>${esc(u.name)}</b> +1（${u.score} / ${G.opt.target}）${r.win ? "<br><b>先取達成！</b>" : ""}` : "次の問題へ進みます";
     } else if (G.mode === "tower") {
       sub = r.kind === "drop" ? `<b>${fmtN(u.score)} pt</b> で確定しました`
         : r.top ? `<b>てっぺん到達！ ${fmtN(u.score)} pt</b>`
-        : r.ok ? `<b>${r.floor}階</b>へ！ ${fmtN(u.score)} pt${r.safe ? "<br><small>チェックポイント通過：ここより下には落ちません</small>" : ""}`
+        : r.free ? `ボーナス問題なので、転落もライフ −1 もありません（<b>${r.floor}階</b>のまま）`
+        : r.ok ? `<b>${r.floor}階</b>へ！ ${fmtN(u.score)} pt${r.safe ? "<br><small>チェックポイント通過：ここより下には落ちません</small>" : ""}${r.bonus ? `<br><small><b>BONUS</b> ${r.bonus}（のこり ${towerLife(u)}）</small>` : ""}`
         : `${r.fell ? r.fell + "階ぶん転落 → " : ""}<b>${r.floor}階</b>（${fmtN(u.score)} pt）・ライフ −1（のこり ${towerLife(u)}）${r.isOut ? "<br><b>ここで終わり</b>" : ""}`;
     } else if (r.ok) {
-      sub = `<b>+${fmtN(r.gain)} 点</b><br><small>正解 ${r.parts[0]}・速さ ${r.parts[1]}${r.parts[2] ? "・連続 " + r.parts[2] : ""}</small>`;
+      sub = `<b>+${fmtN(r.gain)} 点</b><br><small>${P.x.bonus ? "ボーナス" : "正解"} ${r.parts[0]}・速さ ${r.parts[1]}${r.parts[2] ? "・連続 " + r.parts[2] : ""}</small>`;
     } else sub = "連続正解がとぎれました";
     /* 解説：まちがえたとき・設定「いつも開く」・横に広い画面（場所があるので）は最初から開く */
     const open = !r.ok || FX.opt.sol || matchMedia("(min-width:900px) and (orientation:landscape)").matches;

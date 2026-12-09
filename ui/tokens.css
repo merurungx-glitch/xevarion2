@@ -74,7 +74,7 @@
     --st: env(safe-area-inset-top, 0px);
     --sb: env(safe-area-inset-bottom, 0px);
     --tab-h: 74px;     /* ★ 2026-11-30 第8回 案A 初代風カラフル（前は 60px） */
-    --side-w: 232px;   /* PC・iPad 横の左のメニュー（D1） */
+    --side-w: 84px;    /* PC・iPad 横の左のメニュー（D1・★ 2026-12-09 ご回答で 232px → 細い帯） */
 
     /* 中身 */
     --bg: #f4f3ff;                         /* 板・下から出る板の地（1色） */

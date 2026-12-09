@@ -28,8 +28,9 @@
   const MAXP = 4;   /* 部屋の人数の上限（II の routes.js の roomMax と同じ） */
   const XEVA_IMG = window.X2 ? window.X2.asset("ui/xeva-64.webp") : "";
   /* ★★ 2026-12-07 問題がふえたので、部屋の全員が新しい問題を持っているかを確かめる：
-     各端末がロビーで state/qv/{uid} に問題の版（QV）を書く。前の版のままの端末が1台でもあれば、もとの問題（標準セット1〜4）だけから出す */
-  const QV = 2, OLD_SETS = { 12: 1, 13: 1, 14: 1, 15: 1 };
+     各端末がロビーで state/qv/{uid} に問題の版（QV）を書く。前の版のままの端末が1台でもあれば、もとの問題（標準セット1〜4）だけから出す
+     ★ 2026-12-10 基礎セット6 を足して QV 3。版 2 の端末がいるときは、基礎セット6（NEW3）だけを外す（版 1 なら前と同じく標準セットだけ）。山手線ボーナスはここには出さない */
+  const QV = 3, OLD_SETS = { 12: 1, 13: 1, 14: 1, 15: 1 }, NEW3 = { 21: 1 };
   const O = { code: "", pid: "", room: null, loop: 0, view: "", qi: -1, phase: "", sel: null, sent: false, hostBusy: false, said: {}, lastBuild: "" };
 
   /* ══ 自分（XEVARION II でサインインしている人）══ */
@@ -56,7 +57,8 @@
   }
   const limOf = (x) => Math.max(15, Q.limitOf(x, (R().state && R().state.cfg && R().state.cfg.limit) || "mid") || 45);
   const actsAt = (qi) => (((R().state || {}).acts || {})[qi]) || {};
-  const qvOk = (pid) => (((R().state || {}).qv || {})[pid] | 0) >= QV;
+  const qvOf = (pid) => (((R().state || {}).qv || {})[pid] | 0);
+  const qvOk = (pid) => qvOf(pid) >= QV;
   let qvT = 0;
   function tellQv() {
     if (qvT || !O.pid || qvOk(O.pid)) return;
@@ -217,10 +219,11 @@
     if (pool.length < 5) { toast("出題範囲の問題が少なすぎます"); return; }
     const old = list.filter((p) => !qvOk(p));   /* ★ 2026-12-07 前の版のままの端末 */
     if (old.length) {
-      pool = pool.filter((x) => OLD_SETS[x.grp]);
+      const v2 = old.every((p) => qvOf(p) >= 2);
+      pool = v2 ? pool.filter((x) => !NEW3[x.grp]) : pool.filter((x) => OLD_SETS[x.grp]);
       const nm = esc(old.map((p) => pinfo(p).name).join("・"));
       if (pool.length < 5) { toast(nm + " の端末が前の版なので、新しい問題を出せません。XEVARION II を開き直してもらってください", 4200); return; }
-      toast(nm + " の端末が前の版なので、化学の標準セットから出します", 3600);
+      toast(nm + " の端末が前の版なので、" + (v2 ? "基礎セット6 は出さずに出題します" : "化学の標準セットから出します"), 3600);
     }
     const used = new Set(), qs = [];
     let ctx = "";

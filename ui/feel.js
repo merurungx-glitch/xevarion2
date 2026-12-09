@@ -2,7 +2,7 @@
 // ・光の輪：ボタンや札を押した所に、白い光の輪がひろがって消える（相談の見本と同じ）。省電力・動きを減らすでは出さない
 // ・読みこみ中の灰色の仮の板（.x-sk）：絵が届いたら .x-ld を付けて、ゆらめきを止める
 // ・通信できない／もどった：上に小さな札（数秒で消える）。記録はこの端末に残り、つながったら送る（core/sync.js）
-const RING = '.x-btn, .x-pill, .x-seg button, .x-tab, .x-side-me, .p-me, .hm-row, .hm-app, .hm-ev, .hm-pan, .hm-set, .ap-row, .mn-me, .pf-tl, .gc-pull, .gc-tab, .gc-puc, .ch-card, .ch-on, .ch-slot, .ls-f, .dn-it';
+const RING = '.x-btn, .x-pill, .x-seg button, .x-tab, .p-me, .hm-app, .hm-set, .hm-sub, .hm-lob, .hm-bb, .hm-med button, .ap-row, .mn-me, .pf-tl, .gc-pull, .gc-tab, .gc-fc, .gc-pn, .ch-card, .ch-on, .ch-slot, .ls-f, .dn-it';
 const calm = () => {
   const d = document.documentElement.dataset;
   return d.power === 'saver' || d.motion === 'reduced';

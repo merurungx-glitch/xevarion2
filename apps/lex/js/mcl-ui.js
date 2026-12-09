@@ -1749,7 +1749,7 @@
     const stored = P.exam ? P.ans[P.i] : null;
     P.sel = stored != null ? (Array.isArray(stored) ? stored.slice() : stored) : selInit(q);
     P.hint = 0; P.done = false; P.t0 = Date.now();
-    if (!first) padNext();
+    padNext();   /* ★ 2026-12-10 ご指摘「次の問題で消すにしても、最後の問題のあとに残り、次のセットでも残っている」：前は2問目からだけ → セットの1問目でも消す */
     paintTop();
     $("#plBody").innerHTML = '<div class="pl-in" data-qid="' + q.id + '">' + qHTML(q) + '<div id="plFb"></div></div>';
     $("#plBody").scrollTop = 0;
@@ -1877,7 +1877,7 @@
     if (!P || P.report) return;
     if (P.exam) { saveTq(); if (P.i < P.ids.length - 1) { P.i++; renderQ(); } else openNav(); return; }
     if (!P.done) return;
-    if (P.i >= P.ids.length - 1) { summary(); return; }
+    if (P.i >= P.ids.length - 1) { padNext(); summary(); return; }   /* ★ 2026-12-10 最後の問題のあと（結果へ）も「次の問題で消す」 */
     if (P.flip) { flip(1); return; }
     P.i++; renderQ();
   }

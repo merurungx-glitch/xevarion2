@@ -1,84 +1,201 @@
 /* XEVARION II — ガチャの画面（.gc-）とひいたときの演出（.gx-）。★ 2026-12-01 段階5：起動を軽くするため portal.css・fx.css から分けた
    portal/gacha.js（ガチャの画面）・portal/gacha-result.js（演出＝最初の10連もここ）が開くときに読む */
 @layer portal {
-  /* ===== ガチャ（第6回：明るい地・白い飾り枠のバナー。ひいたときの演出は夜空のまま＝fx.css の gx-） ===== */
-  .gc { background: var(--page); color: var(--text); }
-  .gc .p-stars { display: none; }
-  .gc-body { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 4px 16px 26px; }
-  /* ★ 2026-11-30 第8回 案1 ショーケース：切りかえは小さな札・金のふちのバナー（光が流れる）・ピックアップは全身の絵のカード・
-       天井は丸いメーター（まん中に天井のチケット）・10回ひくは金のボタン。光の流れは省電力・動きを減らすでは止める */
-  /* ガチャの切りかえ（いまひけるガチャが2つ以上のとき）：バナーの小さな絵＋期間の札＋名前 */
-  .gc-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
-  .gc-tabs[hidden] { display: none; }
-  .gc-tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; height: 52px; padding: 4px 10px 4px 4px; border-radius: 15px; background: rgba(255, 255, 255, .72); border: 1.5px solid rgba(255, 255, 255, .95); box-shadow: var(--shadow-s); text-align: left; color: var(--text-2); transition: background var(--dur), box-shadow var(--dur), transform var(--dur) var(--ease); }
-  .gc-tab img { flex: none; height: 36px; width: auto; aspect-ratio: 1200 / 643; object-fit: cover; border-radius: 9px; }
-  .gc-tab span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .gc-tab em { align-self: flex-start; font-style: normal; font-size: 9.5px; font-weight: 900; line-height: 1.5; padding: 0 7px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
-  .gc-tab.fest em { background: linear-gradient(90deg, #e0303f, #b5121b); color: #fff; }
-  .gc-tab b { font-size: 11.5px; font-weight: 900; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .gc-tab.on { background: linear-gradient(90deg, #4f9dff, #8f7bff); color: #fff; border-color: rgba(255, 255, 255, .9); box-shadow: 0 6px 16px rgba(100, 90, 230, .35); }
-  .gc-tab.fest.on { background: linear-gradient(90deg, #e0303f, #ff5f6d); box-shadow: 0 6px 16px rgba(210, 40, 60, .35); }
-  .gc-tab.on em { background: rgba(255, 255, 255, .92); color: var(--accent); }
-  .gc-tab.fest.on em { color: #c41a2a; }
-  .gc-tab:active { transform: scale(.97); }
-  /* バナー：金のふち（白い線＋金の帯）・左上に LIMITED のリボン（期間限定）・右下に期間・左下に新しく参戦した子 */
-  .gc-ban { position: relative; padding: 4px; border-radius: 20px; background: linear-gradient(135deg, #fff6cf, #ffd25a 26%, #fff1b8 48%, #e9a51e 72%, #fff3c4); box-shadow: 0 0 0 1.5px #fff, 0 14px 30px rgba(90, 60, 200, .28); }
-  .gc-bi { position: relative; aspect-ratio: 1200 / 643; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .95); }
-  .gc-bi .gc-bimg { width: 100%; height: 100%; object-fit: cover; }
-  .gc-rib { position: absolute; left: -36px; top: 16px; z-index: 2; width: 136px; padding: 4px 0; transform: rotate(-35deg); text-align: center; background: linear-gradient(90deg, #e0303f, #ff6b6b); color: #fff; font: 900 10.5px/1.2 var(--font-en); letter-spacing: .16em; box-shadow: 0 2px 8px rgba(120, 0, 20, .35); }
-  .gc-shine { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-  .gc-shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 30%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); transform: translateX(-160%) skewX(-18deg); animation: gc-shine 4.2s ease-in-out 1s infinite; }
-  @keyframes gc-shine { 0% { transform: translateX(-160%) skewX(-18deg); } 36%, 100% { transform: translateX(460%) skewX(-18deg); } }
-  :root[data-power="saver"] .gc-shine, :root[data-motion="reduced"] .gc-shine { display: none; }
-  /* ★ 2026-11-25 新しく参戦した子の札（バナーの左下） */
-  .gc-ban .gc-new { position: absolute; left: 10px; bottom: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 5px; border-radius: 99px; background: rgba(255, 255, 255, .95); box-shadow: var(--shadow-s); font-size: 12.5px; font-weight: 900; color: var(--text); }
-  .gc-new b { font: 900 11px/1 var(--font-disp); letter-spacing: .08em; color: #fff; background: var(--grad-tag); border-radius: 99px; padding: 5px 8px; }
-  .gc-ban .gc-new img { width: 26px; height: 26px; border-radius: var(--r-face); object-fit: cover; box-shadow: 0 0 0 2px #fff; }
-  .gc-name { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin: 14px 4px 4px; }
-  .gc-name b { font-size: 17px; font-weight: 900; letter-spacing: .02em; }
-  .gc-name small { font-size: 12px; font-weight: 700; color: var(--text-3); white-space: nowrap; }
-  .gc-term { display: flex; align-items: center; gap: 6px; flex: none; }
-  .gc-lim { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; padding: 2px 8px; border-radius: 99px; background: linear-gradient(90deg, #e0303f, #b5121b); }
-  .gc-term .gc-lim + small { color: #b5121b; font-weight: 800; }
-  /* ピックアップ：全身の絵のカード（上半身が見えるように絵を大きく）。2〜3人は大きく・属性の名前も */
-  .gc-pu { margin: 10px 0 14px; }
-  .gc-puh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 4px 8px; }
-  .gc-puh b { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 900; }
-  .gc-puh b::before { content: ""; width: 5px; height: 15px; border-radius: 3px; background: var(--grad-btn); }
-  .gc-puh small { font-size: 11.5px; font-weight: 800; color: var(--text-2); text-align: right; }
-  .gc-pux { margin: -4px 4px 8px; font-size: 11px; font-weight: 700; line-height: 1.5; color: var(--text-3); text-align: right; }
-  /* ★ 2026-11-30 夜 ご指定：どのガチャも同じ大きさのカード（1列に5枚の幅・少ないときはまん中に寄せる・PC では大きくしすぎない）。
-     絵は LD なし（banner-470）を同じ倍率で＝どの子も顔と上半身が同じ大きさに見える */
-  /* ★ 2026-12-02 夜 ご指定「増えすぎるので、スライドする形に・新しいのが始めに」：横にスライドする1列（portal/gacha.js の paintPickup）。
-     5枚と少し見える幅（続きがあるのがわかる）・少ないときはまん中（はしの子に margin auto）・はしの続きがある側をうすく消す・PC は左右の矢印 */
-  .gc-puw { position: relative; }
-  .gc-pul { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 6px; padding: 6px 6px 12px; margin: -6px -6px -4px; touch-action: pan-x pan-y; }
-  .gc-pul > :first-child { margin-left: auto; }
-  .gc-pul > :last-child { margin-right: auto; }
-  .gc-puw:not(.s1) .gc-pul { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
-  .gc-puw:not(.s0) .gc-pul { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px); mask-image: linear-gradient(90deg, transparent, #000 30px); }
-  .gc-puw:not(.s0):not(.s1) .gc-pul { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
-  .gc-pua { display: none; }
-  @media (hover: hover) and (pointer: fine) {
-    .gc-pua { display: grid; place-items: center; position: absolute; z-index: 2; top: calc(50% - 22px); width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .96); color: #26305c; box-shadow: 0 3px 12px rgba(60, 40, 160, .28); transition: opacity .15s, transform .12s; }
-    .gc-pua svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-    .gc-pua.l { left: -8px; }
-    .gc-pua.r { right: -8px; }
-    .gc-pua:active { transform: scale(.92); }
-    .gc-puw.s0 .gc-pua.l, .gc-puw.s1 .gc-pua.r { opacity: 0; pointer-events: none; }
+  /* ===== ガチャの画面（★ 2026-12-09 相談ボード 第9回のご回答＝案1 全画面スライド・portal/gacha.js） =====
+     ガチャ1つが1画面：ピックアップの子の絵（LD なし）が画面いっぱい・下に顔の列・文字のロゴ・期間・確率・天井のチケット・ひくボタン。
+     横にすべらせると次のガチャ（.gc-pg を translate で動かす・絵は少しおくれて動く＝--s）。
+     PC・iPad 横・iPhone の横向き：左にななめの板（選んだ子が広がる）・右に情報（下の @media）。うしろはバナーをぼかした地 */
+  .gc { --gold: #e5c27c; --gold2: #fff3cf; background: #070b2a; color: #fff; }
+  .gc-pages { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
+  .gc-pg { position: absolute; inset: 0; overflow: hidden; background: #0a1036; will-change: transform; }
+  .gc-art { position: absolute; inset: 0; transform: translate3d(var(--s, 0px), 0, 0); }
+  .gc-art img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 0; opacity: 0; transform: scale(1.1); transition: opacity 1s, transform 9s linear; }
+  .gc-art img.on { opacity: 1; transform: scale(1.01); }
+  .gc-shade { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(0deg, rgba(5, 8, 34, .97) 0, rgba(6, 10, 40, .9) 30%, rgba(6, 10, 40, .42) 48%, rgba(6, 10, 40, 0) 62%), linear-gradient(180deg, rgba(5, 8, 34, .72) 0, rgba(5, 8, 34, 0) 16%); }
+  .gc-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .gc-bgb, .gc-pan, .gc-qt { display: none; }
+  .gc-vname { position: absolute; z-index: 2; left: 10px; top: calc(var(--st) + 108px); writing-mode: vertical-rl; font: italic 500 44px/1 var(--font-en); letter-spacing: .08em; color: #fff; text-shadow: 0 2px 18px rgba(0, 4, 40, .55); pointer-events: none; }
+  .gc-vname small { margin-top: 12px; font: 500 15px/1 var(--font-en); letter-spacing: .3em; color: var(--gold2); }
+
+  /* 情報（下）：顔の列 → 文字のロゴ → 期間 → 確率 → 天井のチケット */
+  .gc-info { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: 122px; }
+  .gc-faces { position: relative; display: flex; gap: 7px; overflow-x: auto; overflow-y: hidden; padding: 4px 2px 6px; margin: 0 -2px; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
+  .gc-faces::-webkit-scrollbar { display: none; }   /* 横にすべらせる列（棒は出さない） */
+  .gc-fc { --c: var(--accent); flex: none; position: relative; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0; border-radius: 99px; color: #fff; transition: background .3s, padding .3s; }
+  .gc-fc.flare { --c: var(--flare); } .gc-fc.tide { --c: var(--tide); } .gc-fc.terra { --c: var(--terra); } .gc-fc.nova { --c: var(--nova); } .gc-fc.void { --c: var(--void); }
+  .gc-fc img { flex: none; width: 42px; height: 42px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--c), 0 4px 10px rgba(0, 0, 30, .5); }
+  .gc-fc.no img { filter: saturate(.45) brightness(.78); }
+  .gc-fc.mx img { box-shadow: 0 0 0 2px #ffcf4d, 0 0 12px rgba(255, 196, 60, .75); }
+  .gc-fc .nm { display: none; text-align: left; line-height: 1.2; white-space: nowrap; }
+  .gc-fc .nm b { display: block; font-size: 13.5px; font-weight: 800; }
+  .gc-fc .nm small { font: 500 10.5px/1 var(--font-en); letter-spacing: .06em; color: #cdd7ff; }
+  .gc-fc .nm i { margin-left: 6px; padding: 1px 6px; border-radius: 3px; font: 600 9.5px/1.4 var(--font-en); font-style: normal; letter-spacing: .06em; background: var(--c); color: #fff; }
+  .gc-fc .nm u { margin-left: 6px; text-decoration: none; font-size: 10px; font-weight: 800; color: #ffd27a; }
+  .gc-fc.on { padding: 0 16px 0 2px; background: linear-gradient(90deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .08)); box-shadow: inset 0 0 0 1px rgba(255, 236, 190, .55); }
+  .gc-fc.on img { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--gold), 0 4px 12px rgba(0, 0, 30, .5); }
+  .gc-fc.on .nm { display: block; }
+  .gc-fc em { position: absolute; left: -2px; top: -3px; padding: 0 5px; border-radius: 99px; background: linear-gradient(180deg, #ff6f9c, #f0265f); color: #fff; font: 700 8.5px/14px var(--font-en); font-style: normal; letter-spacing: .04em; box-shadow: 0 0 0 1.5px #fff; }
+  .gc-logo { display: flex; align-items: center; gap: 6px; margin: 10px 0 0 -4px; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .45)); }
+  .gc-logo img { height: 70px; width: auto; max-width: 100%; object-fit: contain; }
+  .gc-logo.grand img { height: 40px; min-width: 0; }
+  .gc-logo b { font: 700 30px/1.1 var(--font-en); letter-spacing: .06em; }   /* 文字のロゴの絵が無いガチャ */
+  .gc-term { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: #e6ecff; }
+  .gc-term .lim { flex: none; padding: 3px 8px; border-radius: 3px; font: 600 10px/1 var(--font-en); letter-spacing: .14em; color: #fff; background: linear-gradient(90deg, #ff4f7d, #ff8a3c); }
+  .gc-term .lim.al { background: linear-gradient(90deg, #3a6bff, #9a3dff); }
+  .gc-term b { flex: none; margin-left: auto; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .12); color: #ffd98a; font-size: 12px; }
+  .gc-term b[hidden] { display: none; }
+  .gc-rate { margin: 7px 0 0; font-size: 11.5px; line-height: 1.6; font-weight: 600; color: #c8d3ff; }
+  .gc-rate b { color: #fff; font: 600 13px/1 var(--font-en); }
+  .gc-rate span { display: block; color: #ffd98a; }
+  /* 天井のチケット（期間限定＝ゴールド・GRAND DEBUT＝シルバー）。100 たまると、ショップのボタンが金に光る */
+  .gc-tk { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 10px; padding: 7px 8px 7px 6px; border-radius: 14px; background: linear-gradient(90deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+  .gc-tk > img { width: 62px; height: auto; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .4)); }
+  .gc-tk b { display: flex; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .gc-tk b span { font: 600 17px/1 var(--font-en); }
+  .gc-tk b s { text-decoration: none; font: 500 12px/1 var(--font-en); color: #aab6e6; }
+  .gc-tk i { display: block; height: 5px; margin: 5px 0 4px; border-radius: 9px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+  .gc-tk i::before { content: ""; display: block; height: 100%; width: var(--p, 0%); border-radius: 9px; background: var(--bar); box-shadow: 0 0 10px var(--glow); transition: width .6s var(--ease); }
+  .gc-tk.gold { --bar: linear-gradient(90deg, #ffe7a0, #f3b636); --glow: rgba(255, 200, 80, .8); }
+  .gc-tk.silver { --bar: linear-gradient(90deg, #eaf4ff, #7fb2ff); --glow: rgba(140, 190, 255, .8); }
+  .gc-tk small { display: block; font-size: 10.5px; line-height: 1.35; color: #c3cdf5; font-weight: 600; }
+  .gc-tk button { height: 34px; padding: 0 12px; border-radius: 10px; background: #fff; color: #1a2f8f; font-size: 12px; font-weight: 800; white-space: nowrap; box-shadow: 0 4px 10px rgba(0, 0, 30, .35); }
+  .gc-tk.full button { color: #4a2a00; background: linear-gradient(180deg, #fff3c4, #f6cc5c 46%, #dda125); animation: gc-ready 1.6s ease-in-out infinite; }
+  @keyframes gc-ready { 50% { box-shadow: 0 0 0 2px #fff6d8, 0 0 18px rgba(255, 200, 80, .9); } }
+
+  /* 上：GACHA・お金／ガチャの名前（押すとそのガチャ） */
+  .gc-top { position: absolute; z-index: 5; left: 16px; right: 12px; top: calc(var(--st) + 10px); height: 40px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+  .gc-top > * { pointer-events: auto; }
+  .gc-top h1 { margin: 0; font: 600 22px/1 var(--font-en); letter-spacing: .2em; background: linear-gradient(180deg, #fff 30%, #f3dca5); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .gc-mny { display: flex; gap: 7px; }
+  .gc-mny .x-pill { height: 30px; padding: 0 11px 0 5px; border: 0; background: rgba(6, 10, 40, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); color: #fff; font: 600 14px/1 var(--font-en); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .gc-gt { position: absolute; z-index: 5; left: 6px; right: 6px; top: calc(var(--st) + 54px); display: flex; gap: 4px; }
+  .gc-gt[hidden] { display: none; }
+  .gc-tab { position: relative; padding: 8px 10px 10px; text-align: left; color: #fff; opacity: .62; transition: opacity .3s; }
+  .gc-tab small { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; color: #ffd98a; }
+  .gc-tab b { display: block; font: 600 13px/1.1 var(--font-en); letter-spacing: .1em; white-space: nowrap; }
+  .gc-tab.on { opacity: 1; }
+  .gc-tab::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff3cf, #e5c27c); transform: scaleX(0); transition: transform .35s; }
+  .gc-tab.on::after { transform: none; }
+
+  /* 下：ひくボタン（1回＝白・10回＝金・右上に「10回目 キャラ○%」）・提供割合など。下のタブのまるいボタン（えらんだタブが上に出る）と重ねないように 22px あける */
+  .gc-btns { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: 50px; display: grid; grid-template-columns: 1fr 1.32fr; gap: 10px; }
+  .gc-pull { position: relative; height: 62px; border-radius: 16px; display: grid; place-content: center; gap: 5px; text-align: center; transition: transform .08s; }
+  .gc-pull b { font-size: 17px; font-weight: 900; letter-spacing: .12em; }
+  .gc-pull small { display: flex; align-items: center; justify-content: center; gap: 4px; font: 600 13px/1 var(--font-en); white-space: nowrap; }
+  .gc-pull small .x-cur { width: 18px; height: 18px; }
+  .gc-pull small .x-cur.ticket { width: 24px; height: 16px; }
+  .gc-pull.one { color: #17265f; background: linear-gradient(180deg, #fff, #dfe6ff); box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #aebde9, 0 10px 22px rgba(0, 0, 30, .45); }
+  .gc-pull.ten { color: #4a2a00; background: linear-gradient(180deg, #fff3c4, #f6cc5c 46%, #dda125); box-shadow: 0 0 0 1.5px #fff6d8, 0 0 0 3px #b07a1c, 0 10px 26px rgba(255, 180, 40, .38); }
+  .gc-pull:active { transform: translateY(2px) scale(.98); }
+  .gc-sh { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .gc-sh::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .75) 50%, transparent 62%); transform: translateX(-130%); animation: gc-glint 3.6s 1s ease-in-out infinite; }
+  @keyframes gc-glint { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+  .gc-pull em { position: absolute; z-index: 1; right: 10px; top: -10px; padding: 2px 9px; border-radius: 99px; background: linear-gradient(180deg, #ff6f9c, #f0265f); color: #fff; font-size: 10px; font-weight: 900; font-style: normal; white-space: nowrap; box-shadow: 0 0 0 1.5px #fff, 0 4px 10px rgba(160, 0, 60, .4); }
+  .gc-links { position: absolute; z-index: 5; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 4px; }
+  .gc-links button { padding: 3px 10px; font-size: 11.5px; font-weight: 700; color: #c6d1ff; }
+  .gc-links button + button { border-left: 1px solid rgba(255, 255, 255, .25); }
+  /* 下のタブ（iPhone・iPad 縦）：ガチャのあいだは、上のふちをロゴの輪と同じ色の線に（gacha.js が .gc-tb を付ける） */
+  .x-tabbar.gc-tb { box-shadow: 0 -8px 18px rgba(0, 0, 30, .3); }
+  .x-tabbar.gc-tb::before { content: ""; position: absolute; left: 0; right: 0; top: -2.5px; height: 2.5px; background: linear-gradient(90deg, #22e4ff, #3a6bff 36%, #9a3dff 70%, #e35bff); }
+
+  /* 省電力・動きを減らす：絵の寄り・ボタンの光・天井の光は止める（雪と花びらは drift.js が止める） */
+  :root[data-power="saver"] .gc-art img, :root[data-motion="reduced"] .gc-art img { transform: none; transition: opacity .4s; }
+  :root[data-power="saver"] .gc-sh::after, :root[data-motion="reduced"] .gc-sh::after { animation: none; opacity: 0; }
+  :root[data-power="saver"] .gc-tk.full button, :root[data-motion="reduced"] .gc-tk.full button { animation: none; }
+
+  /* ===== iPad 縦：同じ並びを大きく（情報とボタンは幅 560px をまん中に・★ 2026-12-10 ご指摘「ボタンなどが左にズレている」：前は左から 40px に寄せていた） ===== */
+  @media (min-width: 700px) and (min-height: 700px) and (orientation: portrait) {
+    .gc-top { left: 32px; right: 28px; top: calc(var(--st) + 16px); }
+    .gc-gt { left: 22px; top: calc(var(--st) + 62px); }
+    .gc-vname { left: 22px; top: calc(var(--st) + 128px); font-size: 64px; }
+    .gc-vname small { font-size: 18px; }
+    .gc-info { left: 0; right: 0; margin-inline: auto; width: min(560px, 100% - 80px); bottom: 152px; }
+    .gc-fc img { width: 48px; height: 48px; } .gc-fc { height: 52px; }
+    .gc-logo img { height: 96px; } .gc-logo.grand img { height: 54px; }
+    .gc-term { font-size: 14px; } .gc-rate { font-size: 13px; } .gc-rate b { font-size: 15px; }
+    .gc-tk small { font-size: 12px; }
+    .gc-btns { left: 0; right: 0; margin-inline: auto; width: min(560px, 100% - 80px); bottom: 68px; }
+    .gc-pull { height: 70px; } .gc-pull b { font-size: 19px; }
+    .gc-links { left: 0; right: 0; margin-inline: auto; width: min(560px, 100% - 80px); bottom: 30px; }
+    .gc-links button { font-size: 13px; }
   }
-  .gc-puc { --c: var(--accent); position: relative; display: block; flex: 0 0 calc((100% - 40px) / 5.4); max-width: 124px; scroll-snap-align: start; min-width: 0; aspect-ratio: 9 / 14; padding: 0; border-radius: 14px; overflow: hidden; text-align: center;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 34%, #fff), #fff 78%); box-shadow: 0 0 0 2px #fff, 0 6px 14px rgba(80, 60, 200, .18); transition: transform .12s; }
-  .gc-puc.flare { --c: var(--flare); } .gc-puc.tide { --c: var(--tide); } .gc-puc.terra { --c: var(--terra); } .gc-puc.nova { --c: var(--nova); } .gc-puc.void { --c: var(--void); }
-  .gc-puc img { position: absolute; left: 50%; top: 0; width: 128%; height: auto; max-width: none; transform: translateX(-50%); }
-  .gc-puc .nm { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: 16px 3px 5px; background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .96) 42%); }
-  .gc-puc .nm b { max-width: 100%; font-size: 12px; font-weight: 900; line-height: 1.25; color: #26305c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gc-puc .nm small { max-width: 100%; font: 800 8.5px/1.2 var(--font-en); letter-spacing: .04em; color: #6b7299; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gc-puc .nm i { font-style: normal; font-size: 10px; font-weight: 900; line-height: 1.3; color: var(--c); white-space: nowrap; }
-  .gc-puc.no .nm i { color: #8e95bd; }
-  .gc-puc em { position: absolute; right: 5px; top: 5px; z-index: 1; padding: 0 6px; border-radius: 99px; background: linear-gradient(90deg, #ff4f7b, #ff9a3c); color: #fff; font: 900 9px/1.6 var(--font-en); font-style: normal; letter-spacing: .06em; box-shadow: 0 0 0 1.5px #fff; }
-  .gc-puc.mx { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffcf4d, 0 0 16px rgba(255, 196, 60, .65); }
-  .gc-puc:active { transform: scale(.96); }
+
+  /* ===== PC・iPad 横・iPhone の横向き：左にななめの板・右に情報（portal/gacha.js の SPLIT と同じ決まり） ===== */
+  @media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px), (orientation: landscape) and (max-height: 500px) {
+    .gc-art, .gc-vname { display: none; }
+    .gc-bgb { display: block; position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(28px) brightness(.5) saturate(1.2); }
+    .gc-pan { display: flex; position: absolute; left: -70px; top: 0; bottom: 0; width: calc(100% - 420px); transform: translate3d(var(--s, 0px), 0, 0); }
+    .gc-pn { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transform: skewX(-8deg); border-right: 3px solid #f0d596; background: #0d1648; transition: flex-grow .7s cubic-bezier(.2, .9, .2, 1); }
+    .gc-pn.on { flex-grow: var(--big, 1.7); }
+    .gc-pn img { position: absolute; left: -90px; top: 0; width: calc(100% + 180px); height: 100%; max-width: none; object-fit: cover; object-position: 50% 12%; transform: skewX(8deg) scale(1.04); transition: filter .5s; }
+    .gc-pn:not(.on) img { filter: brightness(.62) saturate(.8); }
+    .gc-pn:not(.on):hover img { filter: brightness(.85); }
+    .gc-pn span { position: absolute; z-index: 1; left: 50%; bottom: 28px; transform: skewX(8deg) translateX(-50%); writing-mode: vertical-rl; font: italic 500 24px/1 var(--font-en); letter-spacing: .12em; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 30, .9); white-space: nowrap; }
+    .gc-pn.on span { display: none; }
+    .gc-pn em { position: absolute; z-index: 1; left: 50%; top: 96px; transform: skewX(8deg) translateX(-50%); padding: 1px 7px; border-radius: 99px; background: linear-gradient(180deg, #ff6f9c, #f0265f); color: #fff; font: 700 10px/16px var(--font-en); font-style: normal; box-shadow: 0 0 0 1.5px #fff; }
+    .gc-shade { background: linear-gradient(90deg, rgba(5, 8, 34, 0) calc(100% - 640px), rgba(5, 8, 34, .78) calc(100% - 470px), rgba(5, 8, 34, .9)), linear-gradient(180deg, rgba(5, 8, 34, .6), rgba(5, 8, 34, 0) 18%); }
+    .gc-info { left: auto; right: 40px; top: calc(var(--st) + 112px); bottom: auto; width: 400px; display: flex; flex-direction: column; }
+    .gc-faces { flex-wrap: wrap; overflow: visible; gap: 8px; margin-top: 16px; }
+    .gc-fc img { width: 40px; height: 40px; }
+    .gc-logo { margin: 4px 0 0 -6px; }
+    .gc-logo img { width: 100%; height: auto; }
+    .gc-logo.grand { gap: 8px; }
+    .gc-logo.grand img { width: auto; height: 44px; }
+    .gc-term { margin-top: 12px; font-size: 13.5px; }
+    .gc-rate { margin-top: 10px; font-size: 12.5px; }
+    .gc-tk { margin-top: 14px; }
+    .gc-qt { display: block; order: 9; position: relative; min-height: 56px; margin: 22px 0 0; padding: 4px 0 0 34px; quotes: none; font-size: 15px; line-height: 1.75; font-weight: 700; color: #eef2ff; }
+    .gc-qt::before { content: "\201C"; position: absolute; left: 0; top: -6px; font: 500 46px/1 var(--font-en); color: var(--gold); }
+    .gc-qt::after { content: none; }
+    .gc-qt small { display: block; margin-top: 4px; font: 500 11.5px/1 var(--font-en); letter-spacing: .2em; color: #aab6e6; }
+    .gc-top { left: 28px; right: 36px; top: calc(var(--st) + 22px); height: 48px; justify-content: flex-start; gap: 34px; }
+    .gc-top h1 { font-size: 26px; }
+    .gc-mny { margin-left: auto; }
+    .gc-mny .x-pill { height: 36px; padding: 0 14px 0 6px; font-size: 16px; }
+    .gc-mny .x-pill .x-cur { width: 26px; height: 26px; } .gc-mny .x-pill .x-cur.ticket { width: 32px; height: 22px; }
+    .gc-gt { left: 176px; right: auto; top: calc(var(--st) + 18px); gap: 14px; }
+    .gc-tab b { font-size: 14px; }
+    .gc-tab:hover { opacity: .9; }
+    .gc-btns { left: auto; right: 40px; bottom: 74px; width: 400px; }
+    .gc-pull { height: 68px; }
+    .gc-links { left: auto; right: 40px; bottom: 34px; width: 400px; }
+  }
+  /* PC で背の低い窓：一言は外す（ひくボタンと重ねない） */
+  @media (min-width: 1024px) and (orientation: landscape) and (max-height: 820px) {
+    .gc-qt { display: none; }
+    .gc-info { top: calc(var(--st) + 96px); }
+  }
+  /* iPhone の横向き（高さ 500px まで）：右の列を小さく（確率と一言は外す・確率は「提供割合」に） */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .gc-pan { width: calc(100% - 320px); }
+    .gc-top { left: 16px; right: 16px; top: calc(var(--st) + 6px); height: 40px; gap: 16px; }
+    .gc-top h1 { font-size: 20px; }
+    .gc-mny .x-pill { height: 30px; font-size: 14px; }
+    .gc-mny .x-pill .x-cur { width: 22px; height: 22px; } .gc-mny .x-pill .x-cur.ticket { width: 28px; height: 19px; }
+    .gc-gt { left: 128px; top: calc(var(--st) + 2px); gap: 4px; }
+    .gc-info { right: 16px; top: calc(var(--st) + 47px); width: 290px; }
+    .gc-faces { flex-wrap: nowrap; overflow-x: auto; margin-top: 0; }
+    .gc-fc { height: 40px; } .gc-fc img { width: 36px; height: 36px; }
+    .gc-logo { margin-top: 4px; }
+    .gc-logo img { width: auto; height: 30px; }
+    .gc-logo.grand img { height: 20px; }
+    .gc-term { margin-top: 4px; font-size: 11.5px; }
+    .gc-rate, .gc-qt, .gc-tk small { display: none; }
+    .gc-tk { margin-top: 6px; padding: 4px 6px; grid-template-columns: 44px minmax(0, 1fr) auto; }
+    .gc-tk > img { width: 44px; }
+    .gc-tk button { height: 30px; }
+    .gc-btns { right: 16px; bottom: 44px; width: 290px; }
+    .gc-pull { height: 48px; gap: 3px; } .gc-pull b { font-size: 15px; }
+    .gc-links { right: 16px; bottom: 18px; width: 290px; }
+  }
+  /* PC・iPad 横は左のメニュー（細い帯）＝タブの線は出さない */
+  @media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px) {
+    .x-tabbar.gc-tb { box-shadow: 1px 0 0 rgba(229, 194, 124, .55), 8px 0 30px rgba(6, 16, 80, .16); }
+    .x-tabbar.gc-tb::before { display: none; }
+  }
+
+  /* ピックアップの子をくわしく（選んでいる子をもう一度押したときの板）・提供割合の表・ひいた記録 */
   .gc-pv { --c: var(--accent); display: flex; flex-direction: column; gap: 12px; }
   .gc-pv.flare { --c: var(--flare); } .gc-pv.tide { --c: var(--tide); } .gc-pv.terra { --c: var(--terra); } .gc-pv.nova { --c: var(--nova); } .gc-pv.void { --c: var(--void); }
   .gc-pva { position: relative; align-self: center; width: min(100%, 300px); aspect-ratio: 941 / 1672; max-height: 52vh; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--c), 0 14px 30px rgba(40, 30, 120, .25); }
@@ -89,35 +206,6 @@
   .gc-pvi .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 4px; }
   .gc-pvi p { margin: 6px 2px 0; font-size: 13.5px; line-height: 1.65; }
   .gc-pvi .gc-pvn { font-size: 12.5px; font-weight: 800; color: var(--c); }
-  /* 天井：丸いメーター（たまったぶんだけ色が回る・まん中に天井のチケット＝ゴールドかシルバー）。100 たまると光る・右はショップへ */
-  .gc-pity { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 12px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; box-shadow: var(--shadow); }
-  .gc-ring { --pct: 0%; position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
-    background: conic-gradient(#4fd8ff 0, #8f7bff calc(var(--pct) * .6), #ff86c4 var(--pct), color-mix(in srgb, var(--accent) 14%, transparent) 0); }
-  .gc-ring::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 1px 3px rgba(80, 60, 200, .15); }
-  .gc-ring img { position: relative; width: 45px; height: 30px; }
-  .gc-pity.gold .gc-ring { background: conic-gradient(#ffe48a 0, #ffb520 calc(var(--pct) * .6), #ff8a1f var(--pct), color-mix(in srgb, #e0a020 18%, transparent) 0); }
-  .gc-ring.full { box-shadow: 0 0 0 3px #fff, 0 0 16px rgba(143, 123, 255, .7); animation: gc-ready 1.6s ease-in-out infinite; }
-  @keyframes gc-ready { 50% { box-shadow: 0 0 0 3px #fff, 0 0 26px rgba(255, 134, 196, .85); } }
-  :root[data-power="saver"] .gc-ring.full, :root[data-motion="reduced"] .gc-ring.full { animation: none; }
-  .gc-pt { flex: 1; min-width: 0; }
-  .gc-pt b { display: block; font-size: 15.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
-  .gc-pt small { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-3); line-height: 1.5; }
-  .gc-pbtn:empty { display: none; }
-  .gc-pbtn { flex: none; }
-  /* ひくボタン：1回＝白い立体・10回＝金の立体（右上に「10回目 キャラ○%」の札・光が流れる） */
-  .gc-btns { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
-  .gc-pull { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 66px; border-radius: 20px; font-weight: 900; transition: transform .08s, box-shadow .08s; }
-  .gc-pull b { font-size: 17px; letter-spacing: .04em; }
-  .gc-pull small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; opacity: .92; }
-  .gc-pull.one { background: linear-gradient(180deg, #fff, #eef0ff); color: #26305c; box-shadow: 0 4px 0 #c9c3ff, 0 10px 18px rgba(80, 60, 200, .18); }
-  .gc-pull.ten { background: linear-gradient(180deg, #ffe48a, #ffb520 55%, #ff8a1f); color: #3b2600; box-shadow: 0 4px 0 #c96a00, 0 12px 22px rgba(255, 150, 40, .4); }
-  .gc-pull:active { transform: translateY(3px); }
-  .gc-pull.one:active { box-shadow: 0 1px 0 #c9c3ff, 0 4px 10px rgba(80, 60, 200, .18); }
-  .gc-pull.ten:active { box-shadow: 0 1px 0 #c96a00, 0 5px 12px rgba(255, 150, 40, .4); }
-  .gc-pull .gc-shine { border-radius: inherit; }
-  .gc-pull em { position: absolute; right: -4px; top: -11px; z-index: 2; padding: 2px 8px; border-radius: 99px; background: #e0303f; color: #fff; font-size: 10.5px; font-style: normal; font-weight: 900; white-space: nowrap; box-shadow: 0 0 0 2px #fff; }
-  .gc-links { display: flex; justify-content: center; gap: 4px 18px; flex-wrap: wrap; margin-top: 16px; }
-  .gc-links button { padding: 6px 2px; font-size: 13px; font-weight: 800; color: var(--accent); }
   .gc-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .gc-tbl th, .gc-tbl td { padding: 9px 4px; border-bottom: 1px solid var(--line); text-align: left; }
   .gc-tbl th { font-size: 11.5px; color: var(--text-3); font-weight: 800; }

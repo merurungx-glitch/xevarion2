@@ -140,12 +140,12 @@
     let L = log.filter((l) => (RV.u < 0 || l.u === RV.u) && (RV.f === "all" || l.ok !== true));
     const multi = G.units.length > 1;
     const rows = L.map((l) => {
-      const q = D.BY[l.id]; if (!q) return "";
+      const q = Q.qOf ? Q.qOf(l.id) : D.BY[l.id]; if (!q) return "";   /* ★ 2026-12-10 山手線ボーナスは id から作り直す（quiz-yama.js） */
       const u = G.units.find((x) => x.k === l.u), cor = Q.answers(q);
       const st = l.ok === true ? `<span class="rv-st ok">${ic("check")}正解</span>` : l.why === "drop" ? '<span class="rv-st">降りた問題</span>' : l.why === "boom" ? '<span class="rv-st ng">爆発</span>' : l.why === "skip" ? '<span class="rv-st">だれも答えず</span>' : l.why === "time" ? '<span class="rv-st ng">時間切れ</span>' : `<span class="rv-st ng">${ic("x")}まちがい</span>`;
       const sel = Array.isArray(l.sel) ? l.sel : l.sel == null ? [] : [l.sel];
-      return `<article class="rv"><div class="rv-h">${st}${multi && u ? `<span class="rv-u" style="--c:${u.color}">${esc(u.name)}</span>` : ""}<span class="rv-tp">${esc(Q.topicName(q.t))}</span></div>` +
-        (q.ctx ? `<div class="q-ctx">${Q.fmt(q.ctx)}</div>` : "") + (q.fig && F ? `<div class="fig">${F.make(q.fig) || ""}</div>` : "") + `<div class="q-tx">${Q.fmt(q.q)}</div>` +
+      return `<article class="rv"><div class="rv-h">${st}${multi && u ? `<span class="rv-u" style="--c:${u.color}">${esc(u.name)}</span>` : ""}<span class="rv-tp">${esc(Q.topicName(q.t) || (q.yl ? "山手線ボーナス" : ""))}</span></div>` +
+        (q.yl && MQ.Yama ? MQ.Yama.lcd(q, true) : "") + (q.ctx ? `<div class="q-ctx">${Q.fmt(q.ctx)}</div>` : "") + (q.fig && F ? `<div class="fig">${F.make(q.fig) || ""}</div>` : "") + `<div class="q-tx">${Q.fmt(q.q)}</div>` +
         `<div class="rv-o">${l.ord.map((i, k) => `<span class="${cor.indexOf(i) >= 0 ? "ok" : sel.indexOf(i) >= 0 ? "ng" : ""}"><i>${Q.labels(q)[k]}</i><em>${Q.fmtOpt(q, q.o[i])}</em></span>`).join("")}</div>` +
         `<details class="rs-sol"${l.ok === true ? "" : " open"}><summary>${ic("book")}解説</summary><div class="rs-tx">${Q.fmt(q.s)}</div>${q.sfig && F && F.make(q.sfig) ? `<div class="fig">${F.make(q.sfig)}</div>` : ""}</details>` +
         (q.k ? `<div class="rs-k"><span>ポイント</span>${Q.fmt(q.k)}</div>` : "") + "</article>";
@@ -170,10 +170,11 @@
       const rows = [["正解", u.ok + " / " + u.n + (u.n ? "（" + Math.round(u.ok / u.n * 100) + "%）" : "")], ["答えた時間", "合計 " + sec(tot) + (okL.length ? "・正解の平均 " + sec(avg) : "")]];
       if (u.best >= 2) rows.push(["連続正解", "最高 " + u.best + "問"]);
       if (u.calcN) rows.push(["計算問題", u.calcOk + " / " + u.calcN]);
+      if (u.yb && u.yb.n) rows.push(["山手線ボーナス", u.yb.ok + " / " + u.yb.n]);   /* ★ 2026-12-10（quiz-play.js が u.yb に数える） */
       if (g.mode === "score") {
-        const p = [0, 0, 0]; let has = false;
-        L.forEach((l) => { if (l.parts) { has = true; p[0] += l.parts[0]; p[1] += l.parts[1]; p[2] += l.parts[2]; } });
-        if (has) rows.push(["点の内訳", "正解 " + fmtN(p[0]) + " ＋ 速さ " + fmtN(p[1]) + " ＋ 連続 " + fmtN(p[2])]);
+        const p = [0, 0, 0]; let has = false, yb = 0;   /* ★ 2026-12-10 山手線ボーナスの点は「ボーナス」として別に */
+        L.forEach((l) => { if (l.parts) { has = true; if (l.yb) yb += l.parts[0]; else p[0] += l.parts[0]; p[1] += l.parts[1]; p[2] += l.parts[2]; } });
+        if (has) rows.push(["点の内訳", "正解 " + fmtN(p[0]) + (yb ? " ＋ ボーナス " + fmtN(yb) : "") + " ＋ 速さ " + fmtN(p[1]) + " ＋ 連続 " + fmtN(p[2])]);
       } else if (g.mode === "tower") rows.push(["タワー", u.floor + "階まで・ミス " + u.miss + "回"]);
       else if (g.mode === "bomb") rows.push(["爆弾", "爆発 " + u.boom + "回・のこりライフ " + u.lives + (u.out ? "（アウト）" : "")]);
       else if (g.mode === "rush") rows.push(["早押し", "正解 " + u.score + "問・お手つき " + L.filter((l) => l.ok === false).length + "回"]);
@@ -183,14 +184,14 @@
         `<dl>${rows.map((r) => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl>${fs ? `<div class="rd-fs">${fs}</div>` : ""}</section>`;
     }).join("");
     const tl = g.log.map((l, i) => {
-      const q = D.BY[l.id]; if (!q) return "";
+      const q = Q.qOf ? Q.qOf(l.id) : D.BY[l.id]; if (!q) return "";
       const u = g.units.find((x) => x.k === l.u), x = X[l.id];
       const st = l.ok === true ? ["ok", "◯ 正解"] : l.why === "boom" ? ["ng", "爆発"] : l.why === "time" ? ["ng", "時間切れ"] : l.why === "drop" ? ["", "降りた"] : l.why === "skip" ? ["", "答えなし"] : ["ng", "✕ ミス"];
       let pt = "";
-      if (g.mode === "score") pt = l.ok === true ? (l.parts ? `<b>+${fmtN(l.pt)}</b><small>正解${l.parts[0]}・速さ${l.parts[1]}${l.parts[2] ? "・連続" + l.parts[2] : ""}</small>` : "") : "<b>0</b>";
+      if (g.mode === "score") pt = l.ok === true ? (l.parts ? `<b>+${fmtN(l.pt)}</b><small>${l.yb ? "ボーナス" : "正解"}${l.parts[0]}・速さ${l.parts[1]}${l.parts[2] ? "・連続" + l.parts[2] : ""}</small>` : "") : "<b>0</b>";
       else if (g.mode === "tower" && l.fl != null) pt = `<b>${l.fl}階</b>`;
       else if (g.mode === "rush" && l.ok === true) pt = "<b>+1問</b>";
-      return `<li><span class="rd-n">${i + 1}</span><span class="rd-w">${multi && u ? `<i style="--c:${u.color}">${esc(u.name)}</i>` : ""}<em>${esc(Q.topicName(q.t))}</em><small>${x ? "むずかしさ " + "★".repeat(x.lv) + (x.calc ? "・計算" : "") : ""}</small></span>` +
+      return `<li><span class="rd-n">${i + 1}</span><span class="rd-w">${multi && u ? `<i style="--c:${u.color}">${esc(u.name)}</i>` : ""}<em>${esc(Q.topicName(q.t) || (q.yl ? "山手線ボーナス" : ""))}</em><small>${x ? "むずかしさ " + "★".repeat(x.lv) + (x.calc ? "・計算" : "") : ""}</small></span>` +
         `<span class="rd-r"><i class="rd-st ${st[0]}">${st[1]}</i><small>${l.ms ? sec(l.ms) : ""}</small></span><span class="rd-p">${pt}</span></li>`;
     }).join("");
     const how = g.mode === "score"

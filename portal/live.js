@@ -290,8 +290,11 @@ class Live {
     const r = this.rig, v = this.view;
     const y0 = r.headTop[1] - 20;
     const y1 = v === 'panel' ? r.waistY + 300 : v === 'up' ? r.hemY + 30 : v === 'full' ? r.pivot[1] + 14 : r.kneeY + 60;
-    const s = Math.max(60, st.height - this.padT - this.padB) / (y1 - y0);
-    this.frameTo = { s, ox: st.width / 2 - (r.centerX ?? r.pivot[0]) * s, oy: this.padT - y0 * s };
+    // ★ 2026-12-09 上下のあきは関数でもよい（舞台の大きさ st を受けて px を返す＝ホームの全画面の舞台は、画面の高さの割合であける）
+    const padT = typeof this.padT === 'function' ? this.padT(st) : this.padT;
+    const padB = typeof this.padB === 'function' ? this.padB(st) : this.padB;
+    const s = Math.max(60, st.height - padT - padB) / (y1 - y0);
+    this.frameTo = { s, ox: st.width / 2 - (r.centerX ?? r.pivot[0]) * s, oy: padT - y0 * s };
     if (!this.frame) this.frame = { ...this.frameTo };
     // 止めた絵（img.still）も同じ大きさ・位置に（動き出す前・省電力・WebGL が使えないときも、映り方がそろう）
     const still = this.stage.querySelector('img.still');

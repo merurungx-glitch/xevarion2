@@ -1,10 +1,10 @@
 // XEVARION II — タイトル（2026-11-24 第6回で決定：T1 ひかりの中から）
 // ・いただいた絵（art/title/title-miduki.webp・ロゴ入り）をそのまま使う。ロゴは絵の中にあるので、ロゴを別に動かさない
 //   （前の「輪がロゴになる」動きは、描く輪とロゴの絵の形が合っておらずズレて見えた）
-// ・iPhone など縦長：絵を横いっぱい（白い飾り枠もロゴも切れない）・上（時計のところ）は空の色・下の帯に TAP TO START
+// ・iPhone など縦長：絵を横いっぱいより少し大きく（白い飾り枠もロゴも切れない）・時計の下から・絵の下のはしは地へぼかして TAP TO START を重ねる（★ 2026-12-09 d）
 //   iPad 縦：絵をまん中に・左右は同じ絵をぼかしたもの／PC・iPad 横：絵をまん中に大きく・左右はぼかした絵・TAP は右下
 //   （ぼかしは tools/build_assets.py で先に絵にしてある＝画面で計算しない）
-// ・演出：白い光から（★ 2026-12-02 夜：起動ロゴのあとは黒から）絵がふわっと出て少しだけ引く → 絵の全体に光が1回走る（★ 2026-12-02 夜：前はロゴだけ）→ 花びらが少し舞う（約2.5秒）。タップでとばせる
+// ・演出：白い光から（★ 2026-12-02 夜：起動ロゴのあとは黒から・★ 2026-12-10 タイトル動画のあとは白から）絵がふわっと出て少しだけ引く → 絵の全体に光が1回走る（★ 2026-12-02 夜：前はロゴだけ）→ 花びらが少し舞う（約2.5秒）。タップでとばせる
 //   省電力・「演出を短く」では短い版（ふわっと出るだけ）
 import { t, addWords } from '../core/i18n.js';
 import { VERSION } from '../core/config.js';
@@ -36,6 +36,7 @@ export async function mount(el, { go }) {
     <div class="tt-bg"></div>
     <div class="tt-card"><img class="tt-pic" src="${PIC}" alt="XEVARION II" decoding="async"><i class="tt-shine"></i></div>
     <div class="tt-pts x-fx" aria-hidden="true">${PETALS.map(([x, d]) => `<i style="left:${x}%;animation-delay:${d}s"></i>`).join('')}</div>
+    <div class="tt-scrim" aria-hidden="true"></div>
     <div class="tt-foot">
       <div class="tt-wait"><div class="x-spin"></div>${t('title.loading')}</div>
       <div class="tt-tap" hidden>${t('title.tap')}</div>
@@ -65,8 +66,9 @@ export async function mount(el, { go }) {
     const wide = W / H > 0.8;
     let w, h, top;
     if (!wide) {
-      const band = 84;                                  // 下の帯（TAP TO START と運営の名前）
-      w = Math.min(W, (H - st - sb - band) / RATIO);
+      // ★ 2026-12-09 ご回答（相談ボード 第9回「d 下をなじませる」）：前は絵を横いっぱい・下に TAP の帯（84px）を空けていた＝絵が上に寄って見えた。
+      //   → 少し大きく（横の 1.06 倍まで・白い枠とロゴは切れない）時計の下から置き、絵の下のはしを地へぼかす（fx.css の .tt.fade）
+      w = Math.min(W * 1.06, (H - st) / RATIO);
       h = w * RATIO;
       top = st;
     } else {
@@ -76,6 +78,7 @@ export async function mount(el, { go }) {
       top = st + pad;
     }
     el.classList.toggle('wide', wide);
+    el.classList.toggle('fade', !wide);
     // ★ 2026-11-28（11-24 に見つけた分）：横長でもせまい窓（幅 800px ほど）では、右の空きに TAP TO START が入りきらず絵にかかっていた → 下のまん中へ
     el.classList.toggle('narrow', wide && (W - w) / 2 < 300);
     card.style.cssText = `width:${Math.round(w)}px;height:${Math.round(h)}px;top:${Math.round(top)}px;left:${Math.round((W - w) / 2)}px`;
@@ -86,8 +89,10 @@ export async function mount(el, { go }) {
 
   // アプリを開いたときだけ、先に起動ロゴ（★ 2026-12-02 夜：NGX と ISHIDA Production を上下に1回で・光はなし → この画面は黒から絵へ）
   if (!introPlayed()) {
-    el.querySelector('.tt-white').classList.add('dark');
-    await playIntro();
+    const white = el.querySelector('.tt-white');
+    white.classList.add('dark');
+    // ★ 2026-12-10 2社のロゴのあとにタイトル動画（白にとけて終わる）を出せたときは、白から絵が出る（幕を白にもどす）
+    await playIntro({ light: () => white.classList.remove('dark') });
   }
   if (!alive) return;
   // 絵が読めてから始める（白から出るので、途中で絵が抜けて見えないように）。遅いときも 1.5 秒で始める
