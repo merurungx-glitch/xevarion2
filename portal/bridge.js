@@ -14,6 +14,7 @@
 //   X2.faceSrc(id)        キャラの顔の絵の URL
 //   X2.isMax(id)          この端末の本人がそのキャラを完凸しているか（完凸の光）
 //   X2.owned(id)          この端末の本人がそのキャラを持っているか（MagiQuiz の司会）
+//   X2.copies(id)         ★ 2026-12-15 そのキャラを何人持っているか（0〜4・凸＝copies−1。MagiCadenza の凸のステータス）
 //   X2.asset(path)        src/assets/ の絵の URL（例 'ui/xeva-64.webp'）
 //   X2.wallet() / onWallet(fn)   お財布の中身 { xeva, gem, ticket }
 //   X2.earn({ xeva, gem, ticket }, why)  アプリのごほうびを本人のお財布へ（1回の上限 EARN_CAP。APPS の earnCap で広げられる＝MagiDerby の払い戻し）
@@ -146,6 +147,7 @@ export function makeBridge(app, { exit, ready, go, done }) {
     faceSrc,
     isMax: (id) => !!(chara.byId(id) && chara.isMax(id)),
     owned: (id) => !!(chara.byId(id) && chara.owned(id)),
+    copies: (id) => (chara.byId(id) ? chara.copies(id) : 0),
     asset: (p) => abs('assets/' + String(p).replace(/^\/+/, '')),
     online: () => navigator.onLine !== false,
     /** お財布の中身 { xeva, gem, ticket } */

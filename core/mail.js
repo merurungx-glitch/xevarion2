@@ -67,6 +67,14 @@ export const EVENT_MAILS = [
     body: 'ジェフユナイテッド市原・千葉が、鹿島アントラーズに 3-2 で勝利しました！\n勝利を記念して、みなさんへ 3,000 XEVA をお届けします。\n受け取り期限は 12/31（木）23:59 です。\nNGX × ISHIDA Production',
     items: { xeva: 3000 },
   },
+  // ★ 2026-12-15 ご指定「ジェフが京都に 3-1 で 3000 XEVA 配布」（鹿島戦と同じ形・期限も 12/31）。★ at は公開する時刻に合わせる
+  {
+    id: 'jef-kyoto-1215', at: jst('2026-12-15 02:45'),   // at＝VER 1.10.0（2026-12-15-1）を送った時刻
+    until: jst('2027-01-01 00:00'),
+    title: 'ジェフ千葉 勝利記念プレゼント',
+    body: 'ジェフユナイテッド市原・千葉が、京都サンガF.C.に 3-1 で勝利しました！\n勝利を記念して、みなさんへ 3,000 XEVA をお届けします。\n受け取り期限は 12/31（木）23:59 です。\nNGX × ISHIDA Production',
+    items: { xeva: 3000 },
+  },
 ];
 function eventMails(now) {
   return EVENT_MAILS.filter((m) => now >= m.at && (!m.until || now < m.until))

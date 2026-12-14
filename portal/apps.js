@@ -25,7 +25,7 @@ const chip = (a) => (a.site ? `<span class="x-chip site">${t('apps.site')}</span
 const row = (a) => `
   <button type="button" class="ap-row" data-act="open" data-id="${a.id}" data-name="${esc(a.name)}">
     <img class="x-appic" src="assets/apps/${a.id}-192.webp" alt="" loading="lazy" decoding="async">
-    <div><b>${esc(a.name)}</b><small>${t('app.' + a.id)}</small>${a.id === 'derby' ? '<span class="ds-chips"></span>' : ''}</div>
+    <div><b>${esc(a.name)}${a.trial ? `<i class="ap-trial">${t('app.trial')}</i>` : ''}</b><small>${t('app.' + a.id)}</small>${a.id === 'derby' ? '<span class="ds-chips"></span>' : ''}</div>
     ${chip(a)}
   </button>`;
 

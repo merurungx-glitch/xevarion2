@@ -27,7 +27,7 @@ import { drift } from './drift.js';
 
 /* ★ 2026-12-10 ご指定「ホームの表示されている5つのアプリで MagiChainParty の場所を MagiYacht と交換」：
    ホームのアプリの列だけの並び（アプリの画面などの並びは routes.js の APPS のまま）。ここに無いアプリ（あとで足したもの）は後ろに APPS の順で */
-const HOME_ORDER = ['lex', 'quiz', 'derby', 'shift', 'yacht', 'gura', 'chain'];
+const HOME_ORDER = ['lex', 'quiz', 'derby', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
 const homeApps = () => HOME_ORDER.map(appById).filter(Boolean).concat(APPS.filter((a) => !HOME_ORDER.includes(a.id)));
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
@@ -95,9 +95,9 @@ export async function mount(el, { go }) {
       <div class="hm-say" aria-live="polite"></div>
       <div class="hm-nm"></div>
       <div class="hm-con"><i class="hm-cons"></i><div class="hm-dock">
-        ${homeApps().map((a) => `<button type="button" class="hm-app" data-act="app" data-id="${a.id}" data-name="${esc(a.name)}"><span class="ic"><img src="assets/apps/${a.id}-192.webp" alt="" decoding="async"></span><b>${esc(a.short || a.name)}</b></button>`).join('')}
+        ${homeApps().map((a) => `<button type="button" class="hm-app" data-act="app" data-id="${a.id}" data-name="${esc(a.name)}"><span class="ic"><img src="assets/apps/${a.id}-192.webp" alt="" decoding="async"></span><b>${esc(a.short || a.name)}</b>${a.trial ? `<i class="ap-trial">${t('app.trial')}</i>` : ''}</button>`).join('')}
         <button type="button" class="hm-app" data-act="sites"><span class="ic sites"><img src="assets/apps/ngx-96.webp" alt=""><img src="assets/apps/ishida-96.webp" alt=""></span><b>${t('home.sites')}</b></button>
-      </div></div>
+      </div><button type="button" class="hm-more l" data-dir="-1" aria-label="${t('home.more')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="hm-more" data-dir="1" aria-label="${t('home.more')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     </div>`;
   const q = (s) => el.querySelector(s);
   const stage = q('.hm-stage');
@@ -235,8 +235,16 @@ export async function mount(el, { go }) {
       a.style.transform = `translateY(${(Math.min(1.6, d * d) * 9 - 2).toFixed(1)}px)`;
     });
   };
-  dock.addEventListener('scroll', arc, { passive: true });
-  const onResize = () => { arc(); };
+  // ★ 12-15 続きがある向きのはしに矢印（押すとその向きへすべる）。右は いちばん右で、左は いちばん左で隠す（ご指定「左へもほしい」）
+  const moreL = q('.hm-more.l'), moreR = q('.hm-more:not(.l)');
+  const paintMore = () => {
+    moreR.hidden = dock.scrollLeft + dock.clientWidth >= dock.scrollWidth - 6;
+    moreL.hidden = dock.scrollLeft <= 6;
+  };
+  [moreL, moreR].forEach((b) => b.addEventListener('click', () => { dock.scrollBy({ left: +b.dataset.dir * Math.max(140, dock.clientWidth * 0.7), behavior: 'smooth' }); }));
+  dock.addEventListener('scroll', () => { arc(); paintMore(); }, { passive: true });
+  requestAnimationFrame(paintMore);
+  const onResize = () => { arc(); paintMore(); };
   addEventListener('resize', onResize);
   requestAnimationFrame(arc);
   const onWide = () => { paintBg(); arc(); };

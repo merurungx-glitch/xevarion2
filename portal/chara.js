@@ -20,6 +20,7 @@ import { emptyHTML } from './empty.js';
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
+  'chara.artWide': '横長の絵', 'chara.artTall': '縦長の絵',   // ★ 12-15 詳細ページの絵の切りかえ
   'chara.festOver': '期間限定のガチャで出会える子です（いまは開催していません）',
   'chara.search': 'キャラの名前で検索',
   'chara.none': '見つかりませんでした',
@@ -190,6 +191,11 @@ function list(el, go) {
   return () => { el.removeEventListener('click', onTools); offs.forEach((f) => f()); };
 }
 
+// ★ 2026-12-15 横長の絵（art/chara/<id>/wide.png → assets/chara/<id>/wide-1600・800）がある子。足したらここにも
+const WIDE_ART = new Set(['miduki', 'yuzuha', 'minase', 'sui', 'mana', 'miduki-xmas', 'mana-xmas', 'sana', 'yuduki', 'rion']);
+
+let artMode = null;   // 詳細ページの絵：null／'wide'＝横長（基本）・'tall'＝ボタンで縦長を選んだ（アプリを開いているあいだ覚える）
+
 function detail(el, id, go) {
   const c = chara.byId(id);
   el.innerHTML = `
@@ -202,7 +208,13 @@ function detail(el, id, go) {
     const max = chara.isMax(id);
     const isIcon = chara.iconChar()?.id === id;
     const sl = own ? slotOf(id) : '';
-    artEl.innerHTML = `<img class="x-sk${own ? '' : ' no'}" src="${chara.art(id, 'banner-940')}" alt="${esc(c.name)}">`;
+    // ★ 2026-12-15 ご指定「横長の画像を、キャラを押した詳細ページで（PC は横長）」＋「iPhone などでも見られるように」：
+    //   ★ さらに「スマホでもすべてで横長を基本に」→ どの画面でもはじめは横長（wide-*）。絵の右下のボタンで縦長（banner-940）にも切りかえられる
+    const hasWide = WIDE_ART.has(id);
+    const wd = hasWide && artMode !== 'tall';
+    artEl.classList.toggle('wd', wd);
+    artEl.innerHTML = `<img class="x-sk${own ? '' : ' no'}" src="${chara.art(id, wd ? 'wide-1600' : 'banner-940')}"${wd ? ` srcset="${chara.art(id, 'wide-800')} 800w, ${chara.art(id, 'wide-1600')} 1600w" sizes="100vw"` : ''} alt="${esc(c.name)}">`
+      + (hasWide ? `<button type="button" class="ch-artsw" data-act="artSw">${wd ? t('chara.artTall') : t('chara.artWide')}</button>` : '');
     const state = !own ? t('chara.notOwned') : max ? t('chara.max') : t('chara.toMax', { n: chara.MAX_COPIES - chara.copies(id) });
     // ★ 2026-11-29 その子が出るガチャ（期間限定のフェスの子は札を出す・期間が終わっていたらガチャのボタンは出さない）
     const g = gacha.gachaOf(id);
@@ -230,6 +242,7 @@ function detail(el, id, go) {
     bond.onChange(paint),
     bindActs(el, {
       back: () => go('chara'),
+      artSw() { artMode = artEl.classList.contains('wd') ? 'tall' : 'wide'; paint(); },
       letter: () => bondUI.openLetter(id),
       gacha: () => { const g = gacha.gachaOf(id); go(g ? 'gacha/' + g.id : 'gacha'); },
       lobby: () => go('lobby/' + id),

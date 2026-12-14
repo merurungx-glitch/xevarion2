@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- ★ XEVARION II のアプリ：II の中（#/app/cadenza の iframe）でだけ動く。II の機能は親の window.X2（src/portal/bridge.js）だけを使う -->
+<script>
+(function () {
+  var P = null;
+  try { P = window.parent !== window ? window.parent.X2 : null; } catch (e) { P = null; }
+  if (!P) {
+    if (window.parent === window) location.replace('../../index.html#/app/cadenza');
+    throw new Error('MagiCadenza は XEVARION II の中で開いてください');
+  }
+  window.X2 = P;
+  P.attach(window); /* 余白・動作モード・省電力のコマ数 */
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>MagiCadenza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/cadenza.css?v=9">
+</head>
+<body>
+<!-- ══════════════════════════════════════════════════════════════
+     MagiCadenza（2026-12-15 試作）＝キャラを順にはじいて、敵と音符のブロックを倒す音楽RPG
+     企画と決まりは docs/magicadenza-plan.md。絵は art/magicadenza/ → tools/build_cadenza.py → img/
+     js：data（キャラ・敵・ステージ）・save（記録）・sound（効果音）・battle（しくみ）・draw（盤）・hud（戦闘の画面）・screens（ほかの画面）・main
+     ══════════════════════════════════════════════════════════════ -->
+
+<!-- 前画面 -->
+<section id="title" class="scr">
+  <div class="tt-bg" aria-hidden="true"></div>
+  <button class="t-home" data-a="exit" aria-label="XEVARION II へもどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>XEVARION II</span></button>
+  <span class="tt-tag">試用版</span>
+  <div class="tt-main">
+    <img class="tt-logo" src="img/logo.webp" alt="MagiCadenza">
+    <p class="tt-lead">キャラを順にはじいて、ノイズをたおそう</p>
+  </div>
+  <div class="tt-chibi" id="ttChibi" aria-hidden="true"></div>
+  <div class="tt-btns">
+    <button class="btn-gold big" data-a="play"><span>あそぶ</span></button>
+    <button class="btn-sub" data-a="howto">あそび方</button>
+  </div>
+</section>
+
+<!-- ステージ -->
+<section id="stage" class="scr">
+  <header class="hd">
+    <button class="hd-dia" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1>ステージ</h1>
+    <span></span>
+  </header>
+  <div class="st-list scroll" id="stList"></div>
+</section>
+
+<!-- 編成 -->
+<section id="party" class="scr">
+  <header class="hd">
+    <button class="hd-dia" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="pt-ttl"><h1 id="ptName"></h1><span class="pill" id="ptRec"></span></div>
+    <span></span>
+  </header>
+  <div class="pt-body scroll">
+    <div class="pt-top">
+      <div class="pt-nums"><b>1</b><i></i><b>2</b><i></i><b>3</b><i></i><b>4</b></div>
+      <div class="pt-slots" id="ptSlots"></div>
+      <div class="pt-power"><span>総合力</span><b id="ptPower">0</b></div>
+      <div class="pt-hint" id="ptHint"></div>
+    </div>
+    <div class="pt-roster">
+      <div class="pt-rh"><b>♪ 所持キャラ</b><small>押すと編成に入れる／外す・カードを押すとくわしく</small></div>
+      <div class="pt-grid" id="ptGrid"></div>
+    </div>
+  </div>
+  <div class="pt-foot"><button class="btn-gold big" data-a="go" id="ptGo"><span>演奏開始</span></button></div>
+</section>
+
+<!-- 戦闘 -->
+<section id="battle" class="scr">
+  <header class="bt-top">
+    <div class="bt-meas"><small>小節</small><b id="btMeas">01</b></div>
+    <div class="bt-beats" id="btBeats"><i></i><i></i><i></i><i></i></div>
+    <span class="bt-sp"></span>
+    <button class="bt-auto" id="btAuto" data-a="auto"><span>AUTO</span><span>手動</span></button>
+    <button class="bt-menu" data-a="menu" aria-label="メニュー"><svg viewBox="0 0 24 24"><path d="M6 8h12M6 12h12M6 16h12"/></svg></button>
+  </header>
+  <div class="bt-board" id="btBoard">
+    <div class="bt-frame" id="btFrame">
+      <canvas id="btCv"></canvas>
+      <div class="bt-banner" id="btBanner"></div>
+      <div class="bt-cut" id="btCut"><img alt=""><div><small></small><b></b></div></div>
+      <div class="bt-help" id="btHelp">引っぱって、はなす</div>
+    </div>
+  </div>
+  <footer class="bt-hud">
+    <div class="bt-faces" id="btFaces"></div>
+    <div class="bt-right">
+      <div class="bt-cmds" id="btCmds">
+        <!-- 番の子の技：色つき3つ（p0〜p2）＋白い攻撃（p3）。まん中＝必殺技。中身は hud.js が番ごとに入れる -->
+        <button class="cmd p0" data-k="0"><i><img src="img/icon/cmd-atk.webp" alt=""></i><span></span><em></em></button>
+        <button class="cmd p1" data-k="1"><i><img src="img/icon/cmd-def.webp" alt=""></i><span></span><em></em></button>
+        <button class="cmd p2" data-k="2"><i><img src="img/icon/cmd-heal.webp" alt=""></i><span></span><em></em></button>
+        <button class="cmd p3 n-w" data-k="atk"><i><img src="img/icon/cmd-atk.webp" alt=""></i><span>攻撃</span><em></em></button>
+        <button class="sk" id="btSkill" data-k="ult"><i></i><b id="btSkName">必殺技</b></button>
+      </div>
+    </div>
+  </footer>
+</section>
+
+<!-- 結果 -->
+<div class="rs" id="result" aria-hidden="true"><div class="rs-card" id="rsCard"></div></div>
+<!-- 板（メニュー・キャラ・あそび方） -->
+<div class="sh" id="sheet" aria-hidden="true"><div class="sh-box scroll" id="shBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="js/data.js?v=9"></script>
+<script src="js/save.js?v=9"></script>
+<script src="js/sound.js?v=9"></script>
+<script src="js/battle.js?v=9"></script>
+<script src="js/draw.js?v=9"></script>
+<script src="js/hud.js?v=9"></script>
+<script src="js/screens.js?v=9"></script>
+<script src="js/main.js?v=9"></script>
+</body>
+</html>

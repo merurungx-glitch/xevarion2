@@ -437,44 +437,59 @@ function motionFrame(m,delta){
   return m
 }
 
-// Two damped oscillators transport a tap into the blouse and the pendant.
-// Integrate analytically in seconds. The shoulder line, hips and head are
-// independent of the fabric. Successive taps cannot accumulate unbounded speed.
+// The knit and the lock crossing it move independently. Test their outlines
+// in the displayed pose, after the viewer has undone the camera transform.
+const knitCenter=562,knitRadius=88;
 function tapResponse(){
-  const center=[0,0];
-  function spring(frequency,loss,limit){
-    let x=0,v=0;
+  const knit=[[491,363],[536,379],[565,386],[604,366],[629,398],[649,430],
+    [649,454],[641,476],[617,507],[596,532],[523,532],[500,514],[483,458],[480,410]];
+  const lock=[[426,339],[514,339],[502,368],[481,404],[479,421],[502,429],
+    [527,433],[523,440],[509,445],[517,457],[519,478],[511,491],[495,502],[502,521],[500,540],[426,540]];
+  const p=[0,0];
+  function inside(points,kind,m,x,y){
+    let odd=false;
+    surfacePoint(...points[points.length-1],kind,m,p,0);
+    for(const [u,v] of points){
+      const ax=p[0],ay=p[1];
+      surfacePoint(u,v,kind,m,p,0);
+      if((ay>y)!==(p[1]>y)&&x<ax+(p[0]-ax)*(y-ay)/(p[1]-ay))odd=!odd
+    }
+    return odd
+  }
+  // A short, bounded pull starts at rest. Solve both sides of its release
+  // exactly, including frames that straddle it. Re-taps preserve velocity.
+  function spring(frequency,loss){
+    let x=0,v=0,target=0,remaining=0;
+    function integrate(dt,goal){
+      const e=exp(-loss*dt),co=cos(frequency*dt),si=sin(frequency*dt);
+      const d=x-goal;
+      x=goal+e*(d*co+(v+loss*d)*si/frequency);
+      v=e*(v*co-(loss*v+(frequency*frequency+loss*loss)*d)*si/frequency)
+    }
     return {
-      reset(){x=0;v=0},
-      push(speed){v=clamp(.28*v+speed,-limit,limit)},
+      reset(){x=v=target=remaining=0},
+      push(goal){target=goal;remaining=.20},
       step(dt){
-        if(!x&&!v)return 0;
-        const e=exp(-loss*dt),co=cos(frequency*dt),si=sin(frequency*dt);
-        const next=e*(x*co+(v+loss*x)*si/frequency);
-        v=e*(v*co-(loss*v+(frequency*frequency+loss*loss)*x)*si/frequency);
-        x=next;
-        if(abs(x)<.027&&abs(v)<.45)x=v=0;
+        if(!remaining&&!x&&!v)return 0;
+        const held=min(remaining,dt);
+        if(held>0){integrate(held,target);remaining-=held}
+        if(dt>held)integrate(dt-held,0);
+        if(!remaining&&abs(x)<.025&&abs(v)<.2)x=v=0;
         return x
       }
     }
   }
-  const fabric=spring(15.9,3.96,422),tilt=spring(16.7,4.74,73);
-  const trim=spring(13.2,4.35,156),chain=spring(11.7,4.32,96);
+  const fabric=spring(7.2,2.12),tilt=spring(7.65,2.38);
+  const trim=spring(6.2,2.35),chain=spring(5.65,2.28);
   function push(side=0){
-    fabric.push(366);tilt.push(59*side);
-    trim.push(140);chain.push(66*side+15)
+    fabric.push(16.7);tilt.push(2.45*side);
+    trim.push(8.2);chain.push(4*side+1)
   }
   function hit(m,x,y){
     if(!m||!Number.isFinite(x+y))return false;
-    surfacePoint(529,430,'body',m,center,0);
-    const dx=x-center[0],dy=y-center[1];
-    const onBody=dy>=-171&&dy<462&&abs(dx)<191;
-    const onHead=dy< -145&&((dx+45)/179)**2+((dy+269)/177)**2<1;
-    const onHair=dy>-147&&dy<289&&abs(dx)<282;
-    const onPalm=m.arm&&m.liftArm>.33&&Math.hypot(x-m.arm.wx,y-m.arm.wy)<142;
-    const onLegs=dy>418&&dy<1228&&abs(dx)<165;
-    if(!(onBody||onHead||onHair||onPalm||onLegs))return false;
-    push(clamp(dx/121,-1,1));return true
+    if(!inside(knit,'body',m,x,y)||inside(lock,'curl',m,x,y))return false;
+    surfacePoint(knitCenter,443,'body',m,p,0);
+    push(clamp((x-p[0])/knitRadius,-1,1));return true
   }
   function apply(m,dt){
     m.fabric=clamp(fabric.step(dt),-19,22);
@@ -540,8 +555,8 @@ function surfacePoint(x,y,kind,m,out,i){
   // armholes and belt. A smaller, slower response follows the necklace.
   if((kind==='body'||kind==='arms'||kind==='curl')&&y>302&&y<604&&(m.fabric||m.trim||m.pendant)){
     const band=smooth(314,405,y)*smooth(594,456,y);
-    const lateral=smooth(375,458,x)*smooth(700,616,x);
-    const side=clamp((x-537)/93,-1,1);
+    const lateral=smooth(433,505,x)*smooth(700,616,x);
+    const side=clamp((x-knitCenter)/knitRadius,-1,1);
     const panel=band*lateral*(kind==='curl'?.13:kind==='arms'?.44:1);
     const swing=m.fabric+.87*side*m.fabricLean;
     py+=panel*swing;
@@ -549,8 +564,9 @@ function surfacePoint(x,y,kind,m,out,i){
     if(kind==='body'){
       const neckline=smooth(315,349,y)*smooth(410,349,y)*smooth(419,510,x)*smooth(648,592,x);
       const stone=smooth(37,6,Math.hypot(x-546,y-347));
-      const pivotY=smooth(314,405,347)*(m.fabric+.084*m.fabricLean);
-      const pivotX=smooth(314,405,347)*(.65*m.fabricLean-.011*m.fabric);
+      const stoneSide=(546-knitCenter)/knitRadius,stoneSwing=m.fabric+.87*stoneSide*m.fabricLean;
+      const pivotY=smooth(314,405,347)*stoneSwing;
+      const pivotX=smooth(314,405,347)*(.65*m.fabricLean-.115*stoneSide*stoneSwing);
       py+=lerp(neckline*.49*m.trim,pivotY+.94*m.trim-panel*swing,stone);
       px+=stone*(pivotX+m.pendant-panel*(m.fabricLean*.65-swing*side*.115))
     }

@@ -28,6 +28,8 @@ export const APPS = [
   { id: 'chain', name: 'MagiChainParty', short: 'ChainParty', path: 'apps/chainparty/index.html', bg: '#f6f7fd' },
   { id: 'gura', name: 'MagiGuraPlate', short: 'GuraPlate', path: 'apps/guraplate/index.html', bg: '#090b1c' },
   { id: 'yacht', name: 'MagiYacht', path: 'apps/yacht/index.html', bg: '#0c2c8c' },
+  // ★ 2026-12-15 新作の試作（キャラをはじいて戦う音楽RPG・docs/magicadenza-plan.md）
+  { id: 'cadenza', name: 'MagiCadenza', short: 'Cadenza', path: 'apps/cadenza/index.html', bg: '#1a2470', trial: true },   // ★ 12-15 試用版の札（trial）
 ];
 export const appById = (id) => APPS.find((a) => a.id === id) || null;
 /** 公式サイト（src/sites/<id>/・2026-11-24）。サイトはサインインなしでも見られるふつうのページ
