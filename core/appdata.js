@@ -9,13 +9,14 @@
 import * as store from './store.js';
 
 const DATA = { lex: 'lex', derby: 'derby' }; // アプリの id → 記録のキー
-// ★ 2026-12-03 MagiLex の科目ごとの記録（化学＝lex のまま・物理＝lexPhy・2026-12-07 英語＝lexEng）。アプリは X2.appData.sub('phy') で使う
-const SUB = { lex: { phy: 'lexPhy', eng: 'lexEng' } };
-export const LEX_KEYS = ['lex', 'lexPhy', 'lexEng'];   // MagiLex の記録ぜんぶ（ミッション・実績・なかよし度は科目の合計で数える）
+// ★ 2026-12-03 MagiLex の科目ごとの記録（化学＝lex のまま・物理＝lexPhy・2026-12-07 英語＝lexEng・2026-12-14 国語＝lexJpn）。アプリは X2.appData.sub('phy') で使う
+const SUB = { lex: { phy: 'lexPhy', eng: 'lexEng', jpn: 'lexJpn' } };
+export const LEX_KEYS = ['lex', 'lexPhy', 'lexEng', 'lexJpn'];   // MagiLex の記録ぜんぶ（ミッション・実績・なかよし度は科目の合計で数える）
 const RAW = new Set(['derby']);
 store.define('lex', { kind: 'lex', def: null });
 store.define('lexPhy', { kind: 'lex', def: null });
 store.define('lexEng', { kind: 'lex', def: null });
+store.define('lexJpn', { kind: 'lex', def: null });   // ★ 2026-12-14 国語
 store.define('derby', { kind: 'derby', def: null });
 
 export const keyOf = (appId, sub) => (sub ? (SUB[appId] && SUB[appId][sub]) || null : DATA[appId] || null);

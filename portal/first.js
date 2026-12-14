@@ -1,4 +1,5 @@
 // XEVARION II — 最初の10連（リリース記念のチケット10枚で・キャラが1人かならず出る）
+// ★ 2026-12-14 ご指定「最初に入手できるキャラを美月に固定」：出るのは美月（core/gacha.js の FIRST_CHAR）。顔の列も美月だけ
 import { t, addWords } from '../core/i18n.js';
 import * as gacha from '../core/gacha.js';
 import { byId, art, partner } from '../core/chara.js';
@@ -13,7 +14,7 @@ addWords({
   'first.kick': 'WELCOME',
   'first.title': 'ようこそ XEVARION II へ',
   'first.gift': 'リリース記念として ガチャチケット10枚 をプレゼント！',
-  'first.lead': '最初の10連では、キャラが1人かならず出ます。出た子があなたのパートナーになります。',
+  'first.lead': '最初の10連では、{name} がかならず出ます。{name} があなたのパートナーになります。',
   'first.pull': '最初の10連をひく',
   'first.partner': '{name} があなたのパートナーになりました',
   'first.toHome': 'ホームへ',
@@ -38,8 +39,8 @@ export async function mount(el, { go }) {
         <p>${t('first.gift')}</p>
         <button type="button" class="x-btn white small" data-recv style="margin-top:12px">${t('first.receive')}</button>
       </div>
-      <div class="fs-chars">${gacha.GRAND_DEBUT.chars.map(byId).filter(Boolean).map((c) => `<img src="${art(c.id, 'face-256')}" alt="${esc(c.name)}">`).join('')}</div>
-      <p class="fs-lead">${t('first.lead')}</p>
+      <div class="fs-chars one">${[byId(gacha.FIRST_CHAR)].filter(Boolean).map((c) => `<img src="${art(c.id, 'face-256')}" alt="${esc(c.name)}">`).join('')}</div>
+      <p class="fs-lead">${esc(t('first.lead', { name: byId(gacha.FIRST_CHAR)?.name || '' }))}</p>
       <button type="button" class="x-btn primary fs-go" data-pull disabled>${t('first.pull')}</button>
     </div>`;
 

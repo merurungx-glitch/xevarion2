@@ -11,6 +11,9 @@
 //   ② 見張り（watchdog）：canvas を見せているのに 1.2 秒コマが描かれていない（iPhone のホーム画面アプリで、裏からもどったあと
 //      requestAnimationFrame が止まったままになる・canvas の中身が捨てられる）→ 止めた絵にもどして、描くのをやり直す
 //   ③ 裏に回ったとき・画面の外に出たときは、すぐ止めた絵にもどす（前は次のコマまで canvas を見せたままだった＝もどった瞬間に空の canvas）
+// ★ 2026-12-14 ご指定「live（β版）で拡充した美月の動きを LD に反映」：美月（'miduki'）だけ、新しいエンジン（portal/live-miduki.js）で動かす
+//   （まばたき・目線・口・表情・袖や髪の層・押すと胸元の布とペンダントがゆれる・仕草 おかえり／ほほえみ／ウインク／潮風／照れる）。
+//   舞台・止めた絵・守り①②③・止める条件は、ほかの子と同じこのファイル。WebGL2 が使えない・描けない → いままでの動き（格子とばね）にもどす
 import * as chara from '../core/chara.js';
 import * as power from '../core/power.js';
 import { IS_DEV } from '../core/config.js';
@@ -38,12 +41,13 @@ function bustW(x, y, b) {
   return w;
 }
 const loadImg = (src) => new Promise((ok, ng) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ng; i.src = src; });
+const RICH = new Set(['miduki']);   // ★ 2026-12-14 新しいエンジン（portal/live-miduki.js）で動かす子
 const IDLE_MS = 3 * 60000;   // さわらないで動かしつづける長さ（★ 2026-11-30 1分 → 3分）
 const reduced = () => { try { return power.shortFx() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
 class Live {
   constructor(stage, id, o) {
-    this.stage = stage; this.id = id; this.def = RIGS[id]; this.rig = this.def.rig;
+    this.stage = stage; this.id = id; this.def = RIGS[id]; this.rig = this.def.rig; this.opts = o;
     this.view = o.view || 'normal'; this.padT = o.padT ?? 20; this.padB = o.padB ?? 16;
     this.grid = o.grid || 8; this.fpsCap = o.fps || 60; this.dprMax = o.dpr || 2;
     this.tex = o.tex || 'full-1024';   // ★ 2026-11-30 ロビーは大きく映すので 'full-1672'（いただいた絵の大きさそのまま）
@@ -150,11 +154,16 @@ class Live {
         bust: bustS[i],
       };
     }
-    // 押した所がキャラの上か（16px ごとの alpha）
+    this.vcount = n;
+    this.buildHit();
+  }
+
+  /** 押した所がキャラの上か（16px ごとの alpha）・描けたか確かめる点 */
+  buildHit() {
+    const [W, H] = RIG_SIZE;
     const gw = Math.ceil(W / 16), gh = Math.ceil(H / 16), hit = new Uint8Array(gw * gh);
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) hit[j * gw + i] = this.alphaAt(Math.min(W - 1, i * 16 + 8), Math.min(H - 1, j * 16 + 8)) > 40 ? 1 : 0;
     this.hitMap = hit; this.hitW = gw; this.hitH = gh;
-    this.vcount = n;
     this.pickProbes();
   }
 
@@ -215,6 +224,7 @@ class Live {
   }
 
   update(dt) {
+    if (this.rich) { this.rich.update(dt); return; }
     const t = (this.t += dt), amp = reduced() ? 0.45 : 1, sd = this.seed;
     const breath = (1 - Math.cos(t * 2 * Math.PI / 4.4)) * 0.5;
     this.hop.v += (-this.hop.y * 60 - this.hop.v * 7) * dt; this.hop.y += this.hop.v * dt;
@@ -303,6 +313,7 @@ class Live {
 
   /** 1コマ描く。描けたら true（舞台の大きさがまだ 0・映す位置が決まっていない・GL が失われた → false） */
   draw(dt) {
+    if (this.rich) return this.drawRich(dt);
     const gl = this.gl, cv = this.canvas;
     if (!gl || !cv || gl.isContextLost()) return false;
     const dpr = Math.min(this.dprMax, window.devicePixelRatio || 1);
@@ -329,13 +340,20 @@ class Live {
       const err = gl.getError();
       if (err !== gl.NO_ERROR) { console.warn('live: 描けませんでした', err); this.stop(); return false; }
     }
-    // ★ 2026-12-01 ①：はじめ・動き出したとき・4秒ごとに、描けた画素を確かめる（透明なら、止めた絵のまま）
+    return this.checkDrawn(dpr, cw, ch);
+  }
+
+  /** ★ 2026-12-01 ①：はじめ・動き出したとき・4秒ごとに、描けた画素を確かめる（透明なら、止めた絵のまま） */
+  checkDrawn(dpr, cw, ch) {
     if (this.needProbe || performance.now() - (this.probedAt || 0) > 4000) {
       const ok = this.probe(dpr, cw, ch);
       this.probedAt = performance.now();
       if (ok === false) {
         this.blank = (this.blank || 0) + 1;
-        if (this.blank >= 3) { console.warn('live: 描いた絵が写りません（止めた絵にします）'); this.gaveUp = true; this.stop(); }
+        if (this.blank >= 3) {
+          if (this.rich) { console.warn('live: 新しい動きの絵が写りません（いままでの動きにします）'); this.dropRich(); this.stop(); this.start(); return false; }
+          console.warn('live: 描いた絵が写りません（止めた絵にします）'); this.gaveUp = true; this.stop();
+        }
         return false;   // needProbe はそのまま＝次のコマでまた確かめる
       }
       this.blank = 0;
@@ -343,6 +361,30 @@ class Live {
     }
     this.lastDraw = performance.now();
     return true;
+  }
+
+  /** ★ 2026-12-14 美月の新しいエンジン：1コマ描く（canvas の大きさはエンジンが合わせる） */
+  drawRich(dt) {
+    const gl = this.gl, cv = this.canvas;
+    if (!gl || !cv || gl.isContextLost()) return false;
+    const dpr = Math.min(this.dprMax, window.devicePixelRatio || 1);
+    const cw = Math.round(cv.clientWidth * dpr), ch = Math.round(cv.clientHeight * dpr);
+    if (!cw || !ch) return false;
+    if (!this.frameTo) { this.layout(); if (!this.frameTo) return false; }
+    const F = this.frame, T = this.frameTo, q = 1 - Math.exp(-dt * 6);
+    F.s += (T.s - F.s) * q; F.ox += (T.ox - F.ox) * q; F.oy += (T.oy - F.oy) * q;
+    if (!this.rich.render(cw, ch, F.s * dpr, F.ox * dpr, F.oy * dpr)) {
+      if (!this.checked) { this.checked = true; console.warn('live: 新しい動きを描けませんでした（いままでの動きにします）'); this.dropRich(); this.stop(); this.start(); }
+      return false;
+    }
+    this.checked = true;
+    return this.checkDrawn(dpr, cw, ch);
+  }
+
+  /** 新しいエンジンをやめて、いままでの動き（格子とばね）にする（画素・地図は読み直す） */
+  dropRich() {
+    this.rich?.dispose(); this.rich = null; this.richNo = true; this.px = null; this.blank = 0;
+    this.opts.onRich?.(false);
   }
 
   /** ★ 2026-11-29 ご報告「ホームのパートナーが表示されないことがある」の直し：
@@ -359,8 +401,20 @@ class Live {
   hitAt(clientX, clientY) {
     const b = this.stage.getBoundingClientRect(), F = this.frame;
     if (!F || !this.hitMap) return false;
-    const i = Math.floor((clientX - b.left - F.ox) / F.s / 16), j = Math.floor((clientY - b.top - F.oy) / F.s / 16);
-    return i >= 0 && j >= 0 && i < this.hitW && j < this.hitH && !!this.hitMap[j * this.hitW + i];
+    const x = (clientX - b.left - F.ox) / F.s, y = (clientY - b.top - F.oy) / F.s;
+    const i = Math.floor(x / 16), j = Math.floor(y / 16);
+    const hit = i >= 0 && j >= 0 && i < this.hitW && j < this.hitH && !!this.hitMap[j * this.hitW + i];
+    if (hit && this.rich) this.rich.tap(x, y);   // ★ 2026-12-14 新しいエンジン：押した所から胸元の布とペンダントがゆれる
+    return hit;
+  }
+
+  /** ★ 2026-12-14 仕草（新しいエンジンの美月だけ）：kind＝'next'（ほほえみ→ウインク→潮風→照れる の順）か 'welcome' など。
+   *  返すもの：{ id, line, ms }（その仕草のセリフと長さ）。ほかの子・新しいエンジンが使えないとき → 小さくはずんで null */
+  cue(kind = 'next') {
+    if (this.rich) return this.rich.play(kind);
+    if (this.richP && !this.richNo) { this.pendCue = { kind, at: performance.now() }; return null; }   // まだ読みこみ中：動き出したら（1.5秒以内なら）する
+    this.poke(2400);
+    return null;
   }
 
   /** ★ 2026-11-30 段階3：なかよし度 Lv.7 の特別な動き。kind：'shy'（照れる＝首をかしげて身をよせる）・'wave'（手をふる＝うれしそうに体を左右にゆらす）
@@ -408,6 +462,10 @@ class Live {
   }
 
   async start1() {
+    if (this.richP && !this.richNo) {
+      if (await this.startRich()) return true;
+      if (this.dead) return false;
+    }
     try {
       if (!this.px) {
         const img = await loadImg(chara.art(this.id, this.tex));
@@ -422,7 +480,7 @@ class Live {
       if (this.dead || !power.profile().lobbyMotion) return false;
       const cv = document.createElement('canvas');
       cv.className = 'lv-cv';
-      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = (this.lost || 0) + 1; this.stop(); });
+      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (this.canvas !== cv) return; this.lost = (this.lost || 0) + 1; this.stop(); });   // ★ 2026-12-14 自分で止めた（前の canvas）の知らせでは止めない（動かし直した新しい方まで止まっていた）
       this.stage.appendChild(cv);
       this.canvas = cv;
       this.checked = false;
@@ -468,6 +526,52 @@ class Live {
     this.raf = requestAnimationFrame(this.tick);
   }
 
+  /** ★ 2026-12-14 美月の新しいエンジンで動かし始める（だめなら false＝いままでの動きにする） */
+  async startRich() {
+    let cv = null;
+    try {
+      const R = await this.richP;
+      if (this.dead) return false;
+      if (!R) { this.richNo = true; return false; }
+      if (!this.rich) {
+        const img = await loadImg(chara.art(this.id, 'full-1672'));   // エンジンは元の絵の大きさ（941×1672）の座標で描く
+        if (this.dead) return false;
+        if (img.naturalWidth !== RIG_SIZE[0] || img.naturalHeight !== RIG_SIZE[1]) throw new Error('絵の大きさ ' + img.naturalWidth + '×' + img.naturalHeight);
+        const c = document.createElement('canvas'); c.width = RIG_SIZE[0]; c.height = RIG_SIZE[1];
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+        this.img = img; this.IW = RIG_SIZE[0]; this.IH = RIG_SIZE[1]; this.k = 1;
+        this.px = x.getImageData(0, 0, this.IW, this.IH).data;
+        this.buildHit();
+        this.rich = R.create(img, this.stage, () => this.frame);
+        this.opts.onRich?.(true);
+      }
+      if (this.dead || !power.profile().lobbyMotion) return false;
+      const skin = this.rich.skin();   // WebGL2 が使えない → 投げる
+      cv = skin.canvas;
+      cv.className = 'lv-cv';
+      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (this.canvas !== cv) return; this.lost = (this.lost || 0) + 1; this.stop(); });   // ★ 2026-12-14 自分で止めた（前の canvas）の知らせでは止めない（動かし直した新しい方まで止まっていた）
+      this.stage.appendChild(cv);
+      this.canvas = cv; this.gl = skin.gl;
+      this.checked = false;
+      this.on = true;
+      this.needProbe = true;
+      const P = this.pendCue; this.pendCue = null;
+      if (P && performance.now() - P.at < 1500) this.rich.play(P.kind);
+      this.layout();
+      this.loop();
+      clearInterval(this.watchT);
+      this.watchT = setInterval(() => this.watch(), 600);
+      return true;
+    } catch (e) {
+      console.warn('live: 新しい動きを使えませんでした（いままでの動きにします）', e);
+      cv?.remove();
+      if (this.canvas === cv) { this.canvas = null; this.gl = null; }
+      this.on = false;
+      this.dropRich();
+      return false;
+    }
+  }
+
   /** 止めた絵にもどす（GL を捨てる・骨組みは残すので、また start できる） */
   stop() {
     this.on = false;
@@ -481,16 +585,20 @@ class Live {
   destroy() {
     this.stop();
     this.dead = true;
+    this.rich?.dispose();
     this.io?.disconnect(); this.offPower?.(); this.offVis?.(); this.ro?.disconnect();
   }
 }
 
 /** stage（position:relative の箱）の中でキャラを動かす。stage には止めた絵（img.still）を先に置いておく。
  *  opts：view（'panel'|'normal'|'up'|'full'）・padT・padB（上下のあき px）・grid（格子の目・既定 8）・fps（上限）・dpr（上限）・tex（絵の大きさ・既定 'full-1024'・ロビーは 'full-1672'）
- *  返すもの：{ poke(ms), hitAt(x, y), setView(v), destroy() } */
+ *  ★ 2026-12-14 opts.onRich(on)：美月の新しいエンジン（LIVE β）が使えるようになった・やめた（呼ぶ側の「LIVE β」の札）・opts.rich＝false でいままでの動き
+ *  返すもの：{ poke(ms), motion(k), cue(k), isRich(), hitAt(x, y), setView(v), destroy() } */
 export function mountLive(stage, id, opts = {}) {
   if (!RIGS[id]) return null;
   const L = new Live(stage, id, opts);
+  // ★ 2026-12-14 美月は新しいエンジン（LIVE β）。opts.rich === false ならいままでの動き
+  if (RICH.has(id) && opts.rich !== false) L.richP = import('./live-miduki.js').catch((e) => { console.warn('live: 新しい動きを読めませんでした', e); return null; });
   // GL が失われた（iPhone で裏にいるあいだ・GL の数の上限など）ときは、また見えたときに3回まで動かし直す（そのあいだは止めた絵）
   const retry = () => { if (!L.dead && !L.on && L.lost && L.lost <= 3 && power.profile().lobbyMotion) L.start(); };
   // ★ 2026-12-01 ③：見えなくなったら・裏に回ったら、すぐ止めた絵に（もどったら、確かめてから canvas）
@@ -507,6 +615,8 @@ export function mountLive(stage, id, opts = {}) {
   return {
     poke: (ms) => L.poke(ms),
     motion: (k) => L.motion(k),
+    cue: (k) => L.cue(k),
+    isRich: () => !!L.rich,
     hitAt: (x, y) => L.hitAt(x, y),
     setView(v) { L.view = v; L.layout(); },
     destroy: () => L.destroy(),

@@ -108,6 +108,8 @@ export async function mount(el, { go }) {
   let live = null;    // 動くパートナー（portal/live.js）
   let liveFor = null; // 動かしている（読みこみ中も）子の id
   let liveTok = 0;    // 読みこみの番号（あとから届いた古い読みこみを捨てる）
+  let richOn = false; // ★ 2026-12-14 美月の新しい動き（LIVE β）で動いている（名前の横に「LIVE β」の札）
+  let talkN = 0;      // 押した回数（新しい動きの子は、仕草のセリフとなかよし度のセリフを交互に）
 
   // 下のタブ（iPhone・iPad 縦）は、アプリの列の白い板とひと続きに見せる（上のふちの線を消す）
   const tabbar = document.getElementById('tabbar');
@@ -160,7 +162,7 @@ export async function mount(el, { go }) {
     const E = p && chara.ELEMENTS[p.el];
     const nm = p ? (p.base ? chara.byId(p.base)?.name || p.name : p.name) : '';
     nmEl.innerHTML = p
-      ? `<div class="l"><small>MY PARTNER</small><b>${esc(nm)}<span>${esc(p.en)}</span></b>${p.ver ? `<em class="ver">${esc(p.ver)}</em>` : ''}
+      ? `<div class="l"><small>MY PARTNER</small><b>${esc(nm)}<span>${esc(p.en)}</span></b>${p.ver ? `<em class="ver">${esc(p.ver)}</em>` : ''}<em class="lvb"${richOn && liveFor === p.id ? '' : ' hidden'}>LIVE β</em>
           <p><span class="el ${p.el}">${ico(p.el)}${E.en}</span><span class="hm-bond">${bondHTML(p)}</span>${cake(p.id)}</p></div>
         <div class="r">${rest.map(subHTML).join('')}<button type="button" class="hm-set" data-act="lobbySet" aria-label="${t('ls.title')}" title="${t('ls.title')}">${ico('swap')}</button><button type="button" class="hm-lob" data-act="lobby">${t('home.lobby')}${ico('next')}</button></div>`
       : `<div class="l"><small>WELCOME</small><b><span>XEVARION</span></b><p class="none">${t('home.noPartner')}</p></div>
@@ -170,6 +172,7 @@ export async function mount(el, { go }) {
     const tok = ++liveTok;
     // ★ 2026-11-25 第7回 M2：パートナーは動く（止めた絵 img.still を先に置く＝動き出す前・省電力・WebGL が使えないときもこの絵）
     live?.destroy(); live = null;
+    richOn = false; nmEl.querySelector('.lvb')?.setAttribute('hidden', '');
     stage.innerHTML = p ? `<img class="still" src="${chara.art(p.id, 'full-1024')}" alt="${esc(p.name)}" decoding="async">` : '';
     stage.setAttribute('aria-label', p ? t('home.talk', { name: p.name }) : '');
     if (!p) return;
@@ -179,6 +182,7 @@ export async function mount(el, { go }) {
       live = L.mountLive(stage, p.id, {
         view: 'panel', grid: 12, fps: 30, tex: big ? 'full-1672' : 'full-1024', padT: 0,
         padB: (b) => b.height * (WIDE.matches ? 0.27 : 0.16),   // 腰の下まで（名前とアプリの列が重なるところ）
+        onRich: (on) => { if (tok !== liveTok) return; richOn = on; nmEl.querySelector('.lvb')?.toggleAttribute('hidden', !on); },   // ★ 2026-12-14 美月の LIVE β
       });
     }).catch((e) => console.warn('live', e));
   }
@@ -317,7 +321,6 @@ export async function mount(el, { go }) {
     say.classList.add('on');
     clearTimeout(hideT);
     hideT = setTimeout(() => say.classList.remove('on'), ms);
-    live?.poke(2400);   // 小さくはずむ（動いているときだけ）
   };
   // ★ 2026-11-30 段階3：その日のメインでログイン ＋2（1日1回）・時間と季節のあいさつ（この端末で、同じ子・同じ時間帯には1回）
   const p0 = chara.partner();
@@ -325,6 +328,7 @@ export async function mount(el, { go }) {
   const greetT = setTimeout(() => {
     const p = chara.partner();
     if (gone || !p || !bond.shouldGreet(p.id)) return;
+    live?.cue('welcome');   // ★ 2026-12-14 美月（LIVE β）は「おかえり」の仕草・ほかの子は小さくはずむ
     speak(bond.greetLine(p.id, { main: true }), 4200);
   }, 1100);
   // パートナーを押す：絵に当たったとき（まだ当たりの形が読めていないときは、まん中あたり）
@@ -337,7 +341,10 @@ export async function mount(el, { go }) {
     const p = chara.partner();
     if (!p) { go('gacha'); return; }
     const r = bond.talk(p.id, { main: true });   // ★ 2026-11-30 段階3：なかよし度（話す ＋1・誕生日 ＋10）
-    speak(bond.talkLine(p.id, r), 3400);
+    // ★ 2026-12-14 美月（LIVE β）：押すたびに仕草（ほほえみ→ウインク→潮風→照れる）。セリフは仕草のものと、なかよし度のものを交互に（誕生日の特別なセリフは必ず）
+    const c = live?.cue('next');   // ほかの子は小さくはずむ（null）
+    const mine = c && !(r && (r.bdayFirst || r.pbFirst)) && talkN++ % 2 === 0;
+    speak(mine ? c.line : bond.talkLine(p.id, r), mine ? Math.max(3400, c.ms) : 3400);
     if (r && r.gain) gainFx(el, r.gain, WIDE.matches ? { x: 47, y: 30 } : { x: 54, y: 36 });
     daily.note('talk');   // ミッション「パートナーと話す」
   }

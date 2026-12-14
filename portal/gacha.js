@@ -475,7 +475,7 @@ export async function mount(el, { params, go }) {
         title: `${t('gacha.rates')}（${esc(G.name)}）`,
         body: `<p style="margin:0 0 8px;font-size:13px;color:var(--text-2)">${X ? t('gacha.ratesLeadX', { n: G.chars.length, m: X.chars.length, p: pct(X.rate) }) : t('gacha.ratesLead', { n: G.chars.length })}${G.kind === 'fest' ? t('gacha.ratesFest', { t: untilStr(gacha.lastMinute(G)) }) : ''}</p>
           <table class="gc-tbl"><tr><th></th><th class="r">ふつう</th><th class="r">10連の10回目</th></tr>${rows}</table>
-          <p style="margin:12px 0 4px;font-size:12.5px;color:var(--text-3);line-height:1.7">${t('gacha.tkNote', { name: K.name, n: G.pity, who: t(fest ? 'gacha.tkWhoFest' : 'gacha.tkWhoAlways'), keep: t(fest ? 'gacha.tkKeepFest' : 'gacha.tkKeepAlways') })}<br>・最初の10連は、キャラが1人かならず出ます。<br>・完凸（${chara.MAX_COPIES}人目）のあとに出たキャラは、ジェム ${G.overGem} に変わります。</p>`,
+          <p style="margin:12px 0 4px;font-size:12.5px;color:var(--text-3);line-height:1.7">${t('gacha.tkNote', { name: K.name, n: G.pity, who: t(fest ? 'gacha.tkWhoFest' : 'gacha.tkWhoAlways'), keep: t(fest ? 'gacha.tkKeepFest' : 'gacha.tkKeepAlways') })}<br>・最初の10連は、${esc(chara.byId(gacha.FIRST_CHAR)?.name || '')} がかならず出ます（10回目）。<br>・完凸（${chara.MAX_COPIES}人目）のあとに出たキャラは、ジェム ${G.overGem} に変わります。</p>`,
       });
     },
     /** チケットの交換はショップで（★ 2026-12-09 ご指定）。このガチャのチケットの面をひらく */

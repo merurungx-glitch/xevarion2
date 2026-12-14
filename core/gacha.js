@@ -5,6 +5,8 @@
 // ・天井：1回ごとに天井のチケット1枚 → 100枚で好きな子1人（下の ★ 2026-12-09）
 // ・凸：4人目で完凸（3凸・★ 2026-11-25 ご指定で 4凸→3凸）。完凸のあとに出たらジェム25 に変わる
 // ・最初の10連は、キャラが1人かならず出る（どのガチャでも・最初の1回だけ）
+//   ★ 2026-12-14 ご指定「最初に入手できるキャラを美月に固定」：最初の10連は 10回目が美月（FIRST_CHAR）・パートナーも美月
+//     同日ご指定「はじめの10連でも道中で恒常キャラが少しの確率で出るように」：1〜9回目は1回ごとに FIRST_EXTRA（3%）で美月以外の恒常の子・ほかはジェムかチケット
 // ★ 2026-11-29 ご指定：期間限定の HOLY NIGHT FEST（美月:Christmas・愛菜:Christmas＝別仕様の2人）を足した → ガチャは GACHAS の表で複数
 //   ・フェスは 1人あたり 3%（GRAND DEBUT の 1.5倍）・10回目は 1人 10%。値段・天井・完凸のあとのジェムは同じ
 //   ・（前は、オービット〔天井〕がガチャ共通だった → ★ 2026-12-09 からゴールド・シルバーの2つ）
@@ -144,6 +146,8 @@ export function swapOrbit(k, n) {
   return n;
 }
 export const firstTenDone = () => !!store.get('gflags').firstTen;
+export const FIRST_CHAR = 'miduki';   // ★ 2026-12-14 最初の10連で出る子（そのままパートナーになる）
+export const FIRST_EXTRA = 0.03;      // ★ 2026-12-14 最初の10連の1〜9回目で、美月以外の恒常の子が出る確率（1回ごと）
 export const log = () => store.get('glog') || [];
 
 /** ひく（g＝ガチャの表・既定は GRAND DEBUT）。払えない・期間外なら null。結果の配列を返す（お財布・凸・天井・記録まで反映ずみ） */
@@ -165,7 +169,14 @@ export function pull(n, g = GRAND_DEBUT) {
     const rate = tenth ? g.tenthRate : g.charRate;
     const u = rnd();
     let hit = u < rate;
-    if (guarantee && tenth && !out.some((r) => r.type === 'char')) hit = true;
+    if (guarantee) {   // ★ 2026-12-14 最初の10連：10回目は美月・1〜9回目は 3% で美月以外の恒常の子・ほかはキャラ以外（キャラが出なかったときの割合のまま）
+      if (tenth) { out.push({ type: 'char', id: FIRST_CHAR, g: g.id }); continue; }
+      const pool = GRAND_DEBUT.chars.filter((id) => id !== FIRST_CHAR);
+      if (u < FIRST_EXTRA && pool.length) { out.push({ type: 'char', id: oneOf(pool), g: g.id }); continue; }
+      const gem = gemOf(g, rnd() * Math.max(0, 1 - rate - X.rate));
+      out.push(gem ? { type: 'gem', n: gem, g: g.id } : { type: 'tk', g: g.id });
+      continue;
+    }
     if (hit) { out.push({ type: 'char', id: oneOf(g.chars), g: g.id }); continue; }
     // ピックアップ以外：同じ乱数のつづき（u − rate）で決める＝ふつうの回も10回目も、書いてある確率そのまま
     //   ★ 2026-12-09 期間限定のガチャの恒常の子 → ★ 2026-12-02 ジェム 5・3・1 個 → チケットだけ
@@ -177,7 +188,9 @@ export function pull(n, g = GRAND_DEBUT) {
   store.add('orbit', ticketOf(g), n);   // 天井のチケット（ゴールドかシルバー）を1回ごとに1枚
   store.add('orbit', 'n', n);           // ひいた回数（実績）
   if (guarantee) store.flag('gflags', 'firstTen');
+  const hadPartner = !!store.get('partner');
   out.forEach((r) => apply(r, g));
+  if (guarantee && !hadPartner) setPartner(FIRST_CHAR);   // ★ 2026-12-14 道中でほかの子が先に出ても、パートナーは美月
   addLog(out.filter((r) => r.type === 'char'));   // 記録はキャラだけ（ジェム・チケットは「ひいた記録」に残さない）
   pulled(n);
   return out;

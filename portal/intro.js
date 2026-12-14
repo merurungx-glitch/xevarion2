@@ -10,6 +10,11 @@
 //     ロゴが終わって 1.5 秒たっても読めていなければ、この回は出さない（遅い回線で待たせない。次からは保存したものですぐ出る）
 //   ・タップでとばせる（ロゴのときはロゴだけ・動画のときは動画）。省電力・「演出を短く」・再生できない端末では出さない
 //   ・縦長の画面は画面いっぱい（左右を少し切る）／横長の画面は動画をまん中に。左右は動画のはしの色をのばした地（小さなキャンバスに1コマずつ写す）
+//   ★ 2026-12-14 ご指定「iPhone でのみ、企業ロゴの次の動画が一度押さないと表示されない → 自動で始まるように」：
+//     iPhone（WebKit）は、再生を始めるまで動画を読まない（preload="auto" でも loadeddata が来ない）ことがあり、
+//     前は loadeddata を待ってから play() していた → 待ちきれずに出さない／タップしてから動く、になっていた。
+//     → すぐ play()（autoplay も付ける）・「playing」（絵が動き出した）を待つ（3秒まで。来なければ出さない＝黒のまま止まらない）。
+//     見えない動画は止められることがあるので、幕（.op）は最初から見せて、上にかぶせた黒（.op-cv）を消して出す
 // ・アプリを開いたときだけ（このページの読みこみで1回）。裏から戻ったときは出さない
 // ・タップでとばせる。省電力・「演出を短く」では約半分の時間
 import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
@@ -86,7 +91,7 @@ async function playOpening(el, op, setEnd) {
   const url = URL.createObjectURL(blob);
   const wrap = document.createElement('div');
   wrap.className = 'op';
-  wrap.innerHTML = '<canvas class="op-bg" width="9" height="16" aria-hidden="true"></canvas><video class="op-v" muted playsinline webkit-playsinline disablepictureinpicture preload="auto"></video>';
+  wrap.innerHTML = '<canvas class="op-bg" width="9" height="16" aria-hidden="true"></canvas><video class="op-v" muted autoplay playsinline webkit-playsinline disablepictureinpicture preload="auto"></video><i class="op-cv" aria-hidden="true"></i>';
   const v = wrap.querySelector('video');
   v.muted = true;
   v.defaultMuted = true;
@@ -102,12 +107,18 @@ async function playOpening(el, op, setEnd) {
     v.pause();
     URL.revokeObjectURL(url);
   };
-  const ready = await new Promise((res) => {
-    const to = setTimeout(() => res(false), 2000);
-    v.addEventListener('loadeddata', () => { clearTimeout(to); res(true); }, { once: true });
-    v.addEventListener('error', () => { clearTimeout(to); res(false); }, { once: true });
+  // ★ 2026-12-14 読みこみを待たずに再生を始めて、絵が動き出すのを待つ（iPhone は再生を始めるまで読まないことがある）
+  const started = await new Promise((res) => {
+    let end = false;
+    const fin = (ok) => { if (!end) { end = true; clearTimeout(to); res(ok); } };
+    const to = setTimeout(() => fin(!v.paused && v.currentTime > 0), 3000);
+    v.addEventListener('playing', () => fin(true), { once: true });
+    v.addEventListener('error', () => fin(false), { once: true });
+    let pr;
+    try { pr = v.play(); } catch (e) { fin(false); }
+    if (pr && pr.then) pr.then(() => { if (!v.paused && v.readyState >= 3) fin(true); }, () => fin(false));   // 自動再生できない（iPhone の低電力モードなど）→ 出さない
   });
-  if (!ready || !(await v.play().then(() => true, () => false))) {   // 自動再生できない（iPhone の低電力モードなど）
+  if (!started || !el.isConnected) {
     finish();
     wrap.remove();
     return false;
@@ -127,7 +138,8 @@ async function playOpening(el, op, setEnd) {
     rv = v.requestVideoFrameCallback ? v.requestVideoFrameCallback(paint) : requestAnimationFrame(paint);
   };
   paint();
-  anim(wrap, [{ opacity: 0 }, { opacity: 1 }], { d: 380, ease: 'ease-out' });
+  const cv0 = wrap.querySelector('.op-cv');
+  anim(cv0, [{ opacity: 1 }, { opacity: 0 }], { d: 380, ease: 'ease-out' }).then(() => { cv0.style.opacity = '0'; }, () => {});
   await new Promise((res) => {
     const to = setTimeout(res, ((v.duration || 8) + 2) * 1000);   // 念のため（ended が来ないとき）
     const done = () => { clearTimeout(to); res(); };

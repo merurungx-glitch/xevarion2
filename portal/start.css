@@ -25,6 +25,7 @@
   .fs-lead { margin: 10px 0 0; max-width: 360px; font-size: 13.5px; color: var(--text-2); line-height: 1.75; font-weight: 700; }
   .fs-go { margin-top: auto; width: 100%; max-width: 380px; height: 56px; font-size: 17px; }
   .fs-chars { display: flex; justify-content: center; gap: 12px; margin: 18px 0 4px; }
+  .fs-chars.one img { width: 112px; height: 112px; }   /* ★ 2026-12-14 最初の10連は美月だけ */
   .fs-chars img { width: 66px; height: 66px; border-radius: var(--r-face); object-fit: cover; box-shadow: 0 0 0 3px #fff, 0 8px 18px rgba(110, 100, 220, .3); }
   .fs-partner { position: relative; width: 100%; max-width: 360px; flex: 1; min-height: 0; margin: 10px 0 14px; }
   .fs-partner img { position: absolute; left: 50%; top: 0; translate: -50% 0; height: 100%; width: auto; max-width: 100%; object-fit: cover; object-position: 50% 12%; border: 5px solid #fff; border-radius: 20px; box-shadow: var(--shadow-pan); }   /* ★ 2026-11-25 LD なしの絵のカード */

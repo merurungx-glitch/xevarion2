@@ -43,6 +43,7 @@ export async function mount(el, { params, go }) {
     <div class="lb-top">
       <button type="button" data-back aria-label="${t('btn.back')}">${ico('back')}</button>
       <b>${esc(c.name)}${bond.isBirthday(id) ? ' <i class="lb-cake" role="img" aria-label="誕生日">🎂</i>' : ''}</b>
+      <em class="lvb" hidden>LIVE β</em>
     </div>
     <div class="lb-bubble" aria-live="polite"><small>${esc(c.name)}</small><span></span></div>
     <div class="lb-hint">${t('lobby.tap')}</div>`;
@@ -51,7 +52,10 @@ export async function mount(el, { params, go }) {
   let live = null, gone = false, hideT = 0;
   import('./live.js').then((L) => {
     if (gone) return;
-    live = L.mountLive(stage, id, { view: 'normal', padT: 70, padB: 96, grid: 8, tex: 'full-1672' });   // ★ 2026-11-30 ロビーはいただいた絵の大きさそのまま（画質）
+    live = L.mountLive(stage, id, {
+      view: 'normal', padT: 70, padB: 96, grid: 8, tex: 'full-1672',
+      onRich: (on) => el.querySelector('.lvb')?.toggleAttribute('hidden', !on),   // ★ 2026-12-14 美月の新しい動き（LIVE β）
+    });   // ★ 2026-11-30 ロビーはいただいた絵の大きさそのまま（画質）
   }).catch((e) => console.warn('live', e));
 
   const say = (text) => {
@@ -60,18 +64,24 @@ export async function mount(el, { params, go }) {
     clearTimeout(hideT);
     hideT = setTimeout(() => bubble.classList.remove('show'), 5200);
   };
-  let mo = 'wave';
+  let mo = 'wave', talkN = 0;
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-back]')) { back(); return; }
     const r = bond.talk(id);
+    let line = '';
     if (live && live.hitAt(e.clientX, e.clientY)) {
-      if (bond.level(id) >= 7 && Math.random() < 0.4) { mo = mo === 'shy' ? 'wave' : 'shy'; live.motion(mo); emote(el, mo); }
+      // ★ 2026-12-14 美月（LIVE β）：押すたびに仕草（ほほえみ→ウインク→潮風→照れる）。セリフは仕草のものと、なかよし度のものを交互に（誕生日の特別なセリフは必ず）
+      const cu = live.isRich() ? live.cue('next') : null;
+      if (cu) {
+        if (cu.id === 'shy') emote(el, 'shy');
+        if (!(r && (r.bdayFirst || r.pbFirst)) && talkN++ % 2 === 0) line = cu.line;
+      } else if (bond.level(id) >= 7 && Math.random() < 0.4) { mo = mo === 'shy' ? 'wave' : 'shy'; live.motion(mo); emote(el, mo); }
       else live.poke(2400);
     }
-    say(bond.talkLine(id, r));
+    say(line || bond.talkLine(id, r));
     if (r && r.gain) gainFx(el, r.gain, { x: 50, y: 22 });
   });
   // はじめに1回あいさつ（時間・季節・誕生日）
-  const helloT = setTimeout(() => say(bond.greetLine(id, { main: chara.partner()?.id === id })), 700);
+  const helloT = setTimeout(() => { live?.cue('welcome'); say(bond.greetLine(id, { main: chara.partner()?.id === id })); }, 700);   // ★ 2026-12-14 美月（LIVE β）は「おかえり」の仕草
   return () => { gone = true; clearTimeout(hideT); clearTimeout(helloT); live?.destroy(); };
 }

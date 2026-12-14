@@ -92,21 +92,25 @@
      ★ 2026-12-10 ご指摘「ショップなどのボタンが下バーのボタンより大きいのは変？」→ 下バーのアイコン（32px）より大きくしない：
        丸 26px＋ふち＝外まで約 31px（前は 37px＋ふち＝約 44px）・名前 8px（下バーは 10.5px）。iPad 縦・iPhone 横も同じ。
        押せる範囲は ::after で広め（44px 角ほど）に残す。PC の右の一覧（説明つきの札）は下バーが無いので、そのまま */
-  .hm-med button { --mc: var(--gold); --ml: #dfe8ff; --mk: #20398f; position: relative; display: grid; justify-items: center; gap: 2px; width: 42px; color: #fff; }
+  /* ★ 2026-12-14 ご指定「縦の列でボタンの位置がそろっていない・まるではなく四角よりに（初代の右上のように）」：
+       ずれの真因＝名前の札がボタンの幅（42px）より広いと、格子の列が右へ広がって絵が右へ押されていた（端末の字の幅で変わる）→
+       ボタンは縦の flex（はみ出した名前は左右に同じだけはみ出す＝絵はいつもまん中）・幅は 44px でそろえる。
+       形は初代の右上（角の丸い四角い白い板・色のふち・下に沈む影・名前はふち取りの白い字）。大きさは下バーのアイコンより大きくしない（板 30px） */
+  .hm-med button { --mc: var(--gold); --ml: #dfe8ff; --mk: #20398f; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 44px; color: #fff; }
   .hm-med button::after { content: ""; position: absolute; inset: -5px -2px -4px; }
   .hm-med button[data-act="shop"] { --mc: #ff8a3d; --ml: #ffe2cc; --mk: #c4520a; }
   .hm-med button[data-act="missions"] { --mc: #2fb56a; --ml: #d2f3df; --mk: #137a43; }
   .hm-med button[data-act="mail"] { --mc: #3a8dff; --ml: #d5e6ff; --mk: #1a55c0; }
   .hm-med button[data-act="news"] { --mc: #9a6bff; --ml: #e5dbff; --mk: #5a35c9; }
-  .hm-med .d { position: relative; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; color: var(--mk); transition: transform .15s var(--ease);
-    background: radial-gradient(circle at 34% 22%, #fff 0 22%, color-mix(in srgb, var(--ml) 45%, #fff) 50%, var(--ml) 100%);
-    box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.7px var(--mc), 0 5px 12px rgba(6, 18, 80, .4), inset 0 -3px 6px color-mix(in srgb, var(--mc) 28%, transparent); }
-  .hm-med button:active .d { transform: scale(.92); }
-  .hm-med .d .x-i { width: 15px; height: 15px; stroke-width: 2.2; }
-  .hm-med .tx { position: relative; margin-top: -4px; padding: 0 5px; border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--mk) 78%, #fff), var(--mk)); font-size: 8px; line-height: 13px; font-weight: 800; white-space: nowrap;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, .75), 0 2px 6px rgba(6, 16, 80, .4); }
+  .hm-med .d { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; color: var(--mk); transition: transform .1s var(--ease), box-shadow .1s;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .95) 0 34%, rgba(255, 255, 255, 0) 35%), linear-gradient(180deg, #fff, color-mix(in srgb, var(--ml) 70%, #fff));
+    box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 2px var(--mc), 0 2.5px 0 2px var(--mk), 0 6px 10px rgba(6, 18, 80, .35); }
+  .hm-med button:active .d { transform: translateY(2px); box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 2px var(--mc), 0 .5px 0 2px var(--mk), 0 3px 6px rgba(6, 18, 80, .3); }   /* 押すと沈む */
+  .hm-med .d .x-i { width: 17px; height: 17px; stroke-width: 2.3; }
+  .hm-med .tx { position: relative; padding: 0; font-size: 8.5px; line-height: 11px; font-weight: 900; letter-spacing: .02em; white-space: nowrap; color: #fff;
+    text-shadow: -1px 0 var(--mk), 1px 0 var(--mk), 0 -1px var(--mk), 0 1px var(--mk), -1px -1px var(--mk), 1px 1px var(--mk), 1px -1px var(--mk), -1px 1px var(--mk), 0 2px 4px rgba(6, 16, 80, .45); }
   .hm-med .tx u { display: none; }
-  .hm-med em { position: absolute; z-index: 1; right: -3px; top: -6px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 99px; color: #fff; font: 800 9px/14px var(--font-en); font-style: normal; text-align: center;
+  .hm-med em { position: absolute; z-index: 1; right: -1px; top: -7px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 99px; color: #fff; font: 800 9px/14px var(--font-en); font-style: normal; text-align: center;
     background: linear-gradient(180deg, #ff6f9c, #f0265f); box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(160, 0, 60, .4); }
   .hm-med em[hidden] { display: none; }
 
@@ -125,6 +129,8 @@
   .hm-nm .l b { display: flex; align-items: baseline; gap: 10px; margin-top: 5px; font-size: 37px; line-height: 1.05; font-weight: 900; letter-spacing: .06em; white-space: nowrap;
     text-shadow: 0 2px 14px rgba(4, 14, 80, .75), 0 1px 2px rgba(4, 14, 80, .6); }
   .hm-nm .l b span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 15px/1 var(--font-en); letter-spacing: .16em; }
+  .hm-nm .lvb { display: inline-block; padding: 1px 8px 1px 9px; border-radius: 999px; font: italic 800 10.5px/1.6 var(--font-en); letter-spacing: .14em; color: #fff; background: linear-gradient(90deg, #ff79b0, #8a7bff); box-shadow: 0 2px 8px rgba(60, 30, 140, .35); margin-top: 5px; }   /* ★ 2026-12-14 美月の新しい動き（LIVE β）で動いているとき */
+  .hm-nm .lvb[hidden] { display: none; }
   .hm-nm .ver { display: block; margin-top: 2px; font: italic 600 12.5px/1.2 var(--font-en); letter-spacing: .1em; color: var(--gold2); text-shadow: 0 1px 6px rgba(0, 8, 60, .8); }
   .hm-nm .l p { display: flex; align-items: center; gap: 8px; margin: 7px 0 0; font: 700 12px/1 var(--font-en); letter-spacing: .06em; }
   .hm-nm .l p.none { font: 800 14px/1.45 var(--font); letter-spacing: .02em; white-space: normal; text-shadow: 0 1px 6px rgba(0, 8, 60, .8); }
@@ -210,9 +216,9 @@
     .hm-day { left: 18px; top: calc(var(--st) + 246px); }
     .hm-med { right: 20px; top: calc(var(--st) + 86px); gap: 14px; }
     .hm-med button { width: 52px; }
-    .hm-med .d { width: 27px; height: 27px; }
-    .hm-med .d .x-i { width: 15.5px; height: 15.5px; }
-    .hm-med .tx { padding: 0 6px; font-size: 9.5px; line-height: 15px; }
+    .hm-med .d { width: 32px; height: 32px; border-radius: 11px; }
+    .hm-med .d .x-i { width: 18px; height: 18px; }
+    .hm-med .tx { font-size: 9.5px; line-height: 12px; }
     .hm-say { left: 28px; max-width: 280px; font-size: 15px; }
     .hm-nm { left: 34px; right: 30px; bottom: 160px; }
     .hm-nm .l b { font-size: 52px; }
@@ -272,14 +278,14 @@
     .hm-bbt { padding: 6px 9px 4px; font-size: 13px; }
     .hm-day { left: 36px; top: calc(var(--st) + 96px); }
     .hm-med { right: 28px; top: calc(var(--st) + 330px); width: 316px; gap: 9px; justify-items: stretch; }
-    .hm-med button { width: 100%; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 12px; padding: 8px 16px 8px 9px; text-align: left; border-radius: 14px; border-left: 3px solid var(--mc); transition: transform .2s var(--ease);
+    .hm-med button { display: grid; width: 100%; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 12px; padding: 8px 16px 8px 9px; text-align: left; border-radius: 14px; border-left: 3px solid var(--mc); transition: transform .2s var(--ease);
       background: linear-gradient(90deg, rgba(8, 20, 84, .78), rgba(16, 38, 130, .62)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
     .hm-med button:hover { transform: translateX(-6px); }
     .hm-med button::after { display: none; }
-    .hm-med .d { width: 40px; height: 40px; margin-left: 4px;   /* ★ 12-10 スマホを小さくしたぶん、PC は前のふち・影のまま */
-      box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--mc), 0 7px 16px rgba(6, 18, 80, .4), inset 0 -4px 8px color-mix(in srgb, var(--mc) 28%, transparent); }
+    .hm-med .d { width: 40px; height: 40px; margin-left: 4px; border-radius: 13px;   /* ★ 12-10 スマホを小さくしたぶん、PC は前のふち・影のまま・★ 12-14 角の丸い四角 */
+      box-shadow: inset 0 0 0 2px #fff, 0 0 0 2.5px var(--mc), 0 3px 0 2.5px var(--mk), 0 7px 16px rgba(6, 18, 80, .4); }
     .hm-med .d .x-i { width: 21px; height: 21px; stroke-width: 2.1; }
-    .hm-med .tx { max-width: 100%; margin: 0; padding: 0; background: none; box-shadow: none; font-size: 15px; line-height: 1.3; }
+    .hm-med .tx { max-width: 100%; margin: 0; padding: 0; background: none; box-shadow: none; text-shadow: none; font-size: 15px; line-height: 1.3; }
     .hm-med .tx u { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; text-decoration: none; font-size: 11.5px; font-weight: 600; color: #c6d4ff; }
     .hm-med em { position: static; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10.5px; line-height: 17px; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(160, 0, 60, .4); }
     .hm-say { left: 55%; top: 25%; max-width: 240px; font-size: 15px; border-radius: 16px 16px 16px 4px; }
