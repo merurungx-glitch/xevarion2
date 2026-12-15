@@ -9,6 +9,8 @@
 //   lex     … MagiLex（初代 MagiChemLex）の学習の記録。新しく書いたほうを土台に、問題ごと・印ごとに合わせる（下の mergeLex）
 //   derby   … MagiDerby の馬券の記録。★ 値は JSON の文字のまま（Firebase が買い目の配列や空の配列を崩さない）。
 //             新しく書いたほうを土台に、馬券ごとに合わせる（下の mergeDerby）
+//   cadenza … ★ 2026-12-15 MagiCadenza の記録。キャラの Lv は高いほう・ステージの星は多いほう・星のごほうびの印は両方。
+//             編成や設定は新しく書いたほう（下の mergeCadenza）
 
 const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
 /** derby の値（JSON の文字）を読む。読めなければ null */
@@ -25,6 +27,12 @@ export function mergeRec(kind, a, b) {
     const older = newer === a ? b : a;
     const v = mergeDerby(readJ(newer.v), readJ(older.v));
     return { v: v ? JSON.stringify(v) : newer.v ?? older.v ?? null, t: Math.max(a.t || 0, b.t || 0) };
+  }
+  if (kind === 'cadenza') {
+    const newer = (b.t || 0) > (a.t || 0) ? b : a;
+    const older = newer === a ? b : a;
+    const v = mergeCadenza(readJ(newer.v), readJ(older.v));
+    return { v: v ?? newer.v ?? older.v ?? null, t: Math.max(a.t || 0, b.t || 0) };
   }
   if (kind === 'lex') {
     const newer = (b.t || 0) > (a.t || 0) ? b : a;
@@ -61,6 +69,29 @@ export function mergeRec(kind, a, b) {
   }
   // lww：時刻が同じなら a（手元）を残す
   return (b.t || 0) > (a.t || 0) ? b : a;
+}
+
+/**
+ * ★ 2026-12-15 MagiCadenza の記録を合わせる。W＝新しいほう・Lo＝古いほう（どちらも写し）。W を返す
+ * 記録の形：{ v:1, lv:{キャラ:{lv,exp}}, clear:{ステージ:星}, starRw:{'章-星':1}, party:[…], snd, auto, howto, view:{…}, at }
+ */
+export function mergeCadenza(W, Lo) {
+  if (!isObj(W)) return isObj(Lo) ? Lo : null;
+  if (!isObj(Lo)) return W;
+  const lv = { ...(isObj(Lo.lv) ? Lo.lv : {}) };
+  for (const [id, r] of Object.entries(isObj(W.lv) ? W.lv : {})) {
+    const o = lv[id];
+    const a = [Number(r && r.lv) || 1, Number(r && r.exp) || 0];
+    const b = o ? [Number(o.lv) || 1, Number(o.exp) || 0] : [0, 0];
+    if (a[0] > b[0] || (a[0] === b[0] && a[1] >= b[1])) lv[id] = r;
+  }
+  W.lv = lv;
+  const clear = { ...(isObj(Lo.clear) ? Lo.clear : {}) };
+  for (const [k, n] of Object.entries(isObj(W.clear) ? W.clear : {})) if (Number(n) > (Number(clear[k]) || 0)) clear[k] = Number(n);
+  W.clear = clear;
+  W.starRw = { ...(isObj(Lo.starRw) ? Lo.starRw : {}), ...(isObj(W.starRw) ? W.starRw : {}) };
+  if (Lo.howto) W.howto = true;
+  return W;
 }
 
 /** counter の記録から合計を出す → { フィールド: 数 } */

@@ -18,6 +18,7 @@ import { topbarHTML, bindTopbar } from './shell.js';
 import { APPS, appById } from './routes.js';
 import { onSign, leftStr } from './derby-sign.js';
 import * as daily from '../core/daily.js';
+import * as ev from '../core/event.js';   // ★ 2026-12-15 月替わりのイベント
 import { openLogbo } from './logbo.js';
 import { openMissions } from './missions.js';
 import * as mail from '../core/mail.js';
@@ -70,6 +71,7 @@ export async function mount(el, { go }) {
   el.classList.add('hm');
   el.dataset.time = timeOf();
   const gs = activeGachas();   // いまひけるガチャ（期間限定が先）＝看板
+  const evNow = ev.active();   // ★ 2026-12-15 月替わりのイベント（右の列に「イベント」・ログインのコイン）
   const bbText = (g) => (g.kind === 'fest' ? t('home.bbFest', { t: leftOf(g) }) : newChars(g).length ? t('home.bbNew') : t('home.bbOn'));
   el.innerHTML = `
     <div class="hm-scene">
@@ -87,6 +89,7 @@ export async function mount(el, { go }) {
         <span class="hm-bbt"><span class="tx">${esc(bbText(gs[0]))}</span>${gs.length > 1 ? `<i>${gs.map((g, i) => `<s class="${i ? '' : 'on'}"></s>`).join('')}</i>` : ''}</span></span></button>` : ''}
       <div class="hm-day"></div>
       <nav class="hm-med">
+        ${evNow ? `<button type="button" data-act="event" class="hm-evb"><span class="d"><img src="${evNow.coinImg}" alt=""></span><span class="tx">イベント<u data-ev></u></span><em data-evn hidden></em></button>` : ''}
         <button type="button" data-act="shop"><span class="d">${ico('shop')}</span><span class="tx">${t('tab.shop')}<u data-sp></u></span><em data-spn hidden>!</em></button>
         <button type="button" data-act="missions"><span class="d">${ico('mission')}</span><span class="tx">${t('ms.title')}<u data-ms></u></span><em data-msn hidden></em></button>
         <button type="button" data-act="mail"><span class="d">${ico('mail')}</span><span class="tx">${t('ml.title')}<u data-ml></u></span><em data-mln hidden></em></button>
@@ -155,20 +158,22 @@ export async function mount(el, { go }) {
   function paint() {
     const p = chara.partner();
     const rest = subs(p).filter(Boolean);
-    const key = (p ? p.id : 'none') + ':' + chara.CHARS.map((c) => (chara.owned(c.id) ? 1 : 0)).join('') + ':' + rest.map((c) => c.id).join() + ':' + bond.dayKey() + ':' + bond.isPlayerBirthday();
+    const key = (p ? p.id : 'none') + ':' + chara.CHARS.map((c) => (chara.owned(c.id) ? 1 : 0)).join('') + ':' + rest.map((c) => c.id).join() + ':' + bond.dayKey() + ':' + bond.isPlayerBirthday() + ':' + (p && chara.liveBetaOk(p.id) ? 'r' : '');   // ★ 2026-12-15 LIVE β の ON／OFF でも描きなおす
     if (key === shown) return;
     shown = key;
     dayEl.innerHTML = dayChips();
     const E = p && chara.ELEMENTS[p.el];
     const nm = p ? (p.base ? chara.byId(p.base)?.name || p.name : p.name) : '';
     nmEl.innerHTML = p
-      ? `<div class="l"><small>MY PARTNER</small><b>${esc(nm)}<span>${esc(p.en)}</span></b>${p.ver ? `<em class="ver">${esc(p.ver)}</em>` : ''}<em class="lvb"${richOn && liveFor === p.id ? '' : ' hidden'}>LIVE β</em>
+      ? `<div class="l"><small>MY PARTNER</small><b>${esc(nm)}<span>${esc(p.en)}</span></b>${p.ver ? `<em class="ver">${esc(p.ver)}</em>` : ''}<em class="lvb"${richOn && liveFor === p.id + '+r' ? '' : ' hidden'}>LIVE β</em>
           <p><span class="el ${p.el}">${ico(p.el)}${E.en}</span><span class="hm-bond">${bondHTML(p)}</span>${cake(p.id)}</p></div>
         <div class="r">${rest.map(subHTML).join('')}<button type="button" class="hm-set" data-act="lobbySet" aria-label="${t('ls.title')}" title="${t('ls.title')}">${ico('swap')}</button><button type="button" class="hm-lob" data-act="lobby">${t('home.lobby')}${ico('next')}</button></div>`
       : `<div class="l"><small>WELCOME</small><b><span>XEVARION</span></b><p class="none">${t('home.noPartner')}</p></div>
         <div class="r">${rest.map(subHTML).join('')}<button type="button" class="hm-lob" data-act="gacha">${t('home.toGacha')}${ico('next')}</button></div>`;
-    if (liveFor === (p ? p.id : '')) return;   // 同じ子なら、動くキャラはそのまま（読みこみ中も）
-    liveFor = p ? p.id : '';
+    const rich = !!p && chara.liveBetaOk(p.id);   // ★ 2026-12-15 LIVE β は完凸の子だけ・ロビー設定で ON／OFF
+    const lkey = p ? p.id + (rich ? '+r' : '') : '';
+    if (liveFor === lkey) return;   // 同じ子（同じ動き）なら、動くキャラはそのまま（読みこみ中も）
+    liveFor = lkey;
     const tok = ++liveTok;
     // ★ 2026-11-25 第7回 M2：パートナーは動く（止めた絵 img.still を先に置く＝動き出す前・省電力・WebGL が使えないときもこの絵）
     live?.destroy(); live = null;
@@ -180,7 +185,7 @@ export async function mount(el, { go }) {
     import('./live.js').then((L) => {
       if (gone || tok !== liveTok || !stage.isConnected) return;
       live = L.mountLive(stage, p.id, {
-        view: 'panel', grid: 12, fps: 30, tex: big ? 'full-1672' : 'full-1024', padT: 0,
+        view: 'panel', grid: 12, fps: 30, tex: big ? 'full-1672' : 'full-1024', padT: 0, rich,
         padB: (b) => b.height * (WIDE.matches ? 0.27 : 0.16),   // 腰の下まで（名前とアプリの列が重なるところ）
         onRich: (on) => { if (tok !== liveTok) return; richOn = on; nmEl.querySelector('.lvb')?.toggleAttribute('hidden', !on); },   // ★ 2026-12-14 美月の LIVE β
       });
@@ -294,6 +299,20 @@ export async function mount(el, { go }) {
     mlBadge.textContent = n;
   };
   paintMail();
+
+  // ★ 2026-12-15 イベント：ログインのコイン（1日1回・ホームを開いたとき）と、受け取れるミッションの数
+  const evBadge = q('[data-evn]');
+  const paintEv = () => {
+    if (!evBadge) return;
+    const n = ev.readyCount();
+    evBadge.hidden = !n;
+    evBadge.textContent = n;
+  };
+  if (evNow) {
+    const got = ev.dailyCoin();
+    if (got) setTimeout(() => toast(`${evNow.coin} +${got}（ログイン）`), 900);
+  }
+  paintEv();
   mail.refresh();
 
   // お知らせ（いちばん新しいお知らせの題と NEW の印）。中身は portal/news.js（ホームが出てから読む）
@@ -370,6 +389,8 @@ export async function mount(el, { go }) {
     wallet.on(paintShop),
     onTickets(paintShop),
     mail.onChange(paintMail),
+    ev.onChange(paintEv),
+    daily.onChange(paintEv),
     bindActs(el, {
       other(b) {
         const id = b.dataset.id;
@@ -378,6 +399,7 @@ export async function mount(el, { go }) {
         go(g ? 'gacha/' + g.id : 'gacha');
       },
       bb() { const g = gs[bbI] || GRAND_DEBUT; go('gacha/' + g.id); },
+      event() { go('event'); },
       gacha() { go('gacha'); },
       missions() { openMissions(); },
       shop() { go('shop'); },

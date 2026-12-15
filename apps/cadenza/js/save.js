@@ -1,24 +1,67 @@
-// MagiCadenza — 記録（この端末だけ・x2a.cadenza.v1）
-// ★ 試作のあいだは端末の中だけ。本番では II の同期（core/appdata.js＋merge.js）にのせる
+// MagiCadenza — 記録
+// ★ 2026-12-15 ご指摘「ゲームデータが同期されていない」：II のアカウントで同期する（橋の X2.appData＝core/appdata.js の cadenza・
+//   合わせ方は core/merge.js の mergeCadenza＝Lv は高いほう・星は多いほう・ごほうびの印は両方）。
+//   前の端末だけの記録（x2a.cadenza.v1）は、アカウントの記録がまだ無いときに1回だけ移して消す（同じ端末の別のアカウントへ混ざらない）
 (function (MC) {
   'use strict';
   const KEY = 'x2a.cadenza.v1';
+  const AD = window.X2 && window.X2.appData;
 
   function norm(s) {
     s = s && typeof s === 'object' ? s : {};
     s.v = 1;
     s.lv = s.lv && typeof s.lv === 'object' ? s.lv : {};          // { id: { lv, exp } }
     s.clear = s.clear && typeof s.clear === 'object' ? s.clear : {}; // { '1-1': 星の数 }
-    s.party = Array.isArray(s.party) ? s.party.filter((id) => MC.byId(id)).slice(0, 4) : [];
+    const pa = Array.isArray(s.party) ? s.party : (s.party && typeof s.party === 'object' ? Object.values(s.party) : []);   // Firebase は配列を {0:…} にすることがある
+    s.party = pa.filter((id) => MC.byId(id)).slice(0, 4);
     s.snd = s.snd !== false;
+    s.bgm = s.bgm !== false;   // ★ 12-15 BGM（効果音とは別）
     s.auto = !!s.auto;
     s.howto = !!s.howto;
     s.starRw = s.starRw && typeof s.starRw === 'object' ? s.starRw : {};   // ★ 12-15 星のごほうびを受け取った印 { '1-5': 1 }（章-星の数）
+    // ★ 12-15 所持キャラの並び替え・絞り込み（sort: lv/power/el/role/name・el/role/type: '' はすべて）
+    const v = s.view && typeof s.view === 'object' ? s.view : {};
+    s.view = { sort: ['lv', 'power', 'el', 'role', 'name'].includes(v.sort) ? v.sort : 'lv', el: MC.EL[v.el] ? v.el : '', role: MC.ROLE[v.role] ? v.role : '', type: MC.TYPE[v.type] ? v.type : '' };
     return s;
   }
-  let S;
-  try { S = norm(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = norm({}); }
-  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* いっぱい */ } };
+  const parse = (j) => { try { return norm(JSON.parse(j || '{}')); } catch (e) { return norm({}); } };
+  let last = '';
+  function readAll() {
+    let j = null;
+    if (AD) { try { j = AD.load(); } catch (e) { j = null; } }
+    if (!j) {
+      const local = localStorage.getItem(KEY);
+      if (local && AD) {
+        // 前の端末だけの記録を、アカウントへ1回だけ移す
+        let ok = false;
+        try { ok = AD.save(local); } catch (e) { ok = false; }
+        if (ok) localStorage.removeItem(KEY);
+      }
+      j = local;
+    }
+    last = j || '';
+    return parse(j);
+  }
+  let S = readAll();
+  const write = () => {
+    S.at = Date.now();
+    const j = JSON.stringify(S);
+    last = j;
+    let ok = false;
+    if (AD) { try { ok = AD.save(j); } catch (e) { ok = false; } }
+    if (!ok) { try { localStorage.setItem(KEY, j); } catch (e) { /* いっぱい */ } }
+  };
+  // ほかの端末の記録が同期で入ったら、読みなおして画面を描きなおす（自分が書いたものは見送る）
+  if (AD && AD.on) {
+    AD.on(() => {
+      let j = null;
+      try { j = AD.load(); } catch (e) { j = null; }
+      if (!j || j === last) return;
+      last = j;
+      S = parse(j);
+      if (MC.onSync) MC.onSync();
+    });
+  }
 
   // 手元（127.0.0.1・localhost）で x2a.cadenza.devAll が '1' のときだけ、全員を持っていることにする（試作の確かめ用）
   const LOCAL = /^(127\.0\.0\.1|localhost|[a-z0-9-]+\.localhost)$/.test(location.hostname);
@@ -73,7 +116,8 @@
     setStars(st, n) { if (n > (S.clear[st] || 0)) S.clear[st] = n; },
     /** そのステージを遊べるか（前のステージをクリアしている） */
     open(st) {
-      const list = MC.stageList();
+      if (MC.STAGES[st] && MC.STAGES[st].event && !MC.eventOn()) return false;   // ★ 12-15 イベントのステージはイベントのあいだだけ
+      const list = MC.listOf(st);
       const i = list.indexOf(st);
       return i <= 0 || (S.clear[list[i - 1]] || 0) > 0;
     },

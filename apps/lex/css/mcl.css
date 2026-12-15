@@ -2106,3 +2106,12 @@ html[data-subj="jpn"][data-theme="dark"] .h1 { background: #3a1243 !important; }
 .flt-ft #fltGo { flex: 1; min-width: 0; font-size: 1rem; }
 .flt-ft #fltGo:disabled { background: var(--card3); color: var(--mute); box-shadow: none; opacity: 1; }
 @media (min-width: 720px) { .flt-ft { padding-bottom: 20px; } }
+
+/* ★ 2026-12-15 ご指定「MagiLex 内でもイベントバナーを表示してボーナスをわかりやすく」：ホームのいちばん上のイベントのバナー（mcl-ui.js evBanner） */
+.evbn { position: relative; display: block; width: 100%; margin: 12px 0 0; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: #1d2457; box-shadow: 0 10px 26px rgba(29, 36, 87, .35); cursor: pointer; text-align: left; }
+.evbn img { display: block; width: 100%; aspect-ratio: 1983 / 793; object-fit: cover; }
+.evbn-x { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding: 6px 12px 7px; border-radius: 14px; background: linear-gradient(135deg, rgba(200, 54, 79, .94), rgba(138, 28, 47, .94)); color: #fff; box-shadow: 0 0 0 1.5px #ffd76b, 0 6px 14px rgba(0, 0, 0, .3); }
+.evbn-x b { font-size: 1.02rem; font-weight: 900; letter-spacing: .02em; line-height: 1.1; }
+.evbn-x b em { font-style: normal; font-size: 1.5em; color: #ffe08a; }
+.evbn-x small { font-size: .68rem; font-weight: 800; opacity: .92; }
+.evbn:active { transform: scale(.985); }

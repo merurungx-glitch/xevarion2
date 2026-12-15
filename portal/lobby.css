@@ -13,6 +13,12 @@
   .ls-i.auto { color: var(--accent); }
   .ls-i.auto .x-i { width: 26px; height: 26px; }
   .ls-f small { font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  /* ★ 2026-12-15 LIVE β の ON／OFF */
+  .ls-lv { display: flex; align-items: center; gap: 12px; padding: 4px 2px 6px; }
+  .ls-lv p { flex: 1; margin: 0; font-size: 12px; font-weight: 700; color: var(--text-3); line-height: 1.5; }
+  .ls-sw { flex: none; display: flex; padding: 3px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); }
+  .ls-sw button { min-width: 54px; height: 32px; border-radius: 99px; font-size: 12.5px; font-weight: 900; color: var(--text-2); }
+  .ls-sw button.on { background: var(--grad-tab); color: #fff; box-shadow: var(--shadow-s); }
   .ls-f em { position: absolute; top: -4px; right: 0; padding: 1px 6px; border-radius: 99px; background: rgba(255, 255, 255, .96); color: #4b3fb8; font-size: 9.5px; font-weight: 900; font-style: normal; box-shadow: var(--shadow-s); }
   .ls-f.on .ls-i { border-color: var(--accent); }
   .ls-f.on small { color: var(--accent); }
@@ -20,6 +26,10 @@
 
   /* ===== ロビー（★ 2026-11-25 第7回 M2：テラス＋動くキャラ・持っている子ならだれでも。★ 同日ご指定：凸で見た目は変えない） ===== */
   .lb { background: #cfe3ff; }
+  /* ★ 2026-12-15 美月（クリスマス）は夜のテラス（いただいた夜の絵・縦／横） */
+  .lb.lb-night { background: #141a3c; }
+  .lb.lb-night .lb-stage { background-color: #141a3c; background-image: url(../assets/lobby/xmas-night-940.webp); }
+  @media (orientation: landscape) and (min-width: 700px) { .lb.lb-night .lb-stage { background-image: url(../assets/lobby/xmas-night-wide-1672.webp); } }
   .lb-stage { position: absolute; inset: 0; background: #cfe3ff center / cover no-repeat; overflow: hidden; }
   .lb-stage .still { position: absolute; max-width: none; }
 

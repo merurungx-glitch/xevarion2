@@ -1,17 +1,23 @@
 // MagiCadenza — 戦いのしくみ（物理・拍と小節・技とノーツ・必殺技・敵の番）
 // 画面（DOM）は hud.js・盤の絵は draw.js。ここは数字と流れだけ。
 //   1回はじく＝1拍。4拍＝1小節。小節の終わりに敵の番（攻撃の予告 cd が 0 になった敵が攻撃）
+//   ★ 12-15 ご指定：敵の予告は「あと○回」（はじく回数）で見せる（B.beatsLeft）
 //   技：はじく前に1つ選ぶ（色つき3つ＋白い「攻撃」）。色つきは使うとその色のノーツが全員に1つ入り、その子の番を ct 回休む
 //   必殺技：その子の必要なノーツ（赤・青・緑）がそろうと選べる。使うとノーツは 0 にもどる
 //   ブロックはノーツにならない：壊すたびに、その1回の威力 +5%（有利な属性のブロックは +8%・最大 +40%）。仲間にふれる（ハーモニー）と +10%
+//   ★ 12-15 ご指定：HP はみんなで1つ（st.hp）。敵の攻撃は、当たった子の防御でへらしてから共有の HP から引く（全体攻撃は全員ぶん）
+//   ★ 12-15 ご指定：役わり5つ（アタッカー・ディフェンダー・サポーター・ヒーラー・シューター）にそれぞれの力（MC.ROLE の pass）
+//   ★ 12-15 ギミック：ワープの輪（warps）・不協和音の壁（walls）／途中で出てくるザコ（call）
 (function (MC) {
   'use strict';
   const B = MC.Battle = {};
-  const R_ALLY = 20;
+  const R_ALLY = 23;        // ★ 12-15 ご指定「はじくキャラをもう少し大きく」20→23
   const R_BLOCK = 19;
-  const DEC = 520;          // 減速（u/s²）
-  const V_BASE = 1000;      // はじく速さ（速さ 100・いっぱいに引いたとき）
+  const R_WARP = 22;
+  const DEC = 560;          // 減速（u/s²）★ 12-15 ご指定「もっと動ける形に」520→560（速さも上げたので、遠くまで飛ぶ）
+  const V_BASE = 1200;      // はじく速さ（速さ 100・いっぱいに引いたとき）1000→1200
   const STEP = 1 / 120;     // 物理の1歩（秒）
+  const WALL_HURT = 0.03;   // 不協和音の壁：当たるたびに HP の 3%（1回はじくあいだに3度まで）
 
   let st = null;
   B.state = () => st;
@@ -23,49 +29,55 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const role = (a) => a.c.role;
 
   // ── はじめる ──
   B.start = function (stageId, partyIds, hooks) {
     const S = MC.STAGES[stageId];
     waits = [];
+    const allies = partyIds.map((id, i) => {
+      const s = MC.statsOf(id);
+      return { id, i, c: MC.byId(id), s, x: 0, y: 0, r: R_ALLY, alive: true, notes: { r: 0, b: 0, g: 0 }, cds: [0, 0, 0], hurtT: 0, healT: 0 };
+    });
+    const maxHp = allies.reduce((t, a) => t + a.s.hp, 0);
     st = {
       stageId, S, hooks: hooks || {},
       gt: 0, paused: false, speed: 1,
       waveIdx: -1, wave: null, floor: S.floor,
-      allies: partyIds.map((id, i) => {
-        const s = MC.statsOf(id);
-        return { id, i, c: MC.byId(id), s, hp: s.hp, maxHp: s.hp, x: 0, y: 0, r: R_ALLY, alive: true, notes: { r: 0, b: 0, g: 0 }, cds: [0, 0, 0], hurtT: 0, healT: 0 };
-      }),
+      allies,
+      hp: maxHp, maxHp, hurtT: 0, healT: 0,
       turn: 0,            // 次にはじく子（allies の番号から数える）
       cur: null,
       beat: 0,            // ここまでの拍（はじいた回数）
       measure: 1,
       sel: null,          // 選んでいる技：0〜2（色つき）・'atk'（白い攻撃）・'ult'（必殺技）
-      teamAtk: [], teamDef: [], barrier: null,
-      enemies: [], blocks: [],
+      teamAtk: [], teamDef: [], barrier: null, guards: 0,
+      enemies: [], blocks: [], warps: [], walls: [],
       mover: null, prevRole: null,
+      pend: 0,            // まだ終わっていない追撃の数（★ 追撃で最後の敵を倒したのを見のがさない）
       phase: 'intro',
       fx: { parts: [], floats: [], rings: [], projs: [], shake: 0 },
       stopT: 0,           // 当たった瞬間に止まる時間（ms・ヒットストップ）
       aim: null,
       auto: !!MC.Save.get().auto,
-      log: { dmg: {}, ko: false },
+      log: { dmg: {}, minHp: 1 },
       result: null,
     };
     // はじめの立ち位置
-    const xs = { 1: [180], 2: [130, 230], 3: [90, 180, 270], 4: [66, 142, 218, 294] }[st.allies.length];
-    st.allies.forEach((a, i) => { a.x = xs[i]; a.y = 528; });
-    // 1番の子の特性（全員の防御）
-    const first = st.allies[0];
+    const xs = { 1: [180], 2: [130, 230], 3: [90, 180, 270], 4: [66, 142, 218, 294] }[allies.length];
+    allies.forEach((a, i) => { a.x = xs[i]; a.y = 528; });
+    // 1番の子の特性（全員の防御・攻撃）
+    const first = allies[0];
     first.c.traits.filter((t) => t.k === 'firstTeamDef').forEach((t) => st.teamDef.push({ pct: t.pct, until: Infinity, src: 'first' }));
+    first.c.traits.filter((t) => t.k === 'firstTeamAtk').forEach((t) => st.teamAtk.push({ pct: t.pct, until: Infinity, src: 'first' }));
     // はじめからノーツ（特性）
-    st.allies.forEach((a) => a.c.traits.filter((t) => t.k === 'startNotes').forEach((t) => fillNotes(a, t.n)));
+    allies.forEach((a) => a.c.traits.filter((t) => t.k === 'startNotes').forEach((t) => fillNotes(a, t.n)));
     run();
     return st;
   };
   B.stop = function () { waits.forEach((w) => w.res()); waits = []; st = null; };
 
-  const ui = (name, ...a) => { const f = st && st.hooks[name]; if (f) f(...a); };
+  const ui = (name, ...a) => { const f = st && st.hooks[name]; if (f) { try { f(...a); } catch (e) { console.warn('cadenza ui', name, e); } } };
 
   async function run() {
     await nextWave();
@@ -78,15 +90,23 @@
     const W = st.S.waves[st.waveIdx];
     st.wave = W;
     st.floor = W.floor || st.S.floor;
+    st.measInWave = 0;
     const lv = st.S.lv;
-    W.enemies.forEach(([kind, el, x, y]) => spawnEnemy(kind, el, x, y, lv));
+    // ★ 12-15 ご指摘「次の WAVE に移ったとき音符が残る」：前のウェーブのブロック・輪・壁は消す（ぱっとはじける）
+    st.blocks.forEach((b) => { if (b.alive) { b.alive = false; shards(b.x, b.y, MC.EL[b.el].col); } });
+    st.blocks = [];
+    st.warps = (W.warps || []).map(([x1, y1, x2, y2], i) => ({ a: { x: x1, y: y1 }, b: { x: x2, y: y2 }, hue: i }));
+    st.walls = (W.walls || []).map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2 }));
+    // 2つめからのウェーブの敵は、攻撃までが1小節みじかい（待ちかまえていた）
+    W.enemies.forEach(([kind, el, x, y], i) => { const e = spawnEnemy(kind, el, x, y, lv); e.cd += i % 2; if (st.waveIdx > 0) e.cd = Math.max(2, e.cd - 1); clearSpot(e); });   // ★ 12-15 はじめの攻撃を1回ずつずらす
     (W.blocks || []).forEach(([y, row]) => {
       [...row].forEach((ch, col) => {
         if (ch === '.' || ch === ' ') return;
         const el = MC.BLOCK_EL[ch.toLowerCase()];
         if (!el) return;
         const x = 30 + col * 50;
-        if (st.blocks.some((b) => b.alive && Math.abs(b.x - x) < 30 && Math.abs(b.y - y) < 30)) return;
+        // 仲間が立っている所には置かない（2つめからのウェーブは、前に止まった所から始まる）
+        if (st.allies.some((a) => Math.hypot(a.x - x, a.y - y) < a.r + R_BLOCK + 4)) return;
         const hp = ch === ch.toUpperCase() ? 2 : 1;
         st.blocks.push({ x, y, r: R_BLOCK, el, hp, maxHp: hp, alive: true, pop: 0, born: st.gt });
       });
@@ -96,6 +116,7 @@
     st.phase = 'intro';
     const total = st.S.waves.length;
     ui('banner', W.boss ? 'BOSS' : (total > 1 ? `WAVE ${st.waveIdx + 1}/${total}` : 'START'), W.boss ? 'boss' : '');
+    if (!st.sim) MC.BGM.wave(W.boss ? 'boss' : 'battle');   // ★ 12-15 BGM：ボスはボスの曲・ウェーブが変わると曲の頭から
     ui('refresh');
     await wait(W.boss ? 1500 : 1000);
   }
@@ -106,31 +127,41 @@
     st.enemies.push(e);
     return e;
   }
+  /** 敵が仲間に重ならないよう、少しずらす（2つめからのウェーブ・途中で出てくるザコ） */
+  function clearSpot(e) {
+    for (let k = 0; k < 12; k++) {
+      const hit = st.allies.find((a) => dist(a, e) < a.r + e.r + 8);
+      if (!hit) return;
+      const ang = Math.atan2(e.y - hit.y, e.x - hit.x) || -Math.PI / 2;
+      e.x = clamp(e.x + Math.cos(ang) * 20, e.r, MC.W - e.r);
+      e.y = clamp(e.y + Math.sin(ang) * 20 - 6, e.r + 30, MC.H - 120);
+    }
+  }
 
   // ── 番 ──
   function aliveAllies() { return st.allies.filter((a) => a.alive); }
   function beginTurn() {
-    if (!st) return;
-    const alive = aliveAllies();
-    if (!alive.length) return lose();
-    // 次の生きている子
-    let a = null;
-    for (let k = 0; k < st.allies.length; k++) {
-      const c = st.allies[(st.turn + k) % st.allies.length];
-      if (c.alive) { a = c; st.turn = (st.turn + k) % st.allies.length; break; }
-    }
+    if (!st || st.phase === 'end') return;
+    if (st.hp <= 0) return lose();
+    // ★ 念のため：敵が1体もいない（追撃などで倒しきった）なら、先にウェーブを進める
+    if (!st.enemies.some((e) => e.alive)) { st.phase = 'busy'; afterBeat(true); return; }
+    const a = st.allies[st.turn % st.allies.length];
+    st.turn = st.allies.indexOf(a);
     st.cur = a;
     // 自分の番：技の待ちが1つ減る
     a.cds = a.cds.map((n) => Math.max(0, n - 1));
     st.sel = null;      // ★ 技は毎回かならず選んでからはじく（ご指定）
-    // 自分の番のはじめに全員を回復（特性）
+    // 自分の番のはじめ：特性の回復・ディフェンダーの盾
     a.c.traits.filter((t) => t.k === 'regenTurn').forEach((t) => healAll(t.pct, true));
+    if (role(a) === 'def' && st.guards < 3) { st.guards++; ui('float', a.x, a.y - 44, `盾 +1（${st.guards}枚）`, '#ffd76b'); }
     st.phase = 'aim';
     ui('refresh');
     ui('turn', a);
     if (st.auto) autoPlay();
   }
   B.measureBeat = () => (st ? st.beat % MC.BEATS : 0);   // 0＝小節の1拍目
+  /** ★ 12-15 その敵の攻撃まで、あと何回はじくか（1＝この1回のあとに攻撃） */
+  B.beatsLeft = (e) => (st ? Math.max(1, e.cd) : 0);   // ★ 12-15 敵の cd は「はじく回数」
 
   // ── ノーツ ──
   const NK = MC.NOTE_ORDER;
@@ -145,7 +176,6 @@
   function giveNotes(k, n, from) {
     const got = [];
     st.allies.forEach((o) => {
-      if (!o.alive) return;
       const need = o.c.need[k] || 0;
       const add = Math.min(n, need - o.notes[k]);
       if (add > 0) { o.notes[k] += add; got.push(o); }
@@ -165,7 +195,7 @@
     return n - left;
   }
   /** みんなが足りない色ほど大きい */
-  function lack(k) { return st.allies.reduce((s, o) => s + (o.alive ? Math.max(0, (o.c.need[k] || 0) - o.notes[k]) : 0), 0); }
+  function lack(k) { return st.allies.reduce((s, o) => s + Math.max(0, (o.c.need[k] || 0) - o.notes[k]), 0); }
   /** 番のはじめに選んでおく技：使える色つきのうち、みんなが足りない色のもの（なければ白い攻撃） */
   function defaultSel(a) {
     let best = 'atk', bv = -1;
@@ -176,13 +206,13 @@
     });
     return best;
   }
-  /** 技を選ぶ（はじく前だけ）。k＝0〜2・'atk'・'ult' */
+  /** 技を選ぶ（はじく前だけ）。k＝0〜2・'atk'・'ult'。★ 12-15 選んでいる技をもう一度押すと選びなおせる（はずす） */
   B.select = function (k) {
     if (!st || st.phase !== 'aim' || !st.cur) return false;
     const a = st.cur;
     if (k === 'ult') { if (!B.ultReady(a)) return false; st.sel = st.sel === 'ult' ? null : 'ult'; }
-    else if (k === 'atk') st.sel = 'atk';
-    else { const i = Number(k); if (!B.techReady(a, i)) return false; st.sel = i; }
+    else if (k === 'atk') st.sel = st.sel === 'atk' ? null : 'atk';
+    else { const i = Number(k); if (!B.techReady(a, i)) return false; st.sel = st.sel === i ? null : i; }
     MC.Sound.tap();
     ui('refresh');
     return true;
@@ -196,34 +226,52 @@
   };
   B.pause = (on) => { if (st) st.paused = !!on; };
 
-  function healAll(pct, quiet) {
-    let any = false;
-    st.allies.forEach((a) => {
-      if (!a.alive) return;
-      const n = Math.round(a.maxHp * pct / 100);
-      if (a.hp < a.maxHp) any = true;
-      a.hp = Math.min(a.maxHp, a.hp + n);
-      a.healT = 1;
-    });
-    if (any && !quiet) MC.Sound.heal();
-    if (any) ui('heal', pct);
+  /** HP を回復（最大 HP の pct%）。ヒーラーの回復は 1.3倍（m.healMul） */
+  function healAll(pct, quiet, mul) {
+    if (!st || st.hp >= st.maxHp) return 0;
+    const n = Math.round(st.maxHp * pct / 100 * (mul || 1));
+    const before = st.hp;
+    st.hp = Math.min(st.maxHp, st.hp + n);
+    st.healT = 1;
+    st.allies.forEach((a) => { a.healT = 1; });
+    if (!quiet) MC.Sound.heal();
+    ui('heal', pct, st.hp - before);
+    return st.hp - before;
   }
   const activeSum = (list) => Math.min(60, list.filter((b) => b.until > st.beat).reduce((s, b) => s + b.pct, 0));
+  /** ★ 12-15 いま効いている強化（画面の札に出す）：[{ k, pct, left }] left＝あと何回（Infinity＝ずっと） */
+  B.buffs = function () {
+    if (!st) return [];
+    const out = [];
+    const sum = (list, k) => {
+      const on = list.filter((b) => b.until > st.beat);
+      if (!on.length) return;
+      const left = Math.min(...on.map((b) => b.until - st.beat));
+      out.push({ k, pct: activeSum(list), left });
+    };
+    sum(st.teamAtk, 'atk');
+    sum(st.teamDef, 'def');
+    if (st.barrier && st.barrier.n > 0) out.push({ k: 'barrier', n: st.barrier.n, cut: st.barrier.cut });
+    if (st.guards > 0) out.push({ k: 'guard', n: st.guards });
+    if (st.hp < st.maxHp / 2 && st.allies.some((a) => a.c.traits.some((t) => t.k === 'lowHpAtk'))) out.push({ k: 'lowhp' });
+    return out;
+  };
 
   // ── はじく ──
-  B.aimStart = function () { if (st && st.phase === 'aim' && st.sel != null) st.aim = { dx: 0, dy: -1, p: 0 }; };
-  B.aimMove = function (dx, dy, p) { if (st && st.aim) st.aim = { dx, dy, p }; };
+  B.aimStart = function () { if (st && st.phase === 'aim' && st.sel != null) st.aim = { dx: 0, dy: -1, p: 0, cancel: true }; };
+  B.aimMove = function (dx, dy, p, cancel) { if (st && st.aim) st.aim = { dx, dy, p, cancel: !!cancel }; };
   B.aimEnd = function (launch) {
-    if (!st || !st.aim) return;
+    if (!st || !st.aim) return false;
     const a = st.aim;
     st.aim = null;
-    if (launch && st.phase === 'aim' && a.p > 0.12) B.launch(a.dx, a.dy, a.p);
+    if (launch && !a.cancel && st.phase === 'aim' && a.p > 0.12) { B.launch(a.dx, a.dy, a.p); return true; }
+    return false;
   };
   B.launch = async function (dx, dy, p) {
     if (!st || st.phase !== 'aim' || st.sel == null) return;
     const a = st.cur;
     st.phase = 'move';
-    const m = { a, vx: 0, vy: 0, t: 0, hitN: 0, hits: 0, hitPop: 0, squash: 0, bounces: 0, pierce: a.c.type === 'pie', mul: 1, spd: 1, echo: 0, blast: null, chainPct: 0, combo: 0, inside: new Set(), touched: new Set(), skill: false, tech: null };
+    const m = { a, vx: 0, vy: 0, t: 0, hitN: 0, hits: 0, hitPop: 0, squash: 0, bounces: 0, pierce: a.c.type === 'pie', mul: 1, spd: 1, echo: 0, blast: null, chainPct: 0, combo: 0, roleUp: 0, healN: 0, shotT: 0, warpLock: null, wallLast: 0, inside: new Set(), touched: new Set(), skill: false, tech: null };
     // 連携
     a.c.traits.forEach((t) => {
       if (t.k === 'chain' && st.prevRole === t.after) { m.chainPct += t.pct; ui('float', a.x, a.y - 40, `連携 +${t.pct}%`, '#7ff3ff'); }
@@ -259,15 +307,16 @@
     ui('refresh');
   };
   function applySkill(a, f, m) {
+    const hm = role(a) === 'heal' ? 1.3 : 1;   // ヒーラーの回復は 1.3倍
     switch (f.k) {
       case 'power': m.mul *= f.mul; if (f.spd) m.spd *= f.spd; break;
       case 'pierce': m.pierce = true; break;
       case 'echo': m.echo = f.mul; break;
       case 'blast': m.blast = f; break;
-      case 'heal': healAll(f.pct); break;
+      case 'heal': healAll(f.pct, false, hm); break;
       case 'teamAtk': st.teamAtk.push({ pct: f.pct, until: st.beat + f.beats }); ui('float', a.x, a.y - 50, `攻撃 +${f.pct}%`, '#ff9a6b'); break;
       case 'teamDef': st.teamDef.push({ pct: f.pct, until: st.beat + f.beats }); ui('float', a.x, a.y - 66, `防御 +${f.pct}%`, '#8fd0ff'); break;
-      case 'barrier': st.barrier = { n: f.n, cut: f.cut }; ui('float', a.x, a.y - 50, `盾 ×${f.n}`, '#ffd76b'); break;
+      case 'barrier': st.barrier = { n: f.n, cut: f.cut }; ui('float', a.x, a.y - 50, `結界 ×${f.n}`, '#ffd76b'); break;
       case 'volley': {
         const targets = st.enemies.filter((e) => e.alive);
         for (let i = 0; i < f.n && targets.length; i++) {
@@ -276,17 +325,17 @@
         }
         break;
       }
-      case 'delay': st.enemies.forEach((e) => { if (e.alive) { e.cd += f.m; if (f.clear) e.rage = 0; } }); ui('float', 180, 60, '敵の攻撃をおくらせた', '#d6b8ff'); break;
+      case 'delay': st.enemies.forEach((e) => { if (e.alive) { e.cd += f.m * MC.BEATS; if (f.clear) e.rage = 0; } }); ui('float', 180, 60, '敵の攻撃をおくらせた', '#d6b8ff'); break;
       case 'clear': {
         const al = st.enemies.filter((e) => e.alive);
         if (al.some((e) => e.rage > 0)) ui('float', 180, 44, '敵の強化を消した', '#d6b8ff');
         al.forEach((e) => { e.rage = 0; });
         const soon = al.slice().sort((x, y) => x.cd - y.cd)[0];
-        if (soon) { soon.cd += 1; ui('float', soon.x, soon.y - soon.r - 24, 'おくれた', '#d6b8ff'); }
+        if (soon) { soon.cd += MC.BEATS; soon.slow = 1; ui('float', soon.x, soon.y - soon.r - 24, 'おくれた', '#d6b8ff'); }
         break;
       }
       case 'notes': {
-        const got = st.allies.filter((o) => o !== a && o.alive && fillNotes(o, f.n) > 0);
+        const got = st.allies.filter((o) => o !== a && fillNotes(o, f.n) > 0);
         if (got.length) { ui('float', a.x, a.y - 66, `ノーツ +${f.n}`, '#ffe066'); ui('notes', null, got); }
         break;
       }
@@ -296,9 +345,9 @@
 
   // ── 当たり ──
   function atkOf(a, m) {
-    let pct = activeSum(st.teamAtk) + (m ? m.chainPct + m.combo : 0);
+    let pct = activeSum(st.teamAtk) + (m ? m.chainPct + m.combo + m.roleUp : 0);
     a.c.traits.forEach((t) => {
-      if (t.k === 'lowHpAtk' && a.hp < a.maxHp / 2) pct += t.pct;
+      if (t.k === 'lowHpAtk' && st.hp < st.maxHp / 2) pct += t.pct;
       if (t.k === 'bounceUp' && m) pct += Math.min(t.max, t.pct * m.bounces);
     });
     return a.s.atk * (1 + pct / 100);
@@ -322,6 +371,7 @@
     if (e.E.angry && !e.angry && e.hp > 0 && e.hp < e.maxHp * e.E.angry) {
       e.angry = true;
       e.atk = Math.round(e.atk * 1.3);
+      e.cdMax = Math.max(3, e.cdMax - 1);   // ★ 12-15 怒ると攻撃も早くなる
       ui('banner', '怒った！', 'warn');
     }
     if (e.hp <= 0) kill(e);
@@ -403,6 +453,35 @@
     if (a.x > MC.W - r) { a.x = MC.W - r; m.vx = -Math.abs(m.vx); wallFx(m, MC.W, a.y); }
     if (a.y < r) { a.y = r; m.vy = Math.abs(m.vy); wallFx(m, a.x, 0); }
     if (a.y > MC.H - r) { a.y = MC.H - r; m.vy = -Math.abs(m.vy); wallFx(m, a.x, MC.H); }
+    // ★ 12-15 不協和音の壁（はね返る・当たるたびに HP が少し減る。LEGATO でもつらぬけない）
+    for (const w of st.walls) {
+      const q = segNear(w, a.x, a.y);
+      const d = Math.hypot(a.x - q.x, a.y - q.y);
+      if (d < r + 5) {
+        const nx = (a.x - q.x) / (d || 1), ny = (a.y - q.y) / (d || 1);
+        a.x = q.x + nx * (r + 5.5); a.y = q.y + ny * (r + 5.5);
+        const dot = m.vx * nx + m.vy * ny;
+        if (dot < 0) { m.vx -= 2 * dot * nx; m.vy -= 2 * dot * ny; }
+        hurtWall(m, w, q);
+      }
+    }
+    // ★ 12-15 ワープの輪：入ると対の輪から出る（出た輪から離れるまでは入らない）
+    for (const p of st.warps) {
+      for (const [from, to] of [[p.a, p.b], [p.b, p.a]]) {
+        const d = Math.hypot(a.x - from.x, a.y - from.y);
+        if (m.warpLock === from) { if (d > R_WARP + r) m.warpLock = null; continue; }
+        if (d < R_WARP * 0.75 && !m.warpLock) {
+          st.fx.rings.push({ x: from.x, y: from.y, r: 8, max: 46, life: 0.35, col: '#b6f3ff', thin: true });
+          a.x = to.x; a.y = to.y;
+          m.warpLock = to;
+          st.fx.rings.push({ x: to.x, y: to.y, r: 8, max: 52, life: 0.4, col: '#ffffff', thin: true });
+          stars(to.x, to.y, 6);
+          MC.Sound.warp();
+          ui('float', to.x, to.y - 34, 'ワープ!', '#b6f3ff');
+          break;
+        }
+      }
+    }
     // ブロック
     for (const b of st.blocks) {
       if (!b.alive) continue;
@@ -436,31 +515,76 @@
         hitEnemyBy(m, e);
       }
     }
-    // 仲間にふれる（ハーモニー：その1回の威力 +10%・1回に1人1度）
+    // 仲間にふれる（ハーモニー：その1回の威力 +10%・サポーターは +20% とノーツ +1・ヒーラーは HP 3% 回復・1回に1人1度）
     for (const o of st.allies) {
-      if (o === a || !o.alive || m.touched.has(o)) continue;
+      if (o === a || m.touched.has(o)) continue;
       if (dist(a, o) < r + o.r) {
         m.touched.add(o);
-        m.chainPct += 10;
-        ui('float', o.x, o.y - 34, 'ハーモニー +10%', '#a8f0ff');
+        const sup = role(a) === 'sup';
+        const up = sup ? 20 : 10;
+        m.chainPct += up;
+        ui('float', o.x, o.y - 34, `ハーモニー +${up}%`, '#a8f0ff');
         burst(o.x, o.y, '#bff6ff', 6);
-        if (a.c.traits.some((t) => t.k === 'harmonyNote') && fillNotes(o, 1)) { ui('float', o.x, o.y - 52, 'ノーツ+1', '#ffe066'); ui('notes', null, [o]); }
+        o.land = 1;
+        if ((sup || a.c.traits.some((t) => t.k === 'harmonyNote')) && fillNotes(o, 1)) { ui('float', o.x, o.y - 52, 'ノーツ+1', '#ffe066'); ui('notes', null, [o]); }
+        if (role(a) === 'heal' && m.healN < 3) { m.healN++; if (healAll(3, true)) ui('float', o.x, o.y - 66, 'HP 回復', '#7dffb0'); }
+      }
+    }
+    // ★ 12-15 シューター：動いているあいだ 0.45 秒ごとに、いちばん近い敵へ音符の弾（攻撃×0.35）
+    if (role(a) === 'sht') {
+      m.shotT += dt;
+      if (m.shotT >= 0.45) {
+        m.shotT = 0;
+        const foes = st.enemies.filter((e) => e.alive);
+        if (foes.length) {
+          const e = foes.reduce((p, q) => (dist(a, q) < dist(a, p) ? q : p), foes[0]);
+          st.fx.projs.push({ x: a.x, y: a.y, sx: a.x, sy: a.y, e, a, mul: 0.35, t: 0, dur: 0.28, el: a.c.el, shot: true });
+          MC.Sound.shot();
+        }
       }
     }
     // しっぽの光
     if (Math.random() < 0.6) st.fx.parts.push({ x: a.x + rnd(-6, 6), y: a.y + rnd(-6, 6), vx: 0, vy: 0, life: 0.35, max: 0.35, col: MC.EL[a.c.el].col, k: 'trail', s: rnd(4, 7) });
     return sp < 22 || m.t > 7;
   }
+  /** 線分 w のうち、点 (x, y) にいちばん近い点 */
+  function segNear(w, x, y) {
+    const vx = w.x2 - w.x1, vy = w.y2 - w.y1;
+    const L2 = vx * vx + vy * vy || 1;
+    const t = clamp(((x - w.x1) * vx + (y - w.y1) * vy) / L2, 0, 1);
+    return { x: w.x1 + vx * t, y: w.y1 + vy * t };
+  }
+  function hurtWall(m, w, q) {
+    if (m.wallLast && st.gt - m.wallLast < 220) return;   // 同じ壁にこすれているあいだは1回
+    m.wallLast = st.gt;
+    if ((m.wallN = (m.wallN || 0) + 1) > 3) { MC.Sound.wall(); return; }   // 1回はじくあいだに減るのは3度まで
+    const d = Math.max(1, Math.round(st.maxHp * WALL_HURT));
+    st.hp = Math.max(0, st.hp - d);
+    st.hurtT = 1;
+    st.log.minHp = Math.min(st.log.minHp, st.hp / st.maxHp);
+    st.fx.rings.push({ x: q.x, y: q.y, r: 4, max: 30, life: 0.3, col: '#d65cff', thin: true });
+    burst(q.x, q.y, '#d65cff', 6);
+    MC.Sound.hurt();
+    ui('float', q.x, q.y - 18, `不協和音 -${d}`, '#e7a6ff');
+    ui('hurt', null, d);
+  }
   function hitEnemyBy(m, e) {
     const a = m.a;
     damageEnemy(e, a, m.mul * (m.pierce && !m.skill ? 1.15 : 1), { m, pierce: m.pierce });
+    // ★ アタッカー：敵に当たるたびに、その1回の威力 +5%（最大 +40%）
+    if (role(a) === 'atk' && m.roleUp < 40) m.roleUp = Math.min(40, m.roleUp + 5);
     MC.Sound.note(m.hitN++, false);
     e.jelly = 1;
     popFx(m, (a.x + e.x) / 2, (a.y + e.y) / 2, MC.EL[a.c.el].col, 'enemy');
     st.stopT = Math.max(st.stopT, e.E.boss ? 70 : 45);
     if (m.echo && e.alive) {
       const ee = e;
-      wait(120).then(() => { if (st && ee.alive) { damageEnemy(ee, a, m.echo, { m }); MC.Sound.note(m.hitN++, true); ice(ee.x, ee.y); } });
+      st.pend++;
+      wait(120).then(() => {
+        if (!st) return;
+        st.pend = Math.max(0, st.pend - 1);
+        if (ee.alive) { damageEnemy(ee, a, m.echo, { m }); MC.Sound.note(m.hitN++, true); ice(ee.x, ee.y); }
+      });
     }
   }
   function ice(x, y) { for (let i = 0; i < 6; i++) st.fx.parts.push({ x, y, vx: rnd(-120, 120), vy: rnd(-160, 40), life: 0.5, max: 0.5, col: '#bfe9ff', k: 'shard', s: rnd(3, 6), rot: Math.random() * 6 }); }
@@ -474,13 +598,18 @@
   function unstick(a) {
     for (let k = 0; k < 8; k++) {
       let moved = false;
-      for (const o of [...st.enemies.filter((e) => e.alive), ...st.blocks.filter((b) => b.alive), ...st.allies.filter((o) => o !== a && o.alive)]) {
+      for (const o of [...st.enemies.filter((e) => e.alive), ...st.blocks.filter((b) => b.alive), ...st.allies.filter((o) => o !== a)]) {
         const d = dist(a, o);
         if (d < a.r + o.r) {
           const nx = d ? (a.x - o.x) / d : 0, ny = d ? (a.y - o.y) / d : 1;
           a.x += nx * (a.r + o.r - d + 1); a.y += ny * (a.r + o.r - d + 1);
           moved = true;
         }
+      }
+      // 壁の線・ワープの輪の上にも止まらない
+      for (const w of st.walls) {
+        const q = segNear(w, a.x, a.y), d = Math.hypot(a.x - q.x, a.y - q.y);
+        if (d < a.r + 6) { const nx = d ? (a.x - q.x) / d : 0, ny = d ? (a.y - q.y) / d : 1; a.x = q.x + nx * (a.r + 7); a.y = q.y + ny * (a.r + 7); moved = true; }
       }
       a.x = clamp(a.x, a.r, MC.W - a.r); a.y = clamp(a.y, a.r, MC.H - a.r);
       if (!moved) break;
@@ -502,14 +631,20 @@
       st.blocks.forEach((b) => { if (b.alive && dist(a, b) < m.blast.r) { b.hp = 1; hitBlock(b, a, null); } });
       await wait(450);
     }
-    while (st && st.fx.projs.length) await wait(60);
+    // 光の弾・追撃が終わるまで待つ（★ 追撃で最後の敵を倒したときに止まらないように）
+    while (st && (st.fx.projs.length || st.pend > 0)) await wait(60);
     if (!st) return;
-    st.prevRole = a.c.role;
+    st.prevRole = role(a);
     // 拍が進む
     st.beat++;
     st.turn = (st.allies.indexOf(a) + 1) % st.allies.length;
     ui('refresh');
-    // ウェーブを倒した？
+    if (st.hp <= 0) { await wait(300); return lose(); }
+    afterBeat(false);
+  }
+  /** 1拍のあと：ウェーブを倒した？ → 小節の終わりなら敵の番 → 次の番 */
+  async function afterBeat(skipEnemy) {
+    if (!st || st.phase === 'end') return;
     if (!st.enemies.some((e) => e.alive)) {
       await wait(750);
       if (!st) return;
@@ -519,57 +654,83 @@
         if (!st) return;
       } else return win();
     }
-    if (st.beat % MC.BEATS === 0) {
-      await enemyPhase();
+    if (!skipEnemy) {
+      await enemyPhase(st.beat % MC.BEATS === 0);
       if (!st || st.phase === 'end') return;
     }
     beginTurn();
   }
 
-  // ── 敵の番（小節の終わり） ──
-  async function enemyPhase() {
+  // ── 敵の番 ──
+  // ★ 12-15 ご指定「ザコ敵などの攻撃スパンはもっと早く」：敵は1回はじくごとに数を減らし、0 になったら攻撃（前は小節の終わりだけ動いた）。
+  //   攻撃↑・仲間を呼ぶ・ザコの増援・小節の数は、いままでどおり小節の終わり
+  async function enemyPhase(measEnd) {
+    const list = st.enemies.filter((e) => e.alive);
+    const go = [];
+    list.forEach((e) => { e.cd--; if (e.cd <= 0) go.push(e); });
+    if (!go.length && !measEnd) { ui('refresh'); return; }
     st.phase = 'enemy';
     ui('refresh');
-    await wait(250);
-    const list = st.enemies.filter((e) => e.alive);
-    for (const e of list) {
+    await wait(go.length ? 220 : 120);
+    for (const e of go) {
       if (!st) return;
       if (!e.alive) continue;
+      e.slow = 0;
+      e.cd = e.cdMax;
+      e.lunge = 1;
+      MC.Sound.enemy();
+      await wait(240);
+      if (!st) return;
+      enemyAttack(e);
+      ui('refresh');
+      await wait(go.length > 2 ? 300 : 380);
+      if (!st) return;
+      if (st.hp <= 0) break;
+    }
+    if (!st) return;
+    if (!measEnd) {
+      if (st.hp <= 0) { await wait(400); return lose(); }
+      return;
+    }
+    for (const e of st.enemies.filter((x) => x.alive)) {
       if (e.E.rage) { e.rage = Math.min(5, e.rage + 1); ui('float', e.x, e.y - e.r - 26, '攻撃↑', '#ff9f43'); }
       if (e.E.summon) {
         e.summonN++;
         if (e.summonN % e.E.summon === 0 && st.enemies.filter((x) => x.alive && !x.E.boss).length < 3) {
-          const spots = [[50, 270], [310, 270], [180, 300], [90, 330], [270, 330]];
-          const free = spots.filter(([x, y]) => !st.enemies.some((o) => o.alive && Math.hypot(o.x - x, o.y - y) < 60) && !st.allies.some((o) => Math.hypot(o.x - x, o.y - y) < 50));
-          if (free.length) {
-            const [x, y] = free[Math.floor(Math.random() * free.length)];
-            spawnEnemy('onpu', ['flare', 'tide', 'terra'][Math.floor(Math.random() * 3)], x, y, st.S.lv);
-            ui('float', e.x, e.y - e.r - 10, '仲間を呼んだ', '#ffb3e0');
-            await wait(400);
-          }
+          const els = [...new Set(st.wave.enemies.map((x) => x[1]))];   // ★ 12-15 ご指定：敵の属性はそのステージの1〜2種類だけ
+          if (callZako(e.x, e.y - e.r - 10, 'onpu', els[Math.floor(Math.random() * els.length)], '仲間を呼んだ')) await wait(400);
+          if (!st) return;
         }
       }
-      e.cd--;
-      if (e.cd <= 0) {
-        e.cd = e.cdMax;
-        e.lunge = 1;
-        MC.Sound.enemy();
-        await wait(260);
-        if (!st) return;
-        enemyAttack(e);
-        ui('refresh');
-        await wait(420);
-      }
     }
-    if (!st) return;
+    // ★ 12-15 ご指定「途中でザコが出てきてもよい」：ウェーブの call（every 小節ごとに、max 体まで）
+    st.measInWave++;
+    const C = st.wave && st.wave.call;
+    if (C && st.hp > 0 && st.measInWave % C.every === 0 && st.enemies.filter((x) => x.alive && !x.E.boss).length < C.max) {
+      const [kind, el] = C.list[Math.floor(Math.random() * C.list.length)];
+      if (callZako(180, 60, kind, el, 'ノイズがあらわれた')) await wait(450);
+    }
     // 小節が終わる
     st.measure++;
     st.teamDef = st.teamDef.filter((b) => b.until > st.beat);
     st.teamAtk = st.teamAtk.filter((b) => b.until > st.beat);
-    if (!aliveAllies().length) { await wait(400); return lose(); }
+    if (st.hp <= 0) { await wait(400); return lose(); }
     ui('measure', st.measure);
+    if (!st.sim) MC.BGM.measure();   // ★ 12-15 小節が進むと、BGM の次の小節の頭でシンバル
     ui('refresh');
     await wait(200);
+  }
+  /** ザコを空いている所に呼ぶ（出せたら true） */
+  function callZako(fx, fy, kind, el, label) {
+    const spots = [[50, 250], [310, 250], [180, 290], [90, 330], [270, 330], [60, 160], [300, 160], [180, 200], [60, 420], [300, 420], [180, 450]];   // ★ 12-15 ご指定：下のほうにも
+    const free = spots.filter(([x, y]) => !st.enemies.some((o) => o.alive && Math.hypot(o.x - x, o.y - y) < 60) && !st.allies.some((o) => Math.hypot(o.x - x, o.y - y) < 56) && !st.blocks.some((b) => b.alive && Math.hypot(b.x - x, b.y - y) < 40));
+    if (!free.length) return false;
+    const [x, y] = free[Math.floor(Math.random() * free.length)];
+    const e = spawnEnemy(kind, el, x, y, st.S.lv);
+    clearSpot(e);
+    st.fx.rings.push({ x: e.x, y: e.y, r: 6, max: 50, life: 0.4, col: '#ffb3e0', thin: true });
+    ui('float', fx, fy, label, '#ffb3e0');
+    return true;
   }
   function enemyAttack(e) {
     const alive = aliveAllies();
@@ -577,7 +738,7 @@
     let targets;
     if (e.E.hit === 'all') targets = alive;
     else {
-      const w = alive.map((a) => (a.c.role === 'def' ? 3 : 1));
+      const w = alive.map((a) => (role(a) === 'def' ? 3 : 1));   // ディフェンダーはねらわれやすい
       let r = Math.random() * w.reduce((s, x) => s + x, 0);
       let pick = alive[0];
       for (let i = 0; i < alive.length; i++) { r -= w[i]; if (r <= 0) { pick = alive[i]; break; } }
@@ -585,15 +746,21 @@
     }
     const defPct = activeSum(st.teamDef);
     let cut = 1;
-    if (st.barrier && st.barrier.n > 0) { cut *= 1 - st.barrier.cut / 100; st.barrier.n--; if (!st.barrier.n) st.barrier = null; }
-    const raw = e.atk * (1 + 0.15 * e.rage) * (e.E.hit === 'all' ? 0.7 : 1);
+    if (st.barrier && st.barrier.n > 0) { cut *= 1 - st.barrier.cut / 100; st.barrier.n--; if (!st.barrier.n) st.barrier = null; ui('float', 180, 470, '結界でへらした', '#ffd76b'); }
+    if (st.guards > 0) { cut *= 0.8; st.guards--; ui('float', 180, 490, '盾でへらした', '#ffd76b'); }
+    // 全体攻撃は、人数で割って 1.6倍ぶん（4人でも1人でも、1回の攻撃のおよそ 1.6倍が HP から減る）
+    const raw = e.atk * (1 + 0.15 * e.rage) * (e.E.hit === 'all' ? 1.6 / targets.length : 1);
+    let total = 0;
     targets.forEach((a) => {
       const d = Math.max(1, Math.round(raw * 200 / (200 + a.s.def * (1 + defPct / 100)) * cut * rnd(0.92, 1.08)));
-      a.hp = Math.max(0, a.hp - d);
+      total += d;
       a.hurtT = 1;
       ui('hurt', a, d);
-      if (a.hp <= 0) { a.alive = false; st.log.ko = true; }
     });
+    st.hp = Math.max(0, st.hp - total);
+    st.hurtT = 1;
+    st.log.minHp = Math.min(st.log.minHp, st.hp / st.maxHp);
+    ui('float', 180, 430, `-${total.toLocaleString('ja-JP')}`, '#ff8080', true);
     MC.Sound.hurt();
     st.fx.shake = Math.max(st.fx.shake, 6);
   }
@@ -604,8 +771,10 @@
     st.mover = null;
     const S = st.S;
     let stars = 0, xeva = 0, gem = 0, first = false, exp = [], starRw = [];
+    const hpRate = st.hp / st.maxHp;
     if (win) {
-      stars = 1 + (st.log.ko ? 0 : 1) + (st.measure <= S.par ? 1 : 0);
+      // ★ 12-15 HP 共有：★2＝HP を半分より多く残してクリア
+      stars = 1 + (hpRate > 0.5 ? 1 : 0) + (st.measure <= S.par ? 1 : 0);
       first = MC.Save.stars(st.stageId) === 0;
       xeva = first ? S.xeva[0] : S.xeva[1];
       gem = first ? MC.FIRST_GEM : 0;   // ★ 12-15 はじめてのクリアで 💎5
@@ -618,11 +787,26 @@
     // MVP＝いちばんダメージを出した子
     let mvp = st.allies[0].id, best = -1;
     Object.entries(st.log.dmg).forEach(([id, d]) => { if (d > best) { best = d; mvp = id; } });
-    st.result = { win, stars, xeva, gem, first, exp, starRw, mvp, measure: st.measure, par: S.par, ko: st.log.ko, stageId: st.stageId };
+    // ★ 12-15 イベントの聖夜ステージ：はじめてのクリア・はじめての ★3 でポータルのイベントのコイン（X2.event.mark が数を返す）
+    let evCoin = 0;
+    if (win && S.event) {
+      try {
+        if (window.X2 && X2.event) {
+          evCoin += X2.event.mark('cad:clear') || 0;
+          if (stars >= 3) evCoin += X2.event.mark('cad:s3') || 0;
+        }
+      } catch (e) { /* 手元 */ }
+    }
+    st.result = { win, stars, xeva, gem, first, exp, starRw, mvp, measure: st.measure, par: S.par, hpRate, stageId: st.stageId, event: S.event || null, evCoin };
     ui('result', st.result);
   }
-  async function win() { MC.Sound.win(); finish(true); }
-  async function lose() { if (!st || st.phase === 'end') return; MC.Sound.lose(); finish(false); }
+  async function win() { if (!st || st.phase === 'end') return; MC.Sound.win(); finish(true); }
+  async function lose() {
+    if (!st || st.phase === 'end') return;
+    if (st.hp <= 0) st.allies.forEach((a) => { a.alive = false; });   // みんなの HP が 0＝全員たおれる
+    MC.Sound.lose();
+    finish(false);
+  }
   B.retire = function () { if (st && st.phase !== 'end') finish(false); };
 
   // ── おまかせ ──
@@ -634,24 +818,40 @@
     if (B.ultReady(me)) st.sel = 'ult';
     else {
       const pick = (f) => me.c.techs.findIndex((t, i) => B.techReady(me, i) && f(t));
-      const alive = aliveAllies();
-      const hpRate = alive.reduce((s, a) => s + a.hp / a.maxHp, 0) / alive.length;
+      const hpRate = st.hp / st.maxHp;
       const foes = st.enemies.filter((e) => e.alive);
       let i = -1;
       if (hpRate < 0.55) i = pick((t) => t.t === 'heal');
       if (i < 0 && foes.some((e) => e.rage >= 2)) i = pick((t) => t.t === 'clear');
-      if (i < 0 && st.beat % MC.BEATS === MC.BEATS - 1 && foes.some((e) => e.cd <= 1)) i = pick((t) => t.t === 'guard' || t.t === 'shield');
+      if (i < 0 && foes.some((e) => B.beatsLeft(e) <= 1)) i = pick((t) => t.t === 'guard' || t.t === 'shield');
       st.sel = i >= 0 ? i : defaultSel(me);
     }
     ui('refresh');
     await wait(260);
     if (!st || !st.auto || st.phase !== 'aim' || st.cur !== me) return;
     const foes = st.enemies.filter((e) => e.alive);
-    if (!foes.length) return;
+    if (!foes.length) { st.phase = 'busy'; afterBeat(true); return; }
     const boss = foes.find((e) => e.E.boss);
     const t = boss || foes.reduce((p, e) => (e.hp < p.hp ? e : p), foes[0]);
-    const ang = Math.atan2(t.y - me.y, t.x - me.x) + rnd(-0.12, 0.12);
+    let ang = Math.atan2(t.y - me.y, t.x - me.x) + rnd(-0.12, 0.12);
+    // 不協和音の壁がまっすぐ先にあるときは、よけられる向きをさがす（ほかの敵・少しずらした向き）
+    if (st.walls.length && blocked(me, ang)) {
+      const tries = foes.map((e) => Math.atan2(e.y - me.y, e.x - me.x));
+      for (let d = 0.15; d < 1.3; d += 0.15) tries.push(ang + d, ang - d);
+      const ok = tries.find((g) => !blocked(me, g));
+      if (ok != null) ang = ok;
+    }
     B.launch(Math.cos(ang), Math.sin(ang), 0.9);
+  }
+
+  /** a から角度 ang へまっすぐ 420 進むあいだに、不協和音の壁に当たる？ */
+  function blocked(a, ang) {
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    for (let s = 10; s < 420; s += 8) {
+      const x = a.x + ux * s, y = a.y + uy * s;
+      if (st.walls.some((w) => { const q = segNear(w, x, y); return Math.hypot(x - q.x, y - q.y) < a.r + 6; })) return true;
+    }
+    return false;
   }
 
   // ── 毎コマ（main.js のループから） ──
@@ -680,7 +880,7 @@
       p.t += dt;
       const k = Math.min(1, p.t / p.dur);
       const ex = p.e.x, ey = p.e.y;
-      p.x = p.sx + (ex - p.sx) * k; p.y = p.sy + (ey - p.sy) * k - Math.sin(k * Math.PI) * 60;
+      p.x = p.sx + (ex - p.sx) * k; p.y = p.sy + (ey - p.sy) * k - Math.sin(k * Math.PI) * (p.shot ? 18 : 60);
       if (k >= 1) { if (p.e.alive) { damageEnemy(p.e, p.a, p.mul, {}); MC.Sound.note(6, true); } return false; }
       return true;
     });
@@ -694,5 +894,6 @@
     st.enemies = st.enemies.filter((e) => e.alive || e.dying > 0);
     st.blocks.forEach((b) => { b.pop = Math.max(0, b.pop - dt * 2.6); });
     st.allies.forEach((a) => { a.hurtT = Math.max(0, a.hurtT - dt * 2); a.healT = Math.max(0, a.healT - dt * 1.5); a.land = Math.max(0, (a.land || 0) - dt * 2.4); });
+    st.hurtT = Math.max(0, st.hurtT - dt * 2); st.healT = Math.max(0, st.healT - dt * 1.5);
   };
 })(window.MC);

@@ -15,6 +15,9 @@
 //   ・この版のものがまだ全部は入っていないとき（はじめて入れた端末など）は、通信できるときに自動で取る（fill → onFill＝portal/device.js の downloadAll）。
 //     全部入った版は updFull に覚える。前の「全部まとめてダウンロード」のスイッチ（updApps）はなくした＝いつも全部
 //   ・別のタブで「更新する」を押したとき：開いたままの古い画面が、新しい版のファイルを混ぜて読まないように onSwap（boot.js が次の画面の前に読みなおす）
+// ★★ 2026-12-15 ご指摘「更新するを押す前にダウンロードが始まっている」：新しい版は、知らせる（avail）だけ。
+//   「更新する」＝beginUpdate()：箱 x2-go に go を書いて新しい sw.js を取りに行く → SW が全部受け取る（進みは info().inst）→ 終わったらすぐ入れかわって読みなおす。
+//   go が無いあいだに始まった受け取りは、SW が何も取らずにやめる（'install' held）。この画面は start で aware を書く（sw.js の頭）
 import { BUILD } from './config.js';
 import * as power from './power.js';
 import * as store from './store.js';
@@ -32,6 +35,8 @@ let failed = false;
 let inst = null;     // 新しい版の受け取りの進み { done, total, bytes, all }
 let stopped = false; // 受け取りが途中で止まった（続きを待っている）
 let retry = 0;
+let avail = null;    // ★ 2026-12-15 配っている新しい版（まだ受け取っていない）
+let failN = 0;       // 「更新する」のあと、受け取れなかった回数（画面に「もう一度」を出す）
 const subs = new Set();
 const emit = () => { for (const fn of subs) { try { fn(); } catch (e) { console.error(e); } } };
 
@@ -44,6 +49,7 @@ export function info() {
     enabled: enabled(), dev: BUILD === 'dev', ready: !!reg, build: BUILD,
     waiting: !!(reg && reg.waiting && navigator.serviceWorker.controller),
     installing: !!(reg && reg.installing && navigator.serviceWorker.controller), inst, stopped, checking, failed, lastOk,
+    avail, going: want, failN,   // ★ 2026-12-15 avail＝新しい版（まだ受け取っていない）・going＝「更新する」を押した
   };
 }
 export function onState(fn) { subs.add(fn); return () => subs.delete(fn); }
@@ -66,10 +72,18 @@ export function start(onUpdate, { onFill, onResume, onSwap } = {}) {
     if (!d.x2sw) return;
     if (d.t === 'stale') { checkLatest(); return; }   // この版のファイルを取りに行ったら、サーバーはもう新しい版だった
     if (d.t !== 'install') return;
+    if (d.held) {   // ★ 新しい版がある（「更新する」を待っている）
+      inst = null;
+      if (d.build && d.build !== BUILD) avail = d.build;
+      ready();
+      return;
+    }
     inst = d.fail ? null : { done: d.done, total: d.total, bytes: d.bytes, all: d.all };
+    if (d.fail && want) failN++;
     if (!d.fail) stopped = false;
     emit();
   });
+  markAware();
   sw.register('sw.js').then((r) => {
     reg = r;
     onUpd = onUpdate;
@@ -126,7 +140,7 @@ export async function checkNow() {
   }
 }
 
-/** 待っている新しい版に入れかえて読みなおす（「更新する」）。全部もう入っているので、すぐ終わる */
+/** 待っている新しい版に入れかえて読みなおす。全部もう入っているので、すぐ終わる */
 export function applyUpdate() {
   if (!reg || !reg.waiting) return false;
   want = true;
@@ -135,25 +149,55 @@ export function applyUpdate() {
   return true;
 }
 
+/** ★ 2026-12-15 この画面は「更新するを押してから受け取る」決まりを知っている（sw.js の goOk） */
+const GO_BOX = 'x2-go';
+const goKey = (k) => new URL(k, new URL('./', location.href)).href;
+function markAware() {
+  if (!('caches' in self)) return;
+  caches.open(GO_BOX).then((c) => c.put(goKey('__x2aware'), new Response('1'))).catch(() => {});
+}
+/** ★ 2026-12-15 「更新する」：新しい版の受け取りを始める（もう全部そろって待っていれば、すぐ入れかわる）。始められたら true */
+export async function beginUpdate() {
+  if (!reg) return false;
+  if (reg.waiting) return applyUpdate();
+  want = true;
+  stopped = false;
+  retry = 0;
+  failN = 0;
+  inst = inst || { done: 0, total: 0, bytes: 0, all: 0 };
+  emit();
+  try { await caches.open(GO_BOX).then((c) => c.put(goKey('__x2go'), new Response(String(Date.now())))); } catch (e) { /* 古いブラウザ：SW は aware も読めない＝前のとおり受け取る */ }
+  if (reg.installing) { watch(reg.installing); return true; }
+  const ok = await checkNow();
+  if (reg.installing) watch(reg.installing);
+  else if (reg.waiting) ready();
+  else if (!ok) { inst = null; failN++; emit(); }
+  return ok;
+}
+
 /** ★ 2026-12-02 夜：配っている版と比べる。通信できて、この版とちがう版が配られていれば、新しい版の受け取りを始めて（待っている版が古いときも取り直す）
  *  その版の名前を返す。同じ・読めない・通信できない＝null */
 export async function checkLatest() {
   if (!enabled() || navigator.onLine === false) return null;
   const v = await latest();
   if (!v || !v.build || v.build === BUILD) return null;
+  avail = v.build;   // ★ 2026-12-15 知らせるだけ（受け取りは「更新する」のあと＝beginUpdate）
   if (reg) {
     if (reg.installing) watch(reg.installing);   // 受け取り中＝終わったら聞く
-    else checkNow();                              // 待っている版が古いときも、新しいほうを取り直す
-    ready();                                      // もう待っている版があれば、すぐ聞く
+    else if (want) checkNow();                    // 「更新する」のあと：新しいほうを取りに行く
+    ready();                                      // 新しい版がある・待っている版があれば、すぐ聞く
   }
   return v.build;
 }
 
-/** 待っている新しい版があれば知らせる（start の onUpdate）。何度呼んでもよい（聞くかどうかは boot.js の showUpdate が決める） */
+/** 新しい版がある・全部そろって待っていれば知らせる（start の onUpdate）。何度呼んでもよい（聞くかどうかは boot.js の showUpdate が決める）
+ *  ★ 2026-12-15 「更新する」を押したあとに全部そろったら、聞かずにすぐ入れかわる */
 function ready() {
   emit();
-  if (!reg || !reg.waiting || !navigator.serviceWorker.controller || !onUpd) return;
-  onUpd(applyUpdate);
+  if (!reg || !navigator.serviceWorker.controller) return;
+  if (want && reg.waiting) { applyUpdate(); return; }
+  if (!onUpd || want || !(reg.waiting || avail)) return;
+  onUpd(beginUpdate);
 }
 /** 受け取り中の新しい版に耳をつける（受け取り終わったら ready・途中で止まったら again）。同じものに2回つけない */
 const watched = new WeakSet();
@@ -166,7 +210,7 @@ function watch(w) {
     st = w.state;
     if (st !== 'installing') inst = null;
     if (st === 'installed') { retry = 0; stopped = false; ready(); return; }
-    if (st === 'redundant' && was === 'installing' && navigator.serviceWorker.controller) again();
+    if (st === 'redundant' && was === 'installing' && navigator.serviceWorker.controller && want) again();   // ★ 押す前（held）はやり直さない
     emit();
   });
 }

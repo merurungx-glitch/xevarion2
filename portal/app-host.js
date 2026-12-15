@@ -78,6 +78,8 @@ export async function mount(el, { params, go }) {
     lastDone = Date.now();
     bond.appPlayed();
     cheer('done');
+    // ★ 2026-12-15 イベントのコイン（アプリで遊ぶ・1日の上限まで）
+    import('../core/event.js').then((ev) => { const n = ev.appPlayed(); if (n) import('../ui/toast.js').then((m) => m.toast(`${ev.active()?.coin || 'コイン'} +${n}`)); }).catch(() => {});
   };
   // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex・lexPhy・lexEng・lexJpn の days[今日] の合計＝ミッションと同じ数え方）
   let offLex = null;

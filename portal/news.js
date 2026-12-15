@@ -33,13 +33,14 @@ addWords({
   'news.act.mail': 'メールを見る',
   'news.act.profile': 'ID カードを見る',
   'news.act.shop': 'ショップを見る',
+  'news.act.event': 'イベントを見る',
 });
 
 store.define('newsRemote', { scope: 'device', sync: false }); // ②の写し（この端末だけ）
 
 export const TABS = ['news', 'update'];   // 中身の種類＝この板のタブ（★ 2026-12-01 'dev' 開発メモはやめた＝出さない）
 const BOARD = TABS;
-const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install', 'mail', 'profile', 'shop'];   // ★ 2026-12-01 profile＝ID カード（プロフィール）   // install＝アプリとして入れる（2026-11-28）・mail＝メール（2026-11-30 誕生日）
+const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install', 'mail', 'profile', 'shop', 'event'];   // ★ 2026-12-15 event＝月替わりのイベント（#/event）   // ★ 2026-12-01 profile＝ID カード（プロフィール）   // install＝アプリとして入れる（2026-11-28）・mail＝メール（2026-11-30 誕生日）
 const subs = new Set();
 let remote = null;
 let lastFetch = 0;
@@ -159,7 +160,7 @@ export async function openNews(tab = 'news') {
     else if (a === 'veteran') import('./veteran.js').then((m) => m.openVeteran());
     else if (a === 'install') import('./install.js').then((m) => m.openInstall());
     else if (a === 'mail') import('./mail.js').then((m) => m.openMail());
-    else if (a === 'profile' || a === 'shop') { sheet.close(null); router.go(a); }
+    else if (a === 'profile' || a === 'shop' || a === 'event') { sheet.close(null); router.go(a); }
   });
   // ②が届いたとき・特典を受け取ったときに描きなおす（読んだ印の変化では描きなおさない）
   const onItems = () => { paint(); readAll(); };

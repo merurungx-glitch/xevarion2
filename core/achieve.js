@@ -23,6 +23,7 @@ import * as bond from './bond.js';
 import { backend } from './backend/index.js';
 import './achieve-keys.js';
 import { LEX_KEYS } from './appdata.js';
+import { titles as evTitles } from './event.js';   // ★ 2026-12-15 イベントの限定の称号
 
 // ── 表 ──
 /** 段ごとのごほうび（1段目・2段目・3段目・4段目） */
@@ -204,6 +205,8 @@ export function titles() {
     out.push({ id: 'bond:' + c.id, name: `${c.name}の親友`, r: 'h', cat: 'bond', from: `${c.name}のなかよし度 Lv.10`, got: !!bond.titleOf(c.id) });
   }
   out.push({ id: 'vet', name: '初代からの仲間', r: 'v', cat: 'vet', from: 'はじまり特典（初代 XEVARION のアカウント）を受け取る', got: !!vet.mark() });
+  // ★ 2026-12-15 イベントの限定の称号（core/event.js）
+  for (const x of evTitles()) out.push({ id: x.id, name: x.name, r: 'e', cat: 'event', from: x.from, got: x.got });
   return out;
 }
 export const titleById = (id) => (id ? titles().find((x) => x.id === id) || null : null);

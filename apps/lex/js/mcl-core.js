@@ -89,8 +89,9 @@
 
   /* ── XEVA ── */
   /* ★ II：イベントの倍率は無い（いつも 1）。残高は II のお財布 */
-  function mult() { return 1; }
-  function evName() { return ""; }
+  /* ★ 2026-12-15 II の月替わりのイベント（Starlit Christmas など）のあいだは XEVA の倍率（X2.event.lexMul・ふだんは 1） */
+  function mult() { try { return (window.X2 && window.X2.event && window.X2.event.lexMul()) || 1; } catch (e) { return 1; } }
+  function evName() { try { var i = window.X2 && window.X2.event && window.X2.event.info(); return i ? i.name : ""; } catch (e) { return ""; } }
   function balance() { try { return window.X2 ? (window.X2.wallet().xeva || 0) : 0; } catch (e) { return 0; } }
   /* ごほうびの印 mark が無ければ付けて XEVA を渡す。戻り値＝渡した XEVA（倍率込み） */
   function earnOnce(s, mark, base, msg) {

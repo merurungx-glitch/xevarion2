@@ -58,6 +58,7 @@
   .ch-tags { position: absolute; right: 8px; top: 8px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   .ch-tags em { padding: 2px 8px; border-radius: 99px; background: var(--grad-btn); color: #fff; font-size: 10.5px; font-weight: 900; font-style: normal; box-shadow: 0 2px 6px rgba(90, 80, 200, .3); }
   .ch-tags em.ic { background: rgba(255, 255, 255, .94); color: #4b3fb8; }
+  .ch-tags em.lvb { font: italic 800 10px/1.6 var(--font-en); letter-spacing: .12em; background: linear-gradient(90deg, #ff79b0, #8a7bff); }   /* ★ 2026-12-15 LIVE β がある子（完凸で動く） */
   .ch-card .inf { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px 12px; }
   .ch-card .inf b { font-size: 17px; font-weight: 900; letter-spacing: .04em; line-height: 1.25; }
   .ch-card .inf small { font: 800 12.5px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .18em; color: var(--accent); }
@@ -69,7 +70,11 @@
     .ch-list { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); padding: 0 22px 30px; }
   }
   .ch-det-art { --c: var(--accent); position: relative; height: min(62vh, 680px); flex: none; overflow: hidden; background: color-mix(in srgb, var(--c) 22%, #fff); }
-  .ch-det-art.flare { --c: var(--flare); } .ch-det-art.tide { --c: var(--tide); } .ch-det-art.terra { --c: var(--terra); } .ch-det-art.nova { --c: var(--nova); } .ch-det-art.void { --c: var(--void); }
+  .ch-det-art.flare, .ch-edge.flare { --c: var(--flare); } .ch-det-art.tide, .ch-edge.tide { --c: var(--tide); } .ch-det-art.terra, .ch-edge.terra { --c: var(--terra); } .ch-det-art.nova, .ch-edge.nova { --c: var(--nova); } .ch-det-art.void, .ch-edge.void { --c: var(--void); }
+  /* ★ 2026-12-15 ご指摘（iPhone）「キャラ詳細の絵の上がぼやけて、キャラが半分くらい隠れる」：iOS 26〜 のホーム画面アプリは、画面の上 約40pt を OS がぼかす（スクロールエッジ効果）。
+     WebKit は、上のまん中に幅いっぱいの fixed／sticky の1色・不透明の箱（高さ 10px より大きい）があると、ぼかさずにその色をのばす（初代で調べたこと）。
+     → 時計の帯（safe-area・無くても 12px）を、絵と同じ色の1色の箱にして上に貼りつける。絵はその下から始まる（キャラの顔がぼかしにかからない） */
+  .ch-edge { --c: var(--accent); position: sticky; top: 0; z-index: 4; height: max(var(--st, 0px), 12px); background: #eef0ff; background: color-mix(in srgb, var(--c) 22%, #fff); }
   .ch-det-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; }
   .ch-det-art .no { filter: grayscale(1) brightness(.92); opacity: .55; }
   @media (min-width: 760px) { .ch-det-art:not(.wd) img { left: 50%; width: min(100%, 560px); translate: -50% 0; } }

@@ -19,6 +19,7 @@ import './veteran.js'; // はじまり特典の記録（vet＝プロフィール
 import './mail.js';    // メール・コードの受け取った印（mailgot・codegot）も同じく
 import './bond-keys.js'; // ★ 2026-11-30 段階3：なかよし度・誕生日（bond・bondDay・bondGot・bday）も同じく（決まりとセリフの bond.js はホームなどを開いたときに読む）
 import './achieve-keys.js'; // ★ 2026-12-01 段階4：称号と実績（achGot・myTitle・recMax・recN）も同じく（実績の表の achieve.js はメニューなどを開いたときに読む）
+import './event.js';       // ★ 2026-12-15 月替わりのイベント（evCoin・evGot・iconFr）も同じく（画面は portal/event.js）
 import { toast } from '../ui/toast.js';
 import { fmt } from '../ui/dom.js';
 import * as swc from './swc.js';
@@ -93,6 +94,7 @@ party.onGift(({ sum, apps }) => {
 // ★ 2026-12-02 夜 ご指定「起動時に、オンラインで最新でないときは更新の表示を毎度」：タイトルでも聞く（起動ロゴと絵が出てから）・
 //   「あとで」のあとも、ひらき直したら（1分以上裏にいて戻ったら・swc の onResume）また聞く。前は「あとで」でその起動中はもう聞かなかった
 // ★★ 2026-12-09 ご指定「オンラインのときに、全部ダウンロードする形に」：新しい版は全部受け取ってから聞く（sw.js・swc.js）＝前のスイッチはなくした
+// ★★ 2026-12-15 ご指摘「更新するを押す前にダウンロードが始まっている」：新しい版は知らせるだけ。「更新する」を押してからダウンロード（進みの板）→ 終わったら自動で入れかわる（swc.beginUpdate・device.js の openProgress）
 let updGo = null;
 let updAsked = false;
 function showUpdate() {

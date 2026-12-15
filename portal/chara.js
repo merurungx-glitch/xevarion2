@@ -164,7 +164,7 @@ function list(el, go) {
         <div class="pic${chara.isMax(c.id) ? ' p-mx x-fx' : ''}"><img class="x-sk" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async" loading="lazy">
           <i class="ch-no">${t('chara.no', { n: c.no })}</i><span class="ch-elm">${ico(c.el)}</span>
           ${own ? '' : `<span class="ch-lock">${ico('lock')}</span>`}${bond.isBirthday(c.id) ? '<i class="ch-cake" role="img" aria-label="誕生日">🎂</i>' : ''}
-          <span class="ch-tags">${sl ? `<em>${slotTag(sl)}</em>` : ''}${own && icon === c.id ? `<em class="ic">${t('chara.iconOn')}</em>` : ''}</span></div>
+          <span class="ch-tags">${sl ? `<em>${slotTag(sl)}</em>` : ''}${own && icon === c.id ? `<em class="ic">${t('chara.iconOn')}</em>` : ''}${chara.LIVE_BETA.has(c.id) ? '<em class="lvb">LIVE β</em>' : ''}</span></div>
         <div class="inf"><small>${c.en}</small><b>${esc(c.name)}</b>
           <div class="row">${own ? pips(chara.awk(c.id)) : ''}<span class="x-chip">${stateOf(c.id)}</span></div></div>
       </button>`;
@@ -200,7 +200,8 @@ function detail(el, id, go) {
   const c = chara.byId(id);
   el.innerHTML = `
     <button type="button" class="ch-back" data-act="back" aria-label="${t('btn.back')}">${ico('back')}</button>
-    <div class="p-body x-scroll"><div class="ch-det-art ${c.el}"></div><div class="ch-det"></div></div>`;
+    <div class="p-body x-scroll"><div class="ch-edge ${c.el}" aria-hidden="true"></div><div class="ch-det-art ${c.el}"></div><div class="ch-det"></div></div>`;
+  // ★ 2026-12-15 ご指摘（iPhone）「キャラ詳細の絵の上がぼやけて、キャラが半分くらい隠れる」→ .ch-edge（chara.css）
   const artEl = el.querySelector('.ch-det-art');
   const det = el.querySelector('.ch-det');
   const paint = () => {

@@ -20,7 +20,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/cadenza.css?v=9">
+<!-- ★ 2026-12-15 ご指定「英語だけ変える」：英字（A〜Z・a〜z・!）だけクラシカルな Cinzel（text= で英字だけの字体＝数字と日本語は丸い文字のまま） -->
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz%21&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/cadenza.css?v=14">
 </head>
 <body>
 <!-- ══════════════════════════════════════════════════════════════
@@ -42,13 +44,15 @@
   <div class="tt-btns">
     <button class="btn-gold big" data-a="play"><span>あそぶ</span></button>
     <button class="btn-sub" data-a="howto">あそび方</button>
+    <div class="tt-snd"><button id="ttBgm" data-a="bgm">BGM <b>ON</b></button><button id="ttSnd" data-a="snd">効果音 <b>ON</b></button></div>
+    <p class="tt-need" id="ttNeed" hidden></p>
   </div>
 </section>
 
 <!-- ステージ -->
 <section id="stage" class="scr">
   <header class="hd">
-    <button class="hd-dia" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="hd-dia" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M17.5 5l-7 7 7 7"/></svg></button>
     <h1>ステージ</h1>
     <span></span>
   </header>
@@ -58,7 +62,7 @@
 <!-- 編成 -->
 <section id="party" class="scr">
   <header class="hd">
-    <button class="hd-dia" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="hd-dia" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M17.5 5l-7 7 7 7"/></svg></button>
     <div class="pt-ttl"><h1 id="ptName"></h1><span class="pill" id="ptRec"></span></div>
     <span></span>
   </header>
@@ -70,11 +74,13 @@
       <div class="pt-hint" id="ptHint"></div>
     </div>
     <div class="pt-roster">
-      <div class="pt-rh"><b>♪ 所持キャラ</b><small>押すと編成に入れる／外す・カードを押すとくわしく</small></div>
+      <div class="pt-rh"><b>♪ 所持キャラ <small id="ptCount"></small></b><button class="pt-view" id="ptView" data-a="view"></button></div>
+      <p class="pt-rs">押すと編成に入れる／外す・長押し（または左上の i）でくわしく</p>
+      <p class="pt-lack" id="ptLack" hidden></p>
       <div class="pt-grid" id="ptGrid"></div>
     </div>
   </div>
-  <div class="pt-foot"><button class="btn-gold big" data-a="go" id="ptGo"><span>演奏開始</span></button></div>
+  <div class="pt-foot"><button class="btn-gold big" data-a="go" id="ptGo"><span id="ptGoT">演奏開始</span></button></div>
 </section>
 
 <!-- 戦闘 -->
@@ -93,6 +99,11 @@
       <div class="bt-cut" id="btCut"><img alt=""><div><small></small><b></b></div></div>
       <div class="bt-help" id="btHelp">引っぱって、はなす</div>
     </div>
+  </div>
+  <!-- ★ 12-15 みんなの HP（1つ）と、いま効いている強化 -->
+  <div class="bt-stat">
+    <div class="bt-hp" id="btHp"><i>HP</i><div><b id="btHpBar"></b><span id="btHpNum"></span></div></div>
+    <div class="bt-buffs" id="btBuffs"></div>
   </div>
   <footer class="bt-hud">
     <div class="bt-faces" id="btFaces"></div>
@@ -115,13 +126,13 @@
 <div class="sh" id="sheet" aria-hidden="true"><div class="sh-box scroll" id="shBox"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/data.js?v=9"></script>
-<script src="js/save.js?v=9"></script>
-<script src="js/sound.js?v=9"></script>
-<script src="js/battle.js?v=9"></script>
-<script src="js/draw.js?v=9"></script>
-<script src="js/hud.js?v=9"></script>
-<script src="js/screens.js?v=9"></script>
-<script src="js/main.js?v=9"></script>
+<script src="js/data.js?v=14"></script>
+<script src="js/save.js?v=14"></script>
+<script src="js/sound.js?v=14"></script>
+<script src="js/battle.js?v=14"></script>
+<script src="js/draw.js?v=14"></script>
+<script src="js/hud.js?v=14"></script>
+<script src="js/screens.js?v=14"></script>
+<script src="js/main.js?v=14"></script>
 </body>
 </html>

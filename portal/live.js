@@ -41,7 +41,8 @@ function bustW(x, y, b) {
   return w;
 }
 const loadImg = (src) => new Promise((ok, ng) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ng; i.src = src; });
-const RICH = new Set(['miduki']);   // ★ 2026-12-14 新しいエンジン（portal/live-miduki.js）で動かす子
+// ★ 2026-12-14 新しいエンジンで動かす子（★ 2026-12-15 美月（クリスマス）も）。使うかどうか（完凸・ロビー設定）は呼ぶ側が opts.rich で決める（chara.liveBetaOk）
+const RICH = { miduki: () => import('./live-miduki.js'), 'miduki-xmas': () => import('./live-miduki-xmas.js') };
 const IDLE_MS = 3 * 60000;   // さわらないで動かしつづける長さ（★ 2026-11-30 1分 → 3分）
 const reduced = () => { try { return power.shortFx() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
@@ -598,7 +599,7 @@ export function mountLive(stage, id, opts = {}) {
   if (!RIGS[id]) return null;
   const L = new Live(stage, id, opts);
   // ★ 2026-12-14 美月は新しいエンジン（LIVE β）。opts.rich === false ならいままでの動き
-  if (RICH.has(id) && opts.rich !== false) L.richP = import('./live-miduki.js').catch((e) => { console.warn('live: 新しい動きを読めませんでした', e); return null; });
+  if (RICH[id] && opts.rich !== false) L.richP = RICH[id]().catch((e) => { console.warn('live: 新しい動きを読めませんでした', e); return null; });
   // GL が失われた（iPhone で裏にいるあいだ・GL の数の上限など）ときは、また見えたときに3回まで動かし直す（そのあいだは止めた絵）
   const retry = () => { if (!L.dead && !L.on && L.lost && L.lost <= 3 && power.profile().lobbyMotion) L.start(); };
   // ★ 2026-12-01 ③：見えなくなったら・裏に回ったら、すぐ止めた絵に（もどったら、確かめてから canvas）

@@ -23,12 +23,21 @@ import { showLoading } from '../ui/loading.js';
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
-  'upd.title': '新しい版の準備ができました',
-  'upd.body': '新しい版のダウンロードが、全部終わりました。更新すると、最新の XEVARION II になります（数秒で終わります）。',
-  'upd.note': 'アプリも公式サイトもキャラの絵も、全部入っています。更新のあと、電波がなくても使えます。',
+  'upd.title': '新しい版があります',
+  'upd.titleReady': '新しい版の準備ができました',
+  'upd.body': '「更新する」を押すと、新しい版をダウンロードしてから入れかわります。終わると自動で読みなおします。',
+  'upd.bodyReady': '新しい版のダウンロードは、もう終わっています。更新すると、最新の XEVARION II になります（数秒で終わります）。',
+  'upd.note': 'アプリも公式サイトもキャラの絵も、全部ダウンロードします。更新のあと、電波がなくても使えます。電波のよいところでどうぞ。',
   'upd.go': '更新する',
   'upd.later': 'あとで',
   'upd.inst': '新しい版をダウンロード中',
+  'upd.dlTitle': '新しい版をダウンロードしています',
+  'upd.dlBody': '終わると自動で読みなおして、新しい版になります。このまましばらくお待ちください。',
+  'upd.dlP': '{p}%（{a} / {b}）',
+  'upd.dlStart': 'ダウンロードを始めています…',
+  'upd.dlSwap': '入れかえています…',
+  'upd.dlFailB': 'ダウンロードできませんでした。電波のよいところで、もう一度ためしてください（いまの版はそのまま使えます）。',
+  'upd.retry': 'もう一度',
   'upd.dlBusy': 'ダウンロード中：{name}',
   'upd.dlDone': '全部入りました（電波がなくても使えます）',
   'upd.dlFail': 'ダウンロードできなかったものがあります（押して、もう一度）',
@@ -47,7 +56,7 @@ addWords({
   'dv.st.offline': '通信できないので確かめられません',
   'dv.st.dev': '手元の試験モード（直したものがいつもそのまま出ます）',
   'dv.st.none': 'このブラウザは、更新とオフラインのしくみ（Service Worker）が使えません',
-  'dv.st.behind': '新しい版 {b} があります。もう少しで受け取ります',
+  'dv.st.behind': '新しい版 {b} があります。「更新する」を押すと、ダウンロードして入れかわります',
   'dv.go': '更新する',
   'dv.app': 'アプリとして',
   'dv.appOn': 'ホーム画面から開いています',
@@ -181,19 +190,56 @@ export function watchInstall() {
   draw();
 }
 
-/** 「新しい版の準備ができました」の板（更新する／あとで）。★ 2026-12-09：もう全部入っている（選ぶものはない） */
+/** 「新しい版があります」の板（更新する／あとで）。
+ *  ★ 2026-12-15 ご指摘「更新するを押す前にダウンロードが始まっている」：知らせるだけ。押してからダウンロード（進みの板）→ 終わったら自動で入れかわる */
 const CSS = 'portal/device.css';   // 2つの板の見た目（起動では読まない・2026-12-03）
 let updOpen = null;
+let dlOpen = null;
 function go() {
-  const L = showLoading({ delay: 0 });
-  if (!swc.applyUpdate()) L.done();
+  if (swc.info().waiting) {   // もう全部そろっている（別のタブで受け取った など）
+    const L = showLoading({ delay: 0 });
+    if (!swc.applyUpdate()) L.done();
+    return;
+  }
+  openProgress();
+  swc.beginUpdate();
+}
+/** 「更新する」のあとの進みの板（とじられない・失敗したら「もう一度」「あとで」） */
+async function openProgress() {
+  await loadCSS(CSS);
+  if (dlOpen) return dlOpen;
+  const body = () => {
+    const I = swc.info();
+    if (I.failN > 0 && !I.inst) return `<p class="dv-upb">${t('upd.dlFailB')}</p>`;
+    const p = I.inst && I.inst.all ? I.inst.bytes / I.inst.all : I.inst && I.inst.total ? I.inst.done / I.inst.total : 0;
+    const msg = I.waiting ? t('upd.dlSwap') : I.inst && I.inst.all ? t('upd.dlP', { p: Math.floor(p * 100), a: size(I.inst.bytes), b: size(I.inst.all) }) : t('upd.dlStart');
+    return `<p class="dv-upb">${t('upd.dlBody')}</p><div class="dv-upg"><i class="dv-bar"><i style="width:${Math.round(p * 100)}%"></i></i><small>${msg}</small></div>`;
+  };
+  dlOpen = openSheet({ title: t('upd.dlTitle'), body: body(), dismiss: false });
+  const s = dlOpen;
+  const el = s.el.querySelector('.x-sheet-b');
+  const paint = () => {
+    const I = swc.info();
+    el.innerHTML = body();
+    if (I.failN > 0 && !I.inst) el.insertAdjacentHTML('beforeend', `<div class="dv-upbtn"><button type="button" class="x-btn secondary" data-up="later">${t('upd.later')}</button><button type="button" class="x-btn primary" data-up="retry">${t('upd.retry')}</button></div>`);
+  };
+  const off = swc.onState(paint);
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-up]');
+    if (!b) return;
+    if (b.dataset.up === 'retry') { swc.beginUpdate(); paint(); }
+    if (b.dataset.up === 'later') s.close(false);
+  });
+  s.closed.then(() => { off(); dlOpen = null; });
+  return s;
 }
 export async function openUpdate() {
   await loadCSS(CSS);
-  if (updOpen) return updOpen;
+  if (updOpen || dlOpen) return updOpen || dlOpen;
+  const ready = swc.info().waiting;
   updOpen = openSheet({
-    title: t('upd.title'),
-    body: `<p class="dv-upb">${t('upd.body')}</p><p class="dv-upn">${ico('check')}<span>${t('upd.note')}</span></p>`,
+    title: t(ready ? 'upd.titleReady' : 'upd.title'),
+    body: `<p class="dv-upb">${t(ready ? 'upd.bodyReady' : 'upd.body')}</p><p class="dv-upn">${ico('check')}<span>${t('upd.note')}</span></p>`,
     actions: [{ label: t('upd.later'), kind: 'secondary', value: false }, { label: t('upd.go'), kind: 'primary', value: true }],
   });
   const s = updOpen;
@@ -246,7 +292,7 @@ export async function openDevice() {
         <div><small>${t('dv.latest')}</small><b>${I.dev ? '—' : latest ? esc(latest.build) : latestTried ? '—' : '…'}</b><span>${latest && latest.at ? esc(String(latest.at).slice(0, 16).replace('T', ' ')) : ''}</span></div>
       </div>
       <p class="dv-st ${cls}">${ico(icon)}<span>${msg}</span></p>
-      ${I.waiting ? `<button type="button" class="x-btn primary block" data-dv="apply">${ico('sync')}${t('dv.go')}</button>` : ''}
+      ${I.waiting || (!I.dev && I.enabled && !I.inst && !I.installing && (I.avail || (latest && newer(latest.build, BUILD)))) ? `<button type="button" class="x-btn primary block" data-dv="apply">${ico('sync')}${t('dv.go')}</button>` : ''}
       ${I.enabled && !I.dev ? `<button type="button" class="x-btn secondary block small" data-dv="check" ${I.checking ? 'disabled' : ''}>${I.checking ? t('dv.checking') : t('dv.check')}</button>
         ${I.lastOk ? `<p class="mn-note">${t('dv.checked', { t: hhmm(I.lastOk) })}</p>` : ''}` : ''}
     </div>`;

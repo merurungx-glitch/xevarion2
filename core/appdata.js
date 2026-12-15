@@ -1,14 +1,14 @@
 // XEVARION II — アプリが持つ、アカウントごとの同期する記録（アプリは橋の X2.appData で使う）
 //
-// ・MagiLex の学習の記録（lex）と MagiDerby の馬券の記録（derby）。合わせ方は merge.js の lex・derby
-//   （lex＝問題ごと・印ごと／derby＝馬券ごと。2台で別々に使っても消えない）
+// ・MagiLex の学習の記録（lex）と MagiDerby の馬券の記録（derby）・★ 2026-12-15 MagiCadenza の記録（cadenza）。合わせ方は merge.js の lex・derby・cadenza
+//   （lex＝問題ごと・印ごと／derby＝馬券ごと／cadenza＝キャラの Lv・ステージの星ごと。2台で別々に使っても消えない）
 // ・クラウドは users/<uid>/data/<キー>（ルールはほかの記録と同じ）。手元は x2.u.<uid>.<キー>
 // ・アプリとは JSON の文字でやりとりする（iframe の中のオブジェクトと親のオブジェクトを混ぜない）
 // ・RAW のキーは、中身を JSON の文字のまま持つ（Firebase は配列を {0:…} にしたり空の配列を消したりする → 馬券の買い目が崩れない）
 // ★ 起動のとき（boot.js）に読みこむ：同期の最初の読みこみより前にキーを登録しておかないと、新しい端末でクラウドの記録が入らない
 import * as store from './store.js';
 
-const DATA = { lex: 'lex', derby: 'derby' }; // アプリの id → 記録のキー
+const DATA = { lex: 'lex', derby: 'derby', cadenza: 'cadenza' }; // アプリの id → 記録のキー
 // ★ 2026-12-03 MagiLex の科目ごとの記録（化学＝lex のまま・物理＝lexPhy・2026-12-07 英語＝lexEng・2026-12-14 国語＝lexJpn）。アプリは X2.appData.sub('phy') で使う
 const SUB = { lex: { phy: 'lexPhy', eng: 'lexEng', jpn: 'lexJpn' } };
 export const LEX_KEYS = ['lex', 'lexPhy', 'lexEng', 'lexJpn'];   // MagiLex の記録ぜんぶ（ミッション・実績・なかよし度は科目の合計で数える）
@@ -18,6 +18,7 @@ store.define('lexPhy', { kind: 'lex', def: null });
 store.define('lexEng', { kind: 'lex', def: null });
 store.define('lexJpn', { kind: 'lex', def: null });   // ★ 2026-12-14 国語
 store.define('derby', { kind: 'derby', def: null });
+store.define('cadenza', { kind: 'cadenza', def: null });   // ★ 2026-12-15 MagiCadenza（Lv・星・星のごほうび・編成）
 
 export const keyOf = (appId, sub) => (sub ? (SUB[appId] && SUB[appId][sub]) || null : DATA[appId] || null);
 

@@ -88,6 +88,7 @@
   .pf-tl.r-g { --c1: #c88a12; --c2: #f6cf5c; }
   .pf-tl.r-r { background: linear-gradient(110deg, #22c8ff, #3a6bff 35%, #9a3dff 68%, #e35bff); }
   .pf-tl.r-h { --c1: #ff8cc0; --c2: #ff4f93; }
+  .pf-tl.r-e { --c1: #8a1c2f; --c2: #d4394f; color: #fff; }   /* ★ 2026-12-15 イベントの限定の称号 */
   .pf-tl.r-v { --c1: #26305c; --c2: #3d4f99; color: #ffd970; }
   .pf-tl.mini { padding: 3px 9px; border-radius: 8px; font-size: 11.5px; max-width: 100%; }
   .pf-tl.big { padding: 8px 14px; font-size: 15px; }

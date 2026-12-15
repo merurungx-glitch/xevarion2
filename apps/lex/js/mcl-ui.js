@@ -27,6 +27,18 @@
   const SJL = window.MCL_SUBJ ? window.MCL_SUBJ.LIST : [SJ];
   const sjIc = (s) => SJ_IC[s.id] || ic("bookq");
   const sjNew = (s) => s !== SJ && window.MCL_SUBJ && !window.MCL_SUBJ.started(s);
+  /* ★ 2026-12-15 ご指定「MagiLex 内でもイベントバナーを表示してボーナスをわかりやすく」：II の月替わりのイベント（X2.event）のあいだ、ホームのいちばん上にバナー＋「XEVA 2倍」。押すとポータルのイベントの画面へ */
+  function evBanner() {
+    let i = null;
+    try { i = window.X2 && window.X2.event && window.X2.event.info(); } catch (e) { i = null; }
+    const m = M.mult();
+    if (!i || m <= 1) return "";
+    const d = new Date(i.end + 9 * 3600e3);
+    const end = (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+    return '<button class="evbn" data-a="evOpen" aria-label="' + esc(i.name) + '：XEVA ' + m + '倍（イベントの画面を開く）">' +
+      '<img src="' + esc(i.banner) + '" srcset="' + esc(i.banner) + " 600w, " + esc(i.bannerBig) + ' 1200w" sizes="(min-width: 700px) 640px, 100vw" alt="" decoding="async">' +
+      '<span class="evbn-x"><b>XEVA <em>' + m + "</em>倍</b><small>イベント中・" + end + " まで</small></span></button>";
+  }
   function sjBar() {
     if (SJL.length < 2) return "";
     return '<nav class="sjbar" aria-label="科目">' + SJL.map((s) => '<button class="sj' + (s === SJ ? " on" : "") + '" data-a="subj" data-v="' + s.id + '" style="--c:' + s.c + '"' + (s === SJ ? ' aria-current="true"' : "") + ">" +
@@ -409,6 +421,8 @@
       '<div class="lvl"><span class="lv-b">Lv.' + lv.lv + "</span><b>" + lv.title + '</b></div><div class="xpbar"><i style="width:' + (lv.cur / lv.need * 100).toFixed(1) + '%"></i></div><small class="xp-t">次のレベルまで ' + (lv.need - lv.cur) + " XP</small></div>" +
       /* ★★ 2026-10-09 ナビ（マスコット）をタップ → ナビえらび。下に小さく「ナビをかえる」 */
       '<div class="hero-m"><button class="hero-nv" data-a="navPick" aria-label="ナビゲーターをかえる">' + F.mascot(mood) + '</button><div class="bubble">' + msg + '</div><button class="nv-chg" data-a="navPick">' + ic("spark") + "ナビをかえる</button></div></section>" +
+      /* ★ 2026-12-15 ご指定「こんばんはのブロックと UPDATE のブロックの間がいい」：イベントのバナー（XEVA 2倍） */
+      evBanner() +
       /* ★★ 2026-12-02 夜 あそんで覚える（スコアアタック・ビンゴ）をナビの段のすぐ下に */
       playHub() +
       '<section class="today">' +
@@ -2021,6 +2035,7 @@
     home: () => { if (window.X2) window.X2.exit(); },   /* ★ II：左上「XEVARION II」でもどる */
     /* ★★ 2026-10-09 ナビゲーター */
     navPick: () => openNavPicker(),
+    evOpen: () => { try { if (window.X2) window.X2.go("event"); } catch (e) {} },   /* ★ 2026-12-15 イベントのバナー → ポータルのイベントの画面 */
     subjPick: () => openSubjPicker(),
     subj: (el) => { if (!(window.MCL_SUBJ && window.MCL_SUBJ.go(el.dataset.v))) closeSheet(); },   /* ★ 2026-12-03 科目の切りかえ（読みなおす） */
     /* ★★ 2026-12-07 拡充アップデートの一覧と行き先 */

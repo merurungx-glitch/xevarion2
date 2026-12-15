@@ -10,6 +10,7 @@ export const ROUTES = {
   menu: { tab: 'menu', load: () => import('./menu.js') },
   shop: { tab: 'home', sub: true, load: () => import('./shop.js') }, // ★ 2026-12-09 ショップ（ホームから・#/shop/gold・#/shop/silver）
   lobby: { load: () => import('./lobby.js') },
+  event: { tab: 'home', sub: true, load: () => import('./event.js') }, // ★ 2026-12-15 月替わりのイベント（ホームの右の列「イベント」から）
   profile: { load: () => import('./profile.js') }, // ★ 2026-12-01 段階4：ID カード・称号と実績（#/profile・/title・/rec）
   admin: { load: () => import('./admin.js') }, // 運営の管理画面（運営のアカウントだけ・メニューの「運営」から）
   app: { app: true, load: () => import('./app-host.js') }, // #/app/<id>（アプリの窓）

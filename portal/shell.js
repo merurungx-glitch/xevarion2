@@ -115,6 +115,9 @@ function paintAva(ava) {
   const mx = chara.isMax(c.id);
   ava.classList.toggle('p-mx', mx);
   ava.classList.toggle('x-fx', mx);
+  // ★ 2026-12-15 イベントのアイコンのわく（core/event.js の iconFr）
+  const fr = store.get('iconFr');
+  ava.classList.toggle('fr-starlit', fr === 'starlit');
 }
 
 /** 数字を今の表示から to まで数えあがらせる（0.65秒・はじめ速く終わりゆっくり）。演出を短く・省電力・動きを減らすでは、すぐ */
@@ -147,7 +150,7 @@ export function bindTopbar(root) {
     paintAva(q('ava'));
   };
   paint();
-  const offs = [wallet.on(paint), chara.onChange(paint), store.on('profile', paint), account.onChange(paint), vet.onMark(paint), onAch(paint)];
+  const offs = [wallet.on(paint), chara.onChange(paint), store.on('profile', paint), account.onChange(paint), vet.onMark(paint), onAch(paint), store.on('iconFr', paint)];
   const open = () => import('./wallet-sheet.js').then((m) => m.openWallet());
   root.querySelectorAll('[data-wallet]').forEach((b) => b.addEventListener('click', open));
   root.querySelector('[data-me]')?.addEventListener('click', () => router.go('profile'));   // ★ 2026-12-01 段階4：自分の札 → プロフィール（ID カード）

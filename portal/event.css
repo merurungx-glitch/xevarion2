@@ -1,0 +1,80 @@
+/* XEVARION II — 月替わりのイベントの画面（#/event・portal/event.js）★ 2026-12-15 Starlit Christmas
+   クラスは ev- で始める。色はバナーに合わせて、夜の紺・ひいらぎの赤・星の金 */
+@layer portal {
+  .evp { --ev-red: #c8364f; --ev-gold: #e8b54a; --ev-navy: #1d2457; background: var(--page); color: var(--text); }
+  .ev-top { flex: none; position: relative; z-index: 3; display: flex; align-items: center; gap: 8px; padding: calc(var(--st) + 10px) 14px 8px; }
+  .ev-top h1 { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 24px; font-weight: 900; letter-spacing: .04em; line-height: 1.2; }
+  .ev-top h1 small { font: 800 16px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .16em; color: var(--ev-red); }
+  .ev-back { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-s); }
+  .ev-body { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 4px 14px 30px; display: flex; flex-direction: column; gap: 14px; }
+
+  .ev-hero { position: relative; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); background: var(--ev-navy); }
+  .ev-hero img { display: block; width: 100%; aspect-ratio: 1983 / 793; object-fit: cover; }
+  .ev-when { position: absolute; right: 10px; bottom: 10px; padding: 4px 12px; border-radius: 99px; background: rgba(20, 24, 70, .78); color: #fff; font-size: 12.5px; font-weight: 900; box-shadow: 0 0 0 1px rgba(232, 181, 74, .7); }
+
+  .ev-coin { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 18px; background: linear-gradient(120deg, var(--ev-navy), #343f95); color: #fff; box-shadow: var(--shadow); }
+  .ev-coin img { width: 48px; height: 48px; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
+  .ev-coin div { display: flex; flex-direction: column; line-height: 1.15; }
+  .ev-coin small { font-size: 12px; font-weight: 800; color: #ffe7a6; }
+  .ev-coin b { font: 900 28px/1.1 var(--font-en); letter-spacing: .02em; }
+  .ev-coin p { margin: 0 0 0 auto; font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, .75); }
+
+  .ev-card { padding: 14px 14px 16px; border-radius: 20px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow); }
+  .ev-h { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 12px; font-size: 17px; font-weight: 900; }
+  .ev-h small { font: 800 12.5px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .18em; color: var(--ev-red); }
+
+  /* ルーレット */
+  .ev-wheel-w { position: relative; width: min(78vw, 300px); aspect-ratio: 1; margin: 6px auto 14px; }
+  .ev-wheel { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 6px var(--ev-gold), 0 0 0 9px #fff, 0 10px 26px rgba(40, 20, 80, .35); will-change: transform; }
+  .ev-wheel::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .55) 0 .6deg, transparent .6deg 45deg); pointer-events: none; }
+  .ev-lb { position: absolute; left: 50%; top: 0; width: 0; height: 50%; transform-origin: 50% 100%; }
+  .ev-lb em { position: absolute; left: 50%; top: 12%; translate: -50% 0; font-style: normal; font: 900 13px/1 var(--font-en); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); white-space: nowrap; }
+  .ev-hub { position: absolute; left: 50%; top: 50%; width: 26%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 4px var(--ev-gold), 0 4px 10px rgba(0, 0, 0, .3); }
+  .ev-hub img { width: 82%; height: 82%; }
+  .ev-pin { position: absolute; left: 50%; top: -14px; z-index: 2; translate: -50% 0; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--ev-red); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
+  .ev-spin { display: flex; gap: 10px; justify-content: center; }
+  .ev-spin .x-btn { flex: 1; max-width: 220px; flex-direction: column; gap: 0; line-height: 1.15; height: 54px; }
+  .ev-spin .x-btn small { font-size: 11px; font-weight: 800; opacity: .8; }
+  .ev-odds { margin-top: 12px; font-size: 13px; }
+  .ev-odds summary { cursor: pointer; font-weight: 800; color: var(--text-2); }
+  .ev-odds ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+  .ev-odds li { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+  .ev-odds li em { margin-left: auto; font-style: normal; color: var(--text-3); font-family: var(--font-en); }
+
+  /* ミッション */
+  .ev-ms { display: flex; flex-direction: column; gap: 8px; }
+  .ev-m { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--line); }
+  .ev-m.rd { border-color: var(--ev-gold); background: #fffaf0; }
+  .ev-m.got { opacity: .6; }
+  .ev-m .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .ev-m b { font-size: 13.5px; font-weight: 900; }
+  .ev-m .bar { height: 7px; border-radius: 9px; background: var(--surface-2); overflow: hidden; }
+  .ev-m .bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--ev-red), var(--ev-gold)); }
+  .ev-m small { font-size: 11.5px; font-weight: 700; color: var(--text-3); }
+  .ev-m em { flex: none; font-style: normal; font-size: 11.5px; font-weight: 900; color: var(--text-3); }
+
+  /* 限定 */
+  .ev-lim-r { display: flex; align-items: center; gap: 12px; padding: 8px 2px; }
+  .ev-lim-r + .ev-lim-r { border-top: 1px dashed var(--line); }
+  .ev-lim-r p { flex: 1; margin: 0; display: flex; flex-direction: column; font-size: 13.5px; font-weight: 900; }
+  .ev-lim-r p small { font-size: 11.5px; font-weight: 700; color: var(--text-3); }
+  .ev-ttl { flex: none; padding: 3px 12px; border-radius: 99px; background: linear-gradient(120deg, #8a1c2f, #d4394f 55%, #e8b54a); color: #fff; font-size: 12.5px; font-weight: 900; }
+  .ev-fr { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 12px rgba(255, 215, 107, .75); }
+  .ev-fr img { width: 30px; height: 30px; }
+
+  .ev-lex { display: flex; align-items: center; gap: 12px; }
+  .ev-lex img { width: 52px; height: 52px; border-radius: 14px; box-shadow: var(--shadow-s); }
+  .ev-lex div { flex: 1; min-width: 0; }
+  .ev-lex b { font-size: 15px; font-weight: 900; color: var(--ev-red); }
+  .ev-lex p { margin: 2px 0 0; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+
+  .ev-how ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .ev-how li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 8px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+  .ev-how li b { font-weight: 900; }
+  .ev-how li span { font-weight: 700; color: var(--text-2); }
+  .ev-note { margin: 10px 2px 0; font-size: 11.5px; font-weight: 700; color: var(--text-3); line-height: 1.6; }
+
+  @media (min-width: 760px) {
+    .ev-body { gap: 18px; }
+  }
+}

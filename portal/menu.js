@@ -154,7 +154,7 @@ export async function mount(el, { go }) {
       <div class="mn-h">${t('menu.account')}</div>
       <div class="x-card">
         <button type="button" class="mn-me" data-act="profile">
-          ${ic ? `<img class="mn-me-ava${chara.isMax(ic.id) ? ' p-mx x-fx' : ''}" src="${chara.art(ic.id, 'face-96')}" alt="">` : `<span class="mn-me-ava">${ico('user')}</span>`}
+          ${ic ? `<img class="mn-me-ava${chara.isMax(ic.id) ? ' p-mx x-fx' : ''}${store.get('iconFr') === 'starlit' ? ' fr-starlit' : ''}" src="${chara.art(ic.id, 'face-96')}" alt="">` : `<span class="mn-me-ava">${ico('user')}</span>`}
           <div><b>${esc(account.profile().name)}${vm ? `<i class="p-vet">${t('vet.badge')}</i>` : ''}</b>${tt ? `<span class="p-ttl r-${tt.r}">${esc(tt.name)}</span>` : ''}<small>ID ${esc(u ? u.id : '')}</small></div>
           <span class="mn-me-go">${t('pf.idRow')}${ico('next')}</span>
         </button>

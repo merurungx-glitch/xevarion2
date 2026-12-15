@@ -18,6 +18,10 @@ addWords({
   'ls.sub': 'サブ{n}',
   'ls.subNote': 'おまかせ＝新しい子・日替わり',
   'ls.auto': 'おまかせ',
+  'ls.live': 'LIVE β（新しい動き）',
+  'ls.liveNote': '完凸の {names} が、まばたき・表情・仕草つきで動きます（β版）',
+  'ls.on': 'ON',
+  'ls.off': 'OFF',
 });
 
 let open = null;
@@ -38,6 +42,9 @@ export async function openLobbySet() {
       <div class="ls-row x-scroll">${own.map((c) => face(c, p?.id === c.id, `data-ls-main data-id="${c.id}"`)).join('')}</div>
       ${[0, 1].map((k) => `<div class="ls-h">${t('ls.sub', { n: k + 1 })}<small>${t('ls.subNote')}</small></div>
         <div class="ls-row x-scroll">${auto(k)}${own.map((c) => face(c, s[k] === c.id, `data-ls-sub="${k}" data-id="${c.id}"`, p?.id === c.id ? t('ls.main') : '')).join('')}</div>`).join('')}
+      <div class="ls-h">${t('ls.live')}</div>
+      <div class="ls-lv"><p>${t('ls.liveNote', { names: [...chara.LIVE_BETA].map((id) => chara.byId(id)?.name).filter(Boolean).join('・') })}</p>
+        <div class="ls-sw" role="group" aria-label="${t('ls.live')}">${[true, false].map((v) => `<button type="button" data-ls-live="${v ? 1 : 0}" class="${chara.liveBetaOn() === v ? 'on' : ''}" aria-pressed="${chara.liveBetaOn() === v}">${t(v ? 'ls.on' : 'ls.off')}</button>`).join('')}</div></div>
     </div>`;
   };
   open = openSheet({ title: t('ls.title'), body: html() });
@@ -47,6 +54,8 @@ export async function openLobbySet() {
   sheet.el.addEventListener('click', (e) => {
     const m = e.target.closest('[data-ls-main]');
     if (m) { chara.setPartner(m.dataset.id); return; }
+    const lv = e.target.closest('[data-ls-live]');
+    if (lv) { chara.setLiveBeta(lv.dataset.lsLive === '1'); return; }
     const sb = e.target.closest('[data-ls-sub]');
     if (sb && !chara.setSub(Number(sb.dataset.lsSub), sb.dataset.id || null)) toast(t('ls.cant'));
   });

@@ -22,6 +22,7 @@ addWords({
 });
 
 const BG = 'assets/lobby/terrace-940.webp';
+// ★ 2026-12-15 美月（クリスマス）の LIVE β は夜のテラス（縦＝940・横＝1672。lobby.css の .lb-night）
 
 export async function mount(el, { params, go }) {
   el.classList.add('lb');
@@ -38,8 +39,11 @@ export async function mount(el, { params, go }) {
     return;
   }
   el.style.setProperty('--lb-c', `var(--${c.el})`);
+  const rich = chara.liveBetaOk(id);   // ★ 2026-12-15 LIVE β は完凸の子だけ・ロビー設定で ON／OFF
+  const night = id === 'miduki-xmas';
+  el.classList.toggle('lb-night', night);
   el.innerHTML = `
-    <div class="lb-stage" style="background-image:url(${BG})"><img class="still" src="${chara.art(id, 'full-1672')}" alt="${esc(c.name)}"></div>
+    <div class="lb-stage"${night ? '' : ` style="background-image:url(${BG})"`}><img class="still" src="${chara.art(id, 'full-1672')}" alt="${esc(c.name)}"></div>
     <div class="lb-top">
       <button type="button" data-back aria-label="${t('btn.back')}">${ico('back')}</button>
       <b>${esc(c.name)}${bond.isBirthday(id) ? ' <i class="lb-cake" role="img" aria-label="誕生日">🎂</i>' : ''}</b>
@@ -53,7 +57,7 @@ export async function mount(el, { params, go }) {
   import('./live.js').then((L) => {
     if (gone) return;
     live = L.mountLive(stage, id, {
-      view: 'normal', padT: 70, padB: 96, grid: 8, tex: 'full-1672',
+      view: 'normal', padT: 70, padB: 96, grid: 8, tex: 'full-1672', rich,
       onRich: (on) => el.querySelector('.lvb')?.toggleAttribute('hidden', !on),   // ★ 2026-12-14 美月の新しい動き（LIVE β）
     });   // ★ 2026-11-30 ロビーはいただいた絵の大きさそのまま（画質）
   }).catch((e) => console.warn('live', e));

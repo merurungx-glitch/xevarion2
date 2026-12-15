@@ -21,6 +21,7 @@
 //   X2.spend({ xeva, gem, ticket }, why) アプリでの支払い（MagiDerby の馬券）。足りなければ何も減らさず false
 //   X2.appData            アプリの同期する記録（MagiLex・MagiDerby）：load()→JSON・save(json)・on(fn)・pull()（クラウドの最新を今すぐ）・flush()（今すぐ送る）。無いアプリは null（core/appdata.js）
 //   X2.now()              サーバーの時刻（ms・Firebase の serverTimeOffset。手元の試験では端末の時計）
+//   X2.event              ★ 2026-12-15 月替わりのイベント：info()→{ id, name, coin, end }|null・lexMul()（MagiLex の XEVA の倍率）・mark(k)（MagiCadenza の聖夜ステージ 'cad:clear'・'cad:s3'＝はじめてならコインを渡して数を返す）
 //   X2.online()           通信できそうか
 //   X2.party.PRIZES       共通の賞金（順位ごと）
 //   X2.party.verify(id, pass) → { acc } | { error }   連携（合言葉は保存しない）
@@ -46,6 +47,8 @@ import * as appdata from '../core/appdata.js';
 import * as sync from '../core/sync.js';
 import * as daily from '../core/daily.js';
 import * as achKeys from '../core/achieve-keys.js';
+import * as ev from '../core/event.js';   // ★ 2026-12-15 月替わりのイベント
+import { toast } from '../ui/toast.js';
 
 /** アプリのごほうび（X2.earn）の1回の上限（まちがいで大きな数を入れないように）。アプリごとに広げるときは routes.js の APPS の earnCap */
 const EARN_CAP = { xeva: 20000, gem: 50, ticket: 20 };
@@ -177,6 +180,17 @@ export function makeBridge(app, { exit, ready, go, done }) {
     },
     /** サーバーの時刻（ms）。手元の試験（裏方 local）では端末の時計 */
     now: () => rooms.serverNow(),
+    /** ★ 2026-12-15 月替わりのイベント（core/event.js） */
+    event: Object.freeze({
+      info() { const e = ev.active(); return e ? { id: e.id, name: e.name, coin: e.coin, end: e.end, coinSrc: abs(e.coinImg), banner: abs(e.banner), bannerBig: abs(e.bannerBig) } : null; },
+      lexMul: () => (app.id === 'lex' && ev.active()?.lexMul) || 1,
+      mark(k) {
+        if (app.id !== 'cadenza') return 0;
+        const n = ev.mark(String(k || ''));
+        if (n) toast(`${ev.active()?.coin || 'コイン'} +${n}`);
+        return n;
+      },
+    }),
     /** 本人の記録を実績へ（★ 2026-12-01 段階4）。書けたら true */
     record: (name, value) => achKeys.record(app.id, String(name || ''), value),
     /** アプリが持つ、アカウントごとの同期する記録（MagiLex の学習・MagiDerby の馬券）。JSON の文字で load()／save(json)・on(fn)。持たないアプリは null
