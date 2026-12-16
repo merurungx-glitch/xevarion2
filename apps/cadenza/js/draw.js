@@ -32,7 +32,7 @@
     if (!cv) return;
     const r = cv.getBoundingClientRect();
     cssW = r.width; cssH = r.height;
-    dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    dpr = Math.min(2.5, window.devicePixelRatio || 1);   // ★ 12-17 ご指摘「バトル中の画質が低い？」で 2.5 にもどした（電力の直しで 2 にしていた・Windows の PC はふつう 2 以下なので変わらない）
     cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
     k = cssW / MC.W;
   };
@@ -57,6 +57,8 @@
     const t = st.gt / 1000;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
+    // ★ 12-17 ご指摘「画質が低い？」：絵（ミニキャラ 256px・敵・ブロック）を小さく描くとき、きめ細かく縮める（既定の low だと、ぎざぎざ・ちらつき）
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const sh = st.fx.shake;
     const sx = sh ? (Math.random() - 0.5) * sh : 0, sy = sh ? (Math.random() - 0.5) * sh : 0;
     ctx.setTransform(dpr * k, 0, 0, dpr * k, sx * dpr, sy * dpr);
@@ -69,6 +71,7 @@
     st.allies.forEach((a) => { if (!st.mover || st.mover.a !== a) items.push({ y: a.y, f: () => ally(a, st, t) }); });
     items.sort((p, q) => p.y - q.y).forEach((it) => it.f());
     if (st.mover) mover(st.mover, t);
+    (st.clones || []).forEach((c) => clone(c, t));   // ★ 12-16 カノン（分身）
     aim(st, t);
     fx(st);
     bossBar(st);
@@ -179,7 +182,15 @@
   function bossBar(st) {
     const b = st.enemies.find((e) => e.E.boss && e.alive);
     if (!b) return;
-    const x = 28, y = 14, w = MC.W - 56;
+    // ★ 12-16 ご指定「ボスゲージで属性表示」：ゲージの左に属性のマーク（名前の横にも属性の英字）
+    const x = 46, y = 14, w = MC.W - 74;
+    const ic = MC.img(`icon/el-${b.el}`);
+    if (ic) {
+      ctx.beginPath(); ctx.arc(26, y + 5, 15, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(30,14,60,.9)'; ctx.fill();
+      ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.drawImage(ic, 14, y - 7, 24, 24);
+    }
     roundRect(x - 4, y - 4, w + 8, 18, 9, 'rgba(30,14,60,.82)');
     ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 1.5;
     rr(x - 4, y - 4, w + 8, 18, 9); ctx.stroke();
@@ -187,6 +198,7 @@
     g.addColorStop(0, '#ff4d6d'); g.addColorStop(1, b.angry ? '#ff2bd6' : '#ff8a5c');
     roundRect(x, y, w * Math.max(0, b.hp / b.maxHp), 10, 5, g);
     text(`${b.E.name}`, x + 6, y + 28, 11, '#fff', 'left');
+    text(MC.EL[b.el].en, 12, y + 36, 10, MC.EL[b.el].col, 'left');
     const n = MC.Battle.beatsLeft(b);
     bubble(MC.W - 70, y + 34, n <= 1 ? 'つぎ攻撃!' : `あと${n}回`, n <= 1);
     if (b.rage) badge(MC.W - 30, y + 30, `攻撃↑×${b.rage}`);
@@ -223,6 +235,17 @@
     ctx.beginPath(); ctx.arc(a.x - 25, a.y - 27, 8, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     text(String(n), a.x - 25, a.y - 23.5, 10, cur ? '#1a2470' : '#fff');
+  }
+  /** ★ 12-16 分身：すこし小さく・すけて・属性の色の光をまとう */
+  function clone(c, t) {
+    const a = c.m.a, col = MC.EL[a.c.el].col;
+    ctx.save();
+    ctx.globalAlpha = 0.32;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 6 + Math.sin(t * 18 + c.n) * 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    const rot = Math.atan2(c.vx, -c.vy);
+    sprite(MC.img(`chibi/${a.id}-fly`), c.x, c.y, 60, rot, 0.68);
   }
   function mover(m, t) {
     const a = m.a;

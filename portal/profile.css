@@ -106,6 +106,21 @@
   .pf-tg .pf-tl.on { outline: 3px solid #ff6fa8; outline-offset: 2px; }
   .pf-tg .pf-tl.lock { background: var(--surface); color: var(--text-3); box-shadow: inset 0 0 0 1.5px var(--line); text-shadow: none; }
   .pf-tg .pf-tl.lock b { color: var(--text-2); }
+  /* ★ 2026-12-16 アイコンのわく（イベントのごほうび・終わったあとも付けかえられる） */
+  .pf-frs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .pf-fr { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 11px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text); text-align: left; }
+  .pf-fr.on { box-shadow: inset 0 0 0 2px #ff6fa8; background: #fff3f8; }
+  .pf-fr.lock { color: var(--text-3); }
+  .pf-fr-av { width: 34px; height: 34px; flex: none; border-radius: var(--r-face); overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #9fe0c2; display: grid; place-items: center; margin: 4px; }
+  .pf-fr-av img { width: 100%; height: 100%; object-fit: cover; }
+  .pf-fr-av .x-i { width: 18px; height: 18px; color: var(--text-3); }
+  .pf-fr-av.fr-starlit { box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 12px rgba(255, 215, 107, .75); }
+  .pf-fr.lock .pf-fr-av { filter: grayscale(.85); opacity: .6; }
+  .pf-fr-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pf-fr-t b { font-size: 13px; font-weight: 900; line-height: 1.3; }
+  .pf-fr-t small { font-size: 10.5px; font-weight: 700; color: var(--text-3); line-height: 1.35; }
+  .pf-fr-t small .x-i { width: 11px; height: 11px; vertical-align: -1px; margin-right: 2px; }
+  .pf-fr.on .pf-fr-t small { color: #e0508c; }
 
   /* 記録 */
   .pf-rec { padding: 4px 14px; }

@@ -297,3 +297,8 @@
     padding: 8px 2px; border-radius: 8px 0 0 8px; pointer-events: none; opacity: .85; white-space: nowrap;
   }
 }
+
+/* ★ 2026-12-17（Windows PC の電力）休み＝3分さわらない（ウィンドウを選んでいないと1分）：画面のくり返しのアニメを止める（core/power.js の data-rest・さわると動く） */
+@layer components {
+  :root[data-rest] .x-page *, :root[data-rest] .x-page *::before, :root[data-rest] .x-page *::after { animation-play-state: paused !important; }
+}

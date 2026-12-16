@@ -152,12 +152,18 @@ export function refresh({ force = false } = {}) {
   return fetching;
 }
 
+/** ★ 2026-12-16 受け取る前の読みなおし：通信がないときは読まない・遅いときは 3.5秒で写し（mailCache）のまま進む */
+function refreshQuick() {
+  if (navigator.onLine === false) return Promise.resolve(false);
+  return Promise.race([refresh({ force: true }), new Promise((r) => setTimeout(() => r(false), 3500))]);
+}
+
 /** 1つ受け取る。受け取れたら items・だめなら null */
 export async function claim(key) {
   const uid = store.userId();
   if (!uid) return null;
-  await sync.pullNow().catch(() => false);
-  await refresh({ force: true }); // 消されたメール・期限を最新に（読めなければ写しで）
+  await sync.pullQuick().catch(() => false);
+  await refreshQuick(); // 消されたメール・期限を最新に（読めなければ写しで・★ 通信がないときは待たない）
   const m = list().find((x) => x.key === key);
   if (!m || m.claimed || store.userId() !== uid) return null;
   store.flag('mailgot', m.key);
@@ -169,8 +175,8 @@ export async function claim(key) {
 export async function claimAll() {
   const uid = store.userId();
   if (!uid) return {};
-  await sync.pullNow().catch(() => false);
-  await refresh({ force: true });
+  await sync.pullQuick().catch(() => false);
+  await refreshQuick();
   if (store.userId() !== uid) return {};
   const sum = {};
   for (const m of list()) {

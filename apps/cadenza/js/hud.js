@@ -7,6 +7,8 @@
   let faces = [];
   let had = [];      // 前に表示したノーツ（新しく入ったものを光らせる）
 
+  /** ★ 12-16 PC など横に広い画面（左に盤・右に操作）？ css の @media と同じ条件 */
+  H.wide = () => window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)').matches;
   /** 盤の枠を 360:600 で入るいちばん大きな大きさに */
   H.fit = function () {
     const box = $('btBoard'), fr = $('btFrame');
@@ -23,11 +25,11 @@
     wrap.innerHTML = '';
     faces = st.allies.map((a) => {
       const el = document.createElement('div');
-      el.className = 'fc';
+      el.className = MC.awk(a.id) >= 3 ? 'fc mx' : 'fc';   // ★ 12-17 ご指定「完凸で光るように」
       el.style.setProperty('--el', MC.EL[a.c.el].col);
       // 必殺技に要るノーツを、色だけうすく全部ならべる（入ると濃くなる）
       const slots = MC.needList(a.c).map((k) => `<i class="n-${k}"></i>`).join('');
-      el.innerHTML = `<div class="ph"><img src="${X2.faceSrc(a.id)}" alt=""><img class="ei" src="img/icon/el-${a.c.el}.webp" alt=""></div>
+      el.innerHTML = `<div class="ph"><img src="${X2.faceSrc(a.id)}" alt=""><img class="ei" src="img/icon/el-${a.c.el}.webp" alt="">${MC.awk(a.id) >= 3 ? '<i class="mxg" aria-hidden="true"></i>' : ''}</div>
         <div class="nts">${slots}</div><em class="dn"></em>`;
       el.addEventListener('click', () => MC.UI.charSheet(a.id, { battle: true }));
       wrap.appendChild(el);
@@ -62,23 +64,34 @@
     const beat = st.beat % MC.BEATS;
     [...$('btBeats').children].forEach((d, i) => d.classList.toggle('on', i === beat));
     $('btAuto').classList.toggle('on', st.auto);
+    $('btAuto').classList.toggle('lock', !MC.Save.autoOk(st.stageId));   // ★ 12-16 自分で2回勝つまでは鍵
     st.allies.forEach((a, i) => {
       const el = faces[i];
       if (!el) return;
       el.classList.toggle('cur', st.cur === a && (st.phase === 'aim' || st.phase === 'move'));
       el.classList.toggle('dead', !a.alive);
       el.classList.toggle('ready', B.ultReady(a));
-      // ノーツ：色ごとに、持っている数だけ濃く（新しく入ったものははねる）
+      // ノーツ：その子の必殺技に要る色ごとに、入れ物にある数だけ濃く（★ 12-16 ノーツはみんなで1つ）
       const seen = {};
       [...el.querySelectorAll('.nts i')].forEach((b) => {
         const k = b.className.match(/n-(\w)/)[1];
         seen[k] = (seen[k] || 0) + 1;
-        const on = seen[k] <= a.notes[k];
+        const on = seen[k] <= st.pool[k];
         if (on && had[i] && seen[k] > had[i][k]) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
         b.classList.toggle('on', on);
       });
-      had[i] = { ...a.notes };
+      had[i] = { ...st.pool };
     });
+    // ★ 12-16 みんなのノーツの入れ物（色ごとに POOL_MAX）
+    const pool = $('btPool');
+    if (pool) {
+      const v = MC.NOTE_ORDER.map((k) => st.pool[k]).join(',');
+      if (pool.dataset.v !== v) {
+        const old = (pool.dataset.v || '0,0,0').split(',').map(Number);
+        pool.dataset.v = v;
+        pool.innerHTML = '<i class="pl-t">NOTES</i>' + MC.NOTE_ORDER.map((k, j) => `<span class="pl n-${k}">${Array.from({ length: MC.POOL_MAX }, (_, n) => `<b class="${n < st.pool[k] ? 'on' : ''}${n >= old[j] && n < st.pool[k] ? ' pop' : ''}"></b>`).join('')}</span>`).join('');
+      }
+    }
     // ★ 12-15 みんなの HP（1つ）と、いま効いている強化（ご指摘「結界・バリア・バフの表示がない」）
     const hpr = Math.max(0, st.hp / st.maxHp);
     const bar = $('btHpBar');
@@ -96,8 +109,9 @@
     // 手引き：① 技をえらぶ → ② 引っぱって、はなす
     const manual = aim && !st.auto && !!a;
     const help = $('btHelp');
-    if (manual && st.sel == null) { help.textContent = '① 右下から技をえらぶ'; help.classList.add('on'); }
-    else if (manual && !flicked) { help.textContent = '② 引っぱって、はなす'; help.classList.add('on'); }
+    const tip = manual && MC.Save.showHelp();   // ★ 12-16 手引きは、自分ではじいた戦いが2回になるまで
+    if (tip && st.sel == null) { help.textContent = `① ${H.wide() ? '右' : '右下'}から技をえらぶ`; help.classList.add('on'); }
+    else if (tip && !flicked) { help.textContent = '② 引っぱって、はなす'; help.classList.add('on'); }
     else help.classList.remove('on');
     $('btCmds').classList.toggle('pick', manual && st.sel == null);
     document.querySelectorAll('#btCmds .cmd').forEach((b) => {
@@ -206,7 +220,7 @@
     const T = a.c.techs[+k], K = MC.TECH[T.t];
     const cd = a.cds[+k];
     return `<b class="lp-t"><span class="tg n-${K.note}">${K.ja}</span></b><p>${escH(T.text)}</p>
-      <small>使うと ${MC.NOTE[K.note].ja}のノーツが全員に1つ・${T.ct ? `${a.c.name}の番を ${T.ct}回 休む` : '休まない'}${cd > 0 ? `（あと ${cd}回）` : ''}</small>`;
+      <small>使うと ${MC.NOTE[K.note].ja}のノーツが ${MC.NOTE_GAIN}つ入る・${T.ct ? `${a.c.name}の番を ${T.ct}回 休む` : '休まない'}${cd > 0 ? `（あと ${cd}回）` : ''}</small>`;
   }
   function enemyTip(e) {
     const n = B.beatsLeft(e);

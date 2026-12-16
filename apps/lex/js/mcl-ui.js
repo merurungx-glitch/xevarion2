@@ -22,7 +22,7 @@
     chem: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M10 3.6h4v5.3l4.9 8.5a2.2 2.2 0 0 1-1.9 3.2H7a2.2 2.2 0 0 1-1.9-3.2L10 8.9z"/><path class="f" d="M8.8 3h6.4M10 3v5.8l-4.9 8.5A2.2 2.2 0 0 0 7 20.6h10a2.2 2.2 0 0 0 1.9-3.3L14 8.8V3"/><path class="f" d="M7.4 14.6h9.2"/><circle class="a" cx="10.4" cy="17.4" r="1"/><circle class="a" cx="13.7" cy="16.7" r=".75"/></svg>',
     phy: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4.5 3.5h15"/><circle class="b" cx="7.1" cy="16.6" r="2.3"/><path class="f" d="M7.1 16.6A14 14 0 0 0 12.6 17.5" stroke-dasharray="1.3 2.3"/><path class="f" d="M12 3.5l3.8 10.1"/><circle class="b" cx="16.9" cy="16.6" r="3.3"/><circle class="f" cx="16.9" cy="16.6" r="3.3"/><circle class="a" cx="12" cy="3.5" r="1.3"/></svg>',
     eng: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5H11l-5 4v-4H4.5A1.5 1.5 0 0 1 3 15.500v-10A1.500 1.500 0 0 1 4.500 4z"/><path class="f" d="M4.500 4h15A1.500 1.500 0 0 1 21 5.500v10a1.500 1.500 0 0 1-1.500 1.500H11l-5 4v-4H4.500A1.500 1.500 0 0 1 3 15.500v-10A1.500 1.500 0 0 1 4.500 4z"/><path class="f" d="M6.600 13.700l2.200-6.200 2.200 6.200M7.400 11.600h2.800"/><path class="f" d="M17.200 9.600v4.100"/><circle class="f" cx="15.200" cy="11.700" r="2"/></svg>',   /* ★ 2026-12-07 英語（吹き出しに Aa） */
-    jpn: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M6.5 5h11v14h-11z"/><path class="f" d="M6.5 5h11v14h-11z"/><path class="f" d="M4.5 4.6h15M4.5 19.4h15"/><path class="f" d="M14.8 8v8.2M12 8v5.4M9.2 8v3.2"/><rect class="a" x="8.3" y="14.4" width="1.9" height="1.9" rx=".3"/></svg>',   /* ★ 2026-12-14 国語（縦書きの巻物に朱の印） */
+    geo: '<svg class="di" viewBox="0 0 24 24" aria-hidden="true"><circle class="b" cx="11.4" cy="12.6" r="8"/><circle class="f" cx="11.4" cy="12.6" r="8"/><path class="f" d="M3.4 12.6h16M11.4 4.6c-2.5 2.2-3.5 5-3.5 8s1 5.8 3.5 8M11.4 4.6c2.5 2.2 3.5 5 3.5 8s-1 5.8-3.5 8"/><path class="a" d="M18.2 2.6a2.6 2.6 0 0 1 2.6 2.6c0 1.9-2.6 4.4-2.6 4.4s-2.6-2.5-2.6-4.4a2.6 2.6 0 0 1 2.6-2.6z"/></svg>',   /* ★ 2026-12-16 地理（地球に赤いピン） */
   };
   const SJL = window.MCL_SUBJ ? window.MCL_SUBJ.LIST : [SJ];
   const sjIc = (s) => SJ_IC[s.id] || ic("bookq");
@@ -307,9 +307,12 @@
         → 札はいちばん新しい弾・押すと、これまでの拡充アップデートの一覧のシート（openUpdates）。どの科目のホームにも出す。
           問題を足したら UPDATES の先頭に1つ足す（go＝[科目, ボタンの文, 行き先]。行き先＝ k 基礎セット・b 標準セット・gs 気体スコアアタック・なし ホーム） */
   const UPDATES = [
-    { no: "第六弾", at: "2026.12.14", t: "新しい科目「国語」", c: "#862e9c", s: "古文・漢文・現代文の漢字 134問",
+    { no: "第七弾", at: "2026.12.16", t: "新しい科目「地理」", c: "#0c8599", s: "資料を読みとって答える 86問",
+      p: "表・グラフ・雨温図・会話文などの資料を読みとって答える問題を、世界の地域（南アジア・西アジア・アフリカ・ヨーロッパ・ロシア・南北アメリカ・オセアニア）と、都市・生活と文化・現代世界の課題の基礎セット1〜11、86問にまとめました。単元ごとの要点カードもあります。国語はお休みにしました（解いた記録は残っています）。",
+      go: [["geo", "地理の基礎セットへ", "k"]] },
+    { no: "第六弾", at: "2026.12.14", t: "新しい科目「国語」（12.16 で終了）", c: "#862e9c", s: "古文・漢文・現代文の漢字 134問",
       p: "古文（『六代勝事記』『建礼門院右京大夫集』『平家物語』）の読み・敬語・助動詞・口語訳、漢文（『五雑組』『謝小娥伝』）の読み・句法・書き下し・内容、評論2題に出てくる漢字の書き取り・読みをまとめた、基礎セット1〜5 の 134問です。本文は、問題の上の「本文」をひらくと読めます。",
-      go: [["jpn", "国語の基礎セットへ", "k"]] },
+      go: [] },   /* ★ 2026-12-16 国語は廃止（一覧から外した）→ ボタンなし */
     { no: "第五弾", at: "2026.12.09", t: "物理の標準セット1 に2つの大問", c: "#e8590c", s: "変圧器・交流回路 43問",
       p: "物理の標準セット1 に、変圧器と相互誘導・交流回路のインピーダンスの2つの大問と、その関連問題の、あわせて 43問を追加しました。新しい大問が第1問・第2問になり、これまでの第1〜4問は第3〜6問になりました（解いた記録はそのままです）。",
       go: [["phy", "物理の標準セットへ", "b"]] },
@@ -1552,7 +1555,7 @@
   /* 左右にすべらせてもめくれる（指） */
   function dtBindSwipe(card) {
     let x0 = 0, y0 = 0, t0 = 0, on = false;
-    card.addEventListener("touchstart", (e) => { if (e.touches.length !== 1) { on = false; return; } const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); on = !e.target.closest(".fig, .sol-b table, input, textarea"); }, { passive: true });
+    card.addEventListener("touchstart", (e) => { if (e.touches.length !== 1) { on = false; return; } const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); on = !e.target.closest(".fig, .dtw, .sol-b table, input, textarea"); }, { passive: true });
     card.addEventListener("touchend", (e) => {
       if (!on) return; on = false;
       const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;

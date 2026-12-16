@@ -33,7 +33,7 @@ function glow(g,x,y,w,h,rgb,k){
 }
 function iris(g,s,m){
   g.save();
-  g.translate(41.25+s*(m.eyeX-.22),-1.65+m.eyeY);
+  g.translate(40.6+s*(m.eyeX-.22),-1.65+m.eyeY);
   g.scale(1,1.115);
   dot(g,0,0,13.2,shade(g,0,-8,0,11,[[0,'#1a0d31'],[.55,'#272556'],[1,'#53416d']]));
   dot(g,0,0,12.35,shade(g,0,-9,0,11.6,[
@@ -115,10 +115,16 @@ function drawEye(g,s,m){
   const base=1.2-3.72*arch;
   const a=lerp(-11.46+smile*1.15,base-1.25,shut);
   const b=lerp(-15.01+smile*.54-3.7*(m.startle||0),base-2.08,shut);
-  const edge='M23 '+inside+' C30.2 '+a+' 56.5 '+b+' 65 '+outside;
+  // Fit the inner corners to the portrait's 43 px gap along the eye axis.
+  // The outer corners and the hair covering them stay fixed.
+  const inner=21.35,control=29;
+  const edge='M'+inner+' '+inside+' C'+control+' '+a+' 56.5 '+b+' 65 '+outside;
   const lo=lerp(15.95-smile*4.54,base-2.08,shut);
   const li=lerp(6.27-smile*1.97,base-1.25,shut);
-  const aperture=edge+' C'+lerp(57,56.5,shut)+' '+lo+' '+lerp(34,30.2,shut)+' '+li+' 23 '+inside+' Z';
+  const lx=lerp(32.8,control,shut),rx=lerp(57,56.5,shut);
+  const lower=' C'+rx+' '+lo+' '+lx+' '+li+' '+inner+' '+inside;
+  const aperture=edge+lower+' Z';
+  const cubic=(t,p,q,r,s)=>{const k=1-t;return k*k*k*p+3*k*k*t*q+3*k*t*t*r+t*t*t*s};
   if(shut<.994){
     g.save();g.clip(new Path2D(aperture));
     g.fillStyle=shade(g,23,0,64,0,[[0,'#ffe3e3'],[.25,'#fffbff'],[.75,'#fff7fa'],[1,'#f4cbd2']]);
@@ -126,24 +132,32 @@ function drawEye(g,s,m){
     iris(g,s,m);
     line(g,edge,'#4215434d',5.1);g.restore();
     g.globalAlpha=1-shut;
-    line(g,'M26 '+(inside+2.4)+' C34 '+li+' 57 '+lo+' 65 '+outside,'#b35a60',.75);
-    for(let i=0;i<4;i++){
-      const x=37+5*i,y=lerp(7.02+i*.65-2.42*smile,.65,shut);
-      line(g,'M'+x+' '+y+' l1.1 1.26','#b9676e',.53)
+    line(g,'M65 '+outside+lower,shade(g,inner,0,65,0,[[0,'#bb626144'],[.44,'#b35959'],[1,'#893f49']]),.78);
+    for(const t of [.37,.49,.61,.73,.83]){
+      const x=cubic(t,inner,lx,rx,65),y=cubic(t,inside,li,lo,outside);
+      paint(g,'M'+(x-.62)+' '+(y-.2)+' q.65 .94 '+(1.2+t)+' 1.98 q-.82 -1.24 -.64 -2.32Z','#903841cc')
     }
     g.globalAlpha=1
   }
   // Painted upper eyelash and separate tips, following the animated lid.
-  const w=lerp(4.52,2.58,shut);
-  const ink=shade(g,22,0,68,0,[[0,'#ba6260'],[.32,'#56222a'],[.72,'#251424'],[1,'#8e413d']]);
-  const wing=' Q66 '+(outside-1)+' 69.9 '+(outside-6+shut*3)+' Q67 '+(outside-3)+' 61 '+(outside-w-3.1)+' C55 '+(b-w-1.31)+' 32 '+(a-w+1.4)+' 23 '+inside+'Z';
+  const w=lerp(5.2,2.82,shut);
+  const ink=shade(g,22,0,73,0,[[0,'#a65452'],[.24,'#351728'],[.58,'#181125'],[.82,'#201122'],[1,'#642938']]);
+  const tipY=outside-4.65+shut*1.5;
+  const top1=a-w+1.4,top2=b-w-1.31,topEnd=outside-w-3.1+shut*1.42;
+  const wing=' Q67 '+(outside-2.4)+' 72 '+tipY+' Q66 '+(tipY+.4)+' 61 '+topEnd+' C55 '+top2+' 31 '+top1+' '+inner+' '+inside+'Z';
   line(g,edge,'#a1505940',2.76);
   paint(g,edge+wing,ink);
   line(g,edge,'#491f2b',.66);
-  for(const [u,d,h] of [[.42,.56,3.1],[.61,1.22,2.55],[.77,3.53,3.86],[.87,4.24,3.17],[.96,4.7,2.74]]){
-    const k=1-u, x=23*k*k*k+3*30.2*k*k*u+3*56.5*u*u*k+65*u*u*u;
-    const y=inside*k*k*k+3*a*k*k*u+3*b*u*u*k+outside*u*u*u-.25*w;
-    paint(g,'M'+(x-1.25)+' '+y+' q'+d+' -1 '+(d+1)+' '+(-h-.75)+' q.53 2 '+(-d+.68)+' '+(h+2)+'Z',ink)
+  // Sample the outside of the lid so that each tapered lash stays visible
+  // as the eyelid changes thickness. The outer lashes fan towards the temple.
+  for(const [t,reach,height,width] of [[.34,.75,2.55,1.63],[.49,1.12,3.35,1.99],[.63,1.98,4.38,2.47],
+      [.765,3.21,4.52,2.78],[.88,4.54,3.98,3.1],[.978,5.58,3.01,3.32]]){
+    const x=cubic(t,inner,31,55,61),y=cubic(t,inside,top1,top2,topEnd);
+    const h=height*(1-.18*shut),d=reach*(1-.12*shut);
+    g.beginPath();g.moveTo(x-width*.58,y+.58);
+    g.quadraticCurveTo(x+d*.65,y-h*.12,x+d,y-h);
+    g.quadraticCurveTo(x+d*.81,y-h*.04,x+width*.55,y+1.41);
+    g.closePath();g.fillStyle=ink;g.fill()
   }
   if(shut>.02){
     g.globalAlpha=shut*.8;

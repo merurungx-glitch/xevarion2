@@ -42,6 +42,9 @@
   };
   const dias = (n) => `<span class="dias">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   // ★ 12-15 ご指定：凸のダイヤは左下に L 字（縦2＋横2・角は共通）。左下の角→右→上の順に光る
+  // ★ 12-17 ご指定「完凸で光るように」：完凸（凸3）の子のカードに mx と光の板（cadenza.css の .mxg）
+  const mxC = (id) => (MC.awk(id) >= 3 ? ' mx' : '');
+  const MXG = '<i class="mxg" aria-hidden="true"></i>';
   const awkL = (n) => `<span class="awk" aria-label="凸 ${n}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const stars = (n, big) => `<span class="stars${big ? ' big' : ''}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
   const elIc = (el) => `<img class="eic" src="img/icon/el-${el}.webp" alt="${MC.EL[el].en}">`;
@@ -145,7 +148,8 @@
         }).join('')}
         ${gm.length ? `<small class="si-h">しかけ</small>${gm.map((g) => `<p class="si-gm"><i class="gm-${g.k}">${g.ja}</i>${g.text}</p>`).join('')}` : ''}
         <small class="si-h">ごほうび</small>
-        <p class="si-rw">${first ? `はじめてのクリア：${fmt(s.xeva[0])} XEVA・💎${MC.FIRST_GEM}` : `クリア：${fmt(s.xeva[1])} XEVA`}・経験値 +${fmt(s.exp)}（4人とも）</p>
+        <p class="si-rw">${first ? `はじめてのクリア：${fmt(s.xeva)} XEVA・💎${MC.FIRST_GEM}・` : '2回目から：'}経験値 +${fmt(s.exp)}（4人とも）</p>
+        <p class="si-auto${MC.Save.autoOk(id) ? ' ok' : ''}">${MC.Save.autoOk(id) ? 'AUTO が使えます' : `AUTO：このクエストを自分で${MC.AUTO_WINS}回勝つと使えます（あと${MC.AUTO_WINS - MC.Save.wins(id)}回）`}</p>
         ${s.event ? (() => { const i = MC.eventOn() && X2.event.info(); return i ? `<p class="si-rw ev"><img src="${esc(i.coinSrc)}" alt="">イベント：はじめてのクリアと ★3 で${esc(i.coin)}</p>` : ''; })() : ''}
       </div>
       <div class="sh-btns">${MC.Save.open(id) && !fromParty ? `<button class="btn-gold" data-a="stage" data-id="${id}" data-close="1"><span>編成へ</span></button>` : ''}<button class="btn-sub" data-a="close">とじる</button></div>`);
@@ -169,8 +173,8 @@
       const id = party[i];
       if (!id) return `<button class="pc empty" data-a="slot" data-i="${i}"><span>＋</span></button>`;
       const c = MC.byId(id);
-      return `<button class="pc" data-a="slot" data-i="${i}" style="--el:${MC.EL[c.el].col}">
-        <img class="art" src="${X2.asset(`chara/${id}/banner-470.webp`)}" alt="">
+      return `<button class="pc${mxC(id)}" data-a="slot" data-i="${i}" style="--el:${MC.EL[c.el].col}">
+        <img class="art" src="${X2.asset(`chara/${id}/banner-470.webp`)}" alt="">${mxC(id) ? MXG : ''}
         ${elIc(c.el)}<img class="rl" src="img/icon/${MC.ROLE[c.role].icon}.webp" alt="${MC.ROLE[c.role].en}"><span class="nm">${esc(c.name)}</span>${awkL(MC.awk(id))}<b class="lvn"><small>Lv</small>${MC.Save.lv(id)}</b></button>`;
     }).join('');
     // 総合力・ヒント
@@ -196,8 +200,8 @@
     $('ptCount').textContent = on.length ? `${own.length} / ${all.length}人` : `${all.length}人`;
     $('ptGrid').innerHTML = own.length ? own.map((c) => {
       const k = party.indexOf(c.id);
-      return `<button class="rc${k >= 0 ? ' in' : ''}" data-a="pick" data-id="${c.id}" style="--el:${MC.EL[c.el].col}">
-        <img class="art" src="${X2.asset(`chara/${c.id}/banner-470.webp`)}" alt="" loading="lazy">
+      return `<button class="rc${k >= 0 ? ' in' : ''}${mxC(c.id)}" data-a="pick" data-id="${c.id}" style="--el:${MC.EL[c.el].col}">
+        <img class="art" src="${X2.asset(`chara/${c.id}/banner-470.webp`)}" alt="" loading="lazy">${mxC(c.id) ? MXG : ''}
         <span class="info" data-a="info" data-id="${c.id}" aria-label="くわしく">i</span>
         ${elIc(c.el)}<img class="rl" src="img/icon/${MC.ROLE[c.role].icon}.webp" alt="${MC.ROLE[c.role].en}">
         ${k >= 0 ? `<span class="no">${k + 1}</span>` : ''}
@@ -286,9 +290,9 @@
         <span><small>HP</small><b>${fmt(s.hp)}</b></span><span><small>攻撃</small><b>${fmt(s.atk)}</b></span>
         <span><small>防御</small><b>${fmt(s.def)}</b></span><span><small>速さ</small><b>${s.spd}</b></span><span><small>会心</small><b>${s.crit}%</b></span>
       </div>
-      <div class="cs-sk"><small>必殺技（ノーツ ${MC.needTotal(c)}つ）</small><span class="cs-nt">${MC.needList(c).map((k, j) => `<i class="n-${k}${!live || j - MC.needList(c).indexOf(k) < live.notes[k] ? ' on' : ''}"></i>`).join('')}</span>
+      <div class="cs-sk"><small>必殺技（ノーツ ${MC.needTotal(c)}つ）</small><span class="cs-nt">${MC.needList(c).map((k, j) => `<i class="n-${k}${!live || j - MC.needList(c).indexOf(k) < MC.Battle.pool()[k] ? ' on' : ''}"></i>`).join('')}</span>
         <b>${esc(c.skill.name)}</b><p>${esc(c.skill.text)}</p></div>
-      <div class="cs-tc"><small>技（使うと、その色のノーツが全員に1つ入る）</small>
+      <div class="cs-tc"><small>技（使うと、その色のノーツが みんなの入れ物に${MC.NOTE_GAIN}つ入る）</small>
         ${c.techs.map((t) => { const K = MC.TECH[t.t]; return `<p><span class="tg n-${K.note}">${K.ja}</span><em>${t.ct ? `待ち${t.ct}` : 'いつでも'}</em>${esc(t.text)}</p>`; }).join('')}
         <p><span class="tg n-w">${MC.ATTACK.ja}</span><em>いつでも</em>${esc(MC.ATTACK.text)}</p></div>
       <div class="cs-tr cs-rl"><small>ROLE の力（${R.en}）</small><p>${esc(R.pass)}</p></div>
@@ -330,9 +334,10 @@
         <div><b>1 はじく</b><p>技を選んだら、盤のどこかを押して、飛ばしたい向きと反対に引っぱり、はなします。キャラは壁・ブロック・敵ではね返りながらダメージを与えます。押したところの近くまでもどしてからはなすと、はじくのをやめられます（技も選びなおせます）。</p></div>
         <div><b>2 拍と小節</b><p>1回はじくと1拍。4拍で1小節です。敵の上の「あと○回」は、攻撃してくるまでに、はじける回数です。「つぎ攻撃!」の敵は、次の1回のあとに攻撃してきます。ボス戦は、ボスを倒せばザコが残っていてもクリアです。</p></div>
         <div><b>3 HP はみんなで1つ</b><p>盤の下の緑の帯が、編成した子の HP の合計です。敵の攻撃は、当たった子の防御でへらしてから、この HP から引きます。0 になると演奏失敗。その下の札は、いま効いている強化（攻撃・防御・結界・盾）と、あと何回続くかです（札を押すと、くわしく）。</p></div>
-        <div><b>4 技とノーツ</b><p>はじく前に、かならず右下から技を1つ選びます（選ぶまではじけません）。<span class="tg n-r">赤</span><span class="tg n-b">青</span><span class="tg n-g">緑</span>の技を使うと、その色のノーツが全員に1つ入ります。使った技は、その子の番を何回か休みます（数字）。白い「攻撃」はいつでも使えますが、ノーツは出ません。</p></div>
-        <div><b>5 必殺技</b><p>顔の下の、うすい色の印が必殺技に要るノーツです（1人 5〜6つ）。全部濃くなった子の番に、まん中の丸い「必殺技」を選んでからはじくと発動します。仲間の足りない色の技を選ぶのが作戦です。</p></div>
-        <div><b>6 ブロックとハーモニー</b><p>音符のブロックを壊すたびに、その1回の威力が +5%（はじいた子に有利な属性のブロックは +8%・最大 +40%）。はじいた子が止まっている仲間にふれると「ハーモニー」で、その1回の威力が +10% です（1回に1人1度）。新しいウェーブになると、残ったブロックは消えます。</p></div>
+        <div><b>4 技とノーツ</b><p>はじく前に、かならず右下（PC では右）から技を1つ選びます（選ぶまではじけません）。<span class="tg n-r">赤</span><span class="tg n-b">青</span><span class="tg n-g">緑</span>の技を使うと、その色のノーツが、みんなで1つの入れ物（HP の下の NOTES・色ごとに${MC.POOL_MAX}つまで）に${MC.NOTE_GAIN}つ入ります。使った技は、その子の番を何回か休みます（数字）。白い「攻撃」はいつでも使えますが、ノーツは出ません。</p></div>
+        <div><b>5 必殺技</b><p>顔の下の、うすい色の印が その子の必殺技に要るノーツです（1人 3〜6つ・多い子ほど必殺技が強い）。入れ物にそろうと濃くなり、その子の番に、まん中の丸い「必殺技」を選んでからはじくと発動します。使うと、その子のぶんだけ入れ物から減ります。だれに使わせるか・どの色をためるかが作戦です。</p></div>
+        <div><b>6 ブロックとハーモニー</b><p>音符のブロックを壊すたびに、その1回の威力が +5%（はじいた子に有利な属性のブロックは +8%・最大 +40%）。はじいた子が止まっている仲間にふれると「ハーモニー」で、その1回の威力が +10% です（1回に1人1度）。壊れたブロックは、4回はじいたあとに もとの所にもどります。新しいウェーブになると、残ったブロックは消えます。</p></div>
+        <div><b>★ カノン（分身）</b><p>はじいた子が、自分と同じ属性の音符ブロックを壊すと、ブロック1つで分身が2体生まれて ななめに飛んでいきます（威力 0.6倍・1回はじくあいだに6体まで）。分身も敵やブロックに当たります。ひとりひとりの「固有の力」は、この分身を強くします（キャラを長押しで見られます）。</p></div>
         <div><b>7 ROLE（役わり）</b><p>${Object.values(MC.ROLE).map((r) => `<img class="eic" src="img/icon/${r.icon}.webp" alt=""><b>${r.en}</b>：${esc(r.pass)}`).join('<br>')}</p></div>
         <div><b>8 しかけ（第3章から）</b><p>光る輪は<b>ワープの輪</b>。入ると、同じ色のもう1つの輪から出てきます。むらさきのギザギザは<b>不協和音の壁</b>。はね返りますが、当たるたびに HP が少し減ります。戦いの途中で、新しいザコが出てくることもあります。</p></div>
         <div><b>9 属性と打ち方</b><p>打ち方は2つ。<b>STACCATO</b> は敵やブロックに当たるとはね返り、<b>LEGATO</b> は敵をつきぬけて進みます。${['flare', 'terra', 'tide'].map((e) => elIc(e)).join('→')} の順に有利（FLARE は TERRA に・TERRA は TIDE に・TIDE は FLARE に強い）。${elIc('nova')}NOVA と ${elIc('void')}VOID はおたがいに有利です。</p></div>
@@ -414,6 +419,7 @@
         <div class="rs-exp">${r.exp.map((e) => `<span><img src="${X2.faceSrc(e.id)}" alt=""><b>Lv.${e.to}</b>${e.to > e.from ? '<em>LvUP!</em>' : ''}</span>`).join('')}<small>経験値 +${s.exp}</small></div>
         ${r.xeva ? `<div class="rs-rw"><img src="${X2.asset('ui/xeva-64.webp')}" alt="">+${fmt(r.xeva)} XEVA${r.gem ? `<img src="${X2.asset('ui/gem-64.webp')}" alt="">+${r.gem}` : ''}${r.first ? '<small>はじめてのクリア</small>' : ''}</div>` : ''}
         ${(r.starRw || []).map((g) => `<div class="rs-srw">第${g.ch}章 ★${g.n} 達成！ ${rwHTML(g.items)}</div>`).join('')}
+        ${r.autoNew ? '<div class="rs-srw auto">このクエストで AUTO が使えるようになりました</div>' : ''}
         ${r.evCoin ? (() => { const i = MC.eventOn() && X2.event.info(); return `<div class="rs-srw ev">${i ? `<img src="${esc(i.coinSrc)}" alt="">` : ''}${esc(i ? i.coin : 'イベントのコイン')} +${r.evCoin}</div>`; })() : ''}
         <div class="rs-btns">
           <button class="btn-sub" data-a="toStage">ステージ</button>

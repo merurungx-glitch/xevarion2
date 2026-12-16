@@ -3,6 +3,11 @@
 // ・動くものはすべて loop() で登録する → 1本の requestAnimationFrame で回し、コマ数の上限をかける
 // ・画面が見えていない間は全部止める（描画・音・同期の待ち受けは onVisible で各自止める）
 // ・「自動」：OS の「視差効果を減らす」・端末の性能・電池（読める端末だけ）・実際のコマ落ちで下げる
+// ★ 2026-12-17 ご報告「特に Windows PC で電力消費が激しい」：
+//   ・飾りの動き（舞う花びら など）は ambient のコマ数（バランス＝30・高画質＝60）。loop(fn, { ambient: true })
+//   ・アプリの requestAnimationFrame は、どのモードでも上限のコマ数（60）まで（portal/bridge.js・120〜165Hz の画面で毎回描いていた）
+//   ・ウィンドウが選ばれていない（ほかのアプリを使っている）と、1分で「さわっていない3分」と同じあつかい（idleMs が3倍で進む）
+//   ・3分さわらない（＝休み）と html に data-rest → CSS のくり返しのアニメを止める（ui/components.css）
 import * as store from './store.js';
 
 store.define('power', { scope: 'device', def: 'auto' });
@@ -10,9 +15,9 @@ store.define('theme', { scope: 'device', def: 'auto' });
 store.define('shortFx', { scope: 'device', def: false });
 
 const PROFILES = {
-  high: { fps: 60, particles: 1, lobbyMotion: true },
-  balanced: { fps: 60, particles: 0.5, lobbyMotion: true },
-  saver: { fps: 30, particles: 0, lobbyMotion: false },
+  high: { fps: 60, ambient: 60, particles: 1, lobbyMotion: true },
+  balanced: { fps: 60, ambient: 30, particles: 0.5, lobbyMotion: true },
+  saver: { fps: 30, ambient: 30, particles: 0, lobbyMotion: false },
 };
 
 const listeners = new Set();
@@ -69,9 +74,9 @@ let fpsT = 0;
 let slow = 0;
 export let fps = 0;
 
-/** 動くものを登録する。止めるときは返ってきた関数を呼ぶ */
-export function loop(fn) {
-  const L = { fn };
+/** 動くものを登録する。止めるときは返ってきた関数を呼ぶ。opt.ambient＝飾りの動き（動作モードの ambient のコマ数まで） */
+export function loop(fn, opt) {
+  const L = { fn, ambient: !!(opt && opt.ambient), acc: 0 };
   loops.add(L);
   kick();
   return () => loops.delete(L);
@@ -98,8 +103,15 @@ function tick(now) {
       fpsT = now;
       watch(cap);
     }
+    const amb = profile().ambient || cap;
     for (const L of [...loops]) {
-      try { L.fn(Math.min(dt, 100), now); } catch (e) { console.error(e); loops.delete(L); }
+      let ms = dt;
+      if (L.ambient && amb < cap) {   // ★ 12-17 飾りの動きは間引く（たまった時間をまとめて渡す）
+        L.acc += dt;
+        if (L.acc < 1000 / amb - 2) continue;
+        ms = L.acc; L.acc = 0;
+      }
+      try { L.fn(Math.min(ms, 100), now); } catch (e) { console.error(e); loops.delete(L); }
     }
   }
   raf = requestAnimationFrame(tick);
@@ -136,10 +148,27 @@ export function onVisible(fn) { visListeners.add(fn); return () => visListeners.
 //   画面が見えるようになったとき（裏からもどったとき）も「さわった」とみなす（前は、アプリで1分以上遊んでもどると
 //   ホームのパートナーが「さわっていない」あつかいで止まったまま始まり、絵が出ないことがあった）
 let lastInput = performance.now();
-export function noteInput() { lastInput = performance.now(); }
+export function noteInput() { lastInput = performance.now(); if (document.documentElement.dataset.rest) restCheck(); }
 for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, noteInput, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) noteInput(); });
-export const idleMs = () => performance.now() - lastInput;
+// ★ 12-17 ウィンドウが選ばれていないあいだは3倍で進む（アプリの窓 iframe を選んでいるときは hasFocus が true）。もどったら「さわった」
+let blurAt = 0;
+const FINE = matchMedia('(pointer: fine)');   // iPhone・iPad は選ばれているかを見ない（アプリ表示などで hasFocus がずれても止めない）
+addEventListener('focus', () => { blurAt = 0; noteInput(); });
+export const idleMs = () => {
+  const now = performance.now();
+  let ms = now - lastInput;
+  if (FINE.matches && !document.hasFocus()) { if (!blurAt) blurAt = now; ms = Math.max(ms, (now - blurAt) * 3); } else blurAt = 0;   // PC（マウスの端末）だけ
+  return ms;
+};
+// ★ 12-17 3分さわらない＝休み：html に data-rest（CSS のくり返しのアニメを止める）。5秒ごとに見る
+export const REST_MS = 3 * 60000;
+function restCheck() {
+  const de = document.documentElement;
+  const rest = idleMs() >= REST_MS;
+  if (rest !== !!de.dataset.rest) { if (rest) de.dataset.rest = '1'; else delete de.dataset.rest; }
+}
+setInterval(() => { if (!document.hidden) restCheck(); }, 5000);
 
 // ---- 中身の色（自動／明るい／暗い） ----
 export const theme = () => store.get('theme') || 'auto';

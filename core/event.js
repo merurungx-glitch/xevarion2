@@ -180,6 +180,11 @@ export function frames() {
   const g = G();
   return EVENTS.filter((e) => e.frame && g[`${e.id}:frame`]).map((e) => ({ ...e.frame, ev: e.id }));
 }
+/** ★ 2026-12-16 ご指定「イベントの称号やアイコン設定をイベント後でも可能に」：すべてのわく [{ id, name, from, ev, got }]（プロフィールの「称号」に並べる） */
+export function allFrames() {
+  const g = G();
+  return EVENTS.filter((e) => e.frame).map((e) => ({ ...e.frame, ev: e.id, got: !!g[`${e.id}:frame`] }));
+}
 /** 付けているわく（持っていなければ null） */
 export function frame() {
   const v = store.get('iconFr');

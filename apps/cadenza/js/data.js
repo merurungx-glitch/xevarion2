@@ -47,8 +47,12 @@ window.MC = window.MC || {};
   };
 
   // ── ノーツと技（2026-12-15 ご指定：Takt Op. の仕組みを参考に） ──
-  // ・必殺技は、その子の「必要なノーツ」（赤・青・緑の数・全部で5〜6）がそろうと使える。使うと 0 にもどる
-  // ・色つきの技（物理・解除など）は、使うとその色のノーツが全員に1つ入る（その色が足りない子だけ）
+  // ★ 12-16 ご指定「必殺技用のノーツは共通化し、一つから分配するイメージへ」：
+  //   ノーツはみんなで1つの入れ物（st.pool・色ごとに POOL_MAX まで）。色つきの技を使うと、その色が NOTE_GAIN こ入る。
+  //   必殺技は、その子の「必要なノーツ」（赤・青・緑の数）が入れ物にそろうと使え、使った子のぶんだけ入れ物から減る
+  // ★ 12-17 ご指定「1つにして必殺技の要求個数を3-6にして、必殺技を応じて強くして」：NOTE_GAIN＝1・必要なノーツは 3〜6。
+  //   必殺技の強さは必要な数に合わせる（3＝軽い・すぐ使える／6＝いちばん強い）。数を変えたら fx の数字と text もいっしょに
+  //   （だれに使わせるかを選ぶのが作戦）
   // ・色つきの技は待ち（ct）がある：使ったあと、その子の番を ct 回休む。白い「攻撃」はいつでも使えるがノーツは出ない
   MC.NOTE = {
     r: { ja: '赤', col: '#ff4d6d' },
@@ -56,6 +60,8 @@ window.MC = window.MC || {};
     g: { ja: '緑', col: '#2fd07a' },
   };
   MC.NOTE_ORDER = ['r', 'b', 'g'];
+  MC.POOL_MAX = 6;    // ★ 12-16 入れ物の大きさ（色ごと）
+  MC.NOTE_GAIN = 1;   // ★ 12-17 色つきの技1回で入る数（12-16 は 2）
   MC.TECH = {
     phys: { ja: '物理', note: 'r', icon: 'cmd-atk' },
     burst: { ja: '爆発', note: 'r', icon: 'role-atk' },
@@ -81,17 +87,22 @@ window.MC = window.MC || {};
   //   clear                      敵みんなの強化を消し、いちばん早く攻撃してくる敵を 1小節おくらせる
   //   volley {n, mul}            光の弾を n 発（敵にランダム）
   //   delay {m, clear}           敵みんなの攻撃を m 小節おくらせる・強化を消す
-  //   notes {n}                  ほかの子のノーツ +n（足りない色から）
+  //   notes {n}                  みんなのノーツ +n（足りない色から）
   // 特性 traits：
   //   crit・atkPct・defPct・hpPct・spdPct（自分）／firstTeamDef（1番にいると全員の防御）
   //   bounceUp（はね返るたびに威力＋）／lowHpAtk（HP 半分より下で攻撃＋）／regenTurn（自分の番のはじめに全員回復）
-  //   chain {after, pct}（その役わりの次にはじくと攻撃＋）／chainNote {after, n}（自分のノーツ＋）
-  //   harmonyNote（はじいてふれた仲間のノーツ +1）／startNotes {n}（はじめからノーツを持っている）
+  //   chain {after, pct}（その役わりの次にはじくと攻撃＋）／chainNote {after, n}（ノーツ＋・自分に足りない色）
+  //   harmonyNote（はじいてふれた仲間に足りない色のノーツ +1）／startNotes {n}（はじめからノーツが入っている）
+  //   ★ 12-16 固有の力（uniq・1人1つ・カノン＝分身とつながる）：cloneHarmony（分身が仲間にふれてもハーモニー）／clonePierce（分身もつらぬく）
+  //   cloneHeal（分身が消えると HP 2% 回復）／cloneBlast（分身が消えると小さく爆発）／cloneGuard（分身が生まれると盾 +1）
+  //   cloneStart（はじめから分身を1体つれてはじく）／cloneNote（分身が生まれるとノーツ +1）／cloneDelay（分身が当てた敵を1回おくらせる）
+  //   cloneAny（どの色のブロックでも分身）／cloneMore（分身の数 +2）／cloneFull（分身の威力が はじいた子と同じ＝12-17 結月:Christmas）
+  //   ★ 12-17 ご指定「音符ブロック一つで2体出るように（最大6つ）」：ブロック1つで2体・1回はじくあいだに6体まで
   const T = (t, ct, fx, text) => ({ t, ct, fx, text });
   MC.CHARS = [
     {
       id: 'miduki', name: '美月', el: 'terra', role: 'sup', type: 'ref', spd: 100, crit: 5,
-      need: { r: 2, g: 3 },
+      need: { r: 1, g: 3 },
       techs: [
         T('phys', 1, [{ k: 'power', mul: 1.3 }], 'この1回の威力 1.3倍'),
         T('buff', 2, [{ k: 'teamAtk', pct: 15, beats: 4 }], '1小節のあいだ、全員の攻撃 +15%'),
@@ -101,6 +112,7 @@ window.MC = window.MC || {};
       traits: [
         { k: 'firstTeamAtk', pct: 10, text: '1番にいると、全員の攻撃が 10% 上がる' },
         { k: 'firstTeamDef', pct: 10, text: '1番にいると、全員の防御が 10% 上がる' },
+        { k: 'cloneHarmony', uniq: true, text: '固有：分身が仲間にふれても、ハーモニー（その1回の威力 +10%）' },
       ],
     },
     {
@@ -111,24 +123,26 @@ window.MC = window.MC || {};
         T('burst', 2, [{ k: 'blast', mul: 1.5, r: 80 }], '止まったところで爆発（まわりの敵に 攻撃×1.5）'),
         T('guard', 2, [{ k: 'teamDef', pct: 15, beats: 4 }], '1小節のあいだ、全員の防御 +15%'),
       ],
-      skill: { name: 'フォルテッシモ・ダッシュ', fx: [{ k: 'power', mul: 2.5, spd: 1.3 }, { k: 'pierce' }], text: 'この1回は威力 2.5 倍・速さ 1.3 倍で、何でもつらぬく' },
+      skill: { name: 'フォルテッシモ・ダッシュ', fx: [{ k: 'power', mul: 3, spd: 1.3 }, { k: 'pierce' }], text: 'この1回は威力 3 倍・速さ 1.3 倍で、何でもつらぬく' },
       traits: [
         { k: 'crit', n: 10, text: '会心率 +10%' },
         { k: 'chain', after: 'sup', pct: 20, text: '連携：サポーターの次にはじくと、攻撃 +20%' },
+        { k: 'clonePierce', uniq: true, text: '固有：分身も、敵とブロックをつらぬく' },
       ],
     },
     {
       id: 'minase', name: '水瀬', el: 'tide', role: 'heal', type: 'ref', spd: 95, crit: 5,
-      need: { r: 1, b: 2, g: 2 },
+      need: { b: 1, g: 2 },
       techs: [
         T('heal', 1, [{ k: 'heal', pct: 10 }], '全員の HP を 10% 回復'),
         T('guard', 2, [{ k: 'teamDef', pct: 20, beats: 4 }], '1小節のあいだ、全員の防御 +20%'),
         T('phys', 1, [{ k: 'power', mul: 1.2 }], 'この1回の威力 1.2倍'),
       ],
-      skill: { name: 'さざなみのアリア', fx: [{ k: 'heal', pct: 35 }, { k: 'teamDef', pct: 20, beats: 4 }], text: 'HP を 35% 回復し、1小節のあいだ全員の防御 +20%' },
+      skill: { name: 'さざなみのアリア', fx: [{ k: 'heal', pct: 25 }, { k: 'teamDef', pct: 15, beats: 4 }], text: 'HP を 25% 回復し、1小節のあいだ全員の防御 +15%' },
       traits: [
         { k: 'regenTurn', pct: 4, text: '自分の番のはじめに、HP を 4% 回復' },
         { k: 'defPct', n: 10, text: '防御 +10%' },
+        { k: 'cloneHeal', uniq: true, text: '固有：分身が消えるたびに、HP を 2% 回復' },
       ],
     },
     {
@@ -143,11 +157,12 @@ window.MC = window.MC || {};
       traits: [
         { k: 'bounceUp', pct: 6, max: 60, text: 'はね返るたびに、その1回の威力 +6%（最大 +60%）' },
         { k: 'chain', after: 'atk', pct: 15, text: '連携：アタッカーの次にはじくと、攻撃 +15%' },
+        { k: 'cloneBlast', uniq: true, text: '固有：分身が消えるとき、小さく爆発（まわりの敵に 攻撃×0.45）' },
       ],
     },
     {
       id: 'mana', name: '愛菜', el: 'nova', role: 'def', type: 'ref', spd: 92, crit: 5,
-      need: { r: 2, b: 3 },
+      need: { r: 1, b: 3 },
       techs: [
         T('guard', 1, [{ k: 'teamDef', pct: 20, beats: 4 }], '1小節のあいだ、全員の防御 +20%'),
         T('shield', 3, [{ k: 'barrier', n: 1, cut: 40 }], '敵の攻撃を 1回だけ 40% へらす結界'),
@@ -157,39 +172,42 @@ window.MC = window.MC || {};
       traits: [
         { k: 'hpPct', n: 20, text: 'HP +20%' },
         { k: 'firstTeamDef', pct: 10, text: '1番にいると、全員の防御が 10% 上がる' },
+        { k: 'cloneGuard', uniq: true, text: '固有：分身が生まれるたびに、盾 +1（敵の攻撃を 20% へらす・3枚まで）' },
       ],
     },
     {
       id: 'miduki-xmas', name: '美月:Christmas', el: 'nova', role: 'sht', type: 'pie', spd: 100, crit: 8,
-      need: { r: 2, b: 1, g: 3 },
+      need: { r: 1, b: 1, g: 3 },
       techs: [
         T('buff', 2, [{ k: 'teamAtk', pct: 15, beats: 4 }], '1小節のあいだ、全員の攻撃 +15%'),
         T('phys', 1, [{ k: 'power', mul: 1.3 }], 'この1回の威力 1.3倍'),
         T('clear', 3, [{ k: 'clear' }], '敵みんなの強化を消し、いちばん早く攻撃してくる敵を 1小節おくらせる'),
       ],
-      skill: { name: 'ホーリーベル', fx: [{ k: 'volley', n: 3, mul: 1.2 }, { k: 'notes', n: 2 }], text: '光の鈴を 3つ放ち（敵に 攻撃×1.2）、ほかの子のノーツ +2' },
+      skill: { name: 'ホーリーベル', fx: [{ k: 'volley', n: 4, mul: 1.2 }, { k: 'notes', n: 2 }], text: '光の鈴を 4つ放ち（敵に 攻撃×1.2）、ノーツ +2' },
       traits: [
-        { k: 'startNotes', n: 2, text: '戦いのはじめから、ノーツを 2つ持っている' },
+        { k: 'startNotes', n: 2, text: '戦いのはじめから、ノーツが 2つ入っている' },
         { k: 'crit', n: 8, text: '会心率 +8%' },
+        { k: 'cloneStart', uniq: true, text: '固有：はじめから分身を1体つれて、はじく' },
       ],
     },
     {
       id: 'mana-xmas', name: '愛菜:Christmas', el: 'flare', role: 'heal', type: 'pie', spd: 98, crit: 5,
-      need: { r: 2, g: 3 },
+      need: { r: 1, g: 2 },
       techs: [
         T('heal', 1, [{ k: 'heal', pct: 10 }], '全員の HP を 10% 回復'),
         T('buff', 2, [{ k: 'teamAtk', pct: 15, beats: 4 }], '1小節のあいだ、全員の攻撃 +15%'),
         T('phys', 1, [{ k: 'power', mul: 1.25 }], 'この1回の威力 1.25倍'),
       ],
-      skill: { name: 'キャンドル・キャロル', fx: [{ k: 'heal', pct: 25 }, { k: 'teamAtk', pct: 15, beats: 4 }], text: 'HP を 25% 回復し、1小節のあいだ全員の攻撃 +15%' },
+      skill: { name: 'キャンドル・キャロル', fx: [{ k: 'heal', pct: 20 }, { k: 'teamAtk', pct: 10, beats: 4 }], text: 'HP を 20% 回復し、1小節のあいだ全員の攻撃 +10%' },
       traits: [
         { k: 'regenTurn', pct: 3, text: '自分の番のはじめに、HP を 3% 回復' },
         { k: 'chain', after: 'def', pct: 15, text: '連携：ディフェンダーの次にはじくと、攻撃 +15%' },
+        { k: 'cloneNote', uniq: true, text: '固有：分身が生まれるたびに、ノーツ +1（1回はじくあいだに2つまで）' },
       ],
     },
     {
       id: 'sana', name: '紗奈', el: 'void', role: 'def', type: 'pie', spd: 96, crit: 5,
-      need: { r: 3, b: 3 },
+      need: { r: 2, b: 3 },
       techs: [
         T('clear', 2, [{ k: 'clear' }], '敵みんなの強化を消し、いちばん早く攻撃してくる敵を 1小節おくらせる'),
         T('guard', 1, [{ k: 'teamDef', pct: 15, beats: 4 }], '1小節のあいだ、全員の防御 +15%'),
@@ -199,6 +217,7 @@ window.MC = window.MC || {};
       traits: [
         { k: 'defPct', n: 15, text: '防御 +15%' },
         { k: 'chain', after: 'heal', pct: 20, text: '連携：ヒーラーの次にはじくと、攻撃 +20%' },
+        { k: 'cloneDelay', uniq: true, text: '固有：分身が最初に当てた敵の攻撃を、1回おくらせる' },
       ],
     },
     {
@@ -209,24 +228,42 @@ window.MC = window.MC || {};
         T('combo', 2, [{ k: 'echo', mul: 0.4 }], 'この1回、敵に当たるたびに追撃（攻撃×0.4）'),
         T('heal', 2, [{ k: 'heal', pct: 8 }], '全員の HP を 8% 回復'),
       ],
-      skill: { name: 'アイシクル・スタッカート', fx: [{ k: 'echo', mul: 0.7 }, { k: 'power', mul: 1.3 }], text: 'この1回の威力 1.3倍・敵に当たるたびに氷の追撃（攻撃×0.7）' },
+      skill: { name: 'アイシクル・スタッカート', fx: [{ k: 'echo', mul: 0.8 }, { k: 'power', mul: 1.5 }], text: 'この1回の威力 1.5倍・敵に当たるたびに氷の追撃（攻撃×0.8）' },
       traits: [
         { k: 'lowHpAtk', pct: 25, text: 'みんなの HP が半分より少ないと、攻撃 +25%' },
         { k: 'crit', n: 10, text: '会心率 +10%' },
+        { k: 'cloneAny', uniq: true, text: '固有：どの色の音符ブロックを壊しても、分身が生まれる' },
       ],
     },
     {
       id: 'rion', name: '莉音', el: 'terra', role: 'sup', type: 'ref', spd: 112, crit: 6,
-      need: { r: 2, b: 2, g: 2 },
+      need: { r: 1, b: 1, g: 1 },
       techs: [
         T('buff', 1, [{ k: 'teamAtk', pct: 10, beats: 4 }], '1小節のあいだ、全員の攻撃 +10%'),
         T('phys', 1, [{ k: 'power', mul: 1.25 }], 'この1回の威力 1.25倍'),
         T('clear', 2, [{ k: 'clear' }], '敵みんなの強化を消し、いちばん早く攻撃してくる敵を 1小節おくらせる'),
       ],
-      skill: { name: 'グルーヴ・アップ', fx: [{ k: 'notes', n: 3 }, { k: 'teamAtk', pct: 10, beats: 4 }], text: 'ほかの子のノーツ +3・1小節のあいだ全員の攻撃 +10%' },
+      skill: { name: 'グルーヴ・アップ', fx: [{ k: 'notes', n: 3 }, { k: 'teamAtk', pct: 10, beats: 4 }], text: 'ノーツ +3・1小節のあいだ全員の攻撃 +10%' },
       traits: [
         { k: 'spdPct', n: 15, text: '速さ +15%（遠くまで飛ぶ）' },
-        { k: 'chainNote', after: 'atk', n: 1, text: '連携：アタッカーの次にはじくと、自分のノーツ +1' },
+        { k: 'chainNote', after: 'atk', n: 1, text: '連携：アタッカーの次にはじくと、ノーツ +1' },
+        { k: 'cloneMore', uniq: true, text: '固有：1回はじくあいだに生まれる分身が、2体ふえる（8体まで）' },
+      ],
+    },
+    // ★ 2026-12-17 ご指定：新キャラ 結月:Christmas（VOID・アタッカー・STACCATO）。必殺技はノーツ 6こ＝いちばん強い組
+    {
+      id: 'yuduki-xmas', name: '結月:Christmas', el: 'void', role: 'atk', type: 'ref', spd: 104, crit: 8,
+      need: { r: 3, b: 2, g: 1 },
+      techs: [
+        T('phys', 1, [{ k: 'power', mul: 1.35 }], 'この1回の威力 1.35倍'),
+        T('burst', 2, [{ k: 'blast', mul: 1.5, r: 80 }], '止まったところで爆発（まわりの敵に 攻撃×1.5）'),
+        T('heal', 2, [{ k: 'heal', pct: 8 }], '全員の HP を 8% 回復'),
+      ],
+      skill: { name: 'ホワイト・ノクターン', fx: [{ k: 'power', mul: 2 }, { k: 'volley', n: 5, mul: 1 }], text: 'この1回の威力 2倍・雪の結晶を 5つ放つ（敵に 攻撃×1）' },
+      traits: [
+        { k: 'crit', n: 10, text: '会心率 +10%' },
+        { k: 'chain', after: 'sht', pct: 20, text: '連携：シューターの次にはじくと、攻撃 +20%' },
+        { k: 'cloneFull', uniq: true, text: '固有：分身の威力が、はじいた子と同じになる（ほかの子は 0.6倍）' },
       ],
     },
   ];
@@ -265,87 +302,90 @@ window.MC = window.MC || {};
   ];
   /** ★ 12-15 ご指定：どのステージも、はじめてクリアしたとき 💎5 */
   MC.FIRST_GEM = 5;
+  // ★ 12-16 ご指定「複数回プレイして得られる報酬は、経験値などこのゲームの中のものだけ」：ステージの xeva は はじめてのクリアの数だけ
+  //   （2回目からは経験値だけ）。★ AUTO は、そのクエストを自分で AUTO_WINS 回勝つと使える
+  MC.AUTO_WINS = 2;
   // ★ 12-15 ご指定「敵の属性は統一か2つくらいまで（編成しやすく）」：1ステージの敵（呼ばれるザコも）は1〜2属性。
   //   ★ 12-15 ご指定「敵が盤の下のほうにも出るように」：どのウェーブも1体は下のほう（y 400〜450）に置く（仲間のスタートは y 528）
   MC.STAGES = {
     '1-1': {
-      name: 'はじまりの拍子', lv: 1, rec: 1, par: 4, exp: 120, xeva: [300, 50], floor: 'pop',
+      name: 'はじまりの拍子', lv: 1, rec: 1, par: 4, exp: 120, xeva: 300, floor: 'pop',
       waves: [
-        { enemies: [['onpu', 'terra', 100, 150], ['onpu', 'terra', 260, 400]], blocks: [[80, '.rgbyp.'], [240, 'r.g.b.y'], [300, '.y...g.']] },
+        { enemies: [['onpu', 'terra', 100, 150], ['onpu', 'terra', 260, 400]], blocks: [[80, '.rgbyp.'], [240, 'r.g.b.y'], [300, '.y...g.'], [450, 'r.g.b.y']] },
       ],
     },
     '1-2': {
-      name: 'ずれたテンポ', lv: 3, rec: 3, par: 7, exp: 200, xeva: [400, 60], floor: 'pop',
+      name: 'ずれたテンポ', lv: 3, rec: 3, par: 7, exp: 200, xeva: 400, floor: 'pop',
       waves: [
-        { enemies: [['onpu', 'tide', 80, 150], ['metro', 'tide', 280, 130], ['onpu', 'tide', 180, 420]], blocks: [[60, 'rgb.ypr'], [220, 'R.g.p.B'], [280, '..y.y..']] },
-        { enemies: [['bat', 'void', 100, 420], ['bat', 'void', 260, 220]], blocks: [[140, 'p.Y.P.y']] },
+        { enemies: [['onpu', 'tide', 80, 150], ['metro', 'tide', 280, 130], ['onpu', 'tide', 180, 420]], blocks: [[60, 'rgb.ypr'], [220, 'R.g.p.B'], [280, '..y.y..'], [400, 'g.b.y.p']] },
+        { enemies: [['bat', 'void', 100, 420], ['bat', 'void', 260, 220]], blocks: [[140, 'p.Y.P.y'], [300, 'p.y.p.y']] },
       ],
     },
     '1-3': {
-      name: 'ゆがんだ前奏曲', lv: 5, rec: 5, par: 10, exp: 320, xeva: [600, 80], floor: 'pop',
+      name: 'ゆがんだ前奏曲', lv: 5, rec: 5, par: 10, exp: 320, xeva: 600, floor: 'pop',
       waves: [
-        { enemies: [['bat', 'terra', 100, 130], ['cymbal', 'flare', 260, 410]], blocks: [[70, 'p.R.B.y'], [230, 'gGr.bBy']] },
-        { boss: true, floor: 'boss', enemies: [['musicbox', 'flare', 180, 150], ['onpu', 'terra', 50, 260], ['onpu', 'flare', 310, 420]], blocks: [[330, '.rbgyp.']] },
+        { enemies: [['bat', 'terra', 100, 130], ['cymbal', 'flare', 260, 410]], blocks: [[70, 'p.R.B.y'], [230, 'gGr.bBy'], [350, 'y.g.p.r']] },
+        { boss: true, floor: 'boss', enemies: [['musicbox', 'flare', 180, 150], ['onpu', 'terra', 50, 260], ['onpu', 'flare', 310, 420]], blocks: [[330, '.rbgyp.'], [470, 'p.r.b.g']] },
       ],
     },
     // ── 第2章（12-15）：かたい敵と全体攻撃がふえる。ボスは VOID のオルゴール。敵の Lv は推奨より1つ上（少し手ごたえ） ──
     '2-1': {
-      name: 'ふぞろいの和音', lv: 8, rec: 7, par: 8, exp: 420, xeva: [700, 90], floor: 'pop',
+      name: 'ふぞろいの和音', lv: 8, rec: 7, par: 8, exp: 420, xeva: 700, floor: 'pop',
       waves: [
-        { enemies: [['onpu', 'terra', 70, 150], ['metro', 'nova', 180, 110], ['onpu', 'terra', 290, 400]], blocks: [[60, 'r.g.b.y'], [230, '.RgB.y.'], [290, 'p.....p']] },
-        { enemies: [['cymbal', 'nova', 110, 420], ['bat', 'terra', 260, 200]], blocks: [[120, 'bB.p.Rr']] },
+        { enemies: [['onpu', 'terra', 70, 150], ['metro', 'nova', 180, 110], ['onpu', 'terra', 290, 400]], blocks: [[60, 'r.g.b.y'], [230, '.RgB.y.'], [290, 'p.....p'], [440, 'r.g.b.y']] },
+        { enemies: [['cymbal', 'nova', 110, 420], ['bat', 'terra', 260, 200]], blocks: [[120, 'bB.p.Rr'], [300, 'b.p.r.b']] },
       ],
     },
     '2-2': {
-      name: 'こわれたリズム', lv: 10, rec: 9, par: 9, exp: 520, xeva: [800, 100], floor: 'pop',
+      name: 'こわれたリズム', lv: 10, rec: 9, par: 9, exp: 520, xeva: 800, floor: 'pop',
       waves: [
-        { enemies: [['bat', 'void', 80, 130], ['metro', 'nova', 180, 100], ['bat', 'void', 280, 410]], blocks: [[60, 'pPy.Yyp'], [220, 'g.r.b.g']] },
-        { enemies: [['cymbal', 'void', 90, 250], ['onpu', 'nova', 180, 440], ['cymbal', 'nova', 270, 250]], blocks: [[110, 'R.P.B.G'], [190, '.y.r.y.']] },
+        { enemies: [['bat', 'void', 80, 130], ['metro', 'nova', 180, 100], ['bat', 'void', 280, 410]], blocks: [[60, 'pPy.Yyp'], [220, 'g.r.b.g'], [340, 'g.r.b.p']] },
+        { enemies: [['cymbal', 'void', 90, 250], ['onpu', 'nova', 180, 440], ['cymbal', 'nova', 270, 250]], blocks: [[110, 'R.P.B.G'], [190, '.y.r.y.'], [310, 'g.y.r.p']] },
       ],
     },
     '2-3': {
-      name: 'ひびわれた間奏', lv: 12, rec: 11, par: 12, exp: 640, xeva: [900, 110], floor: 'pop',
+      name: 'ひびわれた間奏', lv: 12, rec: 11, par: 12, exp: 640, xeva: 900, floor: 'pop',
       waves: [
-        { enemies: [['onpu', 'tide', 70, 140], ['onpu', 'flare', 180, 120], ['onpu', 'tide', 290, 420]], blocks: [[60, 'rgbypgr'], [240, 'R.G.B.Y']] },
-        { enemies: [['metro', 'flare', 110, 420], ['metro', 'tide', 250, 180]], blocks: [[110, 'p.Y.P.y'], [340, '..g.b..']] },
-        { enemies: [['bat', 'flare', 80, 200], ['cymbal', 'tide', 180, 330], ['bat', 'tide', 260, 450]], blocks: [[100, 'G.R.B.P'], [420, 'y.....y']], call: { every: 2, max: 4, list: [['onpu', 'flare'], ['onpu', 'tide']] } },
+        { enemies: [['onpu', 'tide', 70, 140], ['onpu', 'flare', 180, 120], ['onpu', 'tide', 290, 420]], blocks: [[60, 'rgbypgr'], [240, 'R.G.B.Y'], [360, 'p.r.g.b']] },
+        { enemies: [['metro', 'flare', 110, 420], ['metro', 'tide', 250, 180]], blocks: [[110, 'p.Y.P.y'], [240, 'g.b.p.y'], [340, '..g.b..']] },
+        { enemies: [['bat', 'flare', 80, 200], ['cymbal', 'tide', 180, 330], ['bat', 'tide', 260, 450]], blocks: [[100, 'G.R.B.P'], [300, 'r.b.p.y'], [420, 'y.....y']], call: { every: 2, max: 4, list: [['onpu', 'flare'], ['onpu', 'tide']] } },
       ],
     },
     '2-4': {
-      name: 'くずれた終楽章', lv: 14, rec: 13, par: 13, exp: 800, xeva: [1200, 140], floor: 'pop',
+      name: 'くずれた終楽章', lv: 14, rec: 13, par: 13, exp: 800, xeva: 1200, floor: 'pop',
       waves: [
-        { enemies: [['cymbal', 'terra', 90, 140], ['metro', 'void', 180, 140], ['cymbal', 'terra', 270, 420]], blocks: [[60, 'yY.r.Bb'], [240, 'g.P.G.p']] },
-        { boss: true, floor: 'boss', enemies: [['musicbox', 'void', 180, 150], ['bat', 'terra', 50, 270], ['bat', 'void', 310, 420]], blocks: [[330, '.pYrBg.']] },
+        { enemies: [['cymbal', 'terra', 90, 140], ['metro', 'void', 180, 140], ['cymbal', 'terra', 270, 420]], blocks: [[60, 'yY.r.Bb'], [240, 'g.P.G.p'], [360, 'b.g.p.y']] },
+        { boss: true, floor: 'boss', enemies: [['musicbox', 'void', 180, 150], ['bat', 'terra', 50, 270], ['bat', 'void', 310, 420]], blocks: [[330, '.pYrBg.'], [470, 'b.g.p.y']] },
       ],
     },
     // ── 第3章（12-15）：ワープの輪（warps＝[x1,y1,x2,y2] の対）・不協和音の壁（walls＝線 [x1,y1,x2,y2]・当たると HP が少し減る）・途中で出てくるザコ（call） ──
     '3-1': {
-      name: 'ゆらぐ輪舞', lv: 16, rec: 15, par: 9, exp: 900, xeva: [1300, 150], floor: 'pop',
+      name: 'ゆらぐ輪舞', lv: 16, rec: 15, par: 9, exp: 900, xeva: 1300, floor: 'pop',
       waves: [
-        { enemies: [['onpu', 'terra', 80, 130], ['metro', 'tide', 260, 430]], blocks: [[230, 'r.G.b.y'], [330, '.p...g.']], warps: [[40, 420, 300, 230]] },
-        { enemies: [['bat', 'tide', 90, 220], ['bat', 'terra', 250, 400], ['onpu', 'tide', 180, 110]], blocks: [[160, 'y.R.B.p']], warps: [[60, 120, 300, 440], [300, 120, 60, 440]], call: { every: 2, max: 4, list: [['onpu', 'terra'], ['onpu', 'tide']] } },
+        { enemies: [['onpu', 'terra', 80, 130], ['metro', 'tide', 260, 430]], blocks: [[110, 'p.r.g.b'], [230, 'r.G.b.y'], [330, '.p...g.']], warps: [[40, 420, 300, 230]] },
+        { enemies: [['bat', 'tide', 90, 220], ['bat', 'terra', 250, 400], ['onpu', 'tide', 180, 110]], blocks: [[160, 'y.R.B.p'], [300, 'p.y.r.b']], warps: [[60, 120, 300, 440], [300, 120, 60, 440]], call: { every: 2, max: 4, list: [['onpu', 'terra'], ['onpu', 'tide']] } },
       ],
     },
     '3-2': {
-      name: 'きしむ和声', lv: 18, rec: 17, par: 10, exp: 1000, xeva: [1400, 160], floor: 'pop',
+      name: 'きしむ和声', lv: 18, rec: 17, par: 10, exp: 1000, xeva: 1400, floor: 'pop',
       waves: [
-        { enemies: [['cymbal', 'void', 90, 120], ['onpu', 'flare', 180, 450], ['cymbal', 'flare', 270, 120]], blocks: [[300, 'g.B.R.y']], walls: [[40, 380, 140, 380], [220, 380, 320, 380]] },
-        { enemies: [['metro', 'flare', 110, 170], ['bat', 'void', 270, 430]], blocks: [[90, 'R.y.p.G']], walls: [[180, 140, 180, 260], [30, 260, 110, 260]] },
+        { enemies: [['cymbal', 'void', 90, 120], ['onpu', 'flare', 180, 450], ['cymbal', 'flare', 270, 120]], blocks: [[180, 'g.b.r.y'], [300, 'g.B.R.y']], walls: [[40, 380, 140, 380], [220, 380, 320, 380]] },
+        { enemies: [['metro', 'flare', 110, 170], ['bat', 'void', 270, 430]], blocks: [[90, 'R.y.p.G'], [300, 'y.p.g.r']], walls: [[180, 140, 180, 260], [30, 260, 110, 260]] },
       ],
     },
     '3-3': {
-      name: 'ねじれた変奏', lv: 20, rec: 19, par: 13, exp: 1150, xeva: [1500, 170], floor: 'pop',
+      name: 'ねじれた変奏', lv: 20, rec: 19, par: 13, exp: 1150, xeva: 1500, floor: 'pop',
       waves: [
-        { enemies: [['bat', 'nova', 70, 140], ['cymbal', 'tide', 180, 110], ['bat', 'nova', 280, 430]], blocks: [[240, 'yP.r.Gb']], walls: [[120, 330, 240, 330]], warps: [[40, 470, 320, 200]] },
-        { enemies: [['metro', 'tide', 100, 420], ['metro', 'nova', 260, 190]], blocks: [[110, 'B.r.g.Y']], walls: [[30, 210, 130, 210], [230, 320, 330, 320]], call: { every: 2, max: 4, list: [['onpu', 'nova'], ['bat', 'tide']] } },
-        { enemies: [['cymbal', 'nova', 110, 440], ['bat', 'tide', 180, 120], ['cymbal', 'tide', 270, 330]], blocks: [[420, 'p.....r']], warps: [[60, 110, 300, 450]], walls: [[150, 250, 210, 190]] },
+        { enemies: [['bat', 'nova', 70, 140], ['cymbal', 'tide', 180, 110], ['bat', 'nova', 280, 430]], blocks: [[240, 'yP.r.Gb'], [360, 'g.b.y.p']], walls: [[120, 330, 240, 330]], warps: [[40, 470, 320, 200]] },
+        { enemies: [['metro', 'tide', 100, 420], ['metro', 'nova', 260, 190]], blocks: [[110, 'B.r.g.Y'], [290, 'y.b.r.g']], walls: [[30, 210, 130, 210], [230, 320, 330, 320]], call: { every: 2, max: 4, list: [['onpu', 'nova'], ['bat', 'tide']] } },
+        { enemies: [['cymbal', 'nova', 110, 440], ['bat', 'tide', 180, 120], ['cymbal', 'tide', 270, 330]], blocks: [[290, 'p.r.p.r'], [420, 'p.....r']], warps: [[60, 110, 300, 450]], walls: [[150, 250, 210, 190]] },
       ],
     },
     '3-4': {
-      name: '不協和の大楽章', lv: 22, rec: 21, par: 14, exp: 1350, xeva: [2000, 200], floor: 'pop',
+      name: '不協和の大楽章', lv: 22, rec: 21, par: 14, exp: 1350, xeva: 2000, floor: 'pop',
       waves: [
-        { enemies: [['bat', 'flare', 80, 140], ['metro', 'tide', 180, 450], ['bat', 'flare', 280, 140]], blocks: [[340, 'R.g.B.p']], walls: [[40, 420, 120, 420], [240, 420, 320, 420]] },
-        { boss: true, floor: 'boss', enemies: [['musicbox', 'tide', 180, 150], ['cymbal', 'flare', 60, 300], ['cymbal', 'tide', 300, 300]], blocks: [[360, '.gR.Bp.']], warps: [[40, 440, 320, 440]], walls: [[130, 290, 230, 290]] },
+        { enemies: [['bat', 'flare', 80, 140], ['metro', 'tide', 180, 450], ['bat', 'flare', 280, 140]], blocks: [[220, 'g.b.p.r'], [340, 'R.g.B.p']], walls: [[40, 420, 120, 420], [240, 420, 320, 420]] },
+        { boss: true, floor: 'boss', enemies: [['musicbox', 'tide', 180, 150], ['cymbal', 'flare', 60, 300], ['cymbal', 'tide', 300, 300]], blocks: [[240, 'b.p.g.r'], [360, '.gR.Bp.']], warps: [[40, 440, 320, 440]], walls: [[130, 290, 230, 290]] },
       ],
     },
   };
@@ -355,18 +395,18 @@ window.MC = window.MC || {};
   MC.EVENT_CH = { ev: 'xmas26', id: 'X', name: '聖夜の楽章', sub: 'Starlit Christmas', stages: ['X-1', 'X-2'] };
   Object.assign(MC.STAGES, {
     'X-1': {
-      name: '聖夜のセレナーデ', lv: 6, rec: 5, par: 8, exp: 360, xeva: [800, 100], floor: 'xmas', event: 'xmas26',
+      name: '聖夜のセレナーデ', lv: 6, rec: 5, par: 8, exp: 360, xeva: 800, floor: 'xmas', event: 'xmas26',
       waves: [
-        { enemies: [['onpu', 'flare', 80, 150], ['onpu', 'nova', 180, 110], ['onpu', 'flare', 280, 420]], blocks: [[70, 'y.r.g.y'], [240, '.R.Y.G.'], [300, 'r.....g']] },
-        { enemies: [['bat', 'nova', 100, 200], ['metro', 'flare', 260, 430]], blocks: [[130, 'Yy.r.Rr'], [340, '..g.g..']] },
+        { enemies: [['onpu', 'flare', 80, 150], ['onpu', 'nova', 180, 110], ['onpu', 'flare', 280, 420]], blocks: [[70, 'y.r.g.y'], [240, '.R.Y.G.'], [300, 'r.....g'], [440, 'g.y.r.g']] },
+        { enemies: [['bat', 'nova', 100, 200], ['metro', 'flare', 260, 430]], blocks: [[130, 'Yy.r.Rr'], [250, 'y.r.g.y'], [340, '..g.g..']] },
       ],
     },
     'X-2': {
-      name: '星降る夜想曲', lv: 14, rec: 13, par: 12, exp: 820, xeva: [1500, 160], floor: 'xmas', event: 'xmas26',
+      name: '星降る夜想曲', lv: 14, rec: 13, par: 12, exp: 820, xeva: 1500, floor: 'xmas', event: 'xmas26',
       waves: [
-        { enemies: [['cymbal', 'nova', 90, 140], ['onpu', 'flare', 180, 430], ['cymbal', 'flare', 270, 140]], blocks: [[60, 'y.G.R.y'], [300, 'g.y.r.y']] },
-        { enemies: [['bat', 'flare', 80, 160], ['metro', 'nova', 180, 250], ['bat', 'nova', 280, 430]], blocks: [[110, 'R.y.Y.G']], call: { every: 2, max: 4, list: [['onpu', 'nova'], ['onpu', 'flare']] } },
-        { boss: true, floor: 'xmas', enemies: [['musicbox', 'nova', 180, 150], ['onpu', 'flare', 50, 270], ['onpu', 'nova', 310, 420]], blocks: [[330, '.yRgYr.']] },
+        { enemies: [['cymbal', 'nova', 90, 140], ['onpu', 'flare', 180, 430], ['cymbal', 'flare', 270, 140]], blocks: [[60, 'y.G.R.y'], [180, 'g.r.y.g'], [300, 'g.y.r.y']] },
+        { enemies: [['bat', 'flare', 80, 160], ['metro', 'nova', 180, 250], ['bat', 'nova', 280, 430]], blocks: [[110, 'R.y.Y.G'], [300, 'g.r.y.g']], call: { every: 2, max: 4, list: [['onpu', 'nova'], ['onpu', 'flare']] } },
+        { boss: true, floor: 'xmas', enemies: [['musicbox', 'nova', 180, 150], ['onpu', 'flare', 50, 270], ['onpu', 'nova', 310, 420]], blocks: [[330, '.yRgYr.'], [470, 'y.r.g.y']] },
       ],
     },
   });

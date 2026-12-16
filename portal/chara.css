@@ -42,34 +42,70 @@
   .chf-o.el.flare.on { background: var(--flare); } .chf-o.el.tide.on { background: var(--tide); } .chf-o.el.terra.on { background: var(--terra); } .chf-o.el.nova.on { background: var(--nova); } .chf-o.el.void.on { background: var(--void); }
   @media (max-width: 360px) { .chf-g.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .ch-none { grid-column: 1 / -1; width: min(100%, 440px); margin: 22px auto; color: var(--text-3); font-size: 13.5px; font-weight: 700; }   /* ★ 段階5：メインの子のひとこと（portal/empty.js） */
-  .ch-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1080px; margin: 0 auto; padding: 0 16px 26px; }
-  .ch-card { --c: var(--accent); display: flex; flex-direction: column; width: 100%; padding: 0; overflow: visible; text-align: left; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: var(--shadow); transition: transform var(--dur) var(--ease); }
-  .ch-card:active { transform: scale(.975); }
-  .ch-card.flare { --c: var(--flare); } .ch-card.tide { --c: var(--tide); } .ch-card.terra { --c: var(--terra); } .ch-card.nova { --c: var(--nova); } .ch-card.void { --c: var(--void); }
-  .ch-card .pic { position: relative; aspect-ratio: 3 / 4; margin: 6px 6px 0; border-radius: 15px; overflow: hidden; background: color-mix(in srgb, var(--c) 22%, #fff); }
-  .ch-card .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
-  .ch-card .pic::after { content: ""; position: absolute; inset: 4px; z-index: 2; border-radius: 11px; border: 2.5px solid var(--c); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .7), inset 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); pointer-events: none; }
-  .ch-card.no .pic img { filter: grayscale(1) brightness(.92); opacity: .55; }
-  .ch-no { position: absolute; left: 8px; top: 8px; z-index: 3; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .94); color: #4b3fb8; font: 900 11px/1.4 var(--font-en); font-style: normal; letter-spacing: .04em; }
-  .ch-elm { position: absolute; left: 8px; bottom: 8px; z-index: 3; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fff; }
-  .ch-elm .x-i { width: 15px; height: 15px; }
-  .ch-lock { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: #fff; }
-  .ch-lock .x-i { width: 34px; height: 34px; filter: drop-shadow(0 2px 6px rgba(40, 30, 120, .5)); }
-  .ch-tags { position: absolute; right: 8px; top: 8px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-  .ch-tags em { padding: 2px 8px; border-radius: 99px; background: var(--grad-btn); color: #fff; font-size: 10.5px; font-weight: 900; font-style: normal; box-shadow: 0 2px 6px rgba(90, 80, 200, .3); }
-  .ch-tags em.ic { background: rgba(255, 255, 255, .94); color: #4b3fb8; }
-  .ch-tags em.lvb { font: italic 800 10px/1.6 var(--font-en); letter-spacing: .12em; background: linear-gradient(90deg, #ff79b0, #8a7bff); }   /* ★ 2026-12-15 LIVE β がある子（完凸で動く） */
-  .ch-card .inf { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px 12px; }
-  .ch-card .inf b { font-size: 17px; font-weight: 900; letter-spacing: .04em; line-height: 1.25; }
-  .ch-card .inf small { font: 800 12.5px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .18em; color: var(--accent); }
-  .ch-card .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-  .ch-card .row .x-chip { font-size: 11px; padding: 2px 8px; }
-  .ch-card .x-pips { color: var(--text-3); }
+  /* ===== ★ 2026-12-16 ご指定「キャラタブの刷新（イメージは添付）」：黒いふちの縦長のカード ===== */
+  .ch-wrap { max-width: 1080px; margin: 0 auto; }
+  .ch-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding: 2px 14px 10px; }
+  @media (min-width: 520px) { .ch-list { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 16px 12px; } }
+  .ch-lvnote { margin: 0; padding: 0 16px 26px; text-align: center; font-size: 11px; font-weight: 700; color: var(--text-3); }
+  .cc { --c: var(--accent); --cl: color-mix(in srgb, var(--c) 62%, #fff); display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 0; background: none; border: 0; text-align: center; color: var(--text); transition: transform .12s; }
+  .cc.flare { --c: var(--flare); } .cc.tide { --c: var(--tide); } .cc.terra { --c: var(--terra); } .cc.nova { --c: var(--nova); } .cc.void { --c: var(--void); }
+  .cc:active { transform: scale(.965); }
+  .cc-fr { position: relative; display: block; aspect-ratio: 5 / 7; border-radius: 9px; overflow: hidden; background: #17141f;
+    box-shadow: 0 0 0 1.5px #0e0c14, 0 6px 14px rgba(28, 20, 70, .26); }
+  .cc-fr > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 7%; }
+  /* ふち：黒い帯＋金の細い線（絵の上に重ねる） */
+  .cc-fr::after { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 2.5px #15121c, inset 0 0 0 3.5px rgba(222, 186, 112, .9), inset 0 0 0 4.5px rgba(10, 8, 16, .45); }
+  .cc-fr.p-mx { box-shadow: 0 0 0 1.5px #0e0c14, 0 0 0 3px rgba(255, 210, 80, .9), 0 0 16px rgba(255, 196, 60, .55); animation: cc-mx 2.2s ease-in-out infinite; }
+  @keyframes cc-mx { 0%, 100% { box-shadow: 0 0 0 1.5px #0e0c14, 0 0 0 2.5px rgba(240, 192, 64, .6), 0 0 10px rgba(240, 192, 64, .35); } 50% { box-shadow: 0 0 0 1.5px #0e0c14, 0 0 0 3.5px rgba(255, 215, 90, .95), 0 0 20px rgba(255, 200, 60, .7); } }
+  /* 下の影（数字とひし形を読みやすく） */
+  .cc-sh { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgba(12, 9, 22, .88) 0%, rgba(12, 9, 22, .35) 22%, transparent 42%); pointer-events: none; }
+  /* 右上の属性 ★ 2026-12-16 ご指定「属性のマークは MagiCadenza と同じもの」＝丸い金のふちのマーク（assets/ui/el-*.webp） */
+  /* カードの絵の決まり（.cc-fr > img＝ふち全体に広げる）より強く */
+  .cc-fr > img.cc-el { position: absolute; inset: 5px 5px auto auto; z-index: 5; width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+  .el-ic { display: block; flex: none; width: 20px; height: 20px; object-fit: contain; }
+  .ch-on .el-ic { width: 18px; height: 18px; }
+  .chf-o .el-ic { width: 24px; height: 24px; }
+  .cc-tags { position: absolute; left: 6px; top: 6px; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: calc(100% - 38px); }
+  .cc-tags em { padding: 1px 6px; border-radius: 99px; background: var(--grad-btn); color: #fff; font-size: 9.5px; font-weight: 900; font-style: normal; line-height: 1.6; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; }
+  .cc-tags em.ic { background: rgba(255, 255, 255, .95); color: #4b3fb8; }
+  .cc-tags em.wip { background: #6b6f86; }   /* ★ 12-17 試用版の絵 */
+  .cc-tags em.lvb { font: italic 800 9px/1.7 var(--font-en); letter-spacing: .1em; background: linear-gradient(90deg, #ff79b0, #8a7bff); }
+  .cc .ch-cake { z-index: 5; }
+  .cc-lock { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; color: #fff; }
+  .cc-lock .x-i { width: 28px; height: 28px; opacity: .9; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+  .cc.no .cc-fr > img { filter: grayscale(1) brightness(.55); }
+  /* 左下：凸のひし形・右下：なかよし度の Lv */
+  .cc-ft { position: absolute; left: 7px; right: 7px; bottom: 6px; z-index: 5; display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; }
+  /* ★ 2026-12-16 ご指定「凸は MagiCadenza と同じ L 字で少し大きく」：縦2＋横2（角は共通）。左下の角→右→上の順に光る */
+  .cc-dia { display: grid; grid-template-columns: 12px 12px; grid-template-rows: 12px 12px; gap: 1px 2px; padding: 0 0 1px 1px; }
+  .cc-dia i { width: 9px; height: 9px; margin: 1.5px; transform: rotate(45deg); background: rgba(10, 8, 20, .55); border: 1.3px solid rgba(255, 228, 140, .95); box-shadow: 0 0 2px rgba(0, 0, 0, .6); }
+  .cc-dia i.on { background: linear-gradient(135deg, #fff9c4, #f5c94a 60%, #d99a10); box-shadow: 0 0 6px rgba(255, 216, 77, .9); }
+  .cc-dia i:nth-child(1) { grid-area: 2 / 1; } .cc-dia i:nth-child(2) { grid-area: 2 / 2; } .cc-dia i:nth-child(3) { grid-area: 1 / 1; }
+  .cc-lv { color: #fff; font: italic 900 21px/.9 var(--font-en); letter-spacing: -.02em; text-shadow: 0 1px 0 rgba(0, 0, 0, .8), 0 0 8px rgba(0, 0, 0, .6); white-space: nowrap; }
+  .cc-lv small { margin-right: 1px; font-size: 9px; font-style: normal; letter-spacing: .04em; opacity: .85; }
+  .cc-nm { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 4px; min-width: 0; padding: 0 2px; }
+  .cc-nm em { flex-basis: 100%; margin-top: 2px; font: italic 800 10px/1.2 var(--font-en); letter-spacing: .08em; color: var(--accent); }
+  .cc-nm small { flex: none; font: 800 9.5px/1 var(--font-en); color: var(--text-3); letter-spacing: .03em; }
+  .cc-nm b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 900; letter-spacing: .02em; }
+  .cc.no .cc-nm b { color: var(--text-3); }
   @media (min-width: 700px) {
     .ch-tools, .ch-fl, .ch-so { padding-left: 22px; padding-right: 22px; }
-    .ch-list { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); padding: 0 22px 30px; }
+    .ch-list { padding: 2px 22px 10px; }
+    .cc-fr > img.cc-el { width: 29px; height: 29px; }
+    .cc-lv { font-size: 24px; }
   }
-  .ch-det-art { --c: var(--accent); position: relative; height: min(62vh, 680px); flex: none; overflow: hidden; background: color-mix(in srgb, var(--c) 22%, #fff); }
+
+  /* LIVE β の札（詳細の名前の下） */
+  .pl-wip { padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; line-height: 1.6; color: #fff; background: #6b6f86; }   /* ★ 12-17 */
+  .pl-lvb { padding: 2px 9px; border-radius: 99px; font: italic 800 10.5px/1.6 var(--font-en); letter-spacing: .12em; color: #fff; background: linear-gradient(90deg, #ff79b0, #8a7bff); }
+
+  /* ===== ★ 2026-12-16 ご指定（2回目）のデザインイメージ：キャラ詳細＝絵を画面いっぱい・左に顔の列とメニュー・右上に名前と数字の板・右下になかよし度のレベル =====
+     スマホ・タブレット（〜999px）：絵 → 顔の列 → 名前（黒い名札）→ メニュー → 中身 の順にたてに並べる（レベルは絵の右下に重ねる） */
+  .cd { --c: var(--accent); --cl: color-mix(in srgb, var(--c) 62%, #fff); }
+  .cd.flare { --c: var(--flare); } .cd.tide { --c: var(--tide); } .cd.terra { --c: var(--terra); } .cd.nova { --c: var(--nova); } .cd.void { --c: var(--void); }
+  .cd-stage { position: relative; display: flex; flex-direction: column; }
+  .ch-det-art { --c: var(--accent); order: 1; position: relative; height: min(62vh, 680px); flex: none; overflow: hidden; background: color-mix(in srgb, var(--c) 22%, #fff); }
   .ch-det-art.flare, .ch-edge.flare { --c: var(--flare); } .ch-det-art.tide, .ch-edge.tide { --c: var(--tide); } .ch-det-art.terra, .ch-edge.terra { --c: var(--terra); } .ch-det-art.nova, .ch-edge.nova { --c: var(--nova); } .ch-det-art.void, .ch-edge.void { --c: var(--void); }
   /* ★ 2026-12-15 ご指摘（iPhone）「キャラ詳細の絵の上がぼやけて、キャラが半分くらい隠れる」：iOS 26〜 のホーム画面アプリは、画面の上 約40pt を OS がぼかす（スクロールエッジ効果）。
      WebKit は、上のまん中に幅いっぱいの fixed／sticky の1色・不透明の箱（高さ 10px より大きい）があると、ぼかさずにその色をのばす（初代で調べたこと）。
@@ -78,20 +114,160 @@
   .ch-det-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; }
   .ch-det-art .no { filter: grayscale(1) brightness(.92); opacity: .55; }
   @media (min-width: 760px) { .ch-det-art:not(.wd) img { left: 50%; width: min(100%, 560px); translate: -50% 0; } }
-  /* ★ 2026-12-15 広い画面は横長の絵（16:9）を幅いっぱいに。高さは絵の比のまま（上限は画面の 62%）・顔が切れないように上寄せ */
   .ch-det-art.wd { height: min(56.25vw, 62vh, 760px); }   /* ★ 12-15 横長の絵（16:9）：せまい画面では絵の比のまま全部見える */
   .ch-det-art.wd img { object-position: 50% 22%; }
-  /* 縦長／横長の切りかえ（絵の右下・下の白い板に重ならない高さ） */
-  .ch-artsw { position: absolute; z-index: 3; right: 12px; bottom: 42px; padding: 6px 12px; border-radius: 99px; color: #fff; background: rgba(20, 24, 70, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  /* ★ 2026-12-17 ご指摘「縦長の絵がすべて映らない」＋ご指定「縦長に表示を変更した際に下の詳細表示がずれないように」：
+     縦長（tl）でも枠の高さは横長と同じ（下の名前・中身が動かない）・絵は全部見せる（contain）・左右のあきには同じ絵をぼかして敷く */
+  .ch-det-art.tl { height: min(56.25vw, 62vh, 760px); }
+  .ch-det-art.tl::before { content: ""; position: absolute; inset: -30px; background: var(--cdbg, none) 50% 30% / cover no-repeat; filter: blur(22px) saturate(1.1); opacity: .9; }
+  .ch-det-art.tl img { left: 0; width: 100%; translate: none; object-fit: contain; object-position: 50% 50%; }
+  .ch-det-art.tl img.x-sk { background: none; }   /* 読みこみ中の光るもようは、左右のあきに出さない */
+  .ch-det-art.mx::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 3px rgba(255, 210, 80, .75), inset 0 0 40px rgba(255, 196, 60, .35); }
+  /* 縦長／横長の切りかえ（スマホは絵の右上・PC は左下のメニューの下） */
+  .ch-artsw { position: absolute; z-index: 3; right: 12px; top: 12px; padding: 6px 12px; border-radius: 99px; color: #fff; background: rgba(20, 24, 70, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
     font-size: 12px; font-weight: 800; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
-  .ch-back { position: absolute; top: calc(var(--st) + 10px); left: 10px; z-index: 3; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--glass); box-shadow: var(--shadow-s); }
-  .ch-det { position: relative; z-index: 2; margin: -30px auto 0; max-width: 760px; padding: 18px 18px 26px; background: var(--bg); border-radius: 28px 28px 0 0; box-shadow: 0 -8px 24px rgba(110, 100, 220, .14); }
-  .ch-det h2 { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: .06em; }
-  .ch-det .en { font: 800 15px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .2em; color: var(--accent); }
-  .ch-det .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
-  .ch-det .x-pips { color: var(--text-3); }
-  .ch-det .acts { display: flex; gap: 10px; margin: 14px 0 6px; }
-  .ch-det .acts .x-btn { flex: 1; }
+  .ch-back { position: absolute; top: calc(var(--st) + 10px); left: 10px; z-index: 6; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--glass); box-shadow: var(--shadow-s); }
+  .cd-lines { display: none; }
+
+  /* 右下：なかよし度のレベル（L 字の線・大きな数字・ひし形の＋） */
+  .cd-lv { order: 2; position: relative; z-index: 3; align-self: flex-end; display: grid; grid-template-columns: auto auto; align-items: end; column-gap: 8px; margin: -66px 14px 10px 0; padding: 2px 0 5px 12px; color: #fff;
+    border-left: 1.5px solid rgba(255, 255, 255, .9); border-bottom: 1.5px solid rgba(255, 255, 255, .9); filter: drop-shadow(0 1px 3px rgba(10, 8, 30, .55)); }
+  .cd-lv[hidden] { display: none; }
+  .cd-lv small { grid-column: 1 / -1; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+  .cd-lv b { font: italic 900 34px/.95 var(--font-en); letter-spacing: -.01em; }
+  .cd-lv b em { font-size: .55em; font-style: inherit; opacity: .85; }
+  .cd-plus { width: 30px; height: 30px; margin: 0 2px 4px 4px; display: grid; place-items: center; rotate: 45deg; border-radius: 5px; color: #fff; background: #1d1a2a; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 3px 8px rgba(0, 0, 0, .35); }
+  .cd-plus .x-i { width: 16px; height: 16px; rotate: -45deg; }
+
+  /* 顔の列（ほかの子へ）：六角形のふち・いまの子は大きく金のふち */
+  .cd-rail { order: 3; display: flex; align-items: center; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 10px 14px 6px; scrollbar-width: none; }
+  .cd-rail::-webkit-scrollbar { display: none; }   /* 横にすべらせる顔の列（スクロールバーは出さない） */
+  .cd-face { --c: var(--accent); flex: none; width: 46px; height: 52px; padding: 0; border: 0; background: none; transition: transform .12s; }
+  .cd-face.flare { --c: var(--flare); } .cd-face.tide { --c: var(--tide); } .cd-face.terra { --c: var(--terra); } .cd-face.nova { --c: var(--nova); } .cd-face.void { --c: var(--void); }
+  .cd-face span { display: block; width: 100%; height: 100%; padding: 2.5px; background: linear-gradient(160deg, #3a3550, #16131f); clip-path: polygon(50% 0, 100% 24%, 100% 76%, 50% 100%, 0 76%, 0 24%); }
+  .cd-face img { display: block; width: 100%; height: 100%; object-fit: cover; clip-path: polygon(50% 0, 100% 24%, 100% 76%, 50% 100%, 0 76%, 0 24%); background: color-mix(in srgb, var(--c) 30%, #fff); }
+  .cd-face.no img { filter: grayscale(1) brightness(.75); }
+  .cd-face.on { width: 54px; height: 61px; }
+  .cd-face.on span { padding: 3px; background: linear-gradient(160deg, #fff6cf, #e3b85a 50%, #a8782a); }
+  .cd-face:active { transform: scale(.94); }
+
+  /* 名前：L 字の凸（上の1つ＝名前のとなり・左下の角と右＝属性のとなり） */
+  .cd-panel { display: contents; }
+  .cd-name { order: 4; position: relative; margin: 6px 12px 0; padding: 14px 16px 14px; border-radius: 18px; color: #fff;
+    background: linear-gradient(160deg, #24203a, #14111d 70%); box-shadow: 0 0 0 1.5px #0e0c14, inset 0 0 0 2.5px #1c1828, inset 0 0 0 3.5px rgba(222, 186, 112, .8), 0 10px 26px rgba(30, 20, 70, .28); }
+  .cd-name::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, transparent, var(--c), transparent); }
+  .cd-no { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font: 800 11px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .16em; color: #e9cf8e; }
+  .cd-no i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .7; }
+  /* ★ 2026-12-16 ご指摘「凸の左列の上下のあいだに空間がある」→ 凸は一覧のカードと同じひとかたまりの L 字（.cc-dia）を大きくして、名前と属性の行の左に置く */
+  .cd-nm { display: flex; align-items: center; gap: 12px; }
+  .cd-nm .cc-dia { flex: none; grid-template-columns: 17px 17px; grid-template-rows: 17px 17px; gap: 1px 2px; padding: 0; }
+  .cd-nm .cc-dia i { width: 12.5px; height: 12.5px; margin: 2.25px; border-width: 1.5px; }
+  .cd-nm.off .cc-dia { opacity: .35; }
+  .cd-nmr { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .cd-nm h2 { min-width: 0; margin: 0; color: #fff; font-size: 27px; font-weight: 900; letter-spacing: .06em; line-height: 1.1; text-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+  .cd-nm h2 em { margin-left: 8px; font: italic 800 13px/1 var(--font-en); letter-spacing: .1em; color: #e9cf8e; white-space: nowrap; }
+  .cd-elrow { min-width: 0; display: flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 6px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+  .cd-elrow .el-ic { width: 22px; height: 22px; flex: none; }
+  .cd-elrow b { font: 900 12px/1 var(--font-en); letter-spacing: .1em; color: var(--cl); }
+  .cd-elrow small { font-size: 11px; font-weight: 800; opacity: .8; }
+  .cd-st { margin-left: auto; padding-left: 8px; font-size: 11.5px; font-weight: 800; color: rgba(255, 255, 255, .82); white-space: nowrap; }
+  .cd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cd-chips .ch-fest { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .3); }
+
+  /* メニュー（詳細・なかよし・会話・ロビー） */
+  .cd-menu { order: 5; display: flex; gap: 6px; padding: 14px 12px 0; scroll-margin-top: calc(var(--st, 0px) + 12px); }
+  .cd-tab { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 7px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text-2); box-shadow: var(--shadow-s); }
+  .cd-tab b { font-size: 13.5px; font-weight: 900; }
+  .cd-tab small { font: 800 8.5px/1 var(--font-en); letter-spacing: .1em; opacity: .7; }
+  .cd-tab.on { border-color: transparent; background: var(--grad-tab); color: #fff; }
+
+  /* 中身 */
+  .cd-pane { order: 6; width: 100%; max-width: 760px; margin: 0 auto; padding: 12px 14px 28px; }
+  .cd-card { border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-s); }
+  .cd-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 12px 8px; }
+  .cd-stat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; padding: 6px 8px; }
+  .cd-si { grid-row: 1 / 3; width: 26px; height: 26px; display: grid; place-items: center; color: var(--accent); }
+  .cd-si .x-i { width: 20px; height: 20px; }
+  .cd-sdia { width: 13px; height: 13px; rotate: 45deg; background: linear-gradient(135deg, #fff9c4, #f5c94a 60%, #d99a10); box-shadow: 0 0 0 1.5px #b8860b; }
+  .cd-stat b { font: 900 20px/1.05 var(--font-en); letter-spacing: .01em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cd-stat b em { font-size: .62em; font-style: normal; color: var(--text-3); }
+  .cd-stat small { font-size: 10.5px; font-weight: 800; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cd-yet { display: flex; align-items: center; gap: 10px; padding: 16px; font-weight: 900; color: var(--text-2); }
+  .cd-yet .x-i { width: 20px; height: 20px; color: var(--text-3); }
+  .cd-go { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 13px 14px; color: var(--text); font-size: 14px; font-weight: 900; text-align: left; }
+  .cd-go > span:nth-child(2) { flex: 1; }
+  .cd-go > .x-i { width: 18px; height: 18px; color: var(--text-3); }
+  .cd-gi { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--grad-btn); }
+  .cd-gi .x-i { width: 17px; height: 17px; }
+  .cd-acts { display: flex; gap: 10px; margin: 12px 0 0; }
+  .cd-acts .x-btn { flex: 1; }
+  .cd-acts .ch-note { margin-top: 0; }
+  .cd-talk { margin: 12px 4px 0; padding: 10px 13px; border-radius: 16px 16px 16px 4px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--text-2); }
+  .cd-sec > .ch-h:first-child { margin-top: 6px; }
+
+  /* ===== PC（幅 1000px〜）：絵を画面いっぱいにして、左に顔の列とメニュー・右上に名前と中身・右下にレベルを重ねる ===== */
+  @media (min-width: 1000px) {
+    .cd-stage { display: block; isolation: isolate; height: max(640px, calc(100dvh - var(--st, 0px) - 12px)); overflow: hidden; background: color-mix(in srgb, var(--c) 18%, #f4f5fb); }
+    /* 板の下＝同じ絵をぼかしたもの（絵の枠の右のふちは、これにとける） */
+    .cd-stage::after { content: ""; position: absolute; inset: -40px; z-index: -1; background: var(--cdbg, none) 50% 30% / cover no-repeat; filter: blur(26px) saturate(1.15) brightness(1.04); opacity: .85; }
+    /* ★ 横長の絵の顔は、どの子も左右のまん中あたり（45〜65%）→ 絵の枠を右の板の手前までにすると、顔が板にかからない */
+    .ch-det-art, .ch-det-art.wd, .ch-det-art.tl { position: absolute; inset: 0 min(300px, 22vw) 0 0; height: auto; z-index: 0; background: none;
+      -webkit-mask-image: linear-gradient(to left, transparent 0, #000 150px); mask-image: linear-gradient(to left, transparent 0, #000 150px); }
+    .ch-det-art.wd img { object-position: 50% 24%; }
+    /* ★ 顔の位置（--fx・chara.js の WIDE_ART）に合わせて絵を左右に寄せる：絵の高さ＝枠の高さ（16:9）・顔を、左のメニュー（〜300px）と右の板のあいだに置く。はみ出さない範囲で */
+    @supports (width: 1cqw) {
+      .ch-det-art.wd { container-type: size; }
+      .ch-det-art.wd img { inset: 0 auto 0 auto; height: 100cqh; width: max(100cqw, 100cqh * 16 / 9); max-width: none; object-position: 50% 24%;
+        left: clamp(100cqw - max(100cqw, 100cqh * 16 / 9), 300px + (100cqw - 300px) * .42 - var(--fx, .5) * max(100cqw, 100cqh * 16 / 9), 0px); }
+    }
+    .ch-det-art:not(.wd) img { left: 56%; width: min(62%, 600px); translate: -50% 0; }
+    .ch-det-art.tl::before { display: none; }   /* ★ 12-17 PC は板の下のぼかし（.cd-stage::after）があるので要らない。絵は contain のまま＝全部見える */
+    .ch-det-art.mx::after { box-shadow: inset 0 0 60px rgba(255, 196, 60, .35); }
+    /* 左の顔の列とメニューの下に、白い霧（読みやすく） */
+    .cd-stage::before { content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 360px; pointer-events: none;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--bg, #f4f5fb) 82%, transparent) 0%, color-mix(in srgb, var(--bg, #f4f5fb) 55%, transparent) 55%, transparent 100%); }
+    .cd-lines { display: block; position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+    .cd-lines path { fill: none; stroke: #fff; stroke-width: 1.6; opacity: .6; vector-effect: non-scaling-stroke; }
+    .ch-artsw { top: auto; right: auto; left: 128px; bottom: 22px; }
+
+    .cd-rail { position: absolute; z-index: 3; left: 20px; top: calc(var(--st, 0px) + 64px); bottom: 22px; width: 84px; flex-direction: column; gap: 10px; padding: 14px 0 18px; overflow-x: hidden; overflow-y: auto;
+      border-radius: 44px; background: linear-gradient(180deg, rgba(44, 42, 60, .62), rgba(30, 28, 44, .5)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+    /* PC の顔の列は縦にすべる：白い細いスクロールバー（Firefox は @supports の scrollbar-color） */
+    .cd-rail { scrollbar-width: auto; }
+    .cd-rail::-webkit-scrollbar { display: block; width: 6px; }
+    .cd-rail::-webkit-scrollbar-track { background: transparent; margin: 22px 0; }
+    .cd-rail::-webkit-scrollbar-thumb { border-radius: 9px; border: 0; background: rgba(255, 255, 255, .5); }
+    @supports (-moz-appearance: none) { .cd-rail { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .5) transparent; } }
+    .cd-face { width: 52px; height: 59px; }
+    .cd-face.on { width: 64px; height: 72px; }
+
+    .cd-menu { position: absolute; z-index: 3; left: 128px; top: calc(var(--st, 0px) + 96px); flex-direction: column; gap: 22px; padding: 0; }
+    .cd-tab { flex: none; flex-direction: row; align-items: baseline; gap: 8px; padding: 0 4px 4px 22px; position: relative; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); text-shadow: 0 0 8px color-mix(in srgb, var(--bg, #fff) 80%, transparent); }
+    .cd-tab::before { content: ""; position: absolute; left: 4px; top: .55em; width: 7px; height: 7px; rotate: 45deg; box-shadow: 0 0 0 1.5px currentColor; }
+    .cd-tab b { font-size: 21px; letter-spacing: .08em; }
+    .cd-tab small { font-size: 9.5px; }
+    .cd-tab.on { background: none; color: var(--accent); }
+    .cd-tab.on::before { background: currentColor; }
+    .cd-tab.on::after { content: ""; position: absolute; left: 22px; right: -10px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), transparent); }
+    .cd-tab:hover:not(.on) { color: var(--accent); }
+
+    .cd-panel { position: absolute; z-index: 3; right: 30px; top: calc(var(--st, 0px) + 22px); bottom: 130px; width: min(430px, 34vw); display: flex; flex-direction: column; gap: 10px; }
+    .cd-name { flex: none; margin: 0; padding: 14px 18px; background: linear-gradient(160deg, rgba(36, 32, 58, .86), rgba(20, 17, 29, .88) 70%); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    .cd-nm .cc-dia { grid-template-columns: 19px 19px; grid-template-rows: 19px 19px; }
+    .cd-nm .cc-dia i { width: 14px; height: 14px; }
+    .cd-nm h2 { font-size: 32px; }
+    .cd-pane { flex: 1; min-height: 0; max-width: none; margin: 0; padding: 0 2px 2px; overflow-y: auto; scrollbar-width: thin; }
+    .cd-card, .cd-talk { background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    .cd-sec { padding: 2px 16px 16px; border-radius: 18px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    .cd-stats { padding: 14px 10px; }
+    .cd-stat b { font-size: 22px; }
+
+    .cd-lv { position: absolute; right: 46px; bottom: 30px; margin: 0; padding: 4px 0 6px 16px; }
+    .cd-lv small { font-size: 13px; }
+    .cd-lv b { font-size: 54px; }
+    .cd-plus { width: 38px; height: 38px; margin-bottom: 8px; }
+    .cd-plus .x-i { width: 19px; height: 19px; }
+  }
   .ch-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .ch-slot { height: 44px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--line); color: var(--text-2); font-size: 14px; font-weight: 900; box-shadow: var(--shadow-s); }
   .ch-slot.on { background: var(--grad-tab); border-color: transparent; color: #fff; }

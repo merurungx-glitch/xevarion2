@@ -47,7 +47,7 @@ export async function mount(el, { params, go }) {
     <div class="lb-top">
       <button type="button" data-back aria-label="${t('btn.back')}">${ico('back')}</button>
       <b>${esc(c.name)}${bond.isBirthday(id) ? ' <i class="lb-cake" role="img" aria-label="誕生日">🎂</i>' : ''}</b>
-      <em class="lvb" hidden>LIVE β</em>
+      ${chara.ART_WIP.has(id) ? `<em class="wip">${chara.WIP_LABEL}</em>` : ''}<em class="lvb" hidden>LIVE β</em>
     </div>
     <div class="lb-bubble" aria-live="polite"><small>${esc(c.name)}</small><span></span></div>
     <div class="lb-hint">${t('lobby.tap')}</div>`;

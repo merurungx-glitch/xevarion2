@@ -165,7 +165,7 @@ export async function mount(el, { go }) {
     const E = p && chara.ELEMENTS[p.el];
     const nm = p ? (p.base ? chara.byId(p.base)?.name || p.name : p.name) : '';
     nmEl.innerHTML = p
-      ? `<div class="l"><small>MY PARTNER</small><b>${esc(nm)}<span>${esc(p.en)}</span></b>${p.ver ? `<em class="ver">${esc(p.ver)}</em>` : ''}<em class="lvb"${richOn && liveFor === p.id + '+r' ? '' : ' hidden'}>LIVE β</em>
+      ? `<div class="l"><small>MY PARTNER</small><b>${esc(nm)}<span>${esc(p.en)}</span></b>${p.ver ? `<em class="ver">${esc(p.ver)}</em>` : ''}${chara.ART_WIP.has(p.id) ? `<em class="wip">${chara.WIP_LABEL}</em>` : ''}<em class="lvb"${richOn && liveFor === p.id + '+r' ? '' : ' hidden'}>LIVE β</em>
           <p><span class="el ${p.el}">${ico(p.el)}${E.en}</span><span class="hm-bond">${bondHTML(p)}</span>${cake(p.id)}</p></div>
         <div class="r">${rest.map(subHTML).join('')}<button type="button" class="hm-set" data-act="lobbySet" aria-label="${t('ls.title')}" title="${t('ls.title')}">${ico('swap')}</button><button type="button" class="hm-lob" data-act="lobby">${t('home.lobby')}${ico('next')}</button></div>`
       : `<div class="l"><small>WELCOME</small><b><span>XEVARION</span></b><p class="none">${t('home.noPartner')}</p></div>
@@ -196,7 +196,7 @@ export async function mount(el, { go }) {
   // 看板：いまひけるガチャを 4.6 秒ごとに入れかえる（押すとそのガチャ）
   let bbI = 0;
   const bbT = gs.length > 1 ? setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || document.documentElement.dataset.rest) return;   // ★ 12-17 休み（3分さわらない）は入れかえない（電力）
     bbI = (bbI + 1) % gs.length;
     el.querySelectorAll('.hm-bbv img').forEach((im, i) => im.classList.toggle('on', i === bbI));
     el.querySelectorAll('.hm-bbt s').forEach((s, i) => s.classList.toggle('on', i === bbI));

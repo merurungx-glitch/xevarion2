@@ -4,6 +4,15 @@
 //   ・アイコンにする（上のバーの顔）・ロビー設定（ホームのメイン・サブ1・サブ2＝portal/lobbyset.js と同じ設定）
 //   ・絵は LD なしの絵（banner）。LD（全身・背景なし）はホームのメインを動かすときとロビーだけ
 //   ・完凸の子は一覧の絵が光る（.p-mx＝初代の図鑑と同じ金のオーラと光の筋）。凸で見た目は変えない（完凸バナーの「開放」はやめた）
+// ★ 2026-12-16 ご指定「キャラタブとキャラ詳細画面の刷新（イメージは添付）・PC と iPhone などで分けてもいいかも」：
+//   ・一覧＝黒いふちの縦長のカード（右上に属性・左下に凸のひし形・右下になかよし度の Lv）。名前はカードの下
+//   ・★ 同日 ご指定「一覧からキャラ詳細を開く行為は、ひとつ前と同じに」「キャラタブを押したとき必ずキャラ一覧をはじめに表示」
+//     → PC の右の板（選んだ子の絵と名札）はやめた。どの画面も、一覧（全幅）→ 押すとすぐ詳細
+//   ・詳細＝絵の下に黒い名札（名前・属性・凸・なかよし度）。PC は名札を絵に重ね、下を2列（ロビー・会話／なかよし度・プロフィール）
+// ★ 2026-12-16 ご指定（2回目）「凸は MagiCadenza と同じ L 字で少し大きく・属性のマークは MagiCadenza と同じもの・キャラ詳細のデザインイメージを添付」：
+//   ・凸＝L 字のひし形3つ（左下の角→右→上の順に光る＝MagiCadenza の .awk と同じ）。属性＝MagiCadenza の丸いマーク（assets/ui/el-*.webp に写した）
+//   ・詳細＝絵を画面いっぱい・左に顔の列（ほかの子へ）とメニュー（詳細・なかよし・会話・ロビー）・右上に名前（L 字の凸と属性）と数字の板・右下になかよし度のレベル。
+//     スマホは、絵 → 顔の列 → 名前 → メニュー → 中身の順にたてに並べる（レベルは絵の右下）
 // ・絞り込みと並びは、この端末に覚える（charaView）
 import { t, addWords } from '../core/i18n.js';
 import * as store from '../core/store.js';
@@ -49,12 +58,17 @@ addWords({
   'chara.subSet': '{name} をホームのサブ{n}にしました',
   'chara.lsNote': 'ホームに出す子（メインは動く・サブは右の2枚）',
   'chara.toMax': '完凸まで あと {n}人',
+  'chara.bondLv': 'なかよし',
+  'chara.lvNote': 'カードの数字は、なかよし度の Lv です',
+  // ★ 2026-12-16 詳細のメニューと数字の板
+  'cd.t.info': '詳細', 'cd.t.bond': 'なかよし', 'cd.t.talk': '会話', 'cd.t.lobby': 'ロビー',
+  'cd.s.bond': 'なかよし Lv', 'cd.s.awk': '凸', 'cd.s.copies': '持っている数', 'cd.s.bday': '誕生日', 'cd.s.next': '次の Lv まで', 'cd.s.slot': 'ホーム',
+  'cd.prof': 'なかよし度とプロフィールを見る', 'cd.notYet': 'まだ出会っていません', 'cd.others': 'ほかの子', 'cd.max': 'MAX', 'cd.none': '—',
+  'cd.lvLabel': 'なかよし度', 'cd.toBond': 'なかよし度を見る',
 });
 
 store.define('charaView', { scope: 'device', def: null });
 
-const pips = (n) => `<span class="x-pips">${Array.from({ length: chara.MAX_AWK }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-const elChip = (c) => `<span class="x-chip x-el ${c.el}">${ico(c.el)}${chara.ELEMENTS[c.el].en}</span>`;
 const stateOf = (id) => (!chara.owned(id) ? t('chara.notOwned') : chara.isMax(id) ? t('chara.max') : t('chara.awk', { n: chara.awk(id) }));
 // 検索用：カタカナ→ひらがな・英字は小文字・空白なし
 const fold = (s) => String(s || '').toLowerCase().replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60)).replace(/[\s.・]/g, '');
@@ -74,18 +88,38 @@ function slotOf(id) {
 }
 const slotTag = (sl) => (sl === 'main' ? t('chara.main') : sl ? t('chara.sub', { n: sl.slice(3) }) : '');
 
+/** ★ 2026-12-16 凸のひし形（3つ・凸の数だけ金）。★ 同日 ご指定「MagiCadenza と同じ L 字で少し大きく」：左下の角→右→上の順に光る（並べ方は chara.css の .cc-dia） */
+const dia = (n) => `<span class="cc-dia" role="img" aria-label="${n}凸">${Array.from({ length: chara.MAX_AWK }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+/** ★ 2026-12-16 ご指定「属性のマークは MagiCadenza と同じもの」：丸い金のふちのマーク（apps/cadenza/img/icon/el-*.webp の写し） */
+const elImg = (el, cls = '') => `<img class="el-ic${cls ? ' ' + cls : ''}" src="assets/ui/el-${el}.webp" alt="${chara.ELEMENTS[el].en}" decoding="async">`;
+/** ★ 2026-12-16 一覧のカード（黒いふち・右上に属性・左下に凸・右下になかよし度の Lv・名前はカードの下） */
+function cardHTML(c, icon) {
+  const own = chara.owned(c.id);
+  const sl = own ? slotOf(c.id) : '';
+  // 札は2つまで（顔にかからないように）：ホームの枠（なければアイコン）・LIVE β か「未完成版」（★ 12-17）
+  const tags = `${sl ? `<em>${slotTag(sl)}</em>` : own && icon === c.id ? `<em class="ic">${t('chara.iconOn')}</em>` : ''}${chara.LIVE_BETA.has(c.id) ? '<em class="lvb">LIVE β</em>' : chara.ART_WIP.has(c.id) ? `<em class="wip">${chara.WIP_LABEL}</em>` : ''}`;
+  return `<button type="button" class="cc ${c.el}${own ? '' : ' no'}" data-act="open" data-id="${c.id}" aria-label="${esc(c.name)}（${stateOf(c.id)}）">
+      <span class="cc-fr${chara.isMax(c.id) ? ' p-mx x-fx' : ''}"><img class="x-sk" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async" loading="lazy"><span class="cc-sh"></span>
+        ${elImg(c.el, 'cc-el')}${tags ? `<span class="cc-tags">${tags}</span>` : ''}
+        ${own ? '' : `<span class="cc-lock">${ico('lock')}</span>`}${bond.isBirthday(c.id) ? '<i class="ch-cake" role="img" aria-label="誕生日">🎂</i>' : ''}
+        ${own ? `<span class="cc-ft">${dia(chara.awk(c.id))}<b class="cc-lv"><small>Lv</small>${bond.level(c.id)}</b></span>` : ''}</span>
+      <span class="cc-nm"><small>${t('chara.no', { n: c.no })}</small><b>${esc(c.base ? chara.byId(c.base).name : c.name)}</b>${c.ver ? `<em>${esc(c.ver)}</em>` : ''}</span>
+    </button>`;
+}
+
 function list(el, go) {
   const v0 = store.get('charaView') || {};
   const V = { f: ['all', 'own', 'not', 'max'].includes(v0.f) ? v0.f : 'all', el: EL_KEYS.includes(v0.el) ? v0.el : '', s: ['no', 'name', 'awk'].includes(v0.s) ? v0.s : 'no', q: '' };
   const save = () => store.set('charaView', { f: V.f, el: V.el, s: V.s });
-  el.innerHTML = `${decoHTML()}${headHTML('chara')}<div class="p-body x-scroll">
+  el.innerHTML = `${decoHTML()}${headHTML('chara')}<div class="p-body x-scroll"><div class="ch-wrap"><div class="ch-main">
       <div class="ch-tools">
         <label class="ch-q">${ico('search')}<input type="search" placeholder="${t('chara.search')}" autocomplete="off" enterkeyhint="search" aria-label="${t('chara.search')}"></label>
         <button type="button" class="ch-lsb" data-act="lobbySet">${ico('swap')}<span>${t('chara.lobbySet')}</span></button>
       </div>
       <div class="ch-bar"></div>
       <div class="ch-list"></div>
-    </div>`;
+      <p class="ch-lvnote">${t('chara.lvNote')}</p>
+    </div></div></div>`;
   const box = el.querySelector('.ch-list');
   const barEl = el.querySelector('.ch-bar');
   const qIn = el.querySelector('.ch-q input');
@@ -111,7 +145,7 @@ function list(el, go) {
   const paintTools = () => {
     const act = [];
     if (V.f !== 'all') act.push(`<button type="button" class="ch-on" data-off="f">${t('chara.f.' + V.f)}${ico('close')}</button>`);
-    if (V.el) act.push(`<button type="button" class="ch-on el ${V.el}" data-off="el">${ico(V.el)}${chara.ELEMENTS[V.el].ja}${ico('close')}</button>`);
+    if (V.el) act.push(`<button type="button" class="ch-on el ${V.el}" data-off="el">${elImg(V.el)}${chara.ELEMENTS[V.el].ja}${ico('close')}</button>`);
     barEl.innerHTML = `<button type="button" class="ch-fbtn${nOn() ? ' on' : ''}" data-act="filter">${ico('filter')}<span>${t('chara.filter')}</span>${nOn() ? `<em>${nOn()}</em>` : ''}</button>
       <span class="ch-ons">${act.join('')}${V.s !== 'no' ? `<span class="ch-sortnow">${t('chara.s.' + V.s)}</span>` : ''}</span>
       <span class="ch-cnt"></span>`;
@@ -123,7 +157,7 @@ function list(el, go) {
       <div class="chf-h">${t('chara.fOwn')}</div>
       <div class="chf-g g4">${['all', 'own', 'not', 'max'].map((k) => opt('f', k, V.f === k, t('chara.f.' + k))).join('')}</div>
       <div class="chf-h">${t('chara.fEl')}</div>
-      <div class="chf-g g3">${opt('el', '', !V.el, t('chara.f.all'))}${EL_KEYS.map((k) => opt('el', k, V.el === k, `${ico(k)}<span><b>${chara.ELEMENTS[k].ja}</b><small>${chara.ELEMENTS[k].en}</small></span>`, 'el ' + k)).join('')}</div>
+      <div class="chf-g g3">${opt('el', '', !V.el, t('chara.f.all'))}${EL_KEYS.map((k) => opt('el', k, V.el === k, `${elImg(k)}<span><b>${chara.ELEMENTS[k].ja}</b><small>${chara.ELEMENTS[k].en}</small></span>`, 'el ' + k)).join('')}</div>
       <div class="chf-h">${t('chara.s.label')}</div>
       <div class="chf-g g3">${['no', 'name', 'awk'].map((k) => opt('s', k, V.s === k, t('chara.s.' + k))).join('')}</div>
     </div>`;
@@ -157,18 +191,8 @@ function list(el, go) {
     const icon = chara.iconChar()?.id;
     const cnt = barEl.querySelector('.ch-cnt');
     if (cnt) cnt.textContent = t('chara.count', { n: xs.length, all: chara.CHARS.length });
-    box.innerHTML = xs.length ? xs.map((c) => {
-      const own = chara.owned(c.id);
-      const sl = own ? slotOf(c.id) : '';
-      return `<button type="button" class="ch-card ${c.el}${own ? '' : ' no'}" data-act="open" data-id="${c.id}">
-        <div class="pic${chara.isMax(c.id) ? ' p-mx x-fx' : ''}"><img class="x-sk" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async" loading="lazy">
-          <i class="ch-no">${t('chara.no', { n: c.no })}</i><span class="ch-elm">${ico(c.el)}</span>
-          ${own ? '' : `<span class="ch-lock">${ico('lock')}</span>`}${bond.isBirthday(c.id) ? '<i class="ch-cake" role="img" aria-label="誕生日">🎂</i>' : ''}
-          <span class="ch-tags">${sl ? `<em>${slotTag(sl)}</em>` : ''}${own && icon === c.id ? `<em class="ic">${t('chara.iconOn')}</em>` : ''}${chara.LIVE_BETA.has(c.id) ? '<em class="lvb">LIVE β</em>' : ''}</span></div>
-        <div class="inf"><small>${c.en}</small><b>${esc(c.name)}</b>
-          <div class="row">${own ? pips(chara.awk(c.id)) : ''}<span class="x-chip">${stateOf(c.id)}</span></div></div>
-      </button>`;
-    }).join('') : `<div class="ch-none">${emptyHTML('none', t('chara.none'))}</div>`;   // ★ 2026-12-01 段階5：メインの子のひとこと
+    box.innerHTML = xs.length ? xs.map((c) => cardHTML(c, icon)).join('')
+      : `<div class="ch-none">${emptyHTML('none', t('chara.none'))}</div>`;   // ★ 2026-12-01 段階5：メインの子のひとこと
   };
   paintTools();
   paint();
@@ -184,66 +208,140 @@ function list(el, go) {
   el.addEventListener('click', onTools);
   qIn.addEventListener('input', () => { V.q = qIn.value; paint(); });
   const offs = [chara.onChange(paint), bindActs(el, {
+    // ★ 2026-12-16 ご指定「一覧からキャラ詳細を開く行為は、ひとつ前と同じに」：どの画面でも、押せばすぐ詳細
     open: (b) => go('chara/' + b.dataset.id),
     filter: () => openFilter(),
     lobbySet: () => import('./lobbyset.js').then((m) => m.openLobbySet()),
   })];
+  offs.push(bond.onChange(paint));
   return () => { el.removeEventListener('click', onTools); offs.forEach((f) => f()); };
 }
 
 // ★ 2026-12-15 横長の絵（art/chara/<id>/wide.png → assets/chara/<id>/wide-1600・800）がある子。足したらここにも
-const WIDE_ART = new Set(['miduki', 'yuzuha', 'minase', 'sui', 'mana', 'miduki-xmas', 'mana-xmas', 'sana', 'yuduki', 'rion']);
+//   ★ 2026-12-16 数字＝横長の絵の中の顔の位置（左はし 0〜右はし 1）。PC の詳細で、顔が左のメニューと右の板のあいだに来るように絵を寄せる（chara.css の --fx）
+const WIDE_ART = new Map([['miduki', 0.6], ['yuzuha', 0.5], ['minase', 0.62], ['sui', 0.34], ['mana', 0.57], ['miduki-xmas', 0.4], ['mana-xmas', 0.7], ['sana', 0.36], ['yuduki', 0.62], ['yuduki-xmas', 0.66], ['rion', 0.52]]);
 
 let artMode = null;   // 詳細ページの絵：null／'wide'＝横長（基本）・'tall'＝ボタンで縦長を選んだ（アプリを開いているあいだ覚える）
 
+// ★ 2026-12-16 詳細のメニュー（ご指定のデザインイメージの「詳細・ランク・スコア…」の列にあたるもの）
+const TABS = ['info', 'bond', 'talk', 'lobby'];
+const TAB_EN = { info: 'DETAIL', bond: 'FRIENDSHIP', talk: 'TALK', lobby: 'LOBBY' };
+let cdTab = 'info';   // アプリを開いているあいだ覚える（ほかの子へ切りかえても同じメニュー）
+const wideDet = matchMedia('(min-width: 1000px)');   // 絵を画面いっぱいにして、左右に重ねる幅（chara.css と同じ）
+
 function detail(el, id, go) {
   const c = chara.byId(id);
+  // ★ 2026-12-16 ご指定のデザインイメージ：絵を画面いっぱい（cd-stage）・左に顔の列（cd-rail）とメニュー（cd-menu）・右上に名前と中身（cd-panel）・右下になかよし度（cd-lv）
   el.innerHTML = `
     <button type="button" class="ch-back" data-act="back" aria-label="${t('btn.back')}">${ico('back')}</button>
-    <div class="p-body x-scroll"><div class="ch-edge ${c.el}" aria-hidden="true"></div><div class="ch-det-art ${c.el}"></div><div class="ch-det"></div></div>`;
+    <div class="p-body x-scroll"><div class="ch-edge ${c.el}" aria-hidden="true"></div>
+      <div class="cd ${c.el}"><div class="cd-stage">
+        <div class="ch-det-art ${c.el}"></div>
+        <svg class="cd-lines" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 520C180 430 300 610 520 500S820 330 1020 410"/><path d="M-20 560C220 470 360 640 560 540S860 400 1020 470"/><path d="M380 620C470 480 640 470 760 380S940 220 1020 240"/></svg>
+        <nav class="cd-rail x-scroll" aria-label="${t('cd.others')}"></nav>
+        <nav class="cd-menu" role="tablist"></nav>
+        <div class="cd-panel"><div class="cd-name"></div><div class="cd-pane"></div></div>
+        <div class="cd-lv"></div>
+      </div></div></div>`;
   // ★ 2026-12-15 ご指摘（iPhone）「キャラ詳細の絵の上がぼやけて、キャラが半分くらい隠れる」→ .ch-edge（chara.css）
   const artEl = el.querySelector('.ch-det-art');
-  const det = el.querySelector('.ch-det');
-  const paint = () => {
+  const rail = el.querySelector('.cd-rail');
+  const menu = el.querySelector('.cd-menu');
+  const nameEl = el.querySelector('.cd-name');
+  const pane = el.querySelector('.cd-pane');
+  const lvEl = el.querySelector('.cd-lv');
+  const stage = el.querySelector('.cd-stage');
+  const paintArt = () => {
     const own = chara.owned(id);
-    const max = chara.isMax(id);
-    const isIcon = chara.iconChar()?.id === id;
-    const sl = own ? slotOf(id) : '';
-    // ★ 2026-12-15 ご指定「横長の画像を、キャラを押した詳細ページで（PC は横長）」＋「iPhone などでも見られるように」：
-    //   ★ さらに「スマホでもすべてで横長を基本に」→ どの画面でもはじめは横長（wide-*）。絵の右下のボタンで縦長（banner-940）にも切りかえられる
+    // ★ 2026-12-15 ご指定「横長の画像を、キャラを押した詳細ページで」＋「スマホでもすべてで横長を基本に」→ はじめは横長（wide-*）。ボタンで縦長（banner-940）にも
     const hasWide = WIDE_ART.has(id);
     const wd = hasWide && artMode !== 'tall';
     artEl.classList.toggle('wd', wd);
+    artEl.classList.toggle('tl', hasWide && !wd);   // ★ 12-17 縦長を選んだとき：枠の高さは横長のまま・絵は全部（chara.css の .tl）
+    artEl.classList.toggle('mx', chara.isMax(id));
+    if (hasWide) artEl.style.setProperty('--fx', WIDE_ART.get(id));
+    // PC：絵の枠は右の板の手前まで（顔が板にかからない）。板の下には同じ絵をぼかして敷く（chara.css の .cd-stage::after）
+    // ★ CSS の変数の url() は、使う側の CSS ファイル（portal/chara.css）から見たパスになる → ページから見た絶対の URL にして渡す
+    stage.style.setProperty('--cdbg', `url("${new URL(chara.art(id, wd ? 'wide-800' : 'banner-470'), document.baseURI).href}")`);
     artEl.innerHTML = `<img class="x-sk${own ? '' : ' no'}" src="${chara.art(id, wd ? 'wide-1600' : 'banner-940')}"${wd ? ` srcset="${chara.art(id, 'wide-800')} 800w, ${chara.art(id, 'wide-1600')} 1600w" sizes="100vw"` : ''} alt="${esc(c.name)}">`
       + (hasWide ? `<button type="button" class="ch-artsw" data-act="artSw">${wd ? t('chara.artTall') : t('chara.artWide')}</button>` : '');
-    const state = !own ? t('chara.notOwned') : max ? t('chara.max') : t('chara.toMax', { n: chara.MAX_COPIES - chara.copies(id) });
-    // ★ 2026-11-29 その子が出るガチャ（期間限定のフェスの子は札を出す・期間が終わっていたらガチャのボタンは出さない）
+    // ★ 12-17 もう読みこんである絵は、load を待たずに仮の板（x-sk の光るもよう）を外す（縦長の左右のあきに残って、ぼかした背景をかくしていた）
+    const im = artEl.querySelector('img');
+    if (im.complete && im.naturalWidth) im.classList.add('x-ld');
+  };
+  // 左の顔の列：押すとその子の詳細へ（いまの子は大きく）
+  const paintRail = () => {
+    rail.innerHTML = chara.CHARS.map((x) => `<button type="button" class="cd-face ${x.el}${x.id === id ? ' on' : ''}${chara.owned(x.id) ? '' : ' no'}" data-act="other" data-id="${x.id}" aria-label="${esc(x.name)}"${x.id === id ? ' aria-current="true"' : ''}>
+        <span><img src="${chara.art(x.id, 'face-96')}" alt="" loading="lazy" decoding="async"></span></button>`).join('');
+    const on = rail.querySelector('.on');
+    if (on) requestAnimationFrame(() => { try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* 古いブラウザ */ } });
+  };
+  const paint = () => {
+    const own = chara.owned(id);
+    const isIcon = chara.iconChar()?.id === id;
+    const sl = own ? slotOf(id) : '';
     const g = gacha.gachaOf(id);
     const gOpen = !!g && gacha.isOpen(g);
+    const tabs = own ? TABS : ['info', 'bond'];   // まだの子は「詳細」と「なかよし（プロフィール）」だけ
+    if (!tabs.includes(cdTab)) cdTab = 'info';
+    menu.innerHTML = tabs.map((k) => `<button type="button" class="cd-tab${cdTab === k ? ' on' : ''}" role="tab" aria-selected="${cdTab === k}" data-act="tab" data-t="${k}"><b>${t('cd.t.' + k)}</b><small>${TAB_EN[k]}</small></button>`).join('');
+    // 名前：左に L 字の凸（一覧のカードと同じひとかたまり・左下の角→右→上）・右に名前と属性の行
+    // ★ 2026-12-16 ご指摘「凸の左列の上下のあいだに空間がある」：前は名前の行と属性の行に1つずつ分けて置いていた（行の高さがちがうので離れた）
+    const n = own ? chara.awk(id) : 0;
     const festChip = g && g.kind === 'fest' ? `<span class="x-chip ch-fest">${esc(g.name)}</span>` : '';
+    nameEl.innerHTML = `<div class="cd-no">${t('chara.no', { n: c.no })}<i></i>${c.en}<i></i>${esc(c.kana)}</div>
+      <div class="cd-nm${own ? '' : ' off'}">${dia(n)}<div class="cd-nmr"><h2>${esc(c.base ? chara.byId(c.base).name : c.name)}${c.ver ? `<em>${esc(c.ver)}</em>` : ''}</h2>
+        <div class="cd-elrow">${elImg(c.el)}<b>${chara.ELEMENTS[c.el].en}</b><small>${chara.ELEMENTS[c.el].ja}</small><span class="cd-st">${own ? (chara.isMax(id) ? t('chara.max') : t('chara.awk', { n })) : t('chara.notOwned')}</span></div></div></div>
+      ${festChip || chara.LIVE_BETA.has(id) || chara.ART_WIP.has(id) ? `<div class="cd-chips">${festChip}${chara.LIVE_BETA.has(id) ? '<span class="pl-lvb">LIVE β</span>' : ''}${chara.ART_WIP.has(id) ? `<span class="pl-wip">${chara.WIP_LABEL}の絵</span>` : ''}</div>` : ''}`;
+    // 右下：なかよし度のレベル（＋でなかよし度のメニューへ）
+    const P = bond.progress(id);
+    lvEl.innerHTML = own ? `<small>${t('cd.lvLabel')}</small><b>${P.lv}<em>/${bond.MAX_LV}</em></b><button type="button" class="cd-plus" data-act="tab" data-t="bond" aria-label="${t('cd.toBond')}">${ico('plus')}</button>` : '';
+    lvEl.hidden = !own;
     const slotBtn = (k, label) => `<button type="button" class="ch-slot${sl === k ? ' on' : ''}" data-act="slot" data-k="${k}" aria-pressed="${sl === k}">${label}</button>`;
-    det.innerHTML = `
-      <div class="en">${t('chara.no', { n: c.no })}　${c.en}　${esc(c.kana)}</div>
-      <h2>${esc(c.name)}</h2>
-      <div class="row">${elChip(c)}<span class="x-chip">${chara.ELEMENTS[c.el].ja}</span>${own ? pips(chara.awk(id)) : ''}<span class="x-chip">${state}</span>${festChip}</div>
-      <div class="acts">
-        ${!own ? (gOpen ? `<button type="button" class="x-btn primary" data-act="gacha">${ico('gacha')}${esc(g.kind === 'fest' ? g.name : t('tab.gacha'))}</button>` : `<p class="ch-note">${t('chara.festOver')}</p>`)
-          : `<button type="button" class="x-btn secondary" data-act="lobby">${ico('door')}${t('chara.lobby')}</button>
-             <button type="button" class="x-btn ${isIcon ? 'secondary' : 'primary'}" data-act="icon" ${isIcon ? 'disabled' : ''}>${ico('user')}${isIcon ? t('chara.iconNow') : t('chara.icon')}</button>`}
-      </div>
-      ${own ? `<div class="ch-h">LOBBY</div>
+    const acts = !own ? (gOpen ? `<button type="button" class="x-btn primary" data-act="gacha">${ico('gacha')}${esc(g.kind === 'fest' ? g.name : t('tab.gacha'))}</button>` : `<p class="ch-note">${t('chara.festOver')}</p>`)
+      : `<button type="button" class="x-btn secondary" data-act="lobby">${ico('door')}${t('chara.lobby')}</button>
+         <button type="button" class="x-btn ${isIcon ? 'secondary' : 'primary'}" data-act="icon" ${isIcon ? 'disabled' : ''}>${ico('user')}${isIcon ? t('chara.iconNow') : t('chara.icon')}</button>`;
+    if (cdTab === 'info') {
+      const bd = bond.birthdayOf(id);
+      const stat = (icon, v, label) => `<div class="cd-stat"><span class="cd-si">${icon}</span><b>${v}</b><small>${label}</small></div>`;
+      const diaIc = '<i class="cd-sdia" aria-hidden="true"></i>';
+      pane.innerHTML = (own ? `<div class="cd-card cd-stats">
+          ${stat(ico('heart'), P.lv, t('cd.s.bond'))}
+          ${stat(diaIc, `${chara.awk(id)}<em>/${chara.MAX_AWK}</em>`, t('cd.s.awk'))}
+          ${stat(ico('chara'), `${chara.copies(id)}<em>/${chara.MAX_COPIES}</em>`, t('cd.s.copies'))}
+          ${stat(ico('gift'), bd ? `${bd[0]}/${bd[1]}` : t('cd.none'), t('cd.s.bday'))}
+          ${stat(ico('star'), P.to ? P.to - P.pts : t('cd.max'), t('cd.s.next'))}
+          ${stat(ico('home'), sl ? slotTag(sl) : t('cd.none'), t('cd.s.slot'))}
+        </div>` : `<div class="cd-card cd-yet">${ico('lock')}<span>${t('cd.notYet')}</span></div>`)
+        + `<button type="button" class="cd-card cd-go" data-act="tab" data-t="bond"><span class="cd-gi">${ico('heart')}</span><span>${t('cd.prof')}</span>${ico('next')}</button>
+        <div class="cd-acts">${acts}</div>
+        ${own ? `<p class="cd-talk">「${esc(bond.talkList(id)[0] || '')}」</p>` : ''}`;
+    } else if (cdTab === 'bond') {
+      pane.innerHTML = `<div class="cd-sec">${bondUI.sectionHTML(id)}</div>`;   // ★ 2026-11-30 段階3：なかよし度（FRIENDSHIP）・プロフィール
+    } else if (cdTab === 'talk') {
+      pane.innerHTML = `<div class="cd-sec"><div class="ch-h">TALK</div><ul class="ch-lines">${bond.talkList(id).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
+    } else {
+      pane.innerHTML = `<div class="cd-sec"><div class="ch-h">LOBBY</div>
         <div class="ch-slots" role="group" aria-label="${t('chara.lobbySet')}">${slotBtn('main', t('chara.main'))}${slotBtn('sub1', t('chara.sub', { n: 1 }))}${slotBtn('sub2', t('chara.sub', { n: 2 }))}</div>
-        <p class="ch-note">${t('chara.lsNote')}</p>
-        <div class="ch-h">TALK</div><ul class="ch-lines">${bond.talkList(id).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-      ${bondUI.sectionHTML(id)}`;   // ★ 2026-11-30 段階3：なかよし度（FRIENDSHIP）・プロフィール（誕生日・Lv.5 で好きなもの／苦手なもの）
+        <p class="ch-note">${t('chara.lsNote')}</p><div class="cd-acts">${acts}</div></div>`;
+    }
   };
+  paintArt();
+  paintRail();
   paint();
   const offs = [
-    chara.onChange(paint),
+    chara.onChange(() => { paintArt(); paintRail(); paint(); }),
     bond.onChange(paint),
     bindActs(el, {
       back: () => go('chara'),
-      artSw() { artMode = artEl.classList.contains('wd') ? 'tall' : 'wide'; paint(); },
+      other(b) { if (b.dataset.id !== id) go('chara/' + b.dataset.id, { replace: true }); },
+      tab(b) {
+        cdTab = b.dataset.t;
+        paint();
+        // スマホ：中身が見えるところまで（メニューの上へ）
+        if (!wideDet.matches) { try { menu.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { /* 古いブラウザ */ } }
+      },
+      artSw() { artMode = artEl.classList.contains('wd') ? 'tall' : 'wide'; paintArt(); },
       letter: () => bondUI.openLetter(id),
       gacha: () => { const g = gacha.gachaOf(id); go(g ? 'gacha/' + g.id : 'gacha'); },
       lobby: () => go('lobby/' + id),

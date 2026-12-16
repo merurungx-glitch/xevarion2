@@ -8,16 +8,24 @@
 //   ★ 12-15 ご指定：HP はみんなで1つ（st.hp）。敵の攻撃は、当たった子の防御でへらしてから共有の HP から引く（全体攻撃は全員ぶん）
 //   ★ 12-15 ご指定：役わり5つ（アタッカー・ディフェンダー・サポーター・ヒーラー・シューター）にそれぞれの力（MC.ROLE の pass）
 //   ★ 12-15 ギミック：ワープの輪（warps）・不協和音の壁（walls）／途中で出てくるザコ（call）
+//   ★ 12-16 ご指定「ショットした味方が増殖する」＝カノン（輪唱）：はじいた子が、自分と同じ属性の音符ブロックを壊すと
+//     分身（st.clones）が生まれ、ななめに飛んでいく（威力 0.6倍・1回はじくあいだに CLONE_MAX 体まで）。
+//   ★ 12-17 ご指定：ブロック1つで分身2体（CLONE_PER）・6体まで／壊れたブロックは RESPAWN 拍のあと、もとの所にもどる
+//     分身は敵・ブロックに当たり、止まると消える。ひとりひとりの「固有の力」（traits の clone…）が分身を変える
 (function (MC) {
   'use strict';
   const B = MC.Battle = {};
   const R_ALLY = 23;        // ★ 12-15 ご指定「はじくキャラをもう少し大きく」20→23
   const R_BLOCK = 19;
   const R_WARP = 22;
-  const DEC = 560;          // 減速（u/s²）★ 12-15 ご指定「もっと動ける形に」520→560（速さも上げたので、遠くまで飛ぶ）
+  const DEC = 430;          // 減速（u/s²）★ 12-17 ご指定「減速率を下げてもう少し動けるように」560→430
   const V_BASE = 1200;      // はじく速さ（速さ 100・いっぱいに引いたとき）1000→1200
   const STEP = 1 / 120;     // 物理の1歩（秒）
-  const WALL_HURT = 0.03;   // 不協和音の壁：当たるたびに HP の 3%（1回はじくあいだに3度まで）
+  const WALL_HURT = 0.03;
+  const CLONE_MAX = 6;      // ★ 12-17 1回はじくあいだに生まれる分身の数（莉音は +2）12-16 は 2
+  const CLONE_PER = 2;      // ★ 12-17 ブロック1つで生まれる分身の数
+  const RESPAWN = 4;        // ★ 12-17 壊れたブロックがもどるまでの拍（はじく回数）
+  const CLONE_MUL = 0.6;    // 分身の威力   // 不協和音の壁：当たるたびに HP の 3%（1回はじくあいだに3度まで）
 
   let st = null;
   B.state = () => st;
@@ -27,6 +35,19 @@
   const wait = (ms) => new Promise((res) => { if (!st) return res(); waits.push({ at: st.gt + ms, res }); });
 
   const rnd = (a, b) => a + Math.random() * (b - a);
+  // ★ 12-16 ご指定「同じクエストで敵の配置が変わらないように」：途中で出てくるザコ（種類・属性・場所）は、
+  //   ステージごとに決まった順番で出す（種＝ステージの名前）。会心・ダメージのふれ幅・ねらう子は今までどおり
+  function seeded(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return () => {
+      h = (h + 0x6d2b79f5) | 0;
+      let t = h;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const role = (a) => a.c.role;
@@ -37,7 +58,7 @@
     waits = [];
     const allies = partyIds.map((id, i) => {
       const s = MC.statsOf(id);
-      return { id, i, c: MC.byId(id), s, x: 0, y: 0, r: R_ALLY, alive: true, notes: { r: 0, b: 0, g: 0 }, cds: [0, 0, 0], hurtT: 0, healT: 0 };
+      return { id, i, c: MC.byId(id), s, x: 0, y: 0, r: R_ALLY, alive: true, cds: [0, 0, 0], hurtT: 0, healT: 0 };
     });
     const maxHp = allies.reduce((t, a) => t + a.s.hp, 0);
     st = {
@@ -45,6 +66,7 @@
       gt: 0, paused: false, speed: 1,
       waveIdx: -1, wave: null, floor: S.floor,
       allies,
+      pool: { r: 0, b: 0, g: 0 },   // ★ 12-16 ノーツはみんなで1つの入れ物
       hp: maxHp, maxHp, hurtT: 0, healT: 0,
       turn: 0,            // 次にはじく子（allies の番号から数える）
       cur: null,
@@ -52,17 +74,21 @@
       measure: 1,
       sel: null,          // 選んでいる技：0〜2（色つき）・'atk'（白い攻撃）・'ult'（必殺技）
       teamAtk: [], teamDef: [], barrier: null, guards: 0,
-      enemies: [], blocks: [], warps: [], walls: [],
+      enemies: [], blocks: [], warps: [], walls: [], clones: [],
       mover: null, prevRole: null,
       pend: 0,            // まだ終わっていない追撃の数（★ 追撃で最後の敵を倒したのを見のがさない）
       phase: 'intro',
       fx: { parts: [], floats: [], rings: [], projs: [], shake: 0 },
       stopT: 0,           // 当たった瞬間に止まる時間（ms・ヒットストップ）
       aim: null,
-      auto: !!MC.Save.get().auto,
+      // ★ 12-16 ご指定「AUTO は2回自分で勝ったら開放」：そのクエストを AUTO なしで2回勝つまでは手動だけ
+      auto: !!MC.Save.get().auto && MC.Save.autoOk(stageId),
+      usedAuto: false,    // 1回でも AUTO にしたか（自分で勝った回数に数えない）
+      srnd: seeded('cadenza:' + stageId),
       log: { dmg: {}, minHp: 1 },
       result: null,
     };
+    if (st.auto) st.usedAuto = true;
     // はじめの立ち位置
     const xs = { 1: [180], 2: [130, 230], 3: [90, 180, 270], 4: [66, 142, 218, 294] }[allies.length];
     allies.forEach((a, i) => { a.x = xs[i]; a.y = 528; });
@@ -71,7 +97,7 @@
     first.c.traits.filter((t) => t.k === 'firstTeamDef').forEach((t) => st.teamDef.push({ pct: t.pct, until: Infinity, src: 'first' }));
     first.c.traits.filter((t) => t.k === 'firstTeamAtk').forEach((t) => st.teamAtk.push({ pct: t.pct, until: Infinity, src: 'first' }));
     // はじめからノーツ（特性）
-    allies.forEach((a) => a.c.traits.filter((t) => t.k === 'startNotes').forEach((t) => fillNotes(a, t.n)));
+    allies.forEach((a) => a.c.traits.filter((t) => t.k === 'startNotes').forEach((t) => fillNotes(a, t.n)));   // ★ 12-16 入れ物へ
     run();
     return st;
   };
@@ -154,10 +180,22 @@
     // 自分の番のはじめ：特性の回復・ディフェンダーの盾
     a.c.traits.filter((t) => t.k === 'regenTurn').forEach((t) => healAll(t.pct, true));
     if (role(a) === 'def' && st.guards < 3) { st.guards++; ui('float', a.x, a.y - 44, `盾 +1（${st.guards}枚）`, '#ffd76b'); }
+    respawnBlocks();
     st.phase = 'aim';
     ui('refresh');
     ui('turn', a);
     if (st.auto) autoPlay();
+  }
+  /** ★ 12-17 壊れてから RESPAWN 拍たったブロックを、もとの所にもどす（仲間・敵が上にいるあいだは待つ） */
+  function respawnBlocks() {
+    let n = 0;
+    for (const b of st.blocks) {
+      if (b.alive || b.back == null || st.beat < b.back) continue;
+      if (st.allies.some((o) => o.alive && dist(o, b) < o.r + b.r + 2) || st.enemies.some((e) => e.alive && dist(e, b) < e.r + b.r)) continue;
+      b.alive = true; b.hp = b.maxHp; b.back = null; b.born = st.gt; b.pop = 1; n++;
+      st.fx.rings.push({ x: b.x, y: b.y, r: 4, max: 30, life: 0.4, col: MC.EL[b.el].col, thin: true });
+    }
+    if (n && !st.sim) MC.Sound.block();
   }
   B.measureBeat = () => (st ? st.beat % MC.BEATS : 0);   // 0＝小節の1拍目
   /** ★ 12-15 その敵の攻撃まで、あと何回はじくか（1＝この1回のあとに攻撃） */
@@ -165,37 +203,36 @@
 
   // ── ノーツ ──
   const NK = MC.NOTE_ORDER;
-  /** a が持っているノーツの数（必要な数まで） */
-  B.noteCount = (a) => NK.reduce((s, k) => s + Math.min(a.notes[k], a.c.need[k] || 0), 0);
-  /** 必殺技を使える？ */
-  B.ultReady = (a) => !!a && a.alive && NK.every((k) => a.notes[k] >= (a.c.need[k] || 0));
+  /** a の必殺技に使える、入れ物のノーツの数（必要な数まで） */
+  B.noteCount = (a) => NK.reduce((s, k) => s + Math.min(st.pool[k], a.c.need[k] || 0), 0);
+  /** 必殺技を使える？（入れ物に、その子の必要なノーツがそろっている） */
+  B.ultReady = (a) => !!a && !!st && a.alive && NK.every((k) => st.pool[k] >= (a.c.need[k] || 0));
+  B.pool = () => (st ? st.pool : null);
   B.skillReady = B.ultReady;
   /** 色つきの技 i を使える？ */
   B.techReady = (a, i) => !!a && !!a.c.techs[i] && a.cds[i] === 0;
-  /** 色 k のノーツを、足りない子みんなに n こ */
+  /** 色 k のノーツを入れ物に n こ（POOL_MAX まで）→ 入った数 */
   function giveNotes(k, n, from) {
-    const got = [];
-    st.allies.forEach((o) => {
-      const need = o.c.need[k] || 0;
-      const add = Math.min(n, need - o.notes[k]);
-      if (add > 0) { o.notes[k] += add; got.push(o); }
-    });
-    if (from) ui('float', from.x + 18, from.y - 46, `♪${MC.NOTE[k].ja}${got.length ? '' : '（満タン）'}`, MC.NOTE[k].col);
-    if (got.length) { MC.Sound.note(7, true); ui('notes', k, got); }
-    return got;
+    const add = Math.max(0, Math.min(n, MC.POOL_MAX - st.pool[k]));
+    st.pool[k] += add;
+    if (from) ui('float', from.x + 18, from.y - 46, `♪${MC.NOTE[k].ja}${add ? ` +${add}` : '（満タン）'}`, MC.NOTE[k].col);
+    if (add) { MC.Sound.note(7, true); ui('notes', k); }
+    return add;
   }
-  /** a の足りないノーツを n こ（足りない数の多い色から） */
+  /** 入れ物に n こ。a を渡すと a に足りない色から、渡さないと みんなに足りない色から → 入った数 */
   function fillNotes(a, n) {
     let left = n;
+    const short = (k) => (a ? (a.c.need[k] || 0) - st.pool[k] : lack(k));
     while (left > 0) {
-      const k = NK.slice().sort((x, y) => ((a.c.need[y] || 0) - a.notes[y]) - ((a.c.need[x] || 0) - a.notes[x]))[0];
-      if ((a.c.need[k] || 0) - a.notes[k] <= 0) break;
-      a.notes[k]++; left--;
+      const ks = NK.filter((k) => st.pool[k] < MC.POOL_MAX);
+      if (!ks.length) break;
+      const k = ks.sort((x, y) => short(y) - short(x))[0];
+      st.pool[k]++; left--;
     }
     return n - left;
   }
-  /** みんなが足りない色ほど大きい */
-  function lack(k) { return st.allies.reduce((s, o) => s + Math.max(0, (o.c.need[k] || 0) - o.notes[k]), 0); }
+  /** みんな（生きている子）の必殺技に、入れ物の色 k が足りない数の合計 */
+  function lack(k) { return st.allies.reduce((s, o) => s + (o.alive ? Math.max(0, (o.c.need[k] || 0) - st.pool[k]) : 0), 0); }
   /** 番のはじめに選んでおく技：使える色つきのうち、みんなが足りない色のもの（なければ白い攻撃） */
   function defaultSel(a) {
     let best = 'atk', bv = -1;
@@ -219,7 +256,13 @@
   };
   B.setAuto = function (on) {
     if (!st) return;
+    if (on && !MC.Save.autoOk(st.stageId)) {
+      const n = MC.AUTO_WINS - MC.Save.wins(st.stageId);
+      if (MC.UI && MC.UI.toast) MC.UI.toast(`このクエストを自分で${MC.AUTO_WINS}回勝つと AUTO が使えます（あと${n}回）`);
+      return;
+    }
     st.auto = !!on;
+    if (st.auto) st.usedAuto = true;
     MC.Save.get().auto = st.auto; MC.Save.write();
     if (st.auto && st.phase === 'aim') autoPlay();
     ui('refresh');
@@ -271,17 +314,17 @@
     if (!st || st.phase !== 'aim' || st.sel == null) return;
     const a = st.cur;
     st.phase = 'move';
-    const m = { a, vx: 0, vy: 0, t: 0, hitN: 0, hits: 0, hitPop: 0, squash: 0, bounces: 0, pierce: a.c.type === 'pie', mul: 1, spd: 1, echo: 0, blast: null, chainPct: 0, combo: 0, roleUp: 0, healN: 0, shotT: 0, warpLock: null, wallLast: 0, inside: new Set(), touched: new Set(), skill: false, tech: null };
+    const m = { a, vx: 0, vy: 0, t: 0, hitN: 0, hits: 0, hitPop: 0, squash: 0, bounces: 0, clones: 0, delayed: false, pierce: a.c.type === 'pie', mul: 1, spd: 1, echo: 0, blast: null, chainPct: 0, combo: 0, roleUp: 0, healN: 0, shotT: 0, warpLock: null, wallLast: 0, inside: new Set(), touched: new Set(), skill: false, tech: null };
     // 連携
     a.c.traits.forEach((t) => {
       if (t.k === 'chain' && st.prevRole === t.after) { m.chainPct += t.pct; ui('float', a.x, a.y - 40, `連携 +${t.pct}%`, '#7ff3ff'); }
-      if (t.k === 'chainNote' && st.prevRole === t.after && fillNotes(a, t.n)) { ui('float', a.x, a.y - 40, `連携 ノーツ+${t.n}`, '#ffe066'); ui('notes', null, [a]); }
+      if (t.k === 'chainNote' && st.prevRole === t.after && fillNotes(a, t.n)) { ui('float', a.x, a.y - 40, `連携 ノーツ+${t.n}`, '#ffe066'); ui('notes'); }
     });
     const sel = st.sel;
     st.sel = null;
     if (sel === 'ult' && B.ultReady(a)) {
-      // 必殺技：ノーツを使いきる
-      NK.forEach((k) => { a.notes[k] = 0; });
+      // 必殺技：その子の必要なぶんを入れ物から使う（★ 12-16 ノーツはみんなで1つ）
+      NK.forEach((k) => { st.pool[k] = Math.max(0, st.pool[k] - (a.c.need[k] || 0)); });
       m.skill = true;
       MC.Sound.skill();
       ui('skill', a);
@@ -297,12 +340,13 @@
       MC.Sound.cmd();
       ui('float', a.x, a.y - 44, K.ja, MC.NOTE[K.note].col, 'tech');   // ★ 12-15 ご指定「技を打つときに少し大きく」
       for (const f of T.fx) applySkill(a, f, m);
-      giveNotes(K.note, 1, a);
+      giveNotes(K.note, MC.NOTE_GAIN, a);
     }
     const sp = V_BASE * (a.s.spd / 100) * m.spd * (0.25 + 0.75 * clamp(p, 0, 1));
     const L = Math.hypot(dx, dy) || 1;
     m.vx = dx / L * sp; m.vy = dy / L * sp;
     st.mover = m;
+    if (has(a, 'cloneStart')) spawnClone(m, a.x, a.y, 0.55);   // ★ 12-16 美月:Christmas の固有の力
     MC.Sound.flick();
     ui('refresh');
   };
@@ -335,8 +379,7 @@
         break;
       }
       case 'notes': {
-        const got = st.allies.filter((o) => o !== a && fillNotes(o, f.n) > 0);
-        if (got.length) { ui('float', a.x, a.y - 66, `ノーツ +${f.n}`, '#ffe066'); ui('notes', null, got); }
+        if (fillNotes(null, f.n) > 0) { ui('float', a.x, a.y - 66, `ノーツ +${f.n}`, '#ffe066'); ui('notes'); }
         break;
       }
       default: break;
@@ -388,10 +431,13 @@
     burst(e.x, e.y, '#ffffff', 16);
     if (e.E.boss) st.fx.shake = 12;
   }
-  function hitBlock(b, a, m) {
+  function hitBlock(b, a, m, byClone) {
     b.hp--; b.pop = 1;
     if (b.hp <= 0) {
       b.alive = false;
+      b.back = st.beat + 1 + RESPAWN;   // ★ 12-17 この拍のあと RESPAWN 回はじいたら もどる
+      // ★ 12-16 カノン：はじいた子と同じ属性のブロック（結月はどの色でも）を壊すと、分身が生まれる（分身が壊したときは生まれない）
+      if (m && !byClone && st.mover === m && (b.el === a.c.el || has(a, 'cloneAny'))) cloneBurst(m, b.x, b.y);
       // 壊すと、その1回の威力 +5%（有利な属性のブロックは +8%・最大 +40%）
       if (m && m.combo < 40) {
         const good = MC.elemMul(a.c.el, b.el) > 1;
@@ -403,6 +449,108 @@
       MC.Sound.breakB();
     } else MC.Sound.block();
   }
+  // ── ★ 12-16 カノン（分身） ──
+  function has(a, k) { return a.c.traits.some((t) => t.k === k); }
+  const cloneCap = (a) => CLONE_MAX + (has(a, 'cloneMore') ? 2 : 0);
+  /** ★ 12-17 ブロック1つ → 分身 CLONE_PER 体（左右へ）。盾・ノーツの固有の力は、ブロック1つで1度 */
+  function cloneBurst(m, x, y) {
+    const a = m.a;
+    let n = 0;
+    for (let i = 0; i < CLONE_PER; i++) if (spawnClone(m, x, y, i ? -0.62 : 0.62, true)) n++;
+    if (!n) return;
+    if (has(a, 'cloneGuard') && st.guards < 3) { st.guards++; ui('float', x, y - 48, `盾 +1（${st.guards}枚）`, '#ffd76b'); }
+    if (has(a, 'cloneNote') && (m.cloneNotes || 0) < 2 && fillNotes(a, 1)) { m.cloneNotes = (m.cloneNotes || 0) + 1; ui('float', x, y - 48, 'ノーツ+1', '#ffe066'); ui('notes'); }
+    ui('refresh');
+  }
+  function spawnClone(m, x, y, off, quiet) {
+    const a = m.a;
+    if (m.clones >= cloneCap(a)) return false;
+    m.clones++;
+    const sp = Math.max(560, Math.hypot(m.vx, m.vy) * 0.95);
+    const ang = Math.atan2(m.vy, m.vx) + (off != null ? off : (m.clones % 2 ? 0.62 : -0.62));
+    st.clones.push({ m, x, y, r: R_ALLY * 0.82, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t: 0, pierce: m.pierce || has(a, 'clonePierce'), inside: new Set(), n: m.clones, born: st.gt });
+    ui('float', x, y - 30, 'カノン!', MC.EL[a.c.el].col);
+    st.fx.rings.push({ x, y, r: 6, max: 44, life: 0.4, col: '#ffffff', thin: true });
+    st.fx.rings.push({ x, y, r: 4, max: 30, life: 0.34, col: MC.EL[a.c.el].col, thin: true });
+    stars(x, y, 5);
+    MC.Sound.note(9, true);
+    if (!quiet) ui('refresh');
+    return true;
+  }
+  /** 分身の1歩（止まったら true） */
+  function stepClone(c, dt) {
+    const m = c.m, a = m.a, r = c.r;
+    c.x += c.vx * dt; c.y += c.vy * dt; c.t += dt;
+    let sp = Math.hypot(c.vx, c.vy);
+    const ns = Math.max(0, sp - DEC * 1.15 * dt);
+    if (sp > 0) { c.vx *= ns / sp; c.vy *= ns / sp; }
+    sp = ns;
+    if (c.x < r) { c.x = r; c.vx = Math.abs(c.vx); }
+    if (c.x > MC.W - r) { c.x = MC.W - r; c.vx = -Math.abs(c.vx); }
+    if (c.y < r) { c.y = r; c.vy = Math.abs(c.vy); }
+    if (c.y > MC.H - r) { c.y = MC.H - r; c.vy = -Math.abs(c.vy); }
+    for (const w of st.walls) {
+      const q = segNear(w, c.x, c.y), d = Math.hypot(c.x - q.x, c.y - q.y);
+      if (d < r + 5) {
+        const nx = (c.x - q.x) / (d || 1), ny = (c.y - q.y) / (d || 1);
+        c.x = q.x + nx * (r + 5.5); c.y = q.y + ny * (r + 5.5);
+        const dot = c.vx * nx + c.vy * ny;
+        if (dot < 0) { c.vx -= 2 * dot * nx; c.vy -= 2 * dot * ny; }
+      }
+    }
+    for (const b of st.blocks) {
+      if (!b.alive) continue;
+      const d = dist(c, b);
+      if (d < r + b.r) {
+        if (c.pierce) { if (c.inside.has(b)) continue; c.inside.add(b); } else reflect(c, c, b, d);
+        hitBlock(b, a, m, true);
+        MC.Sound.note(m.hitN++, false);
+        popFx(m, b.x, b.y, MC.EL[b.el].col, 'block');
+      } else if (c.pierce) c.inside.delete(b);
+    }
+    for (const e of st.enemies) {
+      if (!e.alive) continue;
+      const d = dist(c, e);
+      if (d < r + e.r) {
+        if (c.pierce) { if (c.inside.has(e)) continue; c.inside.add(e); } else reflect(c, c, e, d);
+        damageEnemy(e, a, m.mul * (has(a, 'cloneFull') ? 1 : CLONE_MUL) * (c.pierce ? 1.15 : 1), { m, pierce: c.pierce });   // ★ 12-17 結月:Christmas は 1倍
+        MC.Sound.note(m.hitN++, false);
+        e.jelly = 1;
+        popFx(m, (c.x + e.x) / 2, (c.y + e.y) / 2, MC.EL[a.c.el].col, 'enemy');
+        st.stopT = Math.max(st.stopT, 25);
+        // 紗奈の固有の力：分身が最初に当てた敵の攻撃を1回おくらせる（1回はじくあいだに1度）
+        if (has(a, 'cloneDelay') && !m.delayed && e.alive) { m.delayed = true; e.cd += 1; ui('float', e.x, e.y - e.r - 24, 'おくれた', '#d6b8ff'); }
+      } else if (c.pierce) c.inside.delete(e);
+    }
+    // 美月の固有の力：分身が仲間にふれてもハーモニー（+10%・1回に1人1度）
+    if (has(a, 'cloneHarmony')) {
+      for (const o of st.allies) {
+        if (o === a || !o.alive || m.touched.has(o) || dist(c, o) >= r + o.r) continue;
+        m.touched.add(o);
+        m.chainPct += 10;
+        o.land = 1;
+        ui('float', o.x, o.y - 34, 'ハーモニー +10%', '#a8f0ff');
+        burst(o.x, o.y, '#bff6ff', 6);
+      }
+    }
+    if (Math.random() < 0.5) st.fx.parts.push({ x: c.x + rnd(-5, 5), y: c.y + rnd(-5, 5), vx: 0, vy: 0, life: 0.3, max: 0.3, col: MC.EL[a.c.el].col, k: 'trail', s: rnd(3, 6) });
+    return sp < 30 || c.t > 4;
+  }
+  /** 分身が止まって消える */
+  function endClone(c) {
+    const a = c.m.a;
+    burst(c.x, c.y, MC.EL[a.c.el].col, 8);
+    st.fx.rings.push({ x: c.x, y: c.y, r: 6, max: 26, life: 0.3, col: '#ffffff', thin: true });
+    if (has(a, 'cloneHeal') && healAll(2, true)) ui('float', c.x, c.y - 30, 'HP 回復', '#7dffb0');
+    if (has(a, 'cloneBlast')) {
+      st.fx.rings.push({ x: c.x, y: c.y, r: 8, max: 64, life: 0.4, col: MC.EL[a.c.el].col });
+      MC.Sound.boom();
+      st.fx.shake = Math.max(st.fx.shake, 5);
+      st.enemies.forEach((e) => { if (e.alive && dist(c, e) - e.r < 64) damageEnemy(e, a, 0.45, {}); });
+    }
+  }
+  B.clones = () => (st ? st.clones : []);
+
   // ── はね返りの見た目（ポップに）：輪・星・ぷるん・HIT の数 ──
   const POP_COLS = ['#ff8fc7', '#ffd84d', '#7fe3ff', '#b79bff', '#7dffb0', '#ffffff'];
   function stars(x, y, n, sp) {
@@ -526,7 +674,7 @@
         ui('float', o.x, o.y - 34, `ハーモニー +${up}%`, '#a8f0ff');
         burst(o.x, o.y, '#bff6ff', 6);
         o.land = 1;
-        if ((sup || a.c.traits.some((t) => t.k === 'harmonyNote')) && fillNotes(o, 1)) { ui('float', o.x, o.y - 52, 'ノーツ+1', '#ffe066'); ui('notes', null, [o]); }
+        if ((sup || a.c.traits.some((t) => t.k === 'harmonyNote')) && fillNotes(o, 1)) { ui('float', o.x, o.y - 52, 'ノーツ+1', '#ffe066'); ui('notes'); }
         if (role(a) === 'heal' && m.healN < 3) { m.healN++; if (healAll(3, true)) ui('float', o.x, o.y - 66, 'HP 回復', '#7dffb0'); }
       }
     }
@@ -632,7 +780,7 @@
       await wait(450);
     }
     // 光の弾・追撃が終わるまで待つ（★ 追撃で最後の敵を倒したときに止まらないように）
-    while (st && (st.fx.projs.length || st.pend > 0)) await wait(60);
+    while (st && (st.fx.projs.length || st.pend > 0 || st.clones.length)) await wait(60);   // ★ 12-16 分身が消えるまでも待つ
     if (!st) return;
     st.prevRole = role(a);
     // 拍が進む
@@ -698,7 +846,7 @@
         e.summonN++;
         if (e.summonN % e.E.summon === 0 && st.enemies.filter((x) => x.alive && !x.E.boss).length < 3) {
           const els = [...new Set(st.wave.enemies.map((x) => x[1]))];   // ★ 12-15 ご指定：敵の属性はそのステージの1〜2種類だけ
-          if (callZako(e.x, e.y - e.r - 10, 'onpu', els[Math.floor(Math.random() * els.length)], '仲間を呼んだ')) await wait(400);
+          if (callZako(e.x, e.y - e.r - 10, 'onpu', els[Math.floor(st.srnd() * els.length)], '仲間を呼んだ')) await wait(400);
           if (!st) return;
         }
       }
@@ -707,7 +855,7 @@
     st.measInWave++;
     const C = st.wave && st.wave.call;
     if (C && st.hp > 0 && st.measInWave % C.every === 0 && st.enemies.filter((x) => x.alive && !x.E.boss).length < C.max) {
-      const [kind, el] = C.list[Math.floor(Math.random() * C.list.length)];
+      const [kind, el] = C.list[Math.floor(st.srnd() * C.list.length)];
       if (callZako(180, 60, kind, el, 'ノイズがあらわれた')) await wait(450);
     }
     // 小節が終わる
@@ -723,9 +871,11 @@
   /** ザコを空いている所に呼ぶ（出せたら true） */
   function callZako(fx, fy, kind, el, label) {
     const spots = [[50, 250], [310, 250], [180, 290], [90, 330], [270, 330], [60, 160], [300, 160], [180, 200], [60, 420], [300, 420], [180, 450]];   // ★ 12-15 ご指定：下のほうにも
-    const free = spots.filter(([x, y]) => !st.enemies.some((o) => o.alive && Math.hypot(o.x - x, o.y - y) < 60) && !st.allies.some((o) => Math.hypot(o.x - x, o.y - y) < 56) && !st.blocks.some((b) => b.alive && Math.hypot(b.x - x, b.y - y) < 40));
-    if (!free.length) return false;
-    const [x, y] = free[Math.floor(Math.random() * free.length)];
+    // ★ 12-16 場所は、ステージの種で並べた順に、空いている最初の所（毎回同じ順番）
+    const order = spots.map((p) => [p, st.srnd()]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    const spot = order.find(([x, y]) => !st.enemies.some((o) => o.alive && Math.hypot(o.x - x, o.y - y) < 60) && !st.allies.some((o) => Math.hypot(o.x - x, o.y - y) < 56) && !st.blocks.some((b) => b.alive && Math.hypot(b.x - x, b.y - y) < 40));
+    if (!spot) return false;
+    const [x, y] = spot;
     const e = spawnEnemy(kind, el, x, y, st.S.lv);
     clearSpot(e);
     st.fx.rings.push({ x: e.x, y: e.y, r: 6, max: 50, life: 0.4, col: '#ffb3e0', thin: true });
@@ -770,15 +920,17 @@
     st.phase = 'end';
     st.mover = null;
     const S = st.S;
-    let stars = 0, xeva = 0, gem = 0, first = false, exp = [], starRw = [];
+    let stars = 0, xeva = 0, gem = 0, first = false, exp = [], starRw = [], autoNew = false;
     const hpRate = st.hp / st.maxHp;
     if (win) {
       // ★ 12-15 HP 共有：★2＝HP を半分より多く残してクリア
       stars = 1 + (hpRate > 0.5 ? 1 : 0) + (st.measure <= S.par ? 1 : 0);
       first = MC.Save.stars(st.stageId) === 0;
-      xeva = first ? S.xeva[0] : S.xeva[1];
+      // ★ 12-16 ご指定「複数回プレイして得られる報酬は、経験値などこのゲームの中のものだけ」：XEVA・💎は はじめてのクリアだけ
+      xeva = first ? S.xeva : 0;
       gem = first ? MC.FIRST_GEM : 0;   // ★ 12-15 はじめてのクリアで 💎5
       MC.Save.setStars(st.stageId, stars);
+      if (!st.usedAuto && !st.sim) autoNew = MC.Save.addWin(st.stageId) === MC.AUTO_WINS;   // ★ 12-16 自分で勝った回数（AUTO の開放）
       exp = st.allies.map((a) => ({ id: a.id, ...MC.Save.addExp(a.id, S.exp) }));
       MC.Save.write();
       starRw = MC.Save.claimStarRw();   // ★ 12-15 星を集めたごほうび
@@ -797,7 +949,9 @@
         }
       } catch (e) { /* 手元 */ }
     }
-    st.result = { win, stars, xeva, gem, first, exp, starRw, mvp, measure: st.measure, par: S.par, hpRate, stageId: st.stageId, event: S.event || null, evCoin };
+    // ★ 12-16 ご指定「① 右下から技をえらぶ などは毎度出さなくてよい」：手引きは、自分ではじいた戦いが2回になるまで
+    if (!st.usedAuto && st.beat > 0 && !st.sim) { const sv = MC.Save.get(); sv.helpN = (sv.helpN || 0) + 1; MC.Save.write(); }
+    st.result = { win, stars, xeva, gem, first, exp, starRw, autoNew, mvp, measure: st.measure, par: S.par, hpRate, stageId: st.stageId, event: S.event || null, evCoin };
     ui('result', st.result);
   }
   async function win() { if (!st || st.phase === 'end') return; MC.Sound.win(); finish(true); }
@@ -875,6 +1029,16 @@
         if (stepMove(st.mover, h)) { const m = st.mover; endMove(m); break; }
       }
     }
+    // ★ 12-16 分身
+    if (st.stopT <= 0 && st.clones.length) {
+      let left = dt;
+      while (left > 1e-6 && st && st.clones.length) {
+        const h = Math.min(STEP, left);
+        left -= h;
+        st.clones = st.clones.filter((c) => { if (stepClone(c, h)) { endClone(c); return false; } return true; });
+      }
+    }
+    if (!st) return;
     // 光の弾
     st.fx.projs = st.fx.projs.filter((p) => {
       p.t += dt;

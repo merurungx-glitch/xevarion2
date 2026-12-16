@@ -57,20 +57,26 @@ const FIELDS = ['xeva', 'gem', 'ticket'];
 const abs = (p) => new URL(p, document.baseURI).href;
 const faceSrc = (id) => (chara.byId(id) ? abs(chara.art(id, 'face-256')) : '');
 
-/** 省電力のとき、アプリの requestAnimationFrame を上限のコマ数（30）に間引く。同じコマの呼び出しはまとめて通す */
+/** アプリの requestAnimationFrame を上限のコマ数（省電力 30・ほか 60）に間引く。同じコマの呼び出しはまとめて通す
+ *  ★ 2026-12-17 ご報告「Windows PC で電力消費が激しい」：前は 60 のモードでは間引かず、120〜165Hz の画面では そのコマ数ぶん描いていた。
+ *  上限の 8割より早いコマは通さない・通した時刻は上限の間隔で進める（60Hz の画面では毎コマ通る・144Hz ではおよそ 60） */
 function limitFrames(win) {
   const nat = win.requestAnimationFrame.bind(win);
   const can = win.cancelAnimationFrame.bind(win);
   const map = new Map();
   let n = 0;
   let lastT = -1e9;
+  let passT = -1;
+  let seenT = -1, gap = 16.7;   // 画面のコマの間隔（ならした値）
   const allow = (t) => {
-    if (t === lastT) return true;
-    if (t - lastT >= 1000 / power.profile().fps - 2) { lastT = t; return true; }
+    if (t === passT) return true;
+    if (t !== seenT) { if (seenT > 0 && t - seenT < 100) gap += (t - seenT - gap) * 0.1; seenT = t; }
+    const iv = 1000 / power.profile().fps;
+    if (gap > iv * 0.66) { lastT = passT = t; return true; }   // 画面が上限の 1.5倍より遅い（60 の上限で 90Hz まで）→ 全部通す（75Hz でがたつかない）
+    if (t - lastT >= iv * 0.8) { lastT = Math.max(lastT + iv, t - iv); passT = t; return true; }
     return false;
   };
   win.requestAnimationFrame = (cb) => {
-    if (power.profile().fps >= 60) return nat(cb);
     const id = -(++n);
     const step = (t) => {
       if (!allow(t)) { map.set(id, nat(step)); return; }

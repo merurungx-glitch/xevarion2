@@ -103,6 +103,7 @@ img { -webkit-user-drag: none; user-select: none; }
 .st-card.ev:active { box-shadow: 0 1px 0 #c8364f; }
 .st-card.ev .st-no { background: linear-gradient(180deg, #e2475f, #9a1f33); }
 .rs-srw.ev { background: linear-gradient(180deg, #ffe3e8, #ffb7c4); }
+.rs-srw.auto { background: linear-gradient(180deg, #e3fff0, #9fe7a8); font-size: 13px; }
 .si-rw.ev { display: flex; align-items: center; gap: 6px; color: #ffd36b; }
 .si-rw.ev img { width: 20px; height: 20px; }
 .st-card.lock { filter: grayscale(.9) brightness(.75); }
@@ -143,6 +144,12 @@ img { -webkit-user-drag: none; user-select: none; }
 .si-gm { margin: 0; font-size: 12.5px; line-height: 1.55; }
 .si-gm i { font-style: normal; font-size: 10.5px; font-weight: 900; padding: 1px 8px; border-radius: 99px; color: #fff; margin-right: 6px; white-space: nowrap; }
 .si-rw { margin: 0; font-size: 12.5px; font-weight: 800; }
+/* ★ 12-16 AUTO の開放（そのクエストを自分で2回勝つと使える） */
+.si-auto { margin: 6px 0 0; font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, .72); }
+.si-auto.ok { color: #9fe7a8; }
+.bt-auto.lock { border-color: rgba(255, 255, 255, .35); }
+.bt-auto.lock span:first-child { color: rgba(255, 255, 255, .45); }
+.bt-auto.lock span:first-child::before { content: ""; display: inline-block; width: 8px; height: 9px; margin-right: 4px; vertical-align: -1px; border-radius: 2px; background: currentColor; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); clip-path: polygon(0 40%, 100% 40%, 100% 100%, 0 100%, 0 40%, 20% 40%, 20% 18%, 50% 0, 80% 18%, 80% 40%, 66% 40%, 66% 24%, 50% 14%, 34% 24%, 34% 40%); }
 .st-fo { position: relative; width: 32px; height: 30px; }
 .st-fo img:first-child { width: 30px; height: 30px; object-fit: contain; }
 .st-fo .eic { position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; filter: drop-shadow(0 0 1px #fff); }
@@ -315,6 +322,16 @@ img { -webkit-user-drag: none; user-select: none; }
 @keyframes hpHit { 20% { transform: translateX(-4px); box-shadow: inset 0 0 0 2px #ff4d4d; } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
 @keyframes hpHeal { 30% { box-shadow: inset 0 0 0 2px #7dffb0, 0 0 10px #7dffb0; } }
 /* ★ 12-15 ご指摘「効果の数でバトルフィールドの大きさが変わらない？」→ 効果の段は高さを決めておく（2行ぶん・効果がなくても同じ）＝盤の大きさは変わらない */
+/* ★ 12-16 みんなのノーツの入れ物（色ごとに POOL_MAX） */
+.bt-pool { width: 100%; max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 16px; }
+.bt-pool .pl-t { font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #ffe27a; font-family: var(--font-en, inherit); }
+.bt-pool .pl { display: flex; gap: 3px; --n: #fff; --n2: #fff; }
+.bt-pool .pl.n-r { --n: #ff4d6d; --n2: #ffb3c1; }
+.bt-pool .pl.n-b { --n: #3d8bff; --n2: #b3d2ff; }
+.bt-pool .pl.n-g { --n: #2fd07a; --n2: #b6f5d2; }
+.bt-pool .pl b { width: 12px; height: 12px; border-radius: 3px; transform: rotate(45deg) scale(.82); background: color-mix(in srgb, var(--n) 22%, #070b32); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n) 55%, transparent); }
+.bt-pool .pl b.on { background: linear-gradient(135deg, var(--n2), var(--n) 60%); box-shadow: 0 0 6px var(--n); }
+.bt-pool .pl b.pop { animation: notePop .5s cubic-bezier(.2, .9, .3, 1.4); }
 .bt-buffs { width: 100%; max-width: 640px; margin: 0 auto; height: 48px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 4px 5px; overflow: hidden; }
 .bt-buffs:empty::before { content: "いま効いている効果はありません"; font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, .35); }
 .bf { flex: none; display: inline-flex; align-items: baseline; gap: 4px; line-height: 1.2; padding: 2px 9px; border-radius: 99px; background: rgba(255, 255, 255, .1); border: 1.5px solid var(--bc, #fff); }
@@ -539,5 +556,32 @@ img { -webkit-user-drag: none; user-select: none; }
   .bt-right { width: 176px; }
   .bt-cmds { width: 176px; height: 140px; }
 }
+/* ★ 12-16 ご指定「PC 版は左にバトル、右にコマンド」：横に広い画面では、盤を左、HP・ノーツ・強化・顔・技を右の列に
+   （hud.js の H.wide と同じ条件） */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  #battle.scr.on { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto minmax(0, 1fr) auto auto minmax(0, 1fr); grid-template-areas: "top top" "board ." "board stat" "board hud" "board ."; }
+  #battle::after { content: ""; grid-column: 2; grid-row: 2 / 6; background: linear-gradient(180deg, #18216b, #121a58); border-left: 1px solid rgba(245, 201, 74, .45); z-index: 0; }
+  .bt-top { grid-area: top; }
+  .bt-board { grid-area: board; padding: 12px 10px 14px calc(var(--sl) + 12px); }
+  .bt-stat { grid-area: stat; background: none; border-top: 0; padding: 8px 18px 12px; gap: 8px; }
+  .bt-buffs { height: auto; min-height: 30px; }
+  .bt-hud { grid-area: hud; background: none; border-top: 0; flex-direction: column; gap: 16px; padding: 4px 18px calc(var(--sb) + 14px); }
+  .bt-faces { max-width: 380px; width: 100%; }
+  .bt-right { width: 220px; }
+  .bt-cmds { width: 220px; height: 170px; transform: scale(1.12); transform-origin: 50% 0; margin-bottom: 20px; }
+}
 /* 動きを減らす・省電力 */
 :root[data-power="saver"] .tt-chibi img, :root[data-power="saver"] .rs-mvp { animation: none; }
+
+/* ★ 2026-12-17 ご指定「MagiCadenza で完凸で光るように」：完凸（凸3）の子＝金の光のふち・外にやわらかい金の光・ななめに流れる光（約4秒に1回）。
+   編成の枠（.pc）・持っている子（.rc）・戦いの顔（.fc の .ph の中）。ふちの色（属性）はそのまま */
+.mxg { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgba(255, 222, 120, .95), inset 0 0 18px rgba(255, 200, 60, .55); }
+.mxg::before { content: ""; position: absolute; top: -25%; bottom: -25%; left: -70%; width: 45%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 246, 205, .0) 20%, rgba(255, 246, 205, .6) 50%, rgba(255, 246, 205, 0) 80%, transparent 100%);
+  transform: translateX(0) skewX(-16deg); animation: mxg 4s ease-in-out infinite; }
+@keyframes mxg { 0%, 60% { transform: translateX(0) skewX(-16deg); } 100% { transform: translateX(440%) skewX(-16deg); } }
+.pc.mx, .rc.mx:not(.in) { box-shadow: 0 0 0 1px rgba(255, 230, 150, .9), 0 0 14px 2px rgba(255, 196, 60, .7), 0 4px 10px rgba(26, 36, 112, .35); }
+.fc.mx:not(.cur) { box-shadow: 0 0 0 1px rgba(255, 230, 150, .85), 0 0 12px 1px rgba(255, 196, 60, .6); }
+.rc.in .mxg::before, .fc.dead .mxg::before { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .mxg::before { animation: none; opacity: 0; } }

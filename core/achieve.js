@@ -172,7 +172,7 @@ export async function claimAll() {
   return claimWhere(() => true);
 }
 async function claimWhere(pick) {
-  await sync.pullNow().catch(() => false);
+  await sync.pullQuick().catch(() => false);
   if (!store.userId()) return null;
   const items = {}, titles = [];
   for (const a of list()) {

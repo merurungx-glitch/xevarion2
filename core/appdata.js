@@ -9,14 +9,16 @@
 import * as store from './store.js';
 
 const DATA = { lex: 'lex', derby: 'derby', cadenza: 'cadenza' }; // アプリの id → 記録のキー
-// ★ 2026-12-03 MagiLex の科目ごとの記録（化学＝lex のまま・物理＝lexPhy・2026-12-07 英語＝lexEng・2026-12-14 国語＝lexJpn）。アプリは X2.appData.sub('phy') で使う
-const SUB = { lex: { phy: 'lexPhy', eng: 'lexEng', jpn: 'lexJpn' } };
-export const LEX_KEYS = ['lex', 'lexPhy', 'lexEng', 'lexJpn'];   // MagiLex の記録ぜんぶ（ミッション・実績・なかよし度は科目の合計で数える）
+// ★ 2026-12-03 MagiLex の科目ごとの記録（化学＝lex のまま・物理＝lexPhy・2026-12-07 英語＝lexEng・2026-12-14 国語＝lexJpn・2026-12-16 地理＝lexGeo）。アプリは X2.appData.sub('phy') で使う
+// ★ 2026-12-16 国語は廃止（MagiLex の一覧から外した）。記録 lexJpn は消さずに残し、ミッション・実績・なかよし度の合計にも入れたまま（もう増えない）
+const SUB = { lex: { phy: 'lexPhy', eng: 'lexEng', jpn: 'lexJpn', geo: 'lexGeo' } };
+export const LEX_KEYS = ['lex', 'lexPhy', 'lexEng', 'lexJpn', 'lexGeo'];   // MagiLex の記録ぜんぶ（ミッション・実績・なかよし度は科目の合計で数える）
 const RAW = new Set(['derby']);
 store.define('lex', { kind: 'lex', def: null });
 store.define('lexPhy', { kind: 'lex', def: null });
 store.define('lexEng', { kind: 'lex', def: null });
-store.define('lexJpn', { kind: 'lex', def: null });   // ★ 2026-12-14 国語
+store.define('lexJpn', { kind: 'lex', def: null });   // ★ 2026-12-14 国語（12-16 廃止・記録は残す）
+store.define('lexGeo', { kind: 'lex', def: null });   // ★ 2026-12-16 地理
 store.define('derby', { kind: 'derby', def: null });
 store.define('cadenza', { kind: 'cadenza', def: null });   // ★ 2026-12-15 MagiCadenza（Lv・星・星のごほうび・編成）
 

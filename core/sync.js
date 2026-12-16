@@ -78,6 +78,14 @@ export async function pullNow() {
   return pullAll();
 }
 
+/** ★ 2026-12-16 ご指定「オフライン時に報酬やアイテムを受け取れない」→ 受け取り・買い物の前に使う：
+ *  通信がないときは待たない・遅いときも ms（既定 3.5秒）で先へ進む（読みはそのまま続き、届いたら合わせる＝フラグと数は足し合わせの決まりなので消えない）。
+ *  ★ MagiDerby の払い戻しの確かめ（X2.appData.pull）は、いままでどおり pullNow（読み終わるまで待つ） */
+export async function pullQuick(ms = 3500) {
+  if (!running || navigator.onLine === false) return false;
+  return Promise.race([pullAll(), new Promise((r) => setTimeout(() => r(false), ms))]);
+}
+
 /** 未送信のキーを今すぐ送る */
 export async function pushNow() {
   if (!running) return;

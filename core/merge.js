@@ -90,6 +90,11 @@ export function mergeCadenza(W, Lo) {
   for (const [k, n] of Object.entries(isObj(W.clear) ? W.clear : {})) if (Number(n) > (Number(clear[k]) || 0)) clear[k] = Number(n);
   W.clear = clear;
   W.starRw = { ...(isObj(Lo.starRw) ? Lo.starRw : {}), ...(isObj(W.starRw) ? W.starRw : {}) };
+  // ★ 12-16 自分で勝った回数（AUTO の開放）・手引きを見た戦いの数は、多いほう
+  const wins = { ...(isObj(Lo.wins) ? Lo.wins : {}) };
+  for (const [k, n] of Object.entries(isObj(W.wins) ? W.wins : {})) if (Number(n) > (Number(wins[k]) || 0)) wins[k] = Number(n);
+  W.wins = wins;
+  W.helpN = Math.max(Number(W.helpN) || 0, Number(Lo.helpN) || 0);
   if (Lo.howto) W.howto = true;
   return W;
 }

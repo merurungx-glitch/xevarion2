@@ -18,6 +18,9 @@
     s.bgm = s.bgm !== false;   // ★ 12-15 BGM（効果音とは別）
     s.auto = !!s.auto;
     s.howto = !!s.howto;
+    // ★ 12-16 自分で（AUTO なしで）勝った回数 { '1-1': 2 }（AUTO の開放）・手引きを見た戦いの数
+    s.wins = s.wins && typeof s.wins === 'object' ? s.wins : {};
+    s.helpN = Math.max(0, Number(s.helpN) || 0);
     s.starRw = s.starRw && typeof s.starRw === 'object' ? s.starRw : {};   // ★ 12-15 星のごほうびを受け取った印 { '1-5': 1 }（章-星の数）
     // ★ 12-15 所持キャラの並び替え・絞り込み（sort: lv/power/el/role/name・el/role/type: '' はすべて）
     const v = s.view && typeof s.view === 'object' ? s.view : {};
@@ -114,6 +117,12 @@
       return got;
     },
     setStars(st, n) { if (n > (S.clear[st] || 0)) S.clear[st] = n; },
+    /** ★ 12-16 自分で勝った回数・AUTO を使えるか */
+    wins: (st) => Math.min(MC.AUTO_WINS, Number(S.wins[st]) || 0),
+    autoOk: (st) => (Number(S.wins[st]) || 0) >= MC.AUTO_WINS,
+    addWin(st) { S.wins[st] = Math.min(99, (Number(S.wins[st]) || 0) + 1); return S.wins[st]; },
+    /** ★ 12-16 手引き（① 技をえらぶ・② 引っぱって、はなす）を出すか */
+    showHelp: () => (S.helpN || 0) < 2,
     /** そのステージを遊べるか（前のステージをクリアしている） */
     open(st) {
       if (MC.STAGES[st] && MC.STAGES[st].event && !MC.eventOn()) return false;   // ★ 12-15 イベントのステージはイベントのあいだだけ

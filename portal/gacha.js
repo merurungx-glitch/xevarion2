@@ -73,12 +73,13 @@ const pct = (p) => (Math.round(p * 10000) / 100).toFixed(2).replace(/\.?0+$/, ''
 /** くわしい板に出す、その子のひとこと（第7回で決めた性格） */
 const PROF = {
   miduki: '少しからかうのが好きな、大人のお姉さん。',
-  yuzuha: '元気いっぱい。思ったことはすぐ口に出るタイプ。',
+  yuzuha: 'すねやすいダウナー系。そっけないけど、本当はかまってほしい。',   // ★ 2026-12-17 新しい絵に合わせた
   minase: 'おっとりした照れ屋。ほめられると、すぐ赤くなる。',
   sui: 'ていねいな言葉で話す、夏のお嬢さま。',
   mana: '面倒見のいいしっかり者。みんなのお姉さん役。',
   'miduki-xmas': '聖なる夜の美月。星の髪かざりで、いつもより少し甘め。',
-  'mana-xmas': '赤いリボンのクリスマスの愛菜。プレゼントを配る係。',
+  'mana-xmas': 'ポインセチアを飾った、クリスマスの愛菜。プレゼントを配る係。',   // ★ 2026-12-17 新しい絵に合わせた
+  'yuduki-xmas': '聖なる夜の結月。サンタの服は「べつに、気に入ってなんかない」らしい。',   // ★ 2026-12-17
   sana: 'クールで落ちついた聞き上手。ときどき天然。',   // ★ 2026-12-02
   yuduki: 'すなおになれないツンデレ。本当はさみしがり。',
   rion: 'ノリがよくてポジティブな明るいギャル。ジム通いが日課。',
@@ -105,7 +106,7 @@ function faceHTML(g, id, i, on) {
   const nm = c.base ? chara.byId(c.base)?.name || c.name : c.name;
   return `<button type="button" class="gc-fc ${c.el}${chara.owned(id) ? '' : ' no'}${chara.isMax(id) ? ' mx' : ''}${on ? ' on' : ''}" data-act="pick" data-i="${i}" aria-label="${esc(c.name)}">
     <img src="${chara.art(id, 'face-96')}" alt="" decoding="async">${gacha.newChars(g).includes(id) ? '<em>NEW</em>' : ''}
-    <span class="nm"><b>${esc(nm)}${c.ver ? ` <small>${esc(c.ver)}</small>` : ''}</b><small>${esc(c.en)}</small><i>${chara.ELEMENTS[c.el].en}</i><u>${stOf(id)}</u></span></button>`;
+    <span class="nm"><b>${esc(nm)}${c.ver ? ` <small>${esc(c.ver)}</small>` : ''}${chara.ART_WIP.has(id) ? ` <small class="wip">${chara.WIP_LABEL}</small>` : ''}</b><small>${esc(c.en)}</small><i>${chara.ELEMENTS[c.el].en}</i><u>${stOf(id)}</u></span></button>`;
 }
 /** ガチャ1つの面（絵は読まずに置いておく＝見るときに data-src から読む） */
 function pageHTML(g) {

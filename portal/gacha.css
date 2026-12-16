@@ -30,6 +30,7 @@
   .gc-fc .nm { display: none; text-align: left; line-height: 1.2; white-space: nowrap; }
   .gc-fc .nm b { display: block; font-size: 13.5px; font-weight: 800; }
   .gc-fc .nm small { font: 500 10.5px/1 var(--font-en); letter-spacing: .06em; color: #cdd7ff; }
+  .gc-fc .nm small.wip { margin-left: 4px; padding: 1px 6px; border-radius: 99px; font: 800 9.5px/1.4 var(--font); letter-spacing: 0; color: #fff; background: rgba(110, 114, 140, .9); }   /* ★ 12-17 試用版の絵 */
   .gc-fc .nm i { margin-left: 6px; padding: 1px 6px; border-radius: 3px; font: 600 9.5px/1.4 var(--font-en); font-style: normal; letter-spacing: .06em; background: var(--c); color: #fff; }
   .gc-fc .nm u { margin-left: 6px; text-decoration: none; font-size: 10px; font-weight: 800; color: #ffd27a; }
   .gc-fc.on { padding: 0 16px 0 2px; background: linear-gradient(90deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .08)); box-shadow: inset 0 0 0 1px rgba(255, 236, 190, .55); }

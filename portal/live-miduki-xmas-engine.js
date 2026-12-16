@@ -101,9 +101,9 @@ function drawEye(g,s,m){
   const near=s<0,shut=near?m.closeL:m.closeR, smile=m.smile;
   g.save();g.scale(s,1);g.drawImage(eyelidBase(s),0,-27,90,50);
   glow(g,45,-5,25,13,'222,100,108',.12+.11*shut);
-  glow(g,46,10,21,8,'255,164,170',.25+.19*smile);
-  glow(g,45,16,18,12,'255,177,170',.34);
-  glow(g,48,13,18,9,'255,190,184',.6);
+  glow(g,46,10,21,8,'255,177,175',.17+.08*smile);
+  glow(g,45,16,18,12,'255,195,185',.2);
+  glow(g,48,13,18,9,'255,202,194',.42);
   // Both boundaries share their control points at full closure.
   const inner=near?15.7:27.6,outer=near?63.5:68.5;
   const x1=near?29:37.5,x2=near?52:57.2;
@@ -190,7 +190,8 @@ function drawFace(g,m){
   g.setTransform(3,0,0,3,-3*faceRect[0],-3*faceRect[1]);
   for(const s of [-1,1]){
     drawEye(g,s,m);
-    glow(g,43*s,20,24,14,'245,83,108',m.blush*.42)
+    // The portrait already includes warm cheeks. Add only a soft accent.
+    glow(g,43*s,20,23,13,'247,114,125',.18*smooth(.05,1,m.blush))
   }
   lips(g,m)
 }

@@ -7,6 +7,8 @@ import * as account from '../core/account.js';
 import * as chara from '../core/chara.js';
 import * as vet from '../core/veteran.js';
 import * as A from '../core/achieve.js';
+import * as ev from '../core/event.js';   // ★ 2026-12-16 イベントのわく（終わったあとも付けかえられる）
+import * as store from '../core/store.js';
 import * as router from '../core/router.js';
 import { ROUTES } from './routes.js';
 import { ico } from '../ui/icons.js';
@@ -42,6 +44,13 @@ const T = {
   'titleLead': '手に入れた称号 {n} / {all}。押すと ID カード・上のバー・メニューに飾れます。',
   'tBond': 'なかよし度',
   'tVet': 'はじまり特典',
+  'tEvent': 'イベント',
+  'frH': 'アイコンのわく',
+  'frLead': '上のバーとメニューの顔に付くわくです。イベントが終わっても付けかえられます。',
+  'frNone': 'わくなし',
+  'frOn': '付けている',
+  'frSet': '「{name}」を付けました',
+  'frUnset': 'わくを外しました',
   'setDone': '称号「{name}」を飾りました',
   'lockNote': 'まだ手に入れていません（{from}）',
   'recLead': 'アカウントの記録です（ほかの端末で遊んだぶんも入ります）。MagiYacht は、この端末でサインインしている人の結果だけを数えます。',
@@ -207,7 +216,7 @@ export async function mount(el, { params, go }) {
   }
 
   // ── 称号 ──
-  const GROUPS = () => [...A.CATS.map((c) => ({ id: c.id, name: c.name })), { id: 'bond', name: L('tBond') }, { id: 'vet', name: L('tVet') }];
+  const GROUPS = () => [...A.CATS.map((c) => ({ id: c.id, name: c.name })), { id: 'bond', name: L('tBond') }, { id: 'vet', name: L('tVet') }, { id: 'event', name: L('tEvent') }];
   function titleHTML() {
     const all = A.titles();
     const cur = A.current();
@@ -224,7 +233,21 @@ export async function mount(el, { params, go }) {
           <button type="button" class="pf-tl r-${x.r}${x.got ? '' : ' lock'}${cur && cur.id === x.id ? ' on' : ''}" data-title="${esc(x.id)}" ${x.got ? '' : 'aria-disabled="true"'}>
             ${x.got ? (cur && cur.id === x.id ? ico('check') : ico('star')) : ico('lock')}<span><b>${esc(x.name)}</b><small>${esc(x.from)}</small></span>
           </button>`).join('')}</div>`;
-      }).join('')}`;
+      }).join('')}${framesHTML()}`;
+  }
+  // ★ 2026-12-16 アイコンのわく（イベントのごほうび）：持っているものは押すと付く・付けているものを押すと外す
+  function framesHTML() {
+    const fs = ev.allFrames();
+    if (!fs.length) return '';
+    const on = ev.frame();
+    const ic = chara.iconChar();
+    const face = ic ? `<img src="${chara.art(ic.id, 'face-96')}" alt="">` : `<span>${ico('user')}</span>`;
+    const one = (id, name, from, got) => `
+          <button type="button" class="pf-fr${got ? '' : ' lock'}${(on || '') === id ? ' on' : ''}" data-frame="${esc(id)}" ${got ? '' : 'aria-disabled="true"'}>
+            <span class="pf-fr-av${id ? ' fr-' + esc(id) : ''}">${face}</span>
+            <span class="pf-fr-t"><b>${esc(name)}</b><small>${(on || '') === id ? L('frOn') : got ? '' : ico('lock')}${esc(from)}</small></span>
+          </button>`;
+    return `<div class="pf-tg-h">${L('frH')}</div><p class="pf-lead">${L('frLead')}</p><div class="pf-frs">${one('', L('frNone'), '', true)}${fs.map((f) => one(f.id, f.name, f.got ? '' : f.from, f.got)).join('')}</div>`;
   }
 
   // ── 記録 ──
@@ -314,6 +337,15 @@ export async function mount(el, { params, go }) {
     if (b.dataset.claim) return claim(b, b.dataset.claim);
     if (b.dataset.act === 'claimAll') return claim(b, null);
     if (b.dataset.act === 'unset') { A.setTitle(null); toast(L('unsetDone')); return; }
+    if (b.dataset.frame != null) {
+      const id = b.dataset.frame;
+      const f = ev.allFrames().find((x) => x.id === id);
+      if (f && !f.got) { toast(L('lockNote', { from: f.from })); return; }
+      if ((ev.frame() || '') === id) return;
+      ev.setFrame(id || null);
+      toast(id ? L('frSet', { name: f.name }) : L('frUnset'));
+      return;
+    }
     if (b.dataset.title) {
       const x = A.titleById(b.dataset.title);
       if (!x) return;
@@ -324,9 +356,11 @@ export async function mount(el, { params, go }) {
     }
   });
   const off = A.onChange(() => { if (!gone) paintAll(); });
+  const offFr = [store.on('iconFr', () => { if (!gone && tab === 'title') paintPane(); }), store.on('evGot', () => { if (!gone) paintAll(); })];   // ★ 2026-12-16 わく・イベントの称号
   return () => {
     gone = true;
     off();
+    offFr.forEach((f) => f());
     if (url) URL.revokeObjectURL(url);
     scroller.scrollTop = 0;
   };

@@ -68,7 +68,7 @@ export function logbo(t = now()) {
 }
 /** 受け取る。受け取れたら { idx, items }・受け取りずみなら null */
 export async function claimLogbo() {
-  await sync.pullNow().catch(() => false);
+  await sync.pullQuick().catch(() => false);
   const s = logbo();
   if (s.claimed || !store.userId()) return null;
   store.flag('logbo', s.today);
@@ -105,7 +105,7 @@ export function missions(t = now()) {
 }
 /** 受け取る（key は missions() の key）。受け取れたら items・だめなら null */
 export async function claimMission(key) {
-  await sync.pullNow().catch(() => false);
+  await sync.pullQuick().catch(() => false);
   const M = missions();
   const all = [...M.daily, M.dailyAll, M.weeklyAll];
   const m = all.find((x) => x.key === key);
@@ -117,7 +117,7 @@ export async function claimMission(key) {
 }
 /** 受け取れるものを全部（今日の3つ・3つとも・今週の3つとも）。もらったものの合計を返す */
 export async function claimAllMissions() {
-  await sync.pullNow().catch(() => false);
+  await sync.pullQuick().catch(() => false);
   const M = missions();
   const sum = {};
   for (const m of [...M.daily, M.dailyAll, M.weeklyAll]) {
@@ -145,7 +145,7 @@ onPull((n) => { if (store.userId() && n > 0) store.add('mcount', 'gacha:' + week
 export const dailyTicket = () => ({ bought: !!flags('shopd')[dayKey()], price: DAILY_TICKET_PRICE });
 /** 買う：'ok'・'done'（今日はもう買った）・'short'（XEVA が足りない） */
 export async function buyDailyTicket() {
-  await sync.pullNow().catch(() => false);
+  await sync.pullQuick().catch(() => false);
   if (dailyTicket().bought) return 'done';
   if (!store.userId() || !wallet.spend('xeva', DAILY_TICKET_PRICE)) return 'short';
   store.flag('shopd', dayKey());

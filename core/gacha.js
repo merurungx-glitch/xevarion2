@@ -64,12 +64,14 @@ export const HOLY_NIGHT = {
   logo: ['assets/gacha/logo-holy.webp'],
   fx: 'snow',
   price: 5,
-  charRate: 0.06,              // 2人で 6%＝1人 3%
-  tenthRate: 0.2,              // 10回目は 2人で 20%＝1人 10%
+  charRate: 0.09,              // 3人で 9%＝1人 3%（★ 2026-12-17 結月:Christmas を足した・1人の確率は前のまま）
+  tenthRate: 0.3,              // 10回目は 3人で 30%＝1人 10%
   pity: 100,
   overGem: 25,
-  chars: ['miduki-xmas', 'mana-xmas'],
-  catch: '美月と愛菜が、クリスマスの衣装で登場！',   // ホームのイベントの札のひとこと
+  chars: ['miduki-xmas', 'mana-xmas', 'yuduki-xmas'],   // ★ 2026-12-17 ご指定：新キャラ 結月:Christmas
+  newChars: ['yuduki-xmas'],
+  newUntil: '2026-12-26',
+  catch: '美月・愛菜・結月が、クリスマスの衣装で登場！',   // ホームのイベントの札のひとこと
   start: '2026-11-29T00:00:00+09:00',
   end: '2026-12-26T00:00:00+09:00',   // 12/25 いっぱい（この時刻になったら終わり）
 };

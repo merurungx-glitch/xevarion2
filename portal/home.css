@@ -55,6 +55,9 @@
   .hm-top .p-me::before { content: ""; position: absolute; inset: 0; z-index: -1;
     background: linear-gradient(90deg, rgba(8, 18, 70, .82), rgba(14, 34, 120, .5) 62%, rgba(20, 46, 150, 0)); border-bottom: 1px solid; border-image: linear-gradient(90deg, #fff3cf, var(--gold) 50%, transparent) 1; }
   .hm-top .p-ava { width: 42px; height: 42px; box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px var(--gold), 0 4px 12px rgba(0, 10, 60, .4); }
+  /* ★ 2026-12-16 ご指摘「ホームの左上のアイコンのフレームなどが線より出ている」：帯の高さ 50px（広い画面は 56px）に、わく（外へ 5.5px）がはみ出していた
+     → わくを付けた顔は小さくして、わくまで帯の上下の線の内側に入れる（光も弱く） */
+  .hm-top .p-ava.fr-starlit { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 6px rgba(255, 215, 107, .55); }
   .hm-top .p-who b { font-size: 15px; font-weight: 800; letter-spacing: .02em; }
   .hm-top .p-who small { font-weight: 600; letter-spacing: .08em; color: #cfdcff; }
   .hm-top .x-pill { position: relative; height: 100%; gap: 6px; padding: 0 9px; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 700 16px/1 var(--font-en); text-shadow: 0 1px 4px rgba(0, 8, 50, .5); pointer-events: auto; }
@@ -133,6 +136,7 @@
   .hm-nm .l b span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 15px/1 var(--font-en); letter-spacing: .16em; }
   .hm-nm .lvb { display: inline-block; padding: 1px 8px 1px 9px; border-radius: 999px; font: italic 800 10.5px/1.6 var(--font-en); letter-spacing: .14em; color: #fff; background: linear-gradient(90deg, #ff79b0, #8a7bff); box-shadow: 0 2px 8px rgba(60, 30, 140, .35); margin-top: 5px; }   /* ★ 2026-12-14 美月の新しい動き（LIVE β）で動いているとき */
   .hm-nm .lvb[hidden] { display: none; }
+  .hm-nm .wip { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; font-style: normal; line-height: 1.6; color: #fff; background: rgba(70, 72, 96, .82); vertical-align: middle; }   /* ★ 12-17 試用版の絵 */
   .hm-nm .ver { display: block; margin-top: 2px; font: italic 600 12.5px/1.2 var(--font-en); letter-spacing: .1em; color: var(--gold2); text-shadow: 0 1px 6px rgba(0, 8, 60, .8); }
   .hm-nm .l p { display: flex; align-items: center; gap: 8px; margin: 7px 0 0; font: 700 12px/1 var(--font-en); letter-spacing: .06em; }
   .hm-nm .l p.none { font: 800 14px/1.45 var(--font); letter-spacing: .02em; white-space: normal; text-shadow: 0 1px 6px rgba(0, 8, 60, .8); }
@@ -205,6 +209,8 @@
   :root[data-theme="dark"] .hm-app { color: #dfe6ff; }
 
   /* 省電力・動きを減らす：光の筋と看板の光は止める（花びらは drift.js が止める） */
+  /* ★ 12-17 光の筋のゆれ（画面いっぱいの重ね合わせ＝毎コマ合成しなおす）は高画質のときだけ */
+  :root:not([data-power="high"]) .hm-rays { animation: none; transform: rotate(.5deg); }
   :root[data-power="saver"] .hm-rays, :root[data-motion="reduced"] .hm-rays,
   :root[data-power="saver"] .hm-bbv::after, :root[data-motion="reduced"] .hm-bbv::after { animation: none; }
   :root[data-power="saver"] .hm-bbv::after, :root[data-motion="reduced"] .hm-bbv::after { opacity: 0; }
@@ -280,6 +286,7 @@
     .hm-top { top: calc(var(--st) + 20px); height: 56px; }
     .hm-top .p-me { padding-left: 18px; }
     .hm-top .p-ava { width: 46px; height: 46px; }
+    .hm-top .p-ava.fr-starlit { width: 40px; height: 40px; }
     .hm-top .p-who b { font-size: 17px; }
     .hm-top .p-topbar::after { width: 340px; }
     .hm-top .x-pill { padding: 0 14px; font-size: 20px; }

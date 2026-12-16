@@ -2,6 +2,7 @@
 // ・canvas に描く（DOM は動かさない）。動きは core/power.js の loop（1本の requestAnimationFrame・コマ数の上限・裏では止まる）
 // ・数は動作モードの particles をかける（高画質＝そのまま・バランス＝半分）。省電力・「演出を短く」・動きを減らす → 止まった1コマだけ
 // ・3分さわらないと止める（さわればまた動く）
+// ★ 2026-12-17（Windows PC の電力）：コマ数は動作モードの ambient（バランス 30）・画素は devicePixelRatio 1.5 まで（ぼかした花びらなので見た目は同じ）
 import * as power from '../core/power.js';
 
 const IDLE = 3 * 60000;
@@ -49,7 +50,7 @@ export function drift(canvas, { kind = 'petal', n = 14, near = false, on = null,
   const x = canvas.getContext('2d');
   if (!x) return () => {};
   const sp = kind === 'petal' ? colors.map(([a, b]) => petalSprite(near ? 26 : 13, near ? 3.5 : 0.4, a, b)) : [dotSprite(near ? 18 : 8, near)];
-  const D = Math.min(2, window.devicePixelRatio || 1);
+  const D = Math.min(1.5, window.devicePixelRatio || 1);
   let W = 0, H = 0;
   const fit = () => {
     W = canvas.clientWidth;
@@ -96,7 +97,7 @@ export function drift(canvas, { kind = 'petal', n = 14, near = false, on = null,
   }
   let off = null;
   const run = () => {
-    if (moving() && !off) off = power.loop((ms) => { if (power.idleMs() < IDLE && W && (!on || on())) draw(ms / 1000); });
+    if (moving() && !off) off = power.loop((ms) => { if (power.idleMs() < IDLE && W && (!on || on())) draw(ms / 1000); }, { ambient: true });
     if (!moving() && off) { off(); off = null; }
     draw(0);
   };
