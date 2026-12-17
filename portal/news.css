@@ -4,6 +4,9 @@
   /* ===== お知らせ（2026-11-24・portal/news.js） ===== */
   .nw-tabs { margin-bottom: 12px; }
   .nw-tabs button { font-size: 12.5px; padding: 0 4px; }
+  /* ★ 2026-12-17 3つ目のタブ「デベロッパーノート」（名前が長いので少し広く・せまい画面は2行） */
+  .nw-tabs { grid-template-columns: 1.45fr 1fr 1fr; }   /* デベロッパーノートが左 */
+  .nw-tabs button { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
   .nw-dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--flare); vertical-align: 2px; }
   .nw-i { padding: 12px 14px 14px; margin-bottom: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
   .nw-i.new { border-color: color-mix(in srgb, var(--g2) 45%, var(--line)); box-shadow: 0 2px 10px rgba(58, 107, 255, .10); }

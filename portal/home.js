@@ -318,15 +318,18 @@ export async function mount(el, { go }) {
   // お知らせ（いちばん新しいお知らせの題と NEW の印）。中身は portal/news.js（ホームが出てから読む）
   const nwText = q('[data-nw]'), nwNew = q('[data-nwn]');
   let offNews = null;
-  import('./news.js').then((N) => {
+  // ★ 2026-12-17 お知らせの板にデベロッパーノートのタブ（はじめに開く）→ まだ読んでいない手紙があっても NEW
+  let offDn = null;
+  Promise.all([import('./news.js'), import('./devnotes.js')]).then(([N, D]) => {
     if (gone) return;
     const paintNews = () => {
       const list = N.items();
       nwText.textContent = N.latest('news', list)?.title || '';
-      nwNew.hidden = !N.unread(list).length;
+      nwNew.hidden = !N.unread(list).length && !D.unread().length;
     };
     paintNews();
     offNews = N.onChange(paintNews);
+    offDn = D.onChange(paintNews);
     N.refresh();
   }).catch((e) => console.warn('news', e));
 
@@ -418,6 +421,7 @@ export async function mount(el, { go }) {
     gone = true;
     live?.destroy();
     offNews?.();
+    offDn?.();
     offFx.forEach((f) => f());
     stopPar();
     clearTimeout(hideT); clearTimeout(lbT); clearTimeout(greetT);

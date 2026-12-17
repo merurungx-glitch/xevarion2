@@ -7,6 +7,18 @@
 import { t } from '../core/i18n.js';
 
 const N = 12;
+const ART = 'assets/load/bow-4.webp';
+// ★ 2026-12-17 ご指摘「ロード中に出る表示で、キャラが出ないことがあります」：絵（約150KB）がまだ届いていないうちにロード画面が開き、
+//   短いロードだと絵が届く前に閉じていた → 起動のあと手があいたときに読んでデコードまでしておく（この Image を持ちつづける＝すぐ描ける）
+let pre = null;
+export function preload() {
+  if (pre) return;
+  pre = new Image();
+  pre.decoding = 'async';
+  pre.src = ART;
+  pre.decode?.().catch(() => {});
+}
+(window.requestIdleCallback || ((f) => setTimeout(f, 1200)))(preload, { timeout: 4000 });
 const NEXT = 7000;
 let last = Math.floor(Math.random() * N);   // 前に出したヒント（順にめぐる＝つづけて同じものが出ない）
 
@@ -54,7 +66,7 @@ export function showLoading({ delay = 300 } = {}) {
     el.className = 'fx-load';
     el.setAttribute('role', 'status');
     el.innerHTML = `<div class="ld-bg"><div class="ld-band"><div class="x-fx"><span>${WORDS}</span><span>${WORDS}</span></div></div>${STARS}</div>
-      <div class="ld-stage">${RINGS}<div class="ld-floor"></div><div class="ld-ch"><div><img src="assets/load/bow-4.webp" alt=""></div></div></div>
+      <div class="ld-stage">${RINGS}<div class="ld-floor"></div><div class="ld-ch"><div><img src="${ART}" alt=""></div></div></div>
       <div class="ld-b">
         <div class="ld-big" aria-hidden="true">NOW<br>LOADING</div>
         <div class="ld-tip"><span class="lb"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.4 6.6L19 10l-6.6 2.4L10 19l-2.4-6.6L1 10l6.6-2.4z"/></svg>TIPS</span><span class="no"></span><h4></h4><p></p></div>
@@ -63,6 +75,7 @@ export function showLoading({ delay = 300 } = {}) {
       </div>`;
     bar = el.querySelector('.bar');
     pc = el.querySelector('.ld-cap b');
+    preload();
     const img = el.querySelector('img');
     const on = () => img.classList.add('on');
     if (img.complete && img.naturalWidth) on(); else img.addEventListener('load', on, { once: true });

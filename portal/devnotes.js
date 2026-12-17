@@ -104,17 +104,21 @@ export async function autoOpen() {
   return openNote(n.id);
 }
 
-let list = null;
-/** 一覧（表紙つきの手紙だけ） */
-export async function openList() {
-  if (list) return list;
-  await loadCSS(CSS);
-  const html = () => `<div class="dn-list">
+/** 一覧の中身（★ 2026-12-17 ご指定「ホームのお知らせのボタンでデベロッパーノートもみられるように」：お知らせの板のタブでも使う＝portal/news.js） */
+export const loadStyle = () => loadCSS(CSS);
+export const listHTML = () => `<div class="dn-list">
       ${NOTES.length ? NOTES.map((n) => `<button type="button" class="dn-it${dn.isSeen(n.id) ? '' : ' new'}" data-dn-open="${n.id}">
           ${coverHTML(n, 'sm')}
           <div class="dn-it-t"><small>${dateOf(n.at)}${dn.isSeen(n.id) ? '' : `<em>${t('news.new')}</em>`}</small><b>${esc(n.title)}</b>${n.sum ? `<span>${esc(n.sum)}</span>` : ''}</div>
         </button>`).join('') : `<p class="dn-empty">${t('news.empty')}</p>`}
     </div>`;
+
+let list = null;
+/** 一覧（表紙つきの手紙だけ） */
+export async function openList() {
+  if (list) return list;
+  await loadCSS(CSS);
+  const html = listHTML;
   list = openSheet({ title: t('dn.title'), body: html() });
   const sheet = list;
   const b = sheet.el.querySelector('.x-sheet-b');

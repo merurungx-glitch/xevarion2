@@ -24,6 +24,7 @@ import { emptyHTML } from './empty.js';
 addWords({
   'news.tab.news': 'お知らせ',
   'news.tab.update': '更新内容',
+  'news.tab.notes': 'デベロッパーノート',
   'news.act.gacha': 'ガチャへ',
   'news.act.missions': 'ミッションを見る',
   'news.act.logbo': 'ログインボーナス',
@@ -39,7 +40,9 @@ addWords({
 store.define('newsRemote', { scope: 'device', sync: false }); // ②の写し（この端末だけ）
 
 export const TABS = ['news', 'update'];   // 中身の種類＝この板のタブ（★ 2026-12-01 'dev' 開発メモはやめた＝出さない）
-const BOARD = TABS;
+// ★ 2026-12-17 ご指定「ホームのお知らせのボタンでデベロッパーノートもみられるように」：板の3つ目のタブ（中身は portal/devnotes.js の一覧・手紙は上にひらく）
+//   ★ 同じ日のご指定「お知らせのボタンを押すと、デベロッパーノートがはじめに開くように」：いちばん左・開いたときはこのタブ
+const BOARD = ['notes', ...TABS];
 const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install', 'mail', 'profile', 'shop', 'event'];   // ★ 2026-12-15 event＝月替わりのイベント（#/event）   // ★ 2026-12-01 profile＝ID カード（プロフィール）   // install＝アプリとして入れる（2026-11-28）・mail＝メール（2026-11-30 誕生日）
 const subs = new Set();
 let remote = null;
@@ -128,29 +131,33 @@ function listHTML(tab, list, seenAt) {
 }
 
 let open = null;
-/** お知らせの板を開く（tab：'news'・'update'） */
-export async function openNews(tab = 'news') {
+/** お知らせの板を開く（tab：'notes' デベロッパーノート・'news'・'update'） */
+export async function openNews(tab = 'notes') {
   await loadCSS('portal/news.css');   // お知らせの板の見た目（起動では読まない・2026-12-03）
   if (open) return open;
+  const D = await import('./devnotes.js');   // デベロッパーノートのタブ（手紙の中身は小さいので、先に読んでおく）
+  await D.loadStyle();
   const seenAt = seenMark.seen(); // 開いたときの印（NEW の印は、この板を閉じるまで残す）
-  let cur = BOARD.includes(tab) ? tab : 'news';
+  let cur = BOARD.includes(tab) ? tab : 'notes';
   const html = () => {
     const list = items();
-    const dot = (k) => list.some((x) => x.tab === k && x.at > seenAt);
+    const dot = (k) => (k === 'notes' ? D.unread().length > 0 : list.some((x) => x.tab === k && x.at > seenAt));
     return `<div class="nw">
         <div class="x-seg nw-tabs">${BOARD.map((k) => `<button type="button" data-nw-tab="${k}" class="${k === cur ? 'on' : ''}">${t('news.tab.' + k)}${dot(k) ? '<i class="nw-dot"></i>' : ''}</button>`).join('')}</div>
-        <div class="nw-list">${listHTML(cur, list, seenAt)}</div>
+        <div class="nw-list">${cur === 'notes' ? D.listHTML() : listHTML(cur, list, seenAt)}</div>
       </div>`;
   };
   open = openSheet({ title: t('news.title'), body: html() });
   const sheet = open;
   const b = sheet.el.querySelector('.x-sheet-b');
-  const paint = () => { b.innerHTML = html(); };
+  const paint = () => { const y = b.scrollTop; b.innerHTML = html(); b.scrollTop = y; };
   const readAll = () => { const l = unread(items()); if (l.length) seenMark.markSeen(l[0].at); }; // 板に出るぶん
   readAll();
   sheet.el.addEventListener('click', (e) => {
     const tb = e.target.closest('[data-nw-tab]');
     if (tb) { cur = tb.dataset.nwTab; paint(); b.scrollTop = 0; return; }
+    const dno = e.target.closest('[data-dn-open]');
+    if (dno) { D.openNote(dno.dataset.dnOpen); return; }
     const ab = e.target.closest('[data-nw-act]');
     if (!ab) return;
     const a = ab.dataset.nwAct;
@@ -166,7 +173,8 @@ export async function openNews(tab = 'news') {
   const onItems = () => { paint(); readAll(); };
   subs.add(onItems);
   const offVet = vet.onMark(paint);
+  const offDn = D.onChange(paint);   // 手紙を読んだら NEW の印を消す
   refresh();
-  sheet.closed.then(() => { subs.delete(onItems); offVet(); open = null; });
+  sheet.closed.then(() => { subs.delete(onItems); offVet(); offDn(); open = null; });
   return sheet;
 }
