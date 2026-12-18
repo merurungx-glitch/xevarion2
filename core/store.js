@@ -28,7 +28,7 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 /**
  * キーを登録する。
  * @param {string} name
- * @param {{scope?:'user'|'device', sync?:boolean, kind?:'lww'|'counter'|'flags'|'max'|'lex'|'derby'|'cadenza', def?:any}} o
+ * @param {{scope?:'user'|'device', sync?:boolean, kind?:'lww'|'counter'|'flags'|'max'|'lex'|'derby'|'cadenza'|'burst', def?:any}} o
  */
 export function define(name, o = {}) {
   const scope = o.scope || 'user';
@@ -67,7 +67,7 @@ export const kindOf = (name) => def(name).kind;
 export const isSync = (name) => { const d = DEFS.get(name); return !!(d && d.sync && d.scope === 'user'); };
 
 /** lww（と lex・derby・cadenza＝アプリの記録）のキーに書く */
-const SETTABLE = new Set(['lww', 'lex', 'derby', 'cadenza']);
+const SETTABLE = new Set(['lww', 'lex', 'derby', 'cadenza', 'burst']);
 export function set(name, value) {
   const d = def(name);
   if (!SETTABLE.has(d.kind)) throw new Error('store.set は lww・lex・derby・cadenza だけ: ' + name);

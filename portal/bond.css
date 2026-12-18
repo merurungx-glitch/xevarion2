@@ -7,7 +7,7 @@
     opacity: 0; transform: translate(-50%, -14px); transition: opacity .28s, transform .38s var(--ease); }
   .bd-cheer.on { opacity: 1; transform: translate(-50%, 0); }
   .bd-cheer.flare { --c: var(--flare); } .bd-cheer.tide { --c: var(--tide); } .bd-cheer.terra { --c: var(--terra); } .bd-cheer.nova { --c: var(--nova); } .bd-cheer.void { --c: var(--void); }
-  .bd-cheer img { flex: none; width: 34px; height: 34px; border-radius: var(--r-face); object-fit: cover; background: color-mix(in srgb, var(--c) 25%, #fff); }
+  .bd-cheer img { flex: none; width: 34px; min-width: 34px; height: 34px; min-height: 34px; border-radius: var(--r-face); object-fit: cover; background: color-mix(in srgb, var(--c) 25%, #fff); }
   .bd-cheer span { min-width: 0; font-size: 13px; font-weight: 800; line-height: 1.35; }
   .bd-cheer b { display: block; font-size: 10.5px; font-weight: 900; color: var(--c); }
 

@@ -194,6 +194,13 @@ async function claimWhere(pick) {
 }
 
 // ── 称号 ──
+/** ★ 2026-12-19 MagiBurst II の EX をはじめてクリアした人の称号（名前は apps/burst/js/stages.js の ttl と同じ） */
+const BURST_EX = [['ex-shion', '氷牢をとかした人', '月下の氷牢'], ['ex-viola', '運命をはじいた人', '深夜のルーレット'], ['ex-aira', '大楽団の指揮者', '狂騒の大楽団']];
+function burstFirst() {
+  let v = store.get('burst');
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } }
+  return (v && v.first) || {};
+}
 /** すべての称号 [{ id, name, r, from（手に入れ方）, got, cat }]。並び＝実績の順 → 親友 → 初代 */
 export function titles() {
   const f = gotFlags();
@@ -205,6 +212,8 @@ export function titles() {
     out.push({ id: 'bond:' + c.id, name: `${c.name}の親友`, r: 'h', cat: 'bond', from: `${c.name}のなかよし度 Lv.10`, got: !!bond.titleOf(c.id) });
   }
   out.push({ id: 'vet', name: '初代からの仲間', r: 'v', cat: 'vet', from: 'はじまり特典（初代 XEVARION のアカウント）を受け取る', got: !!vet.mark() });
+  const bf = burstFirst();
+  for (const [id, name, q] of BURST_EX) out.push({ id: 'mb:' + id, name, r: 'r', cat: 'burst', from: `MagiBurst II の EX「${q}」をクリア`, got: !!bf[id + ':c'] });
   // ★ 2026-12-15 イベントの限定の称号（core/event.js）
   for (const x of evTitles()) out.push({ id: x.id, name: x.name, r: 'e', cat: 'event', from: x.from, got: x.got });
   return out;
@@ -249,7 +258,7 @@ export function dateStr(ms) {
 export function onChange(fn) {
   let tm = 0;
   const later = () => { clearTimeout(tm); tm = setTimeout(fn, 60); };   // 受け取りで続けて書くので、まとめて1回
-  const keys = ['achGot', 'myTitle', 'recMax', 'recN', 'logbo', 'mclaim', 'mcount', 'copies', 'bond', 'bondGot', ...LEX_KEYS, 'derby', 'orbit', 'vet', 'profile', 'partner', 'icon'];
+  const keys = ['achGot', 'myTitle', 'recMax', 'recN', 'logbo', 'mclaim', 'mcount', 'copies', 'bond', 'bondGot', ...LEX_KEYS, 'derby', 'burst', 'orbit', 'vet', 'profile', 'partner', 'icon'];
   const offs = keys.map((k) => store.on(k, later));
   return () => { clearTimeout(tm); offs.forEach((f) => f()); };
 }

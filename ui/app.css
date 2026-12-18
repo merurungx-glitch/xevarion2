@@ -14,6 +14,7 @@
 }
 :root[data-x2-app="derby"] { --font: var(--x2-font) !important; }
 :root[data-x2-app="cadenza"] { --font: "Cinzel", var(--x2-round) !important; }   /* ★ 2026-12-15 ご指定「英語だけ変える」：MagiCadenza は英字だけクラシカル（Cinzel は英字だけの字体＝apps/cadenza/index.html の text=） */
+:root[data-x2-app="burst"] { --font: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "BIZ UDPMincho", serif !important; }   /* ★ 2026-12-18 ご提案「丸文字ではなくエヴァンゲリオンのような字に」：MagiBurst II は太い明朝体（Google Fonts・SIL OFL の Noto Serif JP） */
 html body { font-family: var(--font); }
 html body #front { --font: var(--x2-round); }   /* MagiShift・ChainParty の前の画面は、自分の --font を持っている */
 /* ★ 2026-12-02 iPhone・iPad でダブルタップしても拡大しない（ui/base.css と同じ・すべての要素に）。

@@ -1,4 +1,4 @@
-// XEVARION II — お財布（XEVA・ジェム・ガチャチケット）
+// XEVARION II — お財布（XEVA・ジェム・ガチャチケット・★ 2026-12-18 レベルアップボトル lvup）
 // ★ counter（端末ごとの足し引き）で持つので、2台で同時に増やしても減らしても消えない。
 import * as store from './store.js';
 
@@ -9,7 +9,7 @@ export const RATE = 200;
 
 export function get() {
   const t = store.get('wallet');
-  return { xeva: Math.max(0, t.xeva || 0), gem: Math.max(0, t.gem || 0), ticket: Math.max(0, t.ticket || 0) };
+  return { xeva: Math.max(0, t.xeva || 0), gem: Math.max(0, t.gem || 0), ticket: Math.max(0, t.ticket || 0), lvup: Math.max(0, t.lvup || 0) };
 }
 export function add(field, n) {
   n = Math.floor(n);

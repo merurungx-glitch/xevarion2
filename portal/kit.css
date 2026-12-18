@@ -1,0 +1,35 @@
+/* XEVARION II — キャラ詳細の「性能」（portal/kit.js・開いたときに読む） */
+.kt-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 8px; padding: 4px; border-radius: 99px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.kt-sw button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 99px; background: none; color: var(--text-2); font: inherit; font-size: 13.5px; font-weight: 900; white-space: nowrap; cursor: pointer; }
+.kt-sw button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
+.kt-sw button:not(.on) img { filter: grayscale(.6); opacity: .75; }
+.kt-sw button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.kt-sw img { width: 26px; height: 26px; border-radius: 7px; }
+.kt-at { margin: 0 2px 8px; font-size: 12px; font-weight: 800; color: var(--text-3); text-align: center; }
+.kt-ty { display: flex; align-items: center; gap: 8px; margin: 0 2px 4px; font-size: 13px; font-weight: 800; color: var(--text-2); }
+.kt-ty b { flex: none; padding: 3px 12px; border-radius: 99px; background: #2476ea; color: #fff; font-size: 12.5px; letter-spacing: .04em; }
+.kt-ty b.pierce, .kt-ty b.pie { background: #d8452a; }
+.kt-aim { margin: 0 2px 8px; font-size: 13px; color: var(--text-2); }
+.kt-st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 11px 6px; }
+.kt-st.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kt-st div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.kt-st div + div { border-left: 1px solid var(--line); }
+.kt-st small { font-size: 11px; font-weight: 800; color: var(--text-3); }
+.kt-st b { font: 900 20px/1 var(--font-en); color: var(--text); }
+.kt-st.five b { font-size: 17px; }
+.kt .ch-h { margin: 16px 2px 8px; letter-spacing: .06em; font-size: 14px; }
+.kt .ch-h em { font: 800 11.5px/1 var(--font); letter-spacing: 0; color: var(--text-3); }
+.kt-ab, .kt-tr { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.kt-ab li { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 8px 12px 9px 17px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.kt-ab li::before { content: ""; position: absolute; left: 6px; top: 9px; bottom: 9px; width: 4px; border-radius: 9px; background: var(--k, #2e9bff); }
+.kt-ab .anti { --k: #8e5cff; } .kt-ab .killer { --k: #ff5b4a; }
+.kt-ab b { font-size: 14px; font-weight: 900; color: var(--text); }
+.kt-ab small { font-size: 11px; font-weight: 800; color: var(--text-3); }
+.kt-ab span { grid-column: 1 / 3; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+.kt-sk { padding: 10px 14px; }
+.kt-sk.big { background: linear-gradient(120deg, color-mix(in srgb, #ff6ad5 14%, var(--surface)), color-mix(in srgb, #ffd24a 18%, var(--surface))); }
+.kt-sk b { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 900; color: var(--text); }
+.kt-sk p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+.kt-nt { display: inline-flex; gap: 4px; } .kt-nt i { width: 13px; height: 13px; border-radius: 50%; background: var(--n); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
+.kt-tr li { position: relative; padding-left: 14px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); } .kt-tr li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; rotate: 45deg; background: var(--accent); }
+.kt-go { margin-top: 16px; }

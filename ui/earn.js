@@ -8,8 +8,8 @@ import * as wallet from '../core/wallet.js';
 import { fmt } from './dom.js';
 import { anim, short, preloadAll } from './fx.js';
 
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp' };
-const NAME = { xeva: 'cur.xeva', gem: 'cur.gem', ticket: 'cur.ticket' };
+const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
+const NAME = { xeva: 'cur.xeva', gem: 'cur.gem', ticket: 'cur.ticket', lvup: 'cur.lvup' };
 
 function countUp(el, from, to, ms, fmtFn) {
   if (ms <= 0) { el.textContent = fmtFn(to); return Promise.resolve(); }

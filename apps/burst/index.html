@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- ★ XEVARION II のアプリ：II の中（#/app/burst の iframe）でだけ動く。II の機能は親の window.X2（src/portal/bridge.js）だけを使う -->
+<script>
+(function () {
+  var P = null;
+  try { P = window.parent !== window ? window.parent.X2 : null; } catch (e) { P = null; }
+  if (!P) {
+    if (window.parent === window) location.replace('../../index.html#/app/burst');
+    throw new Error('MagiBurst II は XEVARION II の中で開いてください');
+  }
+  window.X2 = P;
+  P.attach(window); /* 余白・動作モード・省電力のコマ数 */
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>MagiBurst II</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/burst.css?v=1">
+</head>
+<body>
+<!-- ══════════════════════════════════════════════════════════════
+     MagiBurst II（2026-12-18 試用版）＝味方を引っぱってはじき、敵と味方に当てて倒す
+     企画と決まりは docs/magiburst2-plan.md。絵は art/magiburst2/ → tools/build_burst.py → img/
+     js：data（キャラ・アビリティ）・stages（敵・ステージ）・save（記録）・sound（音）・engine（しくみ）・draw（盤の絵）・hud（戦いの画面）・screens（ほかの画面）・main
+     強さを合わせる道具は tools/burst_bench.html（公開されない）
+     ══════════════════════════════════════════════════════════════ -->
+
+<!-- 前画面 -->
+<section id="title" class="scr">
+  <div class="tt-bg" aria-hidden="true"></div>
+  <button class="t-home" data-a="exit" aria-label="XEVARION II へもどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>XEVARION II</span></button>
+  <span class="tt-tag">試用版</span>
+  <div class="tt-main"><img class="tt-logo" src="img/logo.webp" alt="MagiBurst II"><p class="tt-lead">引っぱって、はじいて、つなげよう</p></div>
+  <div class="tt-orbs" id="ttOrbs" aria-hidden="true"></div>
+  <div class="tt-btns">
+    <p class="tt-need" id="ttNeed" hidden></p>
+    <button class="bt1 big" data-a="play">あそぶ</button>
+    <button class="bt2" data-a="howto">遊び方</button>
+    <div class="tt-snd"><button id="ttBgm" data-a="bgm">BGM <b>ON</b></button><button id="ttSnd" data-a="snd">効果音 <b>ON</b></button></div>
+  </div>
+</section>
+
+<!-- 世界 -->
+<section id="world" class="scr">
+  <header class="hd"><button class="hd-r" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>クエスト</h1><button class="hd-q" data-a="howto" aria-label="遊び方">？</button></header>
+  <div class="wd-list scroll">
+    <div class="wd-res" id="wdRes" hidden><span></span><button class="bt1" data-a="resume">つづきから</button><button class="x" data-a="drop" aria-label="つづきを消す">×</button></div>
+    <div id="wdList"></div>
+  </div>
+</section>
+
+<!-- ステージ -->
+<section id="stage" class="scr">
+  <header class="hd"><button class="hd-r" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="stTitle"></h1><span></span></header>
+  <p class="st-lead" id="stLead"></p>
+  <div class="st-list scroll" id="stList"></div>
+</section>
+
+<!-- 編成 -->
+<section id="party" class="scr">
+  <header class="hd"><button class="hd-r" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ptName"></h1><span></span></header>
+  <div class="pt-body scroll">
+    <div class="pt-slots" id="ptSlots"></div>
+    <div class="pt-info" id="ptInfo"></div>
+    <div class="pt-h"><b>持っているキャラ</b><button data-a="auto">おまかせ</button></div>
+    <p class="pt-lack" id="ptLack" hidden></p>
+    <div class="pt-grid" id="ptGrid"></div>
+  </div>
+  <div class="pt-foot"><button class="bt1 big" data-a="go" id="ptGo">出発する</button></div>
+</section>
+
+<!-- 戦い -->
+<section id="battle" class="scr">
+  <header class="bt-top">
+    <div class="bt-tl"><small id="btName"></small><span class="bt-waves" id="btWaves" aria-label="WAVE"></span></div>
+    <div class="bt-turn" id="btTurn"></div>
+    <button class="bt-fast" id="btFast" data-a="fast" aria-label="はやさ">ふつう</button>
+    <button class="bt-menu" data-a="menu" aria-label="ひとやすみ"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </header>
+  <div class="bt-boss" id="btBoss"></div>
+  <div class="bt-board" id="btBoard"><div class="bt-frame" id="btFrame">
+    <canvas id="btCv"></canvas>
+    <div class="bt-combo" id="btCombo"></div>
+    <div class="bt-tip" id="btTip"></div>
+    <div class="bt-banner" id="btBanner"></div>
+    <div class="bt-cut" id="btCut"></div>
+  </div></div>
+  <div class="bt-hp" id="btHp"><i>HP</i><div><b id="btHpBar"></b><span id="btHpNum"></span></div></div>
+  <div class="bt-strip"><div class="bt-who" id="btWho"></div><button class="bt-fb" id="btFb" data-a="fb"></button></div>
+  <footer class="bt-cards" id="btCards"></footer>
+</section>
+
+<div class="load" id="load"><span></span></div>
+<div class="rs" id="result" aria-hidden="true"><div class="rs-card scroll" id="rsCard"></div></div>
+<div class="sh" id="sheet" aria-hidden="true"><div class="sh-box scroll" id="shBox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/data.js?v=1"></script>
+<script src="js/stages.js?v=1"></script>
+<script src="js/save.js?v=1"></script>
+<script src="js/sound.js?v=1"></script>
+<script src="js/engine.js?v=1"></script>
+<script src="js/draw.js?v=1"></script>
+<script src="js/hud.js?v=1"></script>
+<script src="js/screens.js?v=1"></script>
+<script src="js/main.js?v=1"></script>
+</body>
+</html>

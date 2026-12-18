@@ -15,6 +15,8 @@
 //   X2.isMax(id)          この端末の本人がそのキャラを完凸しているか（完凸の光）
 //   X2.owned(id)          この端末の本人がそのキャラを持っているか（MagiQuiz の司会）
 //   X2.copies(id)         ★ 2026-12-15 そのキャラを何人持っているか（0〜4・凸＝copies−1。MagiCadenza の凸のステータス）
+//   X2.level              ★ 2026-12-18 キャラのレベル（アプリで共通＝core/level.js）：MAX・get(id)→{ lv, exp, need }・add(id, n)→{ from, to }（戦いに出た子へ。遊び終えたことにもなる）・on(fn)
+//   X2.busy(on)           ★ 2026-12-18 集中しているあいだ（問題をといているところ）：true のあいだ、II の知らせとメインの子のひとことをためる → false で出す
 //   X2.asset(path)        src/assets/ の絵の URL（例 'ui/xeva-64.webp'）
 //   X2.wallet() / onWallet(fn)   お財布の中身 { xeva, gem, ticket }
 //   X2.earn({ xeva, gem, ticket }, why)  アプリのごほうびを本人のお財布へ（1回の上限 EARN_CAP。APPS の earnCap で広げられる＝MagiDerby の払い戻し）
@@ -46,13 +48,16 @@ import * as wallet from '../core/wallet.js';
 import * as appdata from '../core/appdata.js';
 import * as sync from '../core/sync.js';
 import * as daily from '../core/daily.js';
+import * as level from '../core/level.js';   // ★ 2026-12-18 キャラのレベル（アプリで共通）
 import * as achKeys from '../core/achieve-keys.js';
 import * as ev from '../core/event.js';   // ★ 2026-12-15 月替わりのイベント
 import { toast } from '../ui/toast.js';
 
 /** アプリのごほうび（X2.earn）の1回の上限（まちがいで大きな数を入れないように）。アプリごとに広げるときは routes.js の APPS の earnCap */
-const EARN_CAP = { xeva: 20000, gem: 50, ticket: 20 };
-const FIELDS = ['xeva', 'gem', 'ticket'];
+const EARN_CAP = { xeva: 20000, gem: 50, ticket: 20, lvup: 20 };
+const FIELDS = ['xeva', 'gem', 'ticket', 'lvup'];
+/** X2.level.add の1回の上限（まちがいで大きな数を入れないように） */
+const EXP_CAP = 10000;
 
 const abs = (p) => new URL(p, document.baseURI).href;
 const faceSrc = (id) => (chara.byId(id) ? abs(chara.art(id, 'face-256')) : '');
@@ -102,7 +107,7 @@ function saverDpr(win) {
 }
 
 // ★ 2026-11-30 段階3：done＝遊び終えた（パーティーの結果・MagiDerby の払い戻し）→ メインの子の応援とアプリのなかよし度（portal/app-host.js）
-export function makeBridge(app, { exit, ready, go, done }) {
+export function makeBridge(app, { exit, ready, go, done, busy }) {
   const offs = [];
   const leaves = new Set();
   let room = null;   // 部屋（使うアプリだけ・はじめて X2.rooms にさわったときに作る）
@@ -157,6 +162,17 @@ export function makeBridge(app, { exit, ready, go, done }) {
     isMax: (id) => !!(chara.byId(id) && chara.isMax(id)),
     owned: (id) => !!(chara.byId(id) && chara.owned(id)),
     copies: (id) => (chara.byId(id) ? chara.copies(id) : 0),
+    level: Object.freeze({
+      MAX: level.LV_MAX,
+      get: (id) => ({ ...level.get(id) }),
+      add(id, n) {
+        const r = chara.byId(id) ? level.add(id, Math.min(EXP_CAP, Number(n) || 0)) : { from: 1, to: 1 };
+        if (done && !app.site) done('battle');
+        return r;
+      },
+      on(fn) { const off = level.onChange(() => fn()); offs.push(off); return off; },
+    }),
+    busy: (on) => { if (busy) busy(!!on); },
     asset: (p) => abs('assets/' + String(p).replace(/^\/+/, '')),
     online: () => navigator.onLine !== false,
     /** お財布の中身 { xeva, gem, ticket } */

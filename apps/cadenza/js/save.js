@@ -6,6 +6,8 @@
   'use strict';
   const KEY = 'x2a.cadenza.v1';
   const AD = window.X2 && window.X2.appData;
+  // ★ 12-18 レベルはアプリで共通（core/level.js）。S.lv はこれまでの Lv の記録＝共通のレベルの土台になるので、消さない・書きたさない
+  const LVL = window.X2 && window.X2.level;
 
   function norm(s) {
     s = s && typeof s === 'object' ? s : {};
@@ -66,6 +68,10 @@
     });
   }
 
+  // ほかの端末・キャラ詳細でレベルが変わったとき
+  let lvT = 0;
+  if (LVL) LVL.on(() => { clearTimeout(lvT); lvT = setTimeout(() => { if (MC.onSync) MC.onSync(); }, 60); });
+
   // 手元（127.0.0.1・localhost）で x2a.cadenza.devAll が '1' のときだけ、全員を持っていることにする（試作の確かめ用）
   const LOCAL = /^(127\.0\.0\.1|localhost|[a-z0-9-]+\.localhost)$/.test(location.hostname);
   MC.devAll = LOCAL && localStorage.getItem('x2a.cadenza.devAll') === '1';
@@ -86,10 +92,11 @@
   MC.Save = {
     get: () => S,
     write,
-    lv: (id) => (S.lv[id] && S.lv[id].lv) || 1,
-    exp: (id) => (S.lv[id] && S.lv[id].exp) || 0,
+    lv: (id) => LVL ? LVL.get(id).lv : (S.lv[id] && S.lv[id].lv) || 1,
+    exp: (id) => LVL ? LVL.get(id).exp : (S.lv[id] && S.lv[id].exp) || 0,
     /** 経験値を足す → { from, to }（レベルの前とあと） */
     addExp(id, n) {
+      if (LVL) return LVL.add(id, n);
       const r = S.lv[id] || (S.lv[id] = { lv: 1, exp: 0 });
       const from = r.lv;
       r.exp += n;

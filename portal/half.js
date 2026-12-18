@@ -1,6 +1,6 @@
 // XEVARION II — XEVARION HALF ANNIVERSARY の特設ページ（#/half）★ 2026-12-17 ご指定「特設ページの開設と、特別イベントの開催と、豪華な配布」
 // ・誕生日は 6/13（ご指定）→ 半年＝12/13。期間は 12/13〜1/12（core/event.js の HALF）
-// ・上から：バナー・ごあいさつ・記念プレゼント（メール）・記念ログインボーナス（7日）・スタンプラリー（8つのアプリ）・限定の称号とわく・半年のあゆみ
+// ・上から：バナー・ごあいさつ・記念プレゼント（メール）・記念ログインボーナス（7日）・スタンプラリー（9つのアプリのうち8つ）・限定の称号とわく・半年のあゆみ
 // ・数・ごほうびのしくみは core/event.js（HALF・halfLogin・stamp…）。プレゼントは core/mail.js の 'half-anniv'
 // ・クラスは hf- で始める。色はバナー（白・青・すみれ・金）に合わせる
 import * as ev from '../core/event.js';
@@ -16,7 +16,7 @@ import { decoHTML } from './shell.js';
 const H = ev.HALF;
 const WD = ['日', '月', '火', '水', '木', '金', '土'];
 const dayText = (ms) => { const d = new Date(ms + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WD[d.getUTCDay()]}）`; };
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp' };
+const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
 const itText = (it) => [it.gem ? `💎${fmt(it.gem)}` : '', it.ticket ? `🎫${it.ticket}` : '', it.xeva ? `${fmt(it.xeva)} XEVA` : ''].filter(Boolean).join('・');
 const rwText = (r) => [itText(r), r.title ? '限定の称号' : '', r.frame ? 'アイコンのわく' : ''].filter(Boolean).join('・');
 /** 記念で配るものの合計（プレゼント・ログボ・スタンプ） */
@@ -69,7 +69,7 @@ export async function mount(el, { go }) {
       </section>
       <section class="hf-card">
         <h2 class="hf-h">${ico('apps')}スタンプラリー<small>STAMP RALLY</small></h2>
-        <p class="hf-note">期間中に8つのアプリで遊ぶと、スタンプが1つずつたまります（遊び終えるか、1分あそぶと押されます）。アイコンを押すと、そのアプリへ。</p>
+        <p class="hf-note">期間中に9つのアプリのうち8つで遊ぶと、ぜんぶのごほうびがもらえます（遊び終えるか、1分あそぶと押されます）。アイコンを押すと、そのアプリへ。</p>
         <div class="hf-st"></div>
         <div class="hf-sm"></div>
       </section>

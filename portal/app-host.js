@@ -18,6 +18,9 @@ import * as appdata from '../core/appdata.js';
 import { BUILD, IS_DEV } from '../core/config.js';
 import * as swc from '../core/swc.js';
 import { esc } from '../ui/dom.js';
+import * as level from '../core/level.js';
+import * as chara from '../core/chara.js';
+import { toast, holdToast } from '../ui/toast.js';
 
 /** ★ 2026-12-01 段階5：アプリ（公式サイト）のファイルがこの端末に**全部**入っているか（Service Worker に聞く・★ 2026-12-09 前は入口のファイルだけを見ていた） */
 const hasApp = (a) => swc.has(a.path.startsWith('apps/') ? 'app:' + a.path.split('/')[1] : 'sites').catch(() => false);
@@ -63,7 +66,19 @@ export async function mount(el, { params, go }) {
   const fr = document.createElement('iframe');
   const L = showLoading({ delay: 200 });
   let shown = false;
-  const cheer = (kind) => import('./bond-ui.js').then((m) => m.cheer(kind, a.id)).catch(() => {});
+  // ★ 2026-12-18 ご報告「キャラがしゃべる表示が中途半端なタイミングで出る」：MagiLex は10問ごとに「遊び終えた」＝問題のとちゅうに出ていた。
+  //   アプリが X2.busy(true) のあいだ（問題をといているところ）は、ひとことも知らせもためて、終わったところで出す
+  let busy = false, later = null;
+  const setBusy = (on) => {
+    if (on === busy) return;
+    busy = on;
+    holdToast(on);
+    if (!on && later) { const k = later; later = null; setTimeout(() => { if (fr.isConnected && !busy) cheer(k); }, 900); }
+  };
+  const cheer = (kind) => {
+    if (busy) { if (kind === 'done') later = kind; return; }
+    import('./bond-ui.js').then((m) => m.cheer(kind, a.id)).catch(() => {});
+  };
   const ready = () => {
     if (shown) return;
     shown = true;
@@ -79,13 +94,17 @@ export async function mount(el, { params, go }) {
     bond.appPlayed();
     cheer('done');
     // ★ 2026-12-15 イベントのコイン（アプリで遊ぶ・1日の上限まで）
-    import('../core/event.js').then((ev) => { const n = ev.appPlayed(); if (n) import('../ui/toast.js').then((m) => m.toast(`${ev.active()?.coin || 'コイン'} +${n}`)); }).catch(() => {});
+    // ★ 2026-12-18 レベルアップボトルとメインの子の経験値（1日の上限まで）。知らせは1つにまとめる
+    const L = level.played(), say = [];
+    if (L?.lvup) say.push(`レベルアップボトル +${L.lvup}`);
+    if (L?.exp) say.push(L.to > L.from ? `${chara.byId(L.id).name} Lv.${L.to} に！` : `${chara.byId(L.id).name} 経験値 +${L.exp}`);
+    import('../core/event.js').then((ev) => { const n = ev.appPlayed(); if (n) say.push(`${ev.active()?.coin || 'コイン'} +${n}`); }).catch(() => {}).then(() => { if (say.length) toast(say.join('・'), 3200); });
     halfStamp();
   };
   // ★ 2026-12-17 ハーフアニバーサリーのスタンプラリー：遊び終えた・または1分あそんだら、そのアプリのスタンプ（期間中・はじめてだけ）
   const halfStamp = () => {
     if (a.site) return;
-    import('../core/event.js').then((ev) => { if (ev.stamp(a.id)) import('../ui/toast.js').then((m) => m.toast(`HALF ANNIVERSARY スタンプ GET！（${ev.stampCount()} / ${ev.HALF.apps.length}）`)); }).catch(() => {});
+    import('../core/event.js').then((ev) => { if (ev.stamp(a.id)) toast(`HALF ANNIVERSARY スタンプ GET！（${ev.stampCount()} / ${ev.HALF.apps.length}）`); }).catch(() => {});
   };
   const halfT = a.site ? 0 : setTimeout(halfStamp, 60000);
   // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex・lexPhy・lexEng・lexJpn の days[今日] の合計＝ミッションと同じ数え方）
@@ -102,7 +121,7 @@ export async function mount(el, { params, go }) {
     if (!r) { exit(); return; }
     go(r, { replace: true });
   };
-  const bridge = makeBridge(a, { exit, ready, go: goTo, done });
+  const bridge = makeBridge(a, { exit, ready, go: goTo, done, busy: setBusy });
   window.X2 = bridge.api;
   if (!a.site) daily.note('app');   // ミッション「アプリで1回あそぶ」（公式サイトは数えない）
 
@@ -120,6 +139,8 @@ export async function mount(el, { params, go }) {
   return () => {
     clearTimeout(halfT);
     offLex?.();
+    later = null;
+    setBusy(false);
     bridge.leave();
     if (window.X2 === bridge.api) delete window.X2;
     L.done();

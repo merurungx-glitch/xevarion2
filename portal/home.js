@@ -8,7 +8,7 @@
 // ★ 絵の決まり：パートナーは portal/live.js で動く（見えていない・3分さわらない・アプリ中・省電力では止まる）。サブの2人は顔
 import { t, addWords } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
-import { GRAND_DEBUT, newChars, freshChars, active as activeGachas, gachaOf, lastMinute, tickets, orbit, canExchange, onTickets } from '../core/gacha.js';
+import { newChars, freshChars, active as activeGachas, gachaOf, lastMinute, tickets, orbit, canExchange, onTickets } from '../core/gacha.js';
 import * as wallet from '../core/wallet.js';
 import * as power from '../core/power.js';
 import { ico } from '../ui/icons.js';
@@ -28,7 +28,7 @@ import { drift } from './drift.js';
 
 /* ★ 2026-12-10 ご指定「ホームの表示されている5つのアプリで MagiChainParty の場所を MagiYacht と交換」：
    ホームのアプリの列だけの並び（アプリの画面などの並びは routes.js の APPS のまま）。ここに無いアプリ（あとで足したもの）は後ろに APPS の順で */
-const HOME_ORDER = ['lex', 'quiz', 'derby', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
+const HOME_ORDER = ['lex', 'quiz', 'derby', 'burst', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
 const homeApps = () => HOME_ORDER.map(appById).filter(Boolean).concat(APPS.filter((a) => !HOME_ORDER.includes(a.id)));
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
@@ -42,6 +42,8 @@ addWords({
   'home.bbFest': '期間限定 あと{t}',
   'home.bbNew': '新キャラ参戦中',
   'home.bbOn': '開催中',
+  'home.bbHalf': '半周年キャンペーン',
+  'home.bbEv': 'イベント開催中',
   'home.days': '{n}日',
   'home.hours': '{n}時間',
   'bond.bdChip': '今日は{name}の誕生日',
@@ -73,6 +75,10 @@ export async function mount(el, { go }) {
   const gs = activeGachas();   // いまひけるガチャ（期間限定が先）＝看板
   const evNow = ev.active();   // ★ 2026-12-15 月替わりのイベント（右の列に「イベント」・ログインのコイン）
   const bbText = (g) => (g.kind === 'fest' ? t('home.bbFest', { t: leftOf(g) }) : newChars(g).length ? t('home.bbNew') : t('home.bbOn'));
+  // ★ 2026-12-18 ご指定「左上のバナーにイベントやハーフアニバーサリーの画像も」：看板＝ガチャ1つ目 → 半周年 → イベント → のこりのガチャ（押すと、出ている絵の画面へ）
+  const bb = gs.map((g) => ({ img: g.bannerSmall, name: g.name, tx: () => bbText(g), to: 'gacha/' + g.id }));
+  bb.splice(1, 0, ...(ev.halfOpen() ? [{ img: ev.HALF.banner, name: 'HALF ANNIVERSARY', tx: () => t('home.bbHalf'), to: 'half' }] : []),
+    ...(evNow ? [{ img: evNow.banner, name: evNow.name, tx: () => t('home.bbEv'), to: 'event' }] : []));
   el.innerHTML = `
     <div class="hm-scene">
       <div class="hm-bg"><img alt="" decoding="async"></div>
@@ -85,8 +91,8 @@ export async function mount(el, { go }) {
     </div>
     <div class="hm-hud">
       <header class="hm-top">${topbarHTML()}</header>
-      ${gs.length ? `<button type="button" class="hm-bb" data-act="bb" aria-label="${t('tab.gacha')}"><span class="hm-bbc"><span class="hm-bbv">${gs.map((g, i) => `<img class="${i ? '' : 'on'}" src="${g.bannerSmall}" alt="${esc(g.name)}" decoding="async">`).join('')}</span>
-        <span class="hm-bbt"><span class="tx">${esc(bbText(gs[0]))}</span>${gs.length > 1 ? `<i>${gs.map((g, i) => `<s class="${i ? '' : 'on'}"></s>`).join('')}</i>` : ''}</span></span></button>` : ''}
+      ${bb.length ? `<button type="button" class="hm-bb${bb.length > 3 ? ' many' : ''}" data-act="bb" aria-label="${esc(bb[0].name)}"><span class="hm-bbc"><span class="hm-bbv">${bb.map((g, i) => `<img class="${i ? '' : 'on'}" src="${g.img}" alt="${esc(g.name)}" decoding="async">`).join('')}</span>
+        <span class="hm-bbt"><span class="tx">${esc(bb[0].tx())}</span>${bb.length > 1 ? `<i>${bb.map((g, i) => `<s class="${i ? '' : 'on'}"></s>`).join('')}</i>` : ''}</span></span></button>` : ''}
       <div class="hm-day"></div>
       <nav class="hm-med">
         ${ev.halfOpen() ? `<button type="button" data-act="half" class="hm-hfb"><span class="d"><img src="${ev.HALF.face}" alt=""></span><span class="tx">半周年<u data-hf></u></span><em data-hfn hidden></em></button>` : ''}
@@ -146,7 +152,6 @@ export async function mount(el, { go }) {
       ...bds.map((c) => `<span class="hm-chip bd">🎂 ${esc(t('bond.bdChip', { name: c.name }))}</span>`),
       ...(bond.isPlayerBirthday() ? [`<span class="hm-chip pb">🎉 ${t('bond.pbChip')}</span>`] : []),
       ...(s ? [`<span class="hm-chip se">${s.icon} ${esc(s.name)}</span>`] : []),
-      ...(ev.halfOpen() ? ['<span class="hm-chip hf">👑 HALF ANNIVERSARY</span>'] : []),   // ★ 2026-12-17 ハーフアニバーサリーの期間
     ].join('');
   }
   const subHTML = (c) => {
@@ -195,15 +200,16 @@ export async function mount(el, { go }) {
   }
   paint();
 
-  // 看板：いまひけるガチャを 4.6 秒ごとに入れかえる（押すとそのガチャ）
+  // 看板：4.6 秒ごとに入れかえる（押すと、出ている絵の画面へ）
   let bbI = 0;
-  const bbT = gs.length > 1 ? setInterval(() => {
+  const bbT = bb.length > 1 ? setInterval(() => {
     if (document.hidden || document.documentElement.dataset.rest) return;   // ★ 12-17 休み（3分さわらない）は入れかえない（電力）
-    bbI = (bbI + 1) % gs.length;
+    bbI = (bbI + 1) % bb.length;
     el.querySelectorAll('.hm-bbv img').forEach((im, i) => im.classList.toggle('on', i === bbI));
     el.querySelectorAll('.hm-bbt s').forEach((s, i) => s.classList.toggle('on', i === bbI));
     const tx = q('.hm-bbt .tx');
-    if (tx) tx.textContent = bbText(gs[bbI]);
+    if (tx) tx.textContent = bb[bbI].tx();
+    q('.hm-bb')?.setAttribute('aria-label', bb[bbI].name);
   }, 4600) : 0;
 
   // 朝・夕方・夜（1分ごとに見る）
@@ -405,7 +411,7 @@ export async function mount(el, { go }) {
         const g = gachaOf(id);   // ★ 2026-11-29 まだ会っていない子は、その子が出るガチャへ
         go(g ? 'gacha/' + g.id : 'gacha');
       },
-      bb() { const g = gs[bbI] || GRAND_DEBUT; go('gacha/' + g.id); },
+      bb() { go(bb[bbI]?.to || 'gacha'); },
       event() { go('event'); },
       half() { go('half'); },
       gacha() { go('gacha'); },

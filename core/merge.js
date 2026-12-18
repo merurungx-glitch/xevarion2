@@ -11,6 +11,7 @@
 //             新しく書いたほうを土台に、馬券ごとに合わせる（下の mergeDerby）
 //   cadenza … ★ 2026-12-15 MagiCadenza の記録。キャラの Lv は高いほう・ステージの星は多いほう・星のごほうびの印は両方。
 //             編成や設定は新しく書いたほう（下の mergeCadenza）
+//   burst … ★ 2026-12-18 MagiBurst II の記録。星は多いほう・最短ターンは少ないほう・はじめての印と手引きは両方・スキップは同じ日なら多いほう（下の mergeBurst）
 
 const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
 /** derby の値（JSON の文字）を読む。読めなければ null */
@@ -28,10 +29,10 @@ export function mergeRec(kind, a, b) {
     const v = mergeDerby(readJ(newer.v), readJ(older.v));
     return { v: v ? JSON.stringify(v) : newer.v ?? older.v ?? null, t: Math.max(a.t || 0, b.t || 0) };
   }
-  if (kind === 'cadenza') {
+  if (kind === 'cadenza' || kind === 'burst') {
     const newer = (b.t || 0) > (a.t || 0) ? b : a;
     const older = newer === a ? b : a;
-    const v = mergeCadenza(readJ(newer.v), readJ(older.v));
+    const v = (kind === 'burst' ? mergeBurst : mergeCadenza)(readJ(newer.v), readJ(older.v));
     return { v: v ?? newer.v ?? older.v ?? null, t: Math.max(a.t || 0, b.t || 0) };
   }
   if (kind === 'lex') {
@@ -96,6 +97,25 @@ export function mergeCadenza(W, Lo) {
   W.wins = wins;
   W.helpN = Math.max(Number(W.helpN) || 0, Number(Lo.helpN) || 0);
   if (Lo.howto) W.howto = true;
+  return W;
+}
+
+/**
+ * ★ 2026-12-18 MagiBurst II の記録を合わせる。W＝新しいほう・Lo＝古いほう（どちらも写し）。W を返す
+ * 記録の形：{ v:1, stars:{ステージ:星}, best:{ステージ:ターン}, first:{'ステージ:c':1}, tips:{…}, skip:{d,n}, party:[…], snd, bgm, fast, at }
+ */
+export function mergeBurst(W, Lo) {
+  if (!isObj(W)) return isObj(Lo) ? Lo : null;
+  if (!isObj(Lo)) return W;
+  const pick = (f, better) => {
+    const out = { ...(isObj(Lo[f]) ? Lo[f] : {}) };
+    for (const [k, n] of Object.entries(isObj(W[f]) ? W[f] : {})) if (!(k in out) || better(Number(n), Number(out[k]))) out[k] = Number(n);
+    return out;
+  };
+  W.stars = pick('stars', (a, b) => a > b);
+  W.best = pick('best', (a, b) => a < b);
+  for (const f of ['first', 'tips']) W[f] = { ...(isObj(Lo[f]) ? Lo[f] : {}), ...(isObj(W[f]) ? W[f] : {}) };
+  if (isObj(Lo.skip) && (!isObj(W.skip) || Lo.skip.d > W.skip.d || (Lo.skip.d === W.skip.d && Lo.skip.n > W.skip.n))) W.skip = Lo.skip;
   return W;
 }
 

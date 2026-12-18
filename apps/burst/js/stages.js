@@ -1,0 +1,336 @@
+// MagiBurst II — 敵・世界・ステージ（data.js の次に読む）。企画と決まりは docs/magiburst2-plan.md
+// ★ 2026-12-18 ご指定：ボス戦は2WAVE・小さな敵をふやす・終わりのほうと EX は Lv60 に合わせる・敵と敵のあいだにはさまる場所・同時にたおさないともどってくる敵
+// 強さの数字（hpB＝ボスの HP・hpM＝小さな敵の HP・dmg＝こうげき・par＝目標のターン）は、tools/burst_bench.html の BENCH.tune で合わせた値
+(function (MB) {
+  'use strict';
+
+  // ── 敵 ── race: nether＝冥花種（庭園）・hourai＝蓬莱族。r＝半分の大きさ・sq＝角の丸み（四角い敵）。★ ボスは角の丸い四角（12-18 ご指定「連続で殴りやすい」）
+  // at：こうげき [種類, 何ターンごと, はじめの数, 強さ]。ボスはステージの WAVE ごとに AT の表から選ぶ
+  MB.ENEMY = {
+    bud: { name: '花あかり', r: 46, hp: 1, at: [['shot', 3, 3, 1]] },
+    moth: { name: '夜の蝶', r: 42, hp: 0.8, at: [['spread', 4, 4, 0.5]] },
+    golem: { name: '石の庭番', r: 54, hp: 1.7, at: [['ring', 3, 2, 1.2]] },
+    cloud: { name: '雲の子', r: 48, hp: 1, at: [['spread', 3, 3, 0.5]] },
+    bell: { name: '鈴の番人', r: 44, hp: 0.9, at: [['cross', 4, 3, 1.2]] },
+    lamp: { name: '灯ろうの精', r: 48, hp: 1.2, at: [['laser', 3, 3, 1.1]] },
+    noctilia: { name: 'ノクティリア', race: 'nether', r: 112, sq: 32, boss: true, pic: 'noctilia', at: [['shot', 2, 2, 1.4]] },
+    youka: { name: '瑶華', race: 'hourai', r: 94, sq: 28, boss: true, pic: 'youka', at: [['laser', 3, 3, 1.5]] },
+    gyoku: { name: '玉蘭', race: 'hourai', r: 94, sq: 28, boss: true, pic: 'gyoku', at: [['spread', 3, 2, 0.9]] },
+    shien: { name: '紫燕', race: 'hourai', r: 94, sq: 28, boss: true, pic: 'shien', at: [['cross', 3, 3, 1.4]] },   // ★ 12-18 ユーザーの絵（「蓬莱などで複数ボスに使ってもよい」）
+    youhi: { name: '瑶妃', race: 'hourai', r: 120, sq: 34, boss: true, pic: 'youhi', at: [['laser', 2, 2, 1.5]] },
+    shion: { name: 'シオン', race: 'ex', r: 112, sq: 32, boss: true, pic: 'shion', at: [['laser', 2, 2, 1.3]] },
+    viola: { name: 'ヴィオラ', race: 'ex', r: 112, sq: 32, boss: true, pic: 'viola', at: [['shot', 1, 1, 0.9]] },
+    aira: { name: 'アイラ', race: 'ex', r: 100, sq: 29, boss: true, pic: 'aira', at: [['spread', 2, 2, 0.8]] },
+  };
+  const SQ = 48;   // 石だたみにのった敵（四角）の、半分の大きさ
+  MB.ATK = {
+    shot: { n: '1人をねらう' }, spread: { n: 'みんなを攻撃' }, laser: { n: 'レーザー' }, cross: { n: '十字の光' }, ring: { n: 'まわりを攻撃' },
+    call: { n: '仲間を呼びもどす' }, blow: { n: '吹きとばし' }, doom: { n: '大わざ' }, end: { n: '終の一撃' },
+  };
+  /** ボスのこうげきの組 */
+  const AT = {
+    n1: [['shot', 2, 2, 1.3], ['spread', 4, 4, 0.8]], n2: [['shot', 2, 2, 1.4], ['spread', 4, 3, 1.1], ['doom', 8, 8, 3]],
+    n3: [['laser', 2, 2, 1.3], ['ring', 4, 3, 1.5]], n4: [['laser', 2, 2, 1.4], ['spread', 3, 3, 1], ['doom', 7, 7, 3]],
+    n5: [['cross', 2, 2, 1.3], ['call', 4, 4, 0]], n6: [['laser', 2, 2, 1.5], ['spread', 3, 3, 1.1], ['call', 5, 5, 0], ['doom', 7, 7, 3.2]],
+    y1: [['laser', 3, 3, 1.5]], y2: [['laser', 2, 2, 1.4], ['doom', 8, 8, 2.6]], y3: [['laser', 2, 2, 1.4], ['end', 12, 12, 1]],
+    g1: [['spread', 3, 2, 0.9]], g2: [['ring', 3, 3, 1.6], ['spread', 3, 2, 0.9]], g3: [['spread', 2, 2, 0.9], ['call', 5, 4, 0]],
+    s1: [['cross', 3, 3, 1.5]], s2: [['cross', 2, 2, 1.3], ['doom', 8, 8, 2.6]],
+    h1: [['cross', 3, 3, 1.5], ['spread', 3, 2, 1], ['blow', 5, 5, 1.2]], h2: [['laser', 2, 2, 1.5], ['spread', 3, 3, 1.1], ['blow', 4, 4, 1.2], ['doom', 6, 6, 3], ['end', 13, 13, 1]],
+    e1: [['spread', 3, 3, 1], ['laser', 2, 2, 1.3]], e2: [['laser', 2, 2, 1.4], ['spread', 3, 3, 1.1], ['doom', 6, 6, 3]],
+    v1: [['shot', 1, 1, 0.9], ['ring', 3, 3, 1.6]], v2: [['shot', 1, 1, 1], ['cross', 3, 3, 1.4], ['doom', 6, 6, 3]],
+    a1: [['spread', 2, 2, 0.8], ['cross', 3, 3, 1.3]], a2: [['spread', 2, 2, 0.9], ['cross', 3, 3, 1.4], ['call', 5, 5, 0], ['doom', 7, 7, 3]],
+  };
+
+  // ── ギミックのほかの、しかけ（くわしくの板・手引き）──
+  MB.EXTRA = {
+    twin: { n: '双子の敵', text: '鎖でつながった敵は、同じショットで両方たおす。片方だけだと、HP が半分でもどってくる' },
+    balls: { n: '花の風船', text: 'ふれると、HP を回復する' },
+    boxes: { n: '花の箱', text: '当たると、はね返って消える（アンチブロックの子は通りぬけてこわす）' },
+    shield: { n: '光の守り', text: '守りのある敵には、ダメージが 10分の1。青いエーテルを拾って、じかに当てると割れる' },
+    tint: { n: '色の壁', text: '最後にふれた色が、その回のあいだ続く。赤＝じかに当てる力・青＝LINK SKILL が強くなる' },
+    core: { n: '内がわの弱点', text: 'まん中の近くにある弱点。PIERCE の子が通りぬけると 2倍（BOUNCE の子では届かない）' },
+    late: { n: '降りてくる敵', text: '手前の敵をたおすと、上から降りてくる' },
+    call: { n: '仲間を呼びもどす', text: 'たおした小さな敵が、HP 6割でもどってくる' },
+    blow: { n: '吹きとばし', text: 'みんなダメージを受けて、盤の下まで飛ばされる' },
+    end: { n: '終の一撃', text: '数字が 0 になると負け。その前に、かならずたおす' },
+    ice: { n: '氷の道', text: '氷の壁が、1ターンごとに左右で入れかわる。つぎに立つ所は、うすく見える' },
+    spin: { n: '運命のルーレット', text: '色の壁が、1ターンごとに、となりの壁へ移る' },
+    beat: { n: '狂騒の拍子', text: '敵が1ターンごとに消えたり出たりする。つぎに出る所は、光で見える' },
+    move: { n: '舞うボス', text: 'ボスが1ターンごとに動く。つぎの場所は、光で見える' },
+  };
+
+  // ── 世界 ──
+  MB.WORLDS = {
+    garden: { n: '幽冥の庭園', en: 'GARDEN', sub: '月の夜の花園・やさしい', lead: '味方に当ててつなぐ。LINK SKILL が 1.5倍', direct: 1, link: 1.5, unit: (i) => (i ? `第${i}ノ園` : '練習') },
+    hourai: { n: '蓬莱の九重', en: 'HOURAI', sub: '金の雲の都・難しい', lead: 'どこへはじくか。じかに当てるダメージが 2倍・LINK SKILL は半分', direct: 2, link: 0.5, unit: (i) => (i === 10 ? '蓬莱天宮' : `第${'一二三四五六七八九'[i - 1]}重`) },
+    ex: { n: 'EXTRA', en: 'EXTRA', sub: '庭園と蓬莱の最後のクエストのあと、20%で現れる', lead: 'Lv60 でも難しい強敵。じかに当てるダメージが 1.5倍', direct: 1.5, link: 1, unit: () => 'EX' },
+  };
+
+  // ── 書き方（短い文字 → 敵・しかけ）──
+  // 敵：'種類 x y しるし…' をコンマでつなぐ。g70＝重力バリアのはば／w90＝弱点の向き（0＝右・90＝下）／k90＝敵の番ごとに回る角度／s＝四角（石だたみ）／c＝内がわの弱点
+  //     S＝光の守り（S3＝割れて3ターンでもどる）／L＝あとから降りてくる／t1＝双子の組／b0・b1＝拍子／m360:236:502:420＝動く場所／h1.2＝HP の倍率
+  const en = (el, s) => s.split(',').map((q) => {
+    const p = q.trim().split(/\s+/), o = { k: p[0], el, x: +p[1], y: +p[2] };
+    p.slice(3).forEach((f) => {
+      const v = f.slice(1), n = Number(v);
+      if (f === 's') { o.r = SQ; o.sq = 14; } else if (f === 'c') o.core = true; else if (f === 'L') o.late = true;
+      else if (f[0] === 'S') o.shield = v ? n : true; else if (f[0] === 'g') o.grav = n; else if (f[0] === 'w') o.w = n; else if (f[0] === 'k') o.wk = n;
+      else if (f[0] === 't') o.tw = n; else if (f[0] === 'b') o.bt = n; else if (f[0] === 'h') o.hp = n;
+      else if (f[0] === 'm') { const l = v.split(':').map(Number); o.mv = []; for (let i = 0; i < l.length; i += 2) o.mv.push([l[i], l[i + 1]]); }
+    });
+    return o;
+  });
+  const pts = (s) => s.split(',').map((q) => { const [x, y] = q.trim().split(/\s+/).map(Number); return { x, y }; });
+  const seg = (s) => s.split(/\s+/).map((q) => { const c = /^[rb]/.test(q[1]) ? q[1] : '', [a, b] = q.slice(c ? 2 : 1).split('-').map(Number); return { s: q[0], a, b, ...(c ? { c: c === 'r' ? 'red' : 'blue' } : {}) }; });
+  const rect = (s) => s.split(',').map((q) => { const [x, y, w, h, g] = q.trim().split(/\s+/).map(Number); return { x, y, w, h, ...(g == null ? {} : { g }) }; });
+  const READ = { warps: pts, mines: pts, balls: pts, boxes: pts, orbs: pts, dw: seg, slow: seg, tint: seg, blocks: rect, ice: rect };
+  const ST = MB.STAGES = {};
+  /** ステージを足す：o＝数字と題・waves＝[敵, しかけ, { ボスのこうげきの組, al, … }] */
+  function add(id, o, waves) {
+    const [world, no] = id.split('-');
+    const st = ST[id] = Object.assign({ world, no: Number(no) || (world === 'ex' ? 1 : 0), need: null }, o);
+    const nb = waves.filter((w) => en(o.el, w[0]).some((e) => MB.ENEMY[e.k].boss)).length;
+    let b = 0;
+    st.waves = waves.map(([s, g, x]) => {
+      const gim = {};
+      Object.entries(g || {}).forEach(([k, v]) => { gim[k] = READ[k] ? READ[k](v) : v; });
+      const w = { en: en(o.el, s), gim };
+      const boss = w.en.filter((e) => MB.ENEMY[e.k].boss);
+      if (boss.length) {
+        b++;
+        w.b = b; w.bn = nb;
+        const k = (b < nb ? 0.62 : 1) / Math.pow(boss.length, 0.85);   // 前の回は 0.62倍・何体かいるときは、合わせて1体より少し多いくらいに分ける
+        boss.forEach((e) => { e.hp = (e.hp || 1) * k; const a = x && x[e.k]; if (a) e.at = AT[a]; });
+      }
+      if (x) ['al', 'tip', 'fbFull'].forEach((q) => { if (x[q]) w[q] = x[q]; });
+      return w;
+    });
+  }
+
+  // ── 練習（3手）：はじく → 味方に当てる → FULL BURST ──
+  add('garden-0', { title: 'はじめてのはじき方', rec: 1, el: 'flare', hpB: 2600, hpM: 1500, dmg: 0, par: 6, exp: 60, xeva: 200, tut: true }, [
+    ['bud 360 300', null, { tip: 'pull' }],
+    ['bud 220 300, bud 500 300', null, { tip: 'link', al: [[180, 760], [180, 560], [540, 560], [540, 760]] }],
+    ['golem 360 280 h1.6 w90', null, { tip: 'fb', fbFull: true }],
+  ]);
+
+  // ── 幽冥の庭園 ──
+  add('garden-1', { title: '月あかりの入り口', rec: 1, el: 'flare', need: 'warp', hpB: 36000, hpM: 3200, dmg: 460, par: 15, exp: 160, xeva: 400 }, [
+    ['bud 200 330, bud 520 330, bud 360 210, moth 360 400', { warps: '360 540, 360 690' }],
+    ['moth 190 250, moth 530 250, bud 270 420, bud 450 420, bud 360 150', { warps: '110 540, 610 540' }],
+    ['golem 266 320 s, golem 454 320 s, bud 130 180, bud 590 180, moth 360 160', { warps: '150 480, 570 480' }],
+    ['noctilia 360 290 w90 k90, bud 112 200, bud 608 200, moth 360 534', { warps: '170 560, 550 560' }, { noctilia: 'n1' }],
+    ['noctilia 232 270 w0 k180, bud 560 170, golem 540 340, moth 540 500', { warps: '330 560, 620 640' }, { noctilia: 'n2' }],
+  ]);
+  add('garden-2', { title: 'しずくの小道', rec: 5, el: 'tide', need: 'grav', hpB: 32000, hpM: 2700, dmg: 520, par: 16, exp: 220, xeva: 500 }, [
+    ['bud 180 240, golem 360 360 g70, bud 540 240, moth 360 180'],
+    ['moth 150 390, golem 290 210 g66, golem 500 420 g66, moth 570 180, bud 130 180'],
+    ['golem 266 340 s g60, golem 454 340 s g60, bud 130 190, bud 590 190, moth 360 170'],
+    ['noctilia 360 290 g78 w0 k90, moth 116 180, moth 604 180, bud 130 470, bud 590 470', null, { noctilia: 'n1' }],
+    ['noctilia 486 280 g70 w180 k180, golem 190 230 g60, moth 190 430, bud 360 540', null, { noctilia: 'n2' }],
+  ]);
+  add('garden-3', { title: 'とげの生け垣', rec: 10, el: 'terra', need: 'dw', hpB: 66000, hpM: 5100, dmg: 340, par: 17, exp: 300, xeva: 600 }, [
+    ['bud 160 260, golem 360 220, bud 560 260, moth 360 400, moth 360 100', { dw: 'L380-800' }],
+    ['moth 150 190, bud 280 340, bud 440 340, moth 570 190, golem 360 180', { dw: 'R160-640' }],
+    ['golem 230 300 s, golem 418 300 s, bud 570 180, bud 580 430, moth 130 150', { dw: 'L420-820 R420-820' }],
+    ['noctilia 360 290 w180 k90, golem 130 440, golem 590 440, moth 116 170', { dw: 'L60-520 R440-900' }, { noctilia: 'n1' }],
+    ['noctilia 360 232 w90 k90, bud 112 200, bud 608 200, golem 220 488, golem 500 488', { dw: 'T60-660 L500-900' }, { noctilia: 'n2' }],
+  ]);
+  add('garden-4', { title: '光る種の小道', rec: 15, el: 'nova', need: 'mine', hpB: 89000, hpM: 5600, dmg: 600, par: 17, exp: 400, xeva: 700 }, [
+    ['bud 200 300, bud 520 300, golem 360 200, moth 110 160, moth 610 160', { mines: '200 540, 360 600, 520 540', blocks: '90 400 160 40, 470 400 160 40' }],
+    ['bell 360 340, bud 170 200, bud 550 200, moth 270 480, moth 450 480, golem 360 150', { mines: '130 380, 590 380, 360 620', blocks: '120 570 120 40, 480 570 120 40' }],
+    ['golem 266 260 s, golem 454 260 s, lamp 360 440, bud 120 330, bud 600 330', { mines: '200 520, 520 520, 360 620, 360 120', blocks: '60 420 130 40, 530 420 130 40' }],
+    ['noctilia 360 270 w90 k90, bud 112 160, bud 608 160, bell 150 420, bell 570 420', { mines: '240 600, 480 600, 360 690', blocks: '230 472 260 36' }, { noctilia: 'n1' }],
+    ['noctilia 490 270 w180 k90, golem 200 230, bud 140 400, bud 290 520, moth 560 520', { mines: '330 420, 200 620, 520 640', blocks: '50 500 130 40' }, { noctilia: 'n2' }],
+  ]);
+  add('garden-5', { title: 'ねむりの草原', rec: 20, el: 'void', need: 'slow', hpB: 91000, hpM: 6700, dmg: 510, par: 18, exp: 520, xeva: 850 }, [
+    ['bud 180 230, bud 540 230, moth 360 160, golem 360 340, moth 180 430, moth 540 430', { slow: 'L300-800' }],
+    ['bell 240 300 t1, bell 480 300 t1, bud 360 180, moth 130 180, moth 590 180', { slow: 'R300-800' }],
+    ['golem 266 300 s t1, golem 454 300 s t1, lamp 360 460, bud 130 200, bud 590 200, moth 360 130', { slow: 'L420-860 R420-860' }],
+    ['noctilia 360 280 w0 k90, lamp 110 200, lamp 610 200, bud 200 500, bud 520 500', { slow: 'T100-620' }, { noctilia: 'n1' }],
+    ['noctilia 232 290 w0 k90, bell 520 200 t1, bell 520 430 t1, moth 380 560, golem 600 315', { slow: 'L80-560 R500-900' }, { noctilia: 'n2' }],
+  ]);
+  add('garden-6', { title: '火の花の輪', rec: 26, el: 'flare', need: 'grav', hpB: 82000, hpM: 4500, dmg: 880, par: 19, exp: 680, xeva: 1000 }, [
+    ['golem 360 300 g80, bud 180 200, bud 540 200, moth 180 420, moth 540 420, bud 360 130', { balls: '360 540' }],
+    ['lamp 200 230 g60, lamp 520 230 g60, golem 360 400 g70, bud 360 170, moth 120 400, moth 600 400', { balls: '120 560, 600 560' }],
+    ['golem 168 290 s g46, golem 360 290 s g46, golem 552 290 s g46, bud 264 130, bud 456 130, moth 360 470', { balls: '140 520' }],
+    ['noctilia 360 290 g80 w180 k90, bell 114 200, bell 606 200, bud 130 480, bud 590 480', { balls: '360 560' }, { noctilia: 'n3' }],
+    ['noctilia 486 300 g70 w90 k90, golem 210 200 s g50, golem 210 392 s g50, moth 360 544, moth 590 560', { balls: '100 560' }, { noctilia: 'n2' }],
+  ]);
+  add('garden-7', { title: 'うずの泉', rec: 32, el: 'tide', need: 'warp', hpB: 140000, hpM: 8600, dmg: 1100, par: 19, exp: 860, xeva: 1200 }, [
+    ['bud 160 220, bud 560 220, golem 360 280, moth 260 420, moth 460 420, bud 360 120', { warps: '110 520, 610 520, 360 640', boxes: '260 560, 460 560' }],
+    ['lamp 180 300 t1, lamp 540 300 t1, golem 360 200 s, bell 360 430, moth 130 150, moth 590 150', { warps: '240 560, 480 560', boxes: '360 320, 360 560' }],
+    ['golem 266 320 s t1, golem 454 320 s t1, bell 130 200, bell 590 200, bud 360 170, lamp 360 500', { warps: '130 440, 590 440', boxes: '200 540, 520 540' }],
+    ['noctilia 360 290 w90 k90, bell 114 330 t1, bell 606 330 t1, bud 200 520, bud 520 520', { warps: '110 160, 610 160, 360 640', boxes: '360 470' }, { noctilia: 'n3' }],
+    ['noctilia 232 280 w0 k180, golem 540 200 s t1, golem 540 392 s t1, moth 380 540, lamp 130 540', { warps: '390 160, 620 580', boxes: '414 296' }, { noctilia: 'n4' }],
+  ]);
+  add('garden-8', { title: '実りの迷い道', rec: 40, el: 'terra', need: 'mine', hpB: 150000, hpM: 11000, dmg: 700, par: 21, exp: 1150, xeva: 1400 }, [
+    ['golem 360 240, bud 160 200, bud 560 200, moth 160 400, moth 560 400, lamp 360 430', { mines: '260 330, 460 330, 260 560, 460 560', balls: '360 110' }],
+    ['golem 168 300 s, golem 360 300 s, golem 552 300 s, bell 264 140, bell 456 140, bud 360 480', { mines: '264 440, 456 440, 120 560, 600 560', balls: '360 610' }],
+    ['lamp 360 180 t1, lamp 360 420 t1, golem 150 300, golem 570 300, bud 200 130, bud 520 130, moth 360 560', { mines: '264 300, 456 300, 160 500, 560 500' }],
+    ['noctilia 360 270 w0 k90, lamp 110 180, lamp 610 180, golem 150 430 t1, golem 570 430 t1', { mines: '260 480, 460 480, 360 580', balls: '360 690' }, { noctilia: 'n3' }],
+    ['noctilia 490 290 w180 k90, golem 240 200 s t1, golem 240 392 s t1, bell 110 190, bell 110 430, moth 560 540', { mines: '370 480, 180 570, 480 640', balls: '110 310' }, { noctilia: 'n4' }],
+  ]);
+  add('garden-9', { title: '白い花の回廊', rec: 50, el: 'nova', need: 'slow', hpB: 200000, hpM: 8600, dmg: 1100, par: 21, exp: 1500, xeva: 1700 }, [
+    ['bell 200 220, bell 520 220, golem 360 320 s, bud 360 150, moth 120 400, moth 600 400', { slow: 'L440-860 R440-860', blocks: '200 440 50 130, 470 440 50 130', boxes: '360 530' }],
+    ['lamp 130 240 t1, lamp 590 240 t1, golem 266 330 s, golem 454 330 s, bud 360 180, bell 360 500', { slow: 'T100-620', blocks: '60 430 120 40, 540 430 120 40' }],
+    ['golem 360 180 s, golem 168 300 s t1, golem 552 300 s t1, lamp 360 400, moth 260 520, moth 460 520, bud 560 130', { slow: 'L80-500 R80-500', blocks: '262 250 30 130, 428 250 30 130' }],
+    ['noctilia 360 270 w90 k90, bell 114 170, bell 606 170, lamp 140 420, lamp 580 420', { slow: 'L300-860 R300-860', blocks: '230 474 260 36', boxes: '190 560, 530 560' }, { noctilia: 'n3' }],
+    ['noctilia 360 300 w180 k90, golem 110 200 s t1, golem 610 200 s t1, bell 130 480, bell 590 480, moth 360 544', { slow: 'T60-660 L560-900 R560-900' }, { noctilia: 'n4' }],
+  ]);
+  add('garden-10', { title: '冥花の玉座', rec: 60, el: 'void', need: 'dw', hpB: 250000, hpM: 17000, dmg: 600, par: 23, exp: 2200, xeva: 2500, first: { gem: 20, lvup: 5 }, ex: ['ex-shion', 'ex-viola'] }, [
+    ['golem 266 260 s t1, golem 454 260 s t1, lamp 130 190, lamp 590 190, bell 360 420, bud 200 440, bud 520 440', { dw: 'L300-860', balls: '360 560' }],
+    ['lamp 360 180, lamp 170 320, lamp 550 320, golem 360 360 s, moth 200 150, moth 520 150, bell 250 500, bell 470 500', { dw: 'R100-700 T100-620', boxes: '360 480' }],
+    ['golem 168 300 s t1, golem 360 300 s t1, golem 552 300 s t1, bell 264 140, bell 456 140, lamp 360 480, bud 130 150', { dw: 'L420-860 R420-860', balls: '120 560' }],
+    ['noctilia 360 280 w90 k90, lamp 110 180 t1, lamp 610 180 t1, golem 150 440, golem 570 440', { dw: 'T60-660 L560-900 R560-900', boxes: '260 520, 460 520' }, { noctilia: 'n5' }],
+    ['noctilia 360 236 w0 k90, golem 110 236 s t1, golem 610 236 s t1, lamp 200 460, lamp 520 460, bell 360 500', { dw: 'L300-860 R300-860', balls: '360 650' }, { noctilia: 'n6' }],
+  ]);
+
+  // ── 蓬莱の九重 ──（ボスは2〜3体。壁とボス・ボスとボスのすきまに入ると、何度も当たる）
+  add('hourai-1', { title: '紅蓮の門', rec: 15, el: 'flare', need: 'grav', hpB: 68000, hpM: 5100, dmg: 900, par: 19, exp: 520, xeva: 900 }, [
+    ['cloud 170 260 g60, cloud 550 260 g60, lamp 360 170, bell 360 380, cloud 170 450'],
+    ['bell 130 330, lamp 300 210 g62, lamp 470 410 g62, bell 590 200, cloud 290 440'],
+    ['golem 266 320 s g50, golem 454 320 s g50, lamp 140 170, lamp 580 170, bell 360 480, cloud 360 160'],
+    ['youka 218 270 g56 w180 k90, gyoku 502 270 w0 k-90, cloud 360 470, bell 130 498, bell 590 498', null, { youka: 'y1', gyoku: 'g1' }],
+    ['cloud 250 440, cloud 470 440, lamp 360 290, bell 130 300, bell 590 300, youka 218 250 g66 w0 k90 L, gyoku 502 330 w180 k-90 L', null, { youka: 'y2', gyoku: 'g2' }],
+  ]);
+  add('hourai-2', { title: '水鏡の渡り廊下', rec: 20, el: 'tide', need: 'warp', hpB: 160000, hpM: 8200, dmg: 700, par: 20, exp: 700, xeva: 1100 }, [
+    ['cloud 180 230, cloud 540 230, lamp 360 330 S3, bell 360 150, bell 180 420', { warps: '110 560, 610 560', orbs: '270 480, 450 480' }],
+    ['golem 266 280 s S3, golem 454 280 s S3, lamp 130 170, lamp 590 170, cloud 360 440', { warps: '130 400, 590 400, 360 620', orbs: '200 540, 520 540' }],
+    ['lamp 360 190 S3, bell 150 240, bell 570 240, cloud 250 420, cloud 470 420, cloud 360 320', { warps: '110 540, 610 540', orbs: '360 540, 130 380' }],
+    ['youka 218 270 S3 w90 k90, shien 502 270 w90 k-90, lamp 360 470, cloud 130 502, cloud 590 502', { warps: '360 130, 360 660', orbs: '220 600, 500 600' }, { youka: 'y1', shien: 's1' }],
+    ['shien 502 230 w180 k90, gyoku 218 330 S3 w0 k-90, bell 130 102, bell 600 458, cloud 400 500', { warps: '620 600, 110 570', orbs: '360 620, 650 130' }, { shien: 's2', gyoku: 'g2' }],
+  ]);
+  add('hourai-3', { title: '翠の雲橋', rec: 26, el: 'terra', need: 'mine', hpB: 310000, hpM: 13000, dmg: 500, par: 20, exp: 900, xeva: 1300 }, [
+    ['cloud 200 240, cloud 520 240, lamp 360 340, bell 360 160, cloud 200 430, cloud 520 430', { mines: '270 550, 450 550, 360 660', tint: 'Lr100-500 Rb100-500' }],
+    ['golem 266 300 s, golem 454 300 s, lamp 130 180, lamp 590 180, bell 360 460, bell 360 130', { mines: '200 440, 520 440, 360 590', tint: 'Tr100-620 Bb100-620' }],
+    ['lamp 180 250 t1, lamp 540 250 t1, golem 360 250 s, cloud 130 430, cloud 590 430, bell 360 440', { mines: '250 380, 470 380, 360 570, 130 580', tint: 'Lb200-700 Rr200-700' }],
+    ['youka 218 270 w0 k90, gyoku 502 270 w180 k-90, cloud 360 480, bell 130 498, bell 590 498', { mines: '360 120, 240 590, 480 590', tint: 'Lr80-600 Rr80-600 Tb80-640' }, { youka: 'y1', gyoku: 'g1' }],
+    ['shien 502 240 w90 k90, youka 218 320 w90 k-90, lamp 360 510, cloud 130 90, cloud 600 472', { mines: '130 480, 480 600, 240 600', tint: 'Lb80-900 Rr80-900' }, { shien: 's2', youka: 'y2' }],
+  ]);
+  add('hourai-4', { title: '白砂の石庭', rec: 32, el: 'nova', need: 'slow', hpB: 240000, hpM: 6900, dmg: 1000, par: 22, exp: 1120, xeva: 1500 }, [
+    ['lamp 180 220 t1, lamp 540 220 t1, cloud 360 320, bell 360 150, cloud 130 400, cloud 590 400', { slow: 'L460-860', blocks: '230 440 260 36' }],
+    ['golem 266 300 s t1, golem 454 300 s t1, bell 130 190, bell 590 190, cloud 360 140, lamp 360 490', { slow: 'R300-860 T100-620', blocks: '70 430 120 40, 530 430 120 40' }],
+    ['golem 168 300 s t1, golem 360 300 s, golem 552 300 s t1, lamp 264 140, lamp 456 140, bell 250 460, bell 470 460', { slow: 'L80-600 R80-600', blocks: '336 430 48 60' }],
+    ['youka 218 270 w90 k90, gyoku 502 270 w90 k-90, bell 130 500 t1, bell 590 500 t1, cloud 360 440', { slow: 'T60-660', blocks: '300 540 120 40' }, { youka: 'y1', gyoku: 'g2' }],
+    ['gyoku 218 330 w0 k90, shien 502 230 w180 k-90, lamp 130 98, lamp 360 490 t1, cloud 560 462 t1, bell 130 558', { slow: 'L400-900 R60-400', blocks: '340 80 40 80' }, { gyoku: 'g1', shien: 's2' }],
+  ]);
+  add('hourai-5', { title: '闇夜の鳥居', rec: 38, el: 'void', need: 'dw', hpB: 360000, hpM: 18000, dmg: 400, par: 22, exp: 1400, xeva: 1800 }, [
+    ['lamp 360 220 w90 c, cloud 170 230, cloud 550 230, bell 250 380, bell 470 380, cloud 360 480', { dw: 'L300-860' }],
+    ['golem 266 290 s w0 c, golem 454 290 s w180 c, lamp 130 170, lamp 590 170, bell 360 450, cloud 360 130', { dw: 'R200-860 T100-620' }],
+    ['lamp 160 260 t1, lamp 560 260 t1, golem 360 260 s w90 k90 c, bell 250 430, bell 470 430, cloud 360 530', { dw: 'L100-600 R100-600' }],
+    ['youka 218 270 w90 k90 c, shien 502 270 w90 k-90 c, cloud 130 502, cloud 590 502, bell 360 470', { dw: 'T60-660 L560-900' }, { youka: 'y1', shien: 's1' }],
+    ['shien 360 220 w90 k90 c, gyoku 360 500 w0 k90 c, lamp 130 190, lamp 590 190, cloud 130 430, cloud 590 430', { dw: 'L60-500 R440-900' }, { shien: 's2', gyoku: 'g2' }],
+  ]);
+  add('hourai-6', { title: '篝火の舞台', rec: 44, el: 'flare', need: 'warp', hpB: 280000, hpM: 12000, dmg: 2000, par: 23, exp: 1700, xeva: 2100 }, [
+    ['lamp 180 220, lamp 540 220, cloud 360 300 S3, bell 360 150, cloud 180 420, cloud 540 420', { warps: '110 560, 610 560', orbs: '360 490' }],
+    ['golem 266 290 s, golem 454 290 s, bell 130 160, bell 590 160, lamp 360 450 S3, cloud 130 430, cloud 590 430', { warps: '360 120, 360 640', orbs: '200 570, 520 570' }],
+    ['cloud 250 380, cloud 470 380, bell 360 250, lamp 150 200, lamp 570 200, golem 264 180 s t1 L, golem 456 180 s t1 L', { warps: '110 400, 610 400', orbs: '360 540' }],
+    ['youka 218 270 S3 w0 k90, gyoku 502 270 S3 w180 k-90, lamp 360 470, bell 130 498, bell 590 498', { warps: '360 130, 360 660', orbs: '220 600, 500 600' }, { youka: 'y1', gyoku: 'g2' }],
+    ['lamp 200 300, lamp 520 300, cloud 360 200, bell 360 430, shien 502 330 w90 k90 L, youka 218 240 S4 w0 k-90 L', { warps: '110 540, 610 540', orbs: '360 610, 360 310' }, { shien: 's2', youka: 'y2' }],
+  ]);
+  add('hourai-7', { title: '滝の上の楼閣', rec: 50, el: 'tide', need: 'grav', hpB: 360000, hpM: 17000, dmg: 850, par: 25, exp: 2050, xeva: 2500 }, [
+    ['lamp 200 230 g60, lamp 520 230 g60, cloud 360 150, cloud 360 330, bell 180 420, bell 540 420', { tint: 'Lr100-600 Rb100-600' }],
+    ['golem 266 300 s g50 t1, golem 454 300 s g50 t1, bell 130 190, bell 590 190, cloud 360 460, lamp 360 140', { tint: 'Tr80-640 Bb80-640' }],
+    ['golem 168 280 s t1, golem 360 280 s g46 t1, golem 552 280 s t1, lamp 264 440 g56, lamp 456 440 g56, cloud 130 130, bell 360 130', { tint: 'Lb300-900 Rr300-900' }],
+    ['gyoku 218 270 g60 w180 k90, shien 502 270 g60 w0 k-90, bell 360 480, cloud 130 500, cloud 590 500', { tint: 'Lr80-560 Rr80-560 Tb80-640' }, { gyoku: 'g2', shien: 's1' }],
+    ['youka 218 330 g60 w90 k90, shien 502 240 w90 k-90, lamp 130 98 t1, lamp 610 480 t1, bell 360 530, cloud 360 120', { tint: 'Lb80-900 Rr80-900' }, { youka: 'y2', shien: 's1' }],
+  ]);
+  add('hourai-8', { title: '千年松の庭', rec: 55, el: 'terra', need: 'dw', hpB: 640000, hpM: 24000, dmg: 610, par: 24, exp: 2400, xeva: 3000 }, [
+    ['lamp 180 220, lamp 540 220, golem 360 280 s w90 k90 c, cloud 200 420, cloud 520 420, bell 360 440', { dw: 'L200-860' }],
+    ['golem 266 260 s w90 c t1, golem 454 260 s w90 c t1, bell 130 180, bell 590 180, lamp 360 430, cloud 150 420, cloud 570 420', { dw: 'R200-860 T80-640' }],
+    ['golem 168 300 s t1, golem 360 300 s w0 k90 c, golem 552 300 s t1, lamp 264 140, lamp 456 140, bell 264 470, bell 456 470', { dw: 'L80-560 R80-560' }],
+    ['youka 218 270 w0 k90 c, gyoku 502 270 w180 k-90 c, cloud 360 480, bell 130 498, bell 590 498', { dw: 'T60-660' }, { youka: 'y2', gyoku: 'g2' }],
+    ['gyoku 218 240 w90 k90 c, youka 502 240 w90 k-90 c, shien 360 530 w0 k90, lamp 130 500, lamp 590 500', { dw: 'L300-900 R60-500' }, { gyoku: 'g3', youka: 'y3', shien: 's1' }],
+  ]);
+  add('hourai-9', { title: '光輪の階', rec: 60, el: 'nova', need: 'mine', hpB: 520000, hpM: 19000, dmg: 1300, par: 24, exp: 2900, xeva: 3500, first: { gem: 15, lvup: 3 }, back: 0.6 }, [
+    ['lamp 180 230 S3, lamp 540 230 S3, cloud 360 300, bell 360 150, cloud 180 430, cloud 540 430', { mines: '270 340, 450 340, 360 570', blocks: '300 420 120 36', orbs: '130 560, 590 560' }],
+    ['golem 266 280 s t1, golem 454 280 s t1, lamp 130 170, lamp 590 170, bell 360 440, cloud 130 430, cloud 590 430', { mines: '360 120, 220 550, 500 550', blocks: '60 300 80 36, 580 300 80 36', orbs: '360 600' }],
+    ['golem 168 280 s S3, golem 360 280 s t1, golem 552 280 s S3, lamp 264 440 t1, lamp 456 440 t1, bell 130 130, bell 590 130', { mines: '360 130, 130 490, 590 490', blocks: '328 540 64 36', orbs: '264 590, 456 590' }],
+    ['youka 218 270 w90 k90 S3, gyoku 502 270 w90 k-90, bell 130 500, bell 590 500, cloud 360 460', { mines: '360 130, 240 600, 480 600', blocks: '300 540 120 36', orbs: '130 630, 590 630' }, { youka: 'y2', gyoku: 'g3' }],
+    ['youka 218 270 w0 k90 t1, shien 502 270 w180 k-90 t1, lamp 360 470, cloud 130 502, cloud 590 502', { mines: '360 130, 220 610, 500 610', blocks: '320 570 80 36' }, { youka: 'y3', shien: 's2' }],
+  ]);
+  add('hourai-10', { title: '天つ花の御座', rec: 60, el: 'void', need: 'slow', hpB: 340000, hpM: 14500, dmg: 480, par: 23, exp: 3800, xeva: 5000, first: { gem: 30, lvup: 10 }, back: 0.6, ex: ['ex-viola', 'ex-aira'] }, [
+    ['lamp 180 220 t1, lamp 540 220 t1, golem 360 300 s, bell 360 150, cloud 150 420, cloud 570 420, bell 360 470', { slow: 'L300-860 R300-860' }],
+    ['golem 168 290 s t1, golem 360 290 s t1, golem 552 290 s t1, lamp 264 140, lamp 456 140, cloud 264 450, cloud 456 450', { slow: 'T80-640 L420-900' }],
+    ['youka 218 240 w180 k90, gyoku 502 240 w0 k-90, shien 360 530 w90 k90, bell 130 500, bell 590 500', { slow: 'T60-660' }, { youka: 'y1', gyoku: 'g3', shien: 's1' }],
+    ['youhi 360 270 w90 k90, lamp 102 200 t1, lamp 618 200 t1, bell 150 470, bell 570 470', { slow: 'L60-600 R60-600' }, { youhi: 'h1' }],
+    ['youhi 240 290 w0 k90, golem 560 200 s t1, golem 560 392 s t1, cloud 420 540, lamp 130 548', { slow: 'L60-620 R500-900' }, { youhi: 'h2' }],
+  ]);
+
+  // ── EX ──（庭園 第10ノ園・蓬莱天宮をクリアすると 20%）
+  add('ex-shion', { title: '月下の氷牢', rec: 60, el: 'tide', need: 'warp', hpB: 440000, hpM: 24000, dmg: 760, par: 24, exp: 4500, xeva: 5000, first: { gem: 40, lvup: 10 }, back: 0.6, board: 'ex-shion', ttl: '氷牢をとかした人' }, [
+    ['lamp 180 230, lamp 540 230, golem 360 230 s, cloud 360 400, bell 130 420, bell 590 420', { warps: '110 620, 610 620', ice: '60 520 250 34 0, 410 520 250 34 1' }],
+    ['golem 266 280 s t1, golem 454 280 s t1, lamp 130 160, lamp 590 160, bell 360 440, cloud 150 420, cloud 570 420', { warps: '360 120, 360 650', ice: '60 545 260 34 0, 400 545 260 34 1' }],
+    ['shion 360 270 w90 k90, bell 114 200, bell 606 200, lamp 150 440, lamp 570 440', { warps: '110 620, 610 620', ice: '90 530 260 36 0, 370 530 260 36 1' }, { shion: 'e1' }],
+    ['shion 236 290 w0 k90 S3, golem 552 200 s t1, golem 552 392 s t1, cloud 420 540, bell 130 560', { warps: '620 580, 420 130', ice: '390 180 34 230 0, 90 450 260 34 1', orbs: '480 650, 290 650' }, { shion: 'e2' }],
+  ]);
+  add('ex-viola', { title: '深夜のルーレット', rec: 60, el: 'void', need: 'slow', hpB: 570000, hpM: 34000, dmg: 540, par: 23, exp: 4500, xeva: 5000, first: { gem: 40, lvup: 10 }, back: 0.6, board: 'ex-viola', ttl: '運命をはじいた人', tintM: { red: [2, 0.5], blue: [0.5, 4] } }, [
+    ['lamp 180 230, lamp 540 230, cloud 360 300, bell 360 160, cloud 180 430, cloud 540 430', { tint: 'Lr120-620 Tb120-620 Rr120-620 Bb120-620', spin: true, slow: 'L680-900 R680-900' }],
+    ['golem 266 290 s t1, golem 454 290 s t1, bell 130 180, bell 590 180, lamp 360 460, cloud 360 130, cloud 130 440', { tint: 'Lb120-620 Tr120-620 Rb120-620 Br120-620', spin: true, slow: 'L680-900 R680-900' }],
+    ['viola 360 270 w90 k90, lamp 110 190, lamp 610 190, bell 150 470 t1, bell 570 470 t1', { tint: 'Lr120-620 Tb120-620 Rr120-620 Bb120-620', spin: true, slow: 'L680-900 R680-900' }, { viola: 'v1' }],
+    ['viola 478 290 w180 k90, golem 230 200 s t1, golem 230 392 s t1, lamp 580 560, bell 340 540', { tint: 'Lb120-620 Tr120-620 Rb120-620 Br120-620', spin: true, slow: 'L680-900 R680-900' }, { viola: 'v2' }],
+  ]);
+  add('ex-aira', { title: '狂騒の大楽団', rec: 60, el: 'terra', need: 'dw', hpB: 460000, hpM: 9500, dmg: 660, par: 24, exp: 4500, xeva: 5000, first: { gem: 40, lvup: 10 }, back: 0.6, board: 'ex-aira', ttl: '大楽団の指揮者' }, [
+    ['lamp 180 230 b0, lamp 540 230 b1, cloud 360 300 b0, bell 360 160 b1, cloud 180 430 b1, cloud 540 430 b0', { dw: 'L200-800' }],
+    ['golem 266 280 s b0, golem 454 280 s b0, golem 170 430 s b1, golem 550 430 s b1, lamp 360 130, bell 360 490', { dw: 'R200-860 T80-640' }],
+    ['aira 218 270 w90 k90 m218:270:502:270:360:470, bell 130 560 b0, bell 590 560 b1, cloud 360 130, lamp 360 630 b1', { dw: 'L60-560' }, { aira: 'a1' }],
+    ['aira 360 236 w0 k90 m360:236:502:430:218:430, golem 122 180 s b0, golem 598 180 s b1, lamp 130 620 b1, lamp 590 620 b0, bell 360 640', { dw: 'L60-500 R60-500' }, { aira: 'a2' }],
+  ]);
+
+  // 受ける数字の大きさを、その推奨Lv の4人の HP に合わせる（花の風船・ダメージウォール・地雷）
+  Object.values(ST).forEach((st) => {
+    const hp = 4160 * MB.grow(st.rec);
+    if (st.dw == null) st.dw = Math.round(hp * 0.009);
+    if (st.mine == null) st.mine = Math.round(hp * 0.026);
+    st.waves.forEach((w) => (w.gim.balls || []).forEach((b) => { b.n = Math.round((hp * 0.07) / 10) * 10; }));
+  });
+
+  MB.LIST = { garden: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `garden-${i}`), hourai: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `hourai-${i}`), ex: ['ex-shion', 'ex-viola', 'ex-aira'] };
+  MB.EX_RATE = 0.2;
+  /** 「幽冥の庭園　第4ノ園」。EX は「EX　月下の氷牢」 */
+  MB.fullName = (id) => { const s = ST[id]; return s.world === 'ex' ? `EX　${s.title}` : `${MB.WORLDS[s.world].n}　${MB.stageName(id)}`; };
+  MB.stageName = (id) => { const s = ST[id]; return MB.WORLDS[s.world].unit(s.no); };
+  /** 蓬莱は、庭園の第3ノ園をクリアすると開く */
+  MB.HOURAI_KEY = 'garden-3';
+  const FIRST = { garden: (n) => (n < 6 ? { gem: 5, lvup: 1 } : { gem: 10, lvup: 2 }), hourai: (n) => (n < 6 ? { gem: 10, lvup: 2 } : { gem: 15, lvup: 3 }) };
+  /** はじめてのクリアのごほうび */
+  MB.firstOf = (st) => st.first || FIRST[st.world](st.no);
+  MB.STAR3 = { gem: 5 };   // はじめての★3
+  MB.SKIP_MAX = 3;
+
+  /** 敵のステータス（ステージの数字から） */
+  MB.enemyStat = function (st, d) {
+    const E = MB.ENEMY[d.k], r = d.r || E.r;
+    const hp = Math.round((E.boss ? st.hpB * (d.hp || 1) : st.hpM * E.hp * (d.hp || 1)) / 10) * 10;
+    return { hp, atk: st.dmg, r, q: d.sq || E.sq || r };
+  };
+  /** ステージに出るギミックの種類（アンチアビリティがあるもの） */
+  MB.gimsOf = function (st) {
+    const s = new Set(), K = { warps: 'warp', dw: 'dw', slow: 'slow', mines: 'mine', blocks: 'block' };
+    st.waves.forEach((w) => { Object.keys(K).forEach((k) => { if (w.gim[k]) s.add(K[k]); }); if (w.en.some((x) => x.grav)) s.add('grav'); });
+    return Object.keys(MB.GIM).filter((k) => s.has(k));
+  };
+  /** 1つの WAVE に出る、ほかのしかけ（手引き・くわしくの板） */
+  MB.extrasOf = function (w) {
+    const s = new Set();
+    ['balls', 'boxes', 'tint', 'ice', 'spin'].forEach((k) => { if (w.gim[k]) s.add(k); });
+    w.en.forEach((e) => {
+      if (e.tw) s.add('twin'); if (e.shield) s.add('shield'); if (e.core) s.add('core'); if (e.late) s.add('late'); if (e.bt != null) s.add('beat'); if (e.mv) s.add('move');
+      (e.at || MB.ENEMY[e.k].at).forEach(([k]) => { if (MB.EXTRA[k]) s.add(k); });
+    });
+    return Object.keys(MB.EXTRA).filter((k) => s.has(k));
+  };
+  /** そのステージに合う度合い（有利属性 2・必須のアンチ 3・種族や重力バリアのキラー 1） */
+  MB.fit = function (id, st) {
+    const c = MB.byId(id);
+    let n = 0;
+    if (MB.elemMul(c.el, st.el) > 1) n += 2;
+    if (MB.elemMul(c.el, st.el) < 1) n -= 1;
+    if (st.need && MB.hasAnti(id, st.need)) n += 3;
+    if (c.ab.includes('gravkiller') && MB.gimsOf(st).includes('grav')) n += 1;
+    if (c.ab.includes('netherkillerM') && st.world === 'garden') n += 1;
+    if (c.ab.includes('bosskillerM')) n += 0.5;
+    return n;
+  };
+})(window.MB);

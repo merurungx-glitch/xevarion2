@@ -492,6 +492,10 @@ sub, sup { font-size: .72em; line-height: 0; }
 .pl-x { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--card); box-shadow: var(--sh); color: var(--sub); flex: 0 0 auto; }
 .pl-prog { flex: 1; min-width: 0; }
 .pl-tt { font-size: .72rem; font-weight: 800; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-tt > span { display: inline-block; }
+.pl-tt.mv { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8px calc(100% - 8px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 8px calc(100% - 8px), transparent 100%); }
+.pl-tt.mv > span { padding: 0 8px; margin-right: -16px; animation: plMv var(--mt, 8s) ease-in-out 1s infinite alternate; }
+@keyframes plMv { 0%, 14% { transform: none; } 86%, 100% { transform: translateX(calc(var(--mv, 0px) - 8px)); } }
 .pl-bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 3px; }
 .pl-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #5fd0ff, var(--pri), var(--pri2)); transition: width .4s cubic-bezier(.3, 1, .4, 1); }
 .pl-cnt { font-weight: 900; font-size: 1rem; }
@@ -712,7 +716,7 @@ table.sum small { color: var(--mute); }
 .res-hero { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 18px 10px 10px; flex-wrap: wrap; }
 .res-hero .ringw { animation: fbIn .6s cubic-bezier(.3, 1.4, .5, 1) both; }
 .res-m { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 220px; }
-.res-m .mascot { width: 76px; height: 80px; animation: bob 3s ease-in-out infinite; }
+.res-m .mascot { flex: none; width: 76px; height: 80px; animation: bob 3s ease-in-out infinite; }
 .res-m p { margin: 4px 0 0; font-weight: 800; }
 .res-m small { color: var(--mute); }
 .res-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
@@ -722,7 +726,9 @@ table.sum small { color: var(--mute); }
 .earn { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 18px; background: linear-gradient(120deg, rgba(255, 176, 32, .18), rgba(255, 138, 31, .08)); margin: 10px 0; animation: fbIn .5s .2s both; }
 .earn > img { width: 42px; height: 42px; }
 .earn b { font-size: 1.3rem; font-weight: 900; color: var(--acc); }
-.earn .x2 { margin-left: 8px; font-size: .7rem; color: #fff; background: linear-gradient(100deg, #6d4bff, #a35cff); padding: 2px 8px; border-radius: 99px; vertical-align: 3px; }
+/* ★ 2026-12-18 ご報告「イベントで2倍の表記が、スマホだと途中で行がかわる」：札は途中で折らず、入りきらないときは札ごと次の行へ */
+.earn b { margin-right: 8px; }
+.earn .x2 { display: inline-block; max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .7rem; color: #fff; background: linear-gradient(100deg, #6d4bff, #a35cff); padding: 2px 8px; border-radius: 99px; vertical-align: 3px; }
 .earn ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: .78rem; color: var(--sub); }
 .earn li em { font-style: normal; font-weight: 900; color: var(--acc); }
 .res-list, .exl { background: var(--card); border-radius: 18px; box-shadow: var(--sh); overflow: hidden; }
@@ -783,10 +789,12 @@ table.sum small { color: var(--mute); }
 .mascot .mk-q { fill: #ff8a1f; font: 900 18px var(--font); }
 :root[data-theme="dark"] .mascot .mk-gl { fill: rgba(235, 240, 255, .95); }
 /* ══ ★★ 2026-10-09 ナビゲーター（UR キャラの丸い顔）。大きさは .mascot と同じ指定（場面ごと）に従う ══ */
-.mascot.nav { position: relative; }
-.mascot.nav .nv-ring { position: absolute; left: 4%; right: 4%; top: 8%; aspect-ratio: 1; border-radius: 50%; padding: 3px;
+/* ★ 2026-12-18 ご報告「問題のあとに出るキャラが左右に少しつぶれている」：aspect-ratio＋高さ100% の絵まかせをやめ、どのブラウザでも必ず正方形になる書き方に（::before で高さを作り、絵は内がわ 3px に固定）。横ならびでちぢまないように flex: none も */
+.mascot.nav { position: relative; flex: none; }
+.mascot.nav .nv-ring::before { content: ""; display: block; padding-top: 100%; }
+.mascot.nav .nv-ring { position: absolute; left: 4%; width: 92%; top: 8%; box-sizing: border-box; border-radius: 50%;
   background: conic-gradient(from 200deg, #ff5f9e, #ffb23f, #ffe36b, #5fe0a8, #5fc4ff, #a678ff, #ff5f9e); box-shadow: 0 4px 12px rgba(40, 20, 90, .3); }
-.mascot.nav .nv-ring img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 18%; background: #fff; border: 2px solid #fff; box-sizing: border-box; }
+.mascot.nav .nv-ring img { position: absolute; left: 3px; top: 3px; display: block; width: calc(100% - 6px); height: calc(100% - 6px); max-width: none; border-radius: 50%; object-fit: cover; object-position: 50% 18%; background: #fff; border: 2px solid #fff; box-sizing: border-box; }
 /* ★★ 2026-10-09b 丸い絵の下の札は「UR」ではなく<b>キャラの名前</b>（ご指定） */
 .mascot.nav .nv-nm { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); max-width: 120%; padding: 1px 8px; border-radius: 99px; font: 900 .6rem/1.45 var(--font); letter-spacing: .04em; color: #fff;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(90deg, #ff5f9e, #a678ff); box-shadow: 0 2px 6px rgba(80, 30, 120, .35); }
@@ -1466,7 +1474,8 @@ html:not(.ready) .main { opacity: 0; }
 @media (hover: none) { .bb.fcr kbd { display: none; } }
 .fc-done { padding-top: 6px; }
 .fc-sum { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
-.fc-sum .mascot, .fc-sum svg { width: 86px; height: auto; flex: 0 0 auto; }
+.fc-sum .mascot, .fc-sum > svg { width: 86px; height: auto; flex: 0 0 auto; }
+.fc-sum .mascot.nav { height: 90px; }
 .fc-sum h2 { margin: 0; font-size: 1.3rem; font-weight: 900; }
 .fc-sum p { margin: 2px 0 0; color: var(--sub); font-weight: 800; }
 .fc-sumc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -2174,7 +2183,28 @@ body.playing #app, body.playing #app *, body.playing #app *::before, body.playin
 .mfr > span:last-child { padding-top: .05em; }
 
 /* ★★ 2026-12-17 苦手診断 β（化学）：ホームの入口 .dgl・まとめのシート .dg-*・結果の .dg-res */
-.dgl .bigl-i { background: linear-gradient(135deg, #ff8a1f, #e64980); }
+/* ★ 2026-12-18 ご指定「ボタンのデザインを変えて、あそんで覚えるの上に」：紺の地＋方眼＋レーダー */
+.dgl { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; margin: 14px 0 4px; padding: 14px 16px 14px 12px; overflow: hidden; border-radius: 22px; text-align: left; color: #fff;
+  background: linear-gradient(rgba(120, 180, 255, .1) 1px, transparent 1px) 0 0 / 18px 18px, linear-gradient(90deg, rgba(120, 180, 255, .1) 1px, transparent 1px) 0 0 / 18px 18px, linear-gradient(120deg, #14235c, #1c3f9a 55%, #1b7fa8);
+  box-shadow: 0 10px 24px rgba(20, 40, 110, .28), inset 0 0 0 1.5px rgba(140, 210, 255, .35); transition: transform .12s; }
+.dgl:active { transform: scale(.985); }
+.dgl-r { flex: none; width: 92px; height: 92px; overflow: visible; }
+.dgl-r polygon, .dgl-r path { fill: none; stroke: rgba(170, 215, 255, .38); stroke-width: 1; }
+.dgl-r .v { fill: rgba(90, 230, 255, .3); stroke: #6ff0ff; stroke-width: 2.4; stroke-linejoin: round; }
+.dgl-r circle { fill: #6ff0ff; }
+.dgl-r circle.w { fill: #ff6b8b; stroke: #fff; stroke-width: 1.4; }
+.dgl-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.dgl-t > b { font-size: 1.16rem; font-weight: 900; letter-spacing: .03em; }
+.dgl-t em { margin-left: 7px; padding: 2px 8px; border-radius: 99px; font-style: normal; font-size: .64rem; color: #14235c; background: #ffd84d; vertical-align: 3px; }
+.dgl-t small { font-size: .76rem; font-weight: 700; line-height: 1.5; color: #d3e6ff; }
+.dgl-t u { text-decoration: none; font-size: 1.05rem; font-weight: 900; color: #ff9db3; }
+.dgl-s { display: flex; align-items: center; gap: 5px; margin-top: 4px; }
+.dgl-s i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 8px; font-style: normal; font-size: .72rem; font-weight: 900; color: #cfe2ff; background: rgba(255, 255, 255, .14); }
+.dgl-s i.on { color: #0d4d3a; background: #69f0b4; }
+.dgl-s i .di, .dgl-s i svg { width: 14px; height: 14px; }
+.dgl-s > span { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding: 5px 8px 5px 13px; border-radius: 99px; font-size: .76rem; font-weight: 900; color: #14235c; background: #fff; white-space: nowrap; }
+.dgl-s > span .di, .dgl-s > span svg { width: 15px; height: 15px; }
+@media (max-width: 350px) { .dgl-r { width: 74px; height: 74px; } .dgl-s i { display: none; } }
 .dg-beta { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 99px; font-style: normal; font-size: .66rem; font-weight: 900; color: #fff; background: linear-gradient(135deg, #845ef7, #e64980); vertical-align: 2px; }
 .dg-h { display: flex; align-items: center; gap: 12px; margin: 4px 44px 10px 0; }
 .dg-h small { color: var(--mute); font-size: .74rem; font-weight: 800; }

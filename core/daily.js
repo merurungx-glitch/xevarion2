@@ -25,21 +25,22 @@ store.define('shopd', { kind: 'flags' });
 
 // ── 表（第5回の相談の数字） ──
 /** ログインボーナス：1〜7日目 */
-export const LOGBO = [{ xeva: 300 }, { xeva: 300 }, { gem: 2 }, { xeva: 500 }, { xeva: 500 }, { gem: 3 }, { ticket: 1 }];
+/*  ★ 2026-12-18 レベルアップボトル（lvup）を毎日に足した */
+export const LOGBO = [{ xeva: 300, lvup: 1 }, { xeva: 300, lvup: 1 }, { gem: 2, lvup: 1 }, { xeva: 500, lvup: 1 }, { xeva: 500, lvup: 1 }, { gem: 3, lvup: 1 }, { ticket: 1, lvup: 3 }];
 /** 今日のミッション（各 100 XEVA・3つとも達成で 💎1） */
 export const DAILY = [
   { id: 'app', name: 'アプリで1回あそぶ', need: 1, items: { xeva: 100 } },
   { id: 'lex', name: 'MagiLex で10問とく', need: 10, items: { xeva: 100 } },
   { id: 'talk', name: 'パートナーと話す', need: 1, items: { xeva: 100 } },
 ];
-export const DAILY_ALL = { gem: 1 };
+export const DAILY_ALL = { gem: 1, lvup: 2 };
 /** 今週のミッション（月曜〜日曜・3つとも達成で 🎫1） */
 export const WEEKLY = [
   { id: 'login', name: '5日ログインする', need: 5 },
   { id: 'party', name: 'パーティーゲームで3回あそぶ', need: 3 },
   { id: 'gacha', name: 'ガチャを10回ひく', need: 10 },
 ];
-export const WEEKLY_ALL = { ticket: 1 };
+export const WEEKLY_ALL = { ticket: 1, lvup: 5 };
 /** ショップの今日のチケット（1日1枚まで・0:00 に入れかわる） */
 export const DAILY_TICKET_PRICE = 800;
 
@@ -150,6 +151,26 @@ export async function buyDailyTicket() {
   if (!store.userId() || !wallet.spend('xeva', DAILY_TICKET_PRICE)) return 'short';
   store.flag('shopd', dayKey());
   wallet.add('ticket', 1);
+  sync.pushNow().catch(() => {});
+  return 'ok';
+}
+
+// ★ 2026-12-19 育成素材セット（ご提案）：id・ボトルの数・XEVA・1日のセット数。印は shopd の '<id>:<日付>:<何セット目>'
+export const LV_SETS = [{ id: 'ls', n: 5, price: 1200, max: 3 }, { id: 'll', n: 30, price: 6000, max: 1 }];
+export function lvSet(i) {
+  const f = flags('shopd'), s = LV_SETS[i], d = dayKey();
+  let got = 0;
+  while (got < s.max && f[`${s.id}:${d}:${got + 1}`]) got++;
+  return { ...s, got };
+}
+/** 1セット買う：'ok'・'done'（今日はもう全部）・'short' */
+export async function buyLvSet(i) {
+  await sync.pullQuick().catch(() => false);
+  const s = lvSet(i);
+  if (s.got >= s.max) return 'done';
+  if (!store.userId() || !wallet.spend('xeva', s.price)) return 'short';
+  store.flag('shopd', `${s.id}:${dayKey()}:${s.got + 1}`);
+  wallet.add('lvup', s.n);
   sync.pushNow().catch(() => {});
   return 'ok';
 }

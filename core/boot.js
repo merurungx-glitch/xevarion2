@@ -19,6 +19,7 @@ import './veteran.js'; // はじまり特典の記録（vet＝プロフィール
 import './mail.js';    // メール・コードの受け取った印（mailgot・codegot）も同じく
 import './bond-keys.js'; // ★ 2026-11-30 段階3：なかよし度・誕生日（bond・bondDay・bondGot・bday）も同じく（決まりとセリフの bond.js はホームなどを開いたときに読む）
 import './achieve-keys.js'; // ★ 2026-12-01 段階4：称号と実績（achGot・myTitle・recMax・recN）も同じく（実績の表の achieve.js はメニューなどを開いたときに読む）
+import './level.js';       // ★ 2026-12-18 キャラのレベル（chExp・lvDay）も同じく
 import './event.js';       // ★ 2026-12-15 月替わりのイベント（evCoin・evGot・iconFr）も同じく（画面は portal/event.js）
 import { toast } from '../ui/toast.js';
 import { fmt } from '../ui/dom.js';

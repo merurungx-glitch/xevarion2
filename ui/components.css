@@ -32,6 +32,7 @@
   .x-cur { display: inline-block; flex: none; width: 18px; height: 18px; background: center / contain no-repeat; }
   .x-cur.xeva { background-image: url("../assets/ui/xeva-64.webp"); }
   .x-cur.gem { background-image: url("../assets/ui/gem-64.webp"); }
+  .x-cur.lvup { background-image: url("../assets/ui/lvup-64.webp"); }
   .x-cur.ticket { width: 25px; height: 17px; background-image: url("../assets/ui/ticket-128.webp"); }
 
   /* アプリのアイコン（初代の絵） */

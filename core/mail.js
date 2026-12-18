@@ -18,7 +18,7 @@ store.define('mailgot', { kind: 'flags' });
 store.define('codegot', { kind: 'flags' });
 store.define('mailCache', { scope: 'user', sync: false }); // 読んだメールの写し（このアカウント・この端末だけ）
 
-const KINDS = ['xeva', 'gem', 'ticket'];
+const KINDS = ['xeva', 'gem', 'ticket', 'lvup'];
 const ID_RE = /^[A-Za-z0-9_-]{4,40}$/;
 export const CODE_RE = /^[A-Z0-9]{4,16}$/;
 /** コードの書き方をそろえる（大文字・空白とハイフンをとる） */

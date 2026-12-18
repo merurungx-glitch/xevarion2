@@ -56,6 +56,8 @@ export async function cheer(kind, appId) {
   const L = bond.cheerLine(kind, appId);
   if (!L) return;
   await loadCSS(CSS);
+  // ★ 2026-12-18 上に出る知らせ（ボトル・経験値など）と同じ場所なので、出ているあいだは待つ（長くても8秒）
+  for (let i = 0; i < 32 && document.querySelector('.x-toast.show'); i++) await new Promise((r) => setTimeout(r, 250));
   if (!cheerEl) {
     cheerEl = document.createElement('div');
     cheerEl.className = 'bd-cheer';

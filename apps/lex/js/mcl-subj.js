@@ -18,7 +18,7 @@
   const CHEM = ["mcl-data.js?v=1", "mcl-data2.js?v=1", "mcl-data3.js?v=1", "mcl-data4.js?v=1", "mcl-data5.js?v=1", "mcl-data6.js?v=1",
     "mcl-data7.js?v=1", "mcl-data8.js?v=1", "mcl-data9.js?v=1", "mcl-data10.js?v=1", "mcl-data11.js?v=1", "mcl-data12.js?v=1",
     "mcl-data13.js?v=2",   /* ★★ 2026-12-07 難易度を5段階に（名前の付けかえ）＋新しい基礎セット */
-    "mcl-data14.js?v=1", "mcl-data15.js?v=1", "mcl-data16.js?v=1", "mcl-data17.js?v=2", "mcl-data18.js?v=1"];   /* ★★ 2026-12-17 標準セット1〜4 → 5〜8・新しい標準セット1〜4・苦手診断 β（18） */
+    "mcl-data14.js?v=1", "mcl-data15.js?v=1", "mcl-data16.js?v=1", "mcl-data17.js?v=2", "mcl-data19.js?v=1", "mcl-data18.js?v=1"];   /* ★ 2026-12-18 19＝標準セット1〜4の関連問題（最後に仕上げる18より前に読む） ★★ 2026-12-17 標準セット1〜4 → 5〜8・新しい標準セット1〜4・苦手診断 β（18） */
   const LIST = [
     {
       id: "chem", nm: "化学", en: "CHEMISTRY", c: "#3b5bff", sub: "",

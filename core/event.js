@@ -174,7 +174,7 @@ export function spin(n = 1) {
 //     'half26:lb:<1〜7>'＝記念ログインボーナスの n 日目を受け取った・'half26:lbd:<日>'＝その日に受け取った（1日1つ）
 //     'half26:st:<アプリ>'＝スタンプ・'half26:sm:<数>'＝スタンプのごほうびを受け取った・'half26:title'／'half26:frame'＝限定の称号・わく
 // ・記念ログインボーナス：7日ぶん（1日1つ・休んでも次の日はつづきから・特設ページで受け取る）
-// ・スタンプラリー：期間中に8つのアプリで遊ぶ（遊び終えた・または1分あそんだ＝portal/app-host.js）。2・4・6・8個でごほうび、8個で限定の称号とわく
+// ・スタンプラリー：期間中に9つのアプリ（★ 12-18 MagiBurst II を足した）のうち8つで遊ぶ（遊び終えた・または1分あそんだ＝portal/app-host.js）。2・4・6・8個でごほうび、8個で限定の称号とわく
 // ・記念のプレゼントはメール（core/mail.js の EVENT_MAILS 'half-anniv'）。画面は portal/half.js（#/half）
 export const HALF = {
   id: 'half26',
@@ -185,7 +185,7 @@ export const HALF = {
   bannerBig: 'assets/event/half26/banner-1200.webp',
   face: 'assets/event/half26/face-96.webp',
   login: [{ ticket: 3 }, { xeva: 3000 }, { gem: 30 }, { ticket: 3 }, { xeva: 3000 }, { gem: 30 }, { ticket: 10 }],
-  apps: ['lex', 'quiz', 'derby', 'shift', 'chain', 'gura', 'yacht', 'cadenza'],
+  apps: ['lex', 'quiz', 'derby', 'shift', 'chain', 'gura', 'yacht', 'cadenza', 'burst'],
   stamps: [
     { n: 2, rw: { gem: 30 } },
     { n: 4, rw: { ticket: 5 } },

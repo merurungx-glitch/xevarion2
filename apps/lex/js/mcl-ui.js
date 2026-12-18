@@ -429,6 +429,8 @@
       '<div class="hero-m"><button class="hero-nv" data-a="navPick" aria-label="ナビゲーターをかえる">' + F.mascot(mood) + '</button><div class="bubble">' + msg + '</div><button class="nv-chg" data-a="navPick">' + ic("spark") + "ナビをかえる</button></div></section>" +
       /* ★ 2026-12-15 ご指定「こんばんはのブロックと UPDATE のブロックの間がいい」：イベントのバナー（XEVA 2倍） */
       evBanner() +
+      /* ★★ 2026-12-17 苦手診断 β（化学だけ・D.DIAG があるとき）。★ 2026-12-18 ご指定「ボタンのデザインを変えて、あそんで覚えるの上に」 */
+      diagLink() +
       /* ★★ 2026-12-02 夜 あそんで覚える（スコアアタック・ビンゴ）をナビの段のすぐ下に */
       playHub() +
       '<section class="today">' +
@@ -442,7 +444,6 @@
       /* ★★ 2026-10-28 ビンゴカード・2026-11-13 反応経路スコアアタック・2026-12-02 拡充の予告は、2026-12-02 夜から上の「あそんで覚える」の段（playHub）へ */
       /* ★★ 2026-10-22 大問セット・単元マップへの入口（中身は「大問」タブ） */
       '<button class="bigl" data-a="tab" data-tab="big"><span class="bigl-i">' + ic("exam") + '</span><span class="bigl-t"><b>大問セット・単元マップ</b><small>' + lvNames() + 'セットと単元ごとの習得は「大問」タブにあります・' + tt.mas + " / " + tt.total + " 習得</small></span>" + ic("chevR") + "</button>" +
-      diagLink() +   /* ★★ 2026-12-17 苦手診断 β（化学だけ・D.DIAG があるとき） */
       rwCard() +
       '<p class="foot">' + SJ.foot + "</p>";
   }
@@ -1629,11 +1630,13 @@
     M.takeEarned();
     const pl = playShell(); pl.hidden = false; pl.classList.toggle("exam", P.exam);
     document.body.classList.add("playing");
+    busy(true);
     renderQ(true);
     clearInterval(tickId); tickId = setInterval(tick, 1000);
   }
   function closePlay() {
     clearInterval(tickId); P = null;
+    busy(false);
     if (window.MCLFlash) MCLFlash.reset();   /* ★★ 2026-10-15 フラッシュカードの最中に閉じたとき */
     if (window.MCLBook) MCLBook.reset();     /* ★★ 2026-10-27 模試の冊子 */
     padClose();
@@ -1652,15 +1655,27 @@
     const el = $("#plTime"); if (el) { el.textContent = timeText(); el.classList.toggle("over", P.exam && Date.now() > P.deadline); el.classList.toggle("warn", P.exam && P.deadline - Date.now() < 5 * 60000); }
     if (P.exam && !P.timeUp && Date.now() > P.deadline) { P.timeUp = true; SFX.combo(); openNav("⏰ 目安の時間になりました。このまま続けることもできます。"); }
   }
+  /* ★ 2026-12-18 ご指定「問題中、上の（実行していることの）名前が入りきらないときは、左右にくり返し動かして見えるように」 */
+  function slideTitle() {
+    const el = $("#plTop .pl-tt"); if (!el) return;
+    const s = el.firstElementChild; if (!s) return;
+    const over = Math.ceil(s.offsetWidth - el.clientWidth);
+    el.classList.toggle("mv", over > 2);
+    if (over > 2) { s.style.setProperty("--mv", -over + "px"); s.style.setProperty("--mt", Math.max(5, 3.5 + over / 22).toFixed(1) + "s"); }
+  }
+  window.addEventListener("resize", () => { if (P) slideTitle(); });
+  /* ★ 2026-12-18 ご報告「キャラがしゃべる表示が中途半端なところで出る」：といているあいだは II の知らせとひとことを待ってもらう（橋の X2.busy） */
+  function busy(on) { try { if (window.X2 && window.X2.busy) window.X2.busy(on); } catch (e) {} }
   function paintTop() {
     const n = P.ids.length;
     const pct = P.exam ? (Object.keys(P.ans).length / n) : ((P.i + (P.done ? 1 : 0)) / n);
     $("#plTop").innerHTML = '<button class="pl-x" data-a="quit" aria-label="やめる">' + ic("x") + "</button>" +
-      '<div class="pl-prog"><div class="pl-tt">' + esc(P.title) + '</div><div class="pl-bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div></div>' +
+      '<div class="pl-prog"><div class="pl-tt"><span>' + esc(P.title) + '</span></div><div class="pl-bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div></div>' +
       (P.flip && !P.exam && !P.confirm ? '<span class="pl-flip"><button class="plf" data-a="flipPrev"' + (P.i === 0 ? " disabled" : "") + ' aria-label="前の問題">' + ic("chevL") + '</button><span class="pl-cnt">' + (P.i + 1) + "<small>/" + n + '</small></span><button class="plf" data-a="flipNext"' + (P.i >= n - 1 ? " disabled" : "") + ' aria-label="次の問題">' + ic("chevR") + "</button></span>"
         : '<span class="pl-cnt">' + (P.i + 1) + "<small>/" + n + "</small></span>") +
       (P.exam ? '<button class="pl-nav" data-a="nav">' + ic("grid") + "<span>一覧</span></button>" : '<span class="pl-combo' + (P.combo >= 2 ? " on" : "") + '">' + ic("flame") + "<b>" + P.combo + "</b></span>") +
       '<span class="pl-time' + (P.exam ? " ex" : "") + '" id="plTime">' + timeText() + "</span>";
+    slideTitle();
   }
   /* ══ ★★ 2026-12-07 ご指定「計算を全て行うと大変な場合もあるので、式を自分で組み立てて解答するものなどを」══
      js/mcl-build.js の部品（MCLBuild）：type "f" 式を組み立てる・"w" 語句の並べかえ・"t" 空所に入力・"n" で fx つき（式でも数でも答えられる）。
@@ -1964,7 +1979,9 @@
   function resMsg(p) { return p >= 1 ? "パーフェクト！文句なし！" : p >= 0.8 ? "すごい！合格ラインだよ！" : p >= 0.6 ? "いい感じ！あと少し！" : p >= 0.4 ? "まちがえた問題は復習に入れたよ。" : "ここからが伸びしろ！解説を読んでみよう。"; }
   function reportShell(title, body, bot) {
     padClose();
-    $("#plTop").innerHTML = '<button class="pl-x" data-a="close" aria-label="閉じる">' + ic("x") + '</button><div class="pl-prog"><div class="pl-tt">' + esc(title) + "</div></div>";
+    $("#plTop").innerHTML = '<button class="pl-x" data-a="close" aria-label="閉じる">' + ic("x") + '</button><div class="pl-prog"><div class="pl-tt"><span>' + esc(title) + "</span></div></div>";
+    slideTitle();
+    busy(false);
     $("#plBody").innerHTML = '<div class="pl-in">' + body + "</div>"; $("#plBody").scrollTop = 0;
     $("#plBot").innerHTML = bot;
   }
@@ -2050,9 +2067,19 @@
     if (!D.DIAG || !D.DIAG.length) return "";
     const st = diagStat(), weak = st.units.filter((u) => u.lv === "weak").length;
     const n = st.tests.reduce((a, o) => a + o.S.ids.length, 0);
-    return '<button class="bigl dgl" data-a="diagOpen"><span class="bigl-i">' + ic("target") + '</span><span class="bigl-t"><b>苦手診断 <em class="dg-beta">β版</em></b><small>' +
-      (st.done ? "受けたテスト " + st.done + " / " + st.tests.length + "・苦手な単元 " + weak + "・診断した単元の習得 " + (st.tot ? Math.round(st.mas / st.tot * 100) : 0) + "%"
-        : st.tests.length + "つのテスト（全" + n + "問）で苦手な単元を見つけて、くわしく学ぶ") + "</small></span>" + ic("chevR") + "</button>";
+    /* ★ 2026-12-18 見た目：紺の地に方眼とレーダー（軸＝分野）。受けたテストの数は下の4つの印で。レーダーの形＝分野ごとの診断の正答（まだなら見本の形） */
+    const fs = Object.keys(D.F), ax = fs.map((_, i) => i), by = {};
+    st.units.forEach((u) => { const f = D.T[u.t].f, b = by[f] = by[f] || [0, 0]; b[0] += u.ok; b[1] += u.n; });
+    const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / ax.length; return (50 + r * Math.cos(a)).toFixed(1) + "," + (50 + r * Math.sin(a)).toFixed(1); };
+    const pg = (r) => ax.map((i) => pt(i, r)).join(" ");
+    const val = ax.map((i) => { const b = by[fs[i]]; return st.done ? (b ? Math.max(.12, b[0] / b[1]) : .12) : [.9, .55, .78, .42, .7][i % 5]; });
+    const radar = '<svg class="dgl-r" viewBox="0 0 100 100" aria-hidden="true"><polygon points="' + pg(44) + '"/><polygon points="' + pg(29) + '"/><polygon points="' + pg(14) + '"/>' +
+      ax.map((i) => '<path d="M50 50L' + pt(i, 44).replace(",", " ") + '"/>').join("") + '<polygon class="v" points="' + val.map((v, i) => pt(i, 44 * v)).join(" ") + '"/>' +
+      val.map((v, i) => { const p = pt(i, 44 * v).split(","); return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (v < .6 ? 4.4 : 3) + '" class="' + (v < .6 ? "w" : "") + '"/>'; }).join("") + "</svg>";
+    return '<button class="dgl" data-a="diagOpen">' + radar + '<span class="dgl-t"><b>苦手診断<em>β版</em></b><small>' +
+      (st.done ? (weak ? "苦手な単元が <u>" + weak + "</u> つ見つかっています" : "苦手な単元はありません！") + "・習得 " + (st.tot ? Math.round(st.mas / st.tot * 100) : 0) + "%"
+        : "テスト（全" + n + "問）で苦手な単元を見つけて、くわしく学ぶ") + '</small><span class="dgl-s">' +
+      st.tests.map((o, i) => '<i class="' + (o.r ? "on" : "") + '">' + (o.r ? ic("check") : i + 1) + "</i>").join("") + "<span>" + (st.done >= st.tests.length ? "結果を見る" : st.done ? "つづきを受ける" : "診断をはじめる") + ic("chevR") + "</span></span></span></button>";
   }
   function diagUnitRow(u, small) {
     const T = D.T[u.t], full = u.total && u.mas >= u.total;

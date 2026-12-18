@@ -83,12 +83,12 @@
   .hm-bbt s { width: 5px; height: 5px; border-radius: 50%; background: rgba(90, 58, 10, .32); transition: width .3s; }
   .hm-bbt s.on { width: 13px; border-radius: 4px; background: #5a3a0a; }
   /* 季節の日・誕生日の札（看板の下） */
+  .hm-bb.many .hm-bbt i { flex: none; gap: 2px; } .hm-bb.many .hm-bbt s { width: 3.5px; height: 3.5px; } .hm-bb.many .hm-bbt s.on { width: 7px; } .hm-bb.many .hm-bbt .tx { font-size: .92em; letter-spacing: -.01em; }   /* ★ 2026-12-18 半周年・イベントも入って枚数がふえた */
   .hm-day { position: absolute; left: 10px; top: calc(var(--st) + 160px); z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; }
   .hm-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px 4px 9px; border-radius: 99px; background: rgba(8, 18, 70, .55); color: #fff; font-size: 11.5px; font-weight: 800; white-space: nowrap;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .hm-chip.bd { background: linear-gradient(90deg, rgba(255, 90, 150, .82), rgba(255, 140, 190, .6)); }
   .hm-chip.pb { background: linear-gradient(90deg, rgba(240, 160, 20, .85), rgba(255, 200, 80, .6)); }
-  .hm-chip.hf { background: linear-gradient(90deg, rgba(59, 91, 219, .88), rgba(112, 72, 232, .78) 60%, rgba(224, 179, 65, .75)); letter-spacing: .03em; }
 
   /* 右：メダルのボタン（ショップ・ミッション・メール・お知らせ）。数の札は右上 */
   .hm-med { position: absolute; right: 10px; top: calc(var(--st) + 74px); z-index: 3; display: grid; gap: 5px; justify-items: center; }   /* ★ 12-15 ご指定「ショップやミッションの間をもう少しつめて」10→5px（ほかの大きさも同じくらいつめた） */

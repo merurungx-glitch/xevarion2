@@ -21,7 +21,7 @@ const DAY = 86400000;
 const TABS = { users: 'ユーザー', news: 'お知らせ', mail: 'メール', code: 'コード', pass: '合言葉' };
 const NEWS_TABS = { news: 'お知らせ', update: '更新内容' };   // ★ 2026-12-01 ご指定で「開発メモ」（dev）はやめた（前に書いた 'dev' は画面に出ない＝一覧では「開発メモ（出ません）」・直すとお知らせに）
 const ACTS = { '': 'なし', gacha: 'ガチャへ', missions: 'ミッションを見る', logbo: 'ログインボーナス', veteran: 'はじまり特典' };
-const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: 'ガチャチケット' };
+const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: 'ガチャチケット', lvup: 'レベルアップボトル' };
 const LIMITS = [[0, 'なし'], [7, '7日'], [14, '14日'], [30, '30日'], [60, '60日']];
 
 const pad = (n) => String(n).padStart(2, '0');

@@ -39,6 +39,12 @@ addWords({
   'shop.dtDone': '今日は買いました',
   'shop.dtOk': 'ガチャチケットを1枚買いました',
   'shop.xShort': 'XEVA が足りません',
+  'shop.ls': '育成素材',
+  'shop.lv0': '育成素材セット',
+  'shop.lv1': '育成素材 大セット',
+  'shop.lvN': 'ボトル <b>{n}本</b>入り',
+  'shop.lvNote': '今日 {n} / {m}セット</small><small>持っている数 {h}本',
+  'shop.lvOk': 'レベルアップボトルを {n}本 受け取りました',
   'shop.change': '両替',
   'shop.chT': 'XEVA をジェムに',
   'shop.chNote': '{r} XEVA → ジェム 1',
@@ -91,6 +97,7 @@ export async function mount(el, { params, go }) {
       <div class="sp-col">
         <section class="sp-orb" hidden></section>
         <section><h2 class="sp-h">${t('shop.day')}<small>DAILY</small></h2><div class="sp-it dt"></div></section>
+        <section><h2 class="sp-h">${t('shop.ls')}<small>TRAINING</small></h2><div class="sp-it lv" data-i="0"></div><div class="sp-it lv big" data-i="1"></div></section>
         <section><h2 class="sp-h">${t('shop.change')}<small>CHANGE</small></h2><div class="sp-it ch"></div></section>
       </div>
     </div></div>`;
@@ -135,6 +142,11 @@ export async function mount(el, { params, go }) {
     const dt = daily.dailyTicket();
     q('.sp-it.dt').innerHTML = `<img src="assets/ui/ticket-360.webp" alt=""><div><b>${t('shop.dt')}</b><small>${t('shop.dtNote')}</small><small>${t('shop.dtHave', { n: fmt(w.ticket) })}</small></div>
       <button type="button" class="x-btn ${dt.bought ? 'secondary' : 'primary'}" data-act="buy" ${dt.bought || w.xeva < dt.price ? 'disabled' : ''}>${dt.bought ? `${ico('check')}${t('shop.dtDone')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(dt.price) })}`}</button>`;
+    el.querySelectorAll('.sp-it.lv').forEach((e) => {   // ★ 2026-12-19 育成素材セット（レベルアップボトルのまとめ買い）
+      const i = +e.dataset.i, lv = daily.lvSet(i), end = lv.got >= lv.max;
+      e.innerHTML = `<span class="sp-bt"><img src="assets/ui/lvup-360.webp" alt=""><i>×${lv.n}</i></span><div><b>${t('shop.lv' + i)}</b><small class="c">${t('shop.lvN', { n: lv.n })}</small><small>${t('shop.lvNote', { n: lv.got, m: lv.max, h: fmt(w.lvup) })}</small></div>
+      <button type="button" class="x-btn ${end ? 'secondary' : 'primary'}" data-act="buyLv" data-i="${i}" ${end || w.xeva < lv.price ? 'disabled' : ''}>${end ? `${ico('check')}${t('shop.dtDone')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(lv.price) })}`}</button>`;
+    });
     const gems = Math.floor(w.xeva / wallet.RATE);
     q('.sp-it.ch').innerHTML = `<span class="sw"><i class="x-cur xeva"></i>${ico('next')}<i class="x-cur gem"></i></span><div><b>${t('shop.chT')}</b><small>${t('shop.chNote', { r: wallet.RATE })}</small><small>${gems ? t('shop.chMax', { n: fmt(gems) }) : t('shop.chNone', { n: fmt(wallet.RATE - w.xeva) })}</small></div>
       <button type="button" class="x-btn primary" data-act="wallet" ${gems ? '' : 'disabled'}>${t('shop.chGo')}</button>`;
@@ -216,6 +228,19 @@ export async function mount(el, { params, go }) {
           const im = q('.sp-it.dt img').getBoundingClientRect();
           import('../ui/earn.js').then((m) => m.earnFly({ ticket: 1 }, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});
         }
+      } finally { busy = false; paintSide(); }
+    },
+    async buyLv(b) {
+      if (busy || b.disabled) return;
+      busy = true;
+      b.disabled = true;
+      try {
+        const i = +b.dataset.i, n = daily.LV_SETS[i].n, r = await daily.buyLvSet(i);
+        if (r === 'ok') {
+          const im = q(`.sp-it.lv[data-i="${i}"] img`).getBoundingClientRect();
+          import('../ui/earn.js').then((m) => m.earnFly({ lvup: n }, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});
+        }
+        toast(r === 'ok' ? t('shop.lvOk', { n }) : r === 'done' ? t('shop.dtDone') : t('shop.xShort'));
       } finally { busy = false; paintSide(); }
     },
     /** 子を選んだ：大きな絵と、凸がどう変わるか・チケットの残りを見せて確かめる → 交換 → 登場の演出 */

@@ -8,7 +8,7 @@
 // ★ 起動のとき（boot.js）に読みこむ：同期の最初の読みこみより前にキーを登録しておかないと、新しい端末でクラウドの記録が入らない
 import * as store from './store.js';
 
-const DATA = { lex: 'lex', derby: 'derby', cadenza: 'cadenza' }; // アプリの id → 記録のキー
+const DATA = { lex: 'lex', derby: 'derby', cadenza: 'cadenza', burst: 'burst' }; // アプリの id → 記録のキー
 // ★ 2026-12-03 MagiLex の科目ごとの記録（化学＝lex のまま・物理＝lexPhy・2026-12-07 英語＝lexEng・2026-12-14 国語＝lexJpn・2026-12-16 地理＝lexGeo）。アプリは X2.appData.sub('phy') で使う
 // ★ 2026-12-16 国語は廃止（MagiLex の一覧から外した）。記録 lexJpn は消さずに残し、ミッション・実績・なかよし度の合計にも入れたまま（もう増えない）
 const SUB = { lex: { phy: 'lexPhy', eng: 'lexEng', jpn: 'lexJpn', geo: 'lexGeo' } };
@@ -21,6 +21,7 @@ store.define('lexJpn', { kind: 'lex', def: null });   // ★ 2026-12-14 国語�
 store.define('lexGeo', { kind: 'lex', def: null });   // ★ 2026-12-16 地理
 store.define('derby', { kind: 'derby', def: null });
 store.define('cadenza', { kind: 'cadenza', def: null });   // ★ 2026-12-15 MagiCadenza（Lv・星・星のごほうび・編成）
+store.define('burst', { kind: 'burst', def: null });   // ★ 2026-12-18 MagiBurst II（星・最短ターン・編成）
 
 export const keyOf = (appId, sub) => (sub ? (SUB[appId] && SUB[appId][sub]) || null : DATA[appId] || null);
 

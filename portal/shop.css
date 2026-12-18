@@ -68,6 +68,11 @@
   :root[data-theme="dark"] .sp-it.dt, :root[data-theme="dark"] .sp-it.or { background: var(--glass); }
   .sp-it > img { flex: none; width: 84px; height: auto; filter: drop-shadow(0 5px 8px rgba(90, 50, 160, .28)); }
   .sp-it.or > img { width: 62px; }
+  .sp-it.lv { background: linear-gradient(100deg, rgba(222, 240, 255, .96), rgba(232, 236, 255, .96)); }   /* ★ 2026-12-19 育成素材セット */
+  .sp-it.lv + .lv { margin-top: 10px; } .sp-it.lv.big { background: linear-gradient(100deg, rgba(255, 240, 208, .97), rgba(255, 226, 246, .97)); box-shadow: 0 0 0 2px rgba(255, 190, 80, .75), var(--shadow); }
+  .sp-bt { position: relative; flex: none; width: 84px; } .sp-bt img { display: block; width: 100%; height: auto; filter: drop-shadow(0 5px 8px rgba(90, 50, 160, .28)); } .sp-bt i { position: absolute; right: -4px; bottom: 0; padding: 1px 9px; border-radius: 99px; background: linear-gradient(180deg, #ff8ac4, #e0408a); color: #fff; font-style: normal; font-size: 14px; font-weight: 900; line-height: 1.5; box-shadow: 0 0 0 2px #fff; } .big .sp-bt i { background: linear-gradient(180deg, #ffb13a, #e8700c); }
+  .sp-it.lv > div > b { white-space: nowrap; } .sp-it small.c { font-size: 12.5px; color: var(--text-2, var(--text)); } .sp-it small.c b { display: inline; font-size: 14px; color: var(--accent); }
+  :root[data-theme="dark"] .sp-it.lv { background: var(--glass); }
   .sp-it > div { flex: 1; min-width: 0; }
   .sp-it b { display: block; font-size: 15px; font-weight: 900; line-height: 1.4; }
   .sp-it small { display: block; font-size: 11.5px; font-weight: 700; line-height: 1.5; color: var(--text-3); }
@@ -76,7 +81,7 @@
   .sp-it .sw { flex: none; width: 84px; display: flex; align-items: center; justify-content: center; gap: 3px; }
   .sp-it .sw .x-cur { width: 33px; height: 33px; }
   .sp-it .sw .x-i { width: 15px; height: 15px; color: var(--text-3); }
-  @media (max-width: 400px) { .sp-it { gap: 9px; padding: 12px; } .sp-it > img, .sp-it .sw { width: 70px; } .sp-it .sw .x-cur { width: 28px; height: 28px; } .sp-it .x-btn { padding: 0 11px; font-size: 12.5px; } }
+  @media (max-width: 400px) { .sp-it { gap: 9px; padding: 12px; } .sp-it > img, .sp-it .sw, .sp-bt { width: 70px; } .sp-it .sw .x-cur { width: 28px; height: 28px; } .sp-it .x-btn { padding: 0 11px; font-size: 12.5px; } .sp-it.lv > div > b { font-size: 14px; } }
 
   /* 交換の確かめ */
   .sp-cf { --c: var(--accent); display: flex; gap: 16px; align-items: stretch; padding: 6px 6px 4px; }

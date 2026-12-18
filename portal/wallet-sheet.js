@@ -41,6 +41,7 @@ export function balancesHTML() {
     <div><span><i class="x-cur xeva"></i>${t('cur.xeva')}</span><b>${fmt(w.xeva)}</b></div>
     <div><span><i class="x-cur gem"></i>${t('cur.gem')}</span><b>${fmt(w.gem)}</b></div>
     <div><span><i class="x-cur ticket"></i>チケット</span><b>${fmt(w.ticket)}</b></div>
+    <div><span><i class="x-cur lvup"></i>Lv ボトル</span><b>${fmt(w.lvup)}</b></div>
   </div>`;
 }
 

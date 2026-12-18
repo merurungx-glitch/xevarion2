@@ -20,7 +20,7 @@ addWords({
   'logbo.sub': 'ログインボーナス {n}日目',
 });
 
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp' };
+const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
 const label = (k, n) => (k === 'xeva' ? fmt(n) : k === 'gem' ? t('logbo.gem', { n }) : t('logbo.ticket', { n }));
 
 let autoDay = '';
@@ -39,7 +39,7 @@ export function openLogbo({ auto = false } = {}) {
   const tiles = daily.LOGBO.map((it, i) => {
     const [k, n] = Object.entries(it)[0];
     const st = i < s0.idx || (s0.claimed && i === s0.idx) ? 'got' : i === s0.idx ? 'now' : '';
-    return `<div class="lg-d ${st}${i === 6 ? ' d7' : ''}"><small>${t('logbo.day', { n: i + 1 })}</small><img class="${k}" src="${ICON[k]}" alt=""><b>${label(k, n)}</b></div>`;
+    return `<div class="lg-d ${st}${i === 6 ? ' d7' : ''}"><small>${t('logbo.day', { n: i + 1 })}</small><img class="${k}" src="${ICON[k]}" alt=""><b>${label(k, n)}</b>${it.lvup ? `<span class="lg-lv"><img src="${ICON.lvup}" alt="レベルアップボトル">×${it.lvup}</span>` : ''}</div>`;
   }).join('');
   const body = `<div class="lg">
       ${p ? `<div class="lg-p"><img src="${chara.art(p.id, 'face-96')}" alt=""><p>${esc(t('logbo.from', { name: p.name }))}</p></div>` : ''}

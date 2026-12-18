@@ -1,0 +1,802 @@
+// MagiBurst II — 戦いのしくみ（画面と音は持たない。状態 G はふつうの JSON にできる＝途中から続き・機械の試し打ち）
+//   Eng.create(ステージ, 編成) → G ／ Eng.shoot(G, 角度, フルバースト) ／ Eng.step(G, 秒) ／ Eng.predict(G, 角度)＝ねらいの線
+//   起きたことは G.ev に入る（draw.js・hud.js・sound.js が見る）。G.phase：intro → aim → (cut) → move → enemy → aim … → win／lose
+// ★ 運で決まることは入れない（同じ状態から同じ向きにはじけば、同じ結果になる）
+(function (MB) {
+  'use strict';
+  const W = 720, H = 960, L = 26, T = 26, R = 694, B = 934, BR = 40;   // 盤（px）・壁の内がわ・味方の半径
+  MB.BOARD = { W, H, L, T, R, B, BR };
+  // はじく速さ＝base＋spd×スピード。おそくなり方＝速さ×fr＋dec（毎秒）
+  // ★ 2026-12-18 ご指定「ふつうの子はおそく、ダッシュやスピードモード持ちは速くて、おそくならなさすぎる」→ ふつうの子を速く・1回で進む長さの差を 2.6倍から 1.4倍ほどに
+  const V = { base: 2250, spd: 7.5, fr: 0.3, dec: 440, max: 4000, stop: 80 };
+  const BUB = 0.62;          // 泡（Bubbly Gift）の中：おそくなり方が 0.62倍
+  const PIERCE = 1.5;        // PIERCE は通りぬける1回ごとに当たる → 1回を重く
+  const WARP_R = 34, MINE_R = 22, BALL_R = 26, RING_R = 170, LASER_W = 24, ORB_R = 22, BOX = 30, CORE = 0.46;   // BOX＝花の箱の半分・CORE＝内がわの弱点の位置（体の半径の何倍か）
+  MB.GEO = { WARP_R, MINE_R, BALL_R, RING_R, LASER_W, ORB_R, BOX, CORE };
+  const GUARD = 0.1;         // 守りのある敵に通るダメージ
+  const RUB = 0.988;         // 敵ではね返るたびに、少しだけおそくなる（すきまに入りっぱなしにならないように）
+  const CD = 0.04;           // 同じ敵に続けて当たるときの、いちばん短い間
+  const hyp = Math.hypot;
+  const has = (a, k) => a.ab.includes(k);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const Eng = MB.Engine = { V, VER: 3 };
+
+  const ev = (G, t, d) => { G.ev.push(Object.assign({ t }, d || {})); };
+  const stage = (G) => MB.STAGES[G.st];
+  const world = (G) => MB.WORLDS[stage(G).world];
+  const alive = (e) => e.hp > 0 && !e.late && !e.hid;
+  Eng.alive = alive;
+  /** この WAVE に、まだたおしていない敵がいるか（いまは消えている敵も数える） */
+  const remain = (G) => G.en.some((e) => e.hp > 0 && !e.late);
+
+  // ── 敵の形 ── r＝半分の大きさ・q＝角の丸み。まる（小さな敵）は q＝r、四角（ボスと石だたみの敵）は q＜r。式は同じ
+  /** 点から敵のふちまでの長さ（中にいるとマイナス） */
+  const sd = (e, x, y) => { const i = e.r - e.q, ax = Math.abs(x - e.x) - i, ay = Math.abs(y - e.y) - i; return hyp(Math.max(ax, 0), Math.max(ay, 0)) + Math.min(Math.max(ax, ay), 0) - e.q; };
+  /** その点での、外向きの向き */
+  const nrm = (e, x, y) => {
+    const i = e.r - e.q, dx = x - e.x, dy = y - e.y, ax = Math.abs(dx) - i, ay = Math.abs(dy) - i, sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+    if (ax <= 0 && ay <= 0) return ax > ay ? [sx, 0] : [0, sy];
+    const px = Math.max(ax, 0) * sx, py = Math.max(ay, 0) * sy, d = hyp(px, py) || 1;
+    return [px / d, py / d];
+  };
+  /** 向き (nx, ny) に見たときの、半分のはば */
+  const ext = (e, nx, ny) => (e.r - e.q) * (Math.abs(nx) + Math.abs(ny)) + e.q;
+  const isSq = (e) => e.q < e.r;
+  Eng.sd = sd;
+
+  // ── はじまり ──
+  Eng.create = function (stId, team) {
+    const al = team.map((m) => {
+      const c = MB.byId(m.id), s = MB.stats(m.id, m.lv, m.awk);
+      return { id: m.id, el: c.el, ty: c.type, lv: m.lv, hp: s.hp, atk: s.atk, spd: s.spd, ab: c.ab.slice(), x: 0, y: 0, fb: c.fb.turn, fbM: c.fb.turn, bar: 0, mines: 0, eth: 0, chg: 0, sm: 0 };
+    });
+    const hp = al.reduce((n, a) => n + a.hp, 0);
+    const G = {
+      v: Eng.VER, st: stId, wave: -1, phase: 'intro', t: 0, wait: 0, turn: 0, who: 0, hp, hpMax: hp, al, en: [], gim: {}, sh: null, fx: [], q: [], last: -1,
+      stat: { hurt: {}, by: al.map(() => 0), best: 0, heal: 0 }, ev: [],
+    };
+    placeAllies(G, null);
+    nextWave(G);
+    return G;
+  };
+  /** 保存する形（できごとは入れない） */
+  Eng.save = (G) => JSON.stringify(G, (k, v) => (k === 'ev' ? [] : v));
+  Eng.load = (j) => { const G = JSON.parse(j); G.ev = []; return G; };
+  Eng.clone = (G) => Eng.load(Eng.save(G));
+
+  function placeAllies(G, pos) {
+    const n = G.al.length;
+    const P = pos || [[130, 800], [283, 862], [437, 862], [590, 800]];
+    G.al.forEach((a, i) => { const p = P[i % P.length]; a.x = p[0]; a.y = p[1]; if (n < 3 && !pos) { a.x = 240 + i * 240; a.y = 840; } });
+  }
+
+  function nextWave(G) {
+    const st = stage(G);
+    G.wave++;
+    const w = st.waves[G.wave];
+    const rad = (d) => (d * Math.PI) / 180;
+    G.en = w.en.map((d) => {
+      const E = MB.ENEMY[d.k], s = MB.enemyStat(st, d);
+      return {
+        k: d.k, el: d.el, x: d.x, y: d.y, r: s.r, q: s.q, hp: s.hp, max: s.hp, atk: s.atk, boss: !!E.boss, race: E.race || '', grav: d.grav || 0,
+        w: d.w == null ? null : rad(d.w), wk: rad(d.wk || 0), core: !!d.core, late: !!d.late, ps: 0, psd: 0, in: false, cd: 0,
+        sh: d.shield ? 1 : 0, shM: typeof d.shield === 'number' ? d.shield : 0, shC: 0,   // 光の守り：sh＝いまある・shM＝割れてからもどるまでのターン（0＝もどらない）
+        tw: d.tw || 0,                                    // 双子の組の番号：同じショットで両方たおさないと、もどってくる
+        bt: d.bt == null ? -1 : d.bt, hid: d.bt === 1,    // 拍子：bt＝0・1 が1ターンごとに入れかわって出る
+        mv: d.mv || null, mi: 0,                          // 動く：[[x, y]…] を1ターンごとにまわる
+        at: (d.at || E.at).map(([k, n, c, p]) => ({ k, n, c, p })),
+      };
+    });
+    const g = w.gim || {};
+    G.gim = {
+      warps: (g.warps || []).map((p) => ({ x: p.x, y: p.y })),
+      dw: (g.dw || []).map((p) => ({ ...p })), slow: (g.slow || []).map((p) => ({ ...p })),
+      mines: (g.mines || []).map((p) => ({ x: p.x, y: p.y, on: true })),
+      blocks: (g.blocks || []).map((p) => ({ ...p })),
+      balls: (g.balls || []).map((p) => ({ ...p, on: true })),
+      boxes: (g.boxes || []).map((p) => ({ x: p.x, y: p.y, on: true })),   // 花の箱：当たると、はね返って消える
+      orbs: (g.orbs || []).map((p) => ({ x: p.x, y: p.y, on: true })),     // エーテル：拾って、守りのある敵に当てる
+      tint: (g.tint || []).map((p) => ({ ...p })),                          // 色の壁：c＝red（じかに当てる力）・blue（リンクスキル）
+      ice: (g.ice || []).map((p) => ({ ...p })),                            // 氷の壁：g＝0・1 が1ターンごとに入れかわって立つ
+      spin: !!g.spin,                                                       // ルーレット：色の壁が1ターンごとに、となりの壁へ移る
+    };
+    G.beat = 0;
+    G.al.forEach((a) => { a.eth = 0; });
+    G.last = -1;
+    if (w.al) placeAllies(G, w.al);
+    unstick(G);
+    const boss = G.en.some((e) => e.boss);
+    ev(G, 'wave', { n: G.wave + 1, max: st.waves.length, boss });
+    G.al.forEach((a, i) => {
+      if (has(a, 'barrier')) { const n = MB.num(MB.AB.barrier.num, a.lv); a.bar = Math.max(a.bar, n); ev(G, 'barrier', { i, n }); }
+      if (has(a, 'superms')) { a.mines = Math.max(a.mines, 4); ev(G, 'pick', { i, x: a.x, y: a.y, n: a.mines }); }
+      if (has(a, 'speedmode')) a.sm = 2;
+      if (w.fbFull) a.fb = 0;
+      if (boss && has(a, 'pray')) heal(G, i, MB.num(MB.AB.pray.num, a.lv), '治癒の祈り');
+    });
+    G.phase = 'intro';
+    G.wait = boss ? 2.0 : 1.05;
+  }
+
+  /** 重なりをほどく（味方が敵・ブロック・味方の上で止まったとき） */
+  function unstick(G) {
+    for (let it = 0; it < 24; it++) {
+      let moved = false;
+      G.al.forEach((a, i) => {
+        G.en.forEach((e) => {
+          if (!alive(e)) return;
+          const s = sd(e, a.x, a.y);
+          if (s < BR + 2) { const [nx, ny] = nrm(e, a.x, a.y); a.x += nx * (BR + 2 - s); a.y += ny * (BR + 2 - s); moved = true; }
+        });
+        solids(G).forEach((b) => {
+          const q = near(b, a.x, a.y), dx = a.x - q.x, dy = a.y - q.y, d = hyp(dx, dy);
+          if (d < BR) {
+            if (d > 0.01) { a.x = q.x + (dx / d) * (BR + 1); a.y = q.y + (dy / d) * (BR + 1); } else a.y = b.y + b.h + BR + 1;
+            moved = true;
+          }
+        });
+        G.al.forEach((c, j) => {
+          if (j <= i) return;
+          const dx = c.x - a.x, dy = c.y - a.y, d = hyp(dx, dy) || 0.01, m = BR * 1.9;
+          if (d < m) { const k = (m - d) / 2 + 0.5, ux = d < 0.02 ? 1 : dx / d, uy = d < 0.02 ? 0 : dy / d; a.x -= ux * k; a.y -= uy * k; c.x += ux * k; c.y += uy * k; moved = true; }
+        });
+        a.x = clamp(a.x, L + BR, R - BR);
+        a.y = clamp(a.y, T + BR, B - BR);
+      });
+      if (!moved) break;
+    }
+  }
+  const boxRect = (q) => ({ x: q.x - BOX, y: q.y - BOX, w: BOX * 2, h: BOX * 2, box: q });
+  /** はね返る箱（石のブロックと、まだある花の箱） */
+  const solids = (G) => G.gim.blocks.concat(G.gim.ice.filter((q) => q.g === G.beat % 2), G.gim.boxes.filter((q) => q.on).map(boxRect));
+  const near = (b, x, y) => ({ x: clamp(x, b.x, b.x + b.w), y: clamp(y, b.y, b.y + b.h) });
+
+  // ── 回復・ダメージ ──
+  function heal(G, i, n, why) {
+    const v = Math.min(n, G.hpMax - G.hp);
+    G.hp += v;
+    G.stat.heal += v;
+    ev(G, 'heal', { i, n, why, x: G.al[i].x, y: G.al[i].y });
+  }
+  /** 味方 i が受ける。kind＝内わけの名前（shot・doom・dw・mine…） */
+  function hurt(G, i, base, kind, el) {
+    const a = G.al[i];
+    let m = el ? MB.hurtMul(el, a.el) : 1;
+    if (has(a, 'allres')) m *= 0.75;
+    let d = Math.round(base * m);
+    if (d <= 0) return;
+    let g = 0;
+    if (a.bar > 0) { g = Math.min(a.bar, d); a.bar -= g; d -= g; }
+    G.hp = Math.max(0, G.hp - d);
+    G.stat.hurt[kind] = (G.stat.hurt[kind] || 0) + d;
+    ev(G, 'hurt', { i, n: d, g, kind, x: a.x, y: a.y });
+  }
+
+  const TINT = { red: [1.5, 1], blue: [1, 3] };
+  /** 敵 ei に当てる。kind＝direct（じか）・link・fb。p＝攻撃の何倍 */
+  function hitEnemy(G, o, ei, p, kind, weak, x, y, v) {
+    const a = G.al[o], e = G.en[ei], s = G.sh, w = world(G);
+    if (!e || !alive(e)) return 0;
+    const el = MB.elemMul(a.el, e.el);
+    let m = p * el;
+    if (e.sh) m *= GUARD;
+    const tm = s && s.tint ? (stage(G).tintM || TINT)[s.tint] : null;   // 色の壁：[じかに当てる力, リンクスキル]
+    if (kind === 'link') {
+      m *= w.link;
+      if (tm) m *= tm[1];
+      if (has(a, 'fsboost')) m *= 1.5;
+    } else {
+      const mine = o === G.who && s;
+      if (kind === 'direct') { m *= w.direct; if (mine && tm) m *= tm[0]; }
+      if (weak) m *= has(a, 'weakkiller') ? 3 : 2;
+      if (e.grav && has(a, 'gravkiller')) m *= 1.5;
+      if (G.last === ei && has(a, 'counterkiller')) m *= 1.5;
+      if (e.ps > 0 && has(a, 'poisonkiller')) m *= 1.5;
+      if (!e.boss && has(a, 'mobkiller')) m *= 1.5;
+      if (e.boss && has(a, 'bosskillerM')) m *= 2;
+      if (e.race === 'nether' && has(a, 'netherkillerM')) m *= 2;
+      if (e.hp >= e.max / 2 && has(a, 'vital')) m *= 1.5;
+      if (e.hp <= e.max / 2 && has(a, 'fatalkillerM')) m *= 2;
+      if (mine && s.first === ei && has(a, 'firstkiller')) m *= 1.5;
+      if (mine && has(a, 'combokillerM')) {
+        if (s.cId === ei) s.cN++; else { s.cId = ei; s.cN = 0; }
+        m *= 1 + Math.min(1, 0.25 * s.cN);
+      }
+      if (G.hp <= G.hpMax / 2 && has(a, 'sokojikara')) m *= 1.5;
+      if (G.hp >= G.hpMax / 2 && has(a, 'aura')) m *= 1.5;
+      if (has(a, 'superaw')) m *= 1 + 0.1 * G.gim.warps.length;
+      if (a.chg > 0) m *= 1.5;
+      if (mine) {
+        m *= s.mul;
+        if (s.dwB) m *= 1.3;
+        if (has(a, 'wallboostM')) m *= 1 + Math.min(1, 0.2 * s.walls);
+      }
+      if (kind === 'direct' && a.mines > 0) { a.mines--; m *= 1.5; ev(G, 'boom', { x, y }); }
+    }
+    const d = Math.max(1, Math.round(a.atk * m));
+    e.hp -= d;
+    G.stat.by[o] += d;
+    if (s) { s.dmg += d; s.hits++; }
+    ev(G, 'hit', { e: ei, o, n: d, weak: !!weak, kind, x, y, good: el > 1, bad: el < 1 || !!e.sh, gd: !!e.sh, v });
+    if (e.hp <= 0) { e.hp = 0; ev(G, 'ko', { e: ei, x: e.x, y: e.y, boss: e.boss }); }
+    return d;
+  }
+
+  // ── はじく ──
+  Eng.canFb = (G) => G.al[G.who].fb <= 0;
+  Eng.shoot = function (G, ang, useFb) {
+    if (G.phase !== 'aim') return false;
+    const a = G.al[G.who];
+    const fb = !!useFb && a.fb <= 0;
+    G.sh = { ang, fb, vx: 0, vy: 0, on: true, walls: 0, hits: 0, dmg: 0, tl: [], lk: [], first: -1, cId: -1, cN: 0, dr: 0, dwB: false, grU: false, slU: false, bub: false, mul: 1, tint: '', rays: 0, tc: false, t: 0, wz: -1, dwT: 0 };
+    G.en.forEach((e) => { e.in = false; e.cd = 0; });
+    if (fb) { a.fb = a.fbM; a.fbU = true; G.phase = 'cut'; G.wait = 1.0; ev(G, 'cut', { i: G.who }); } else launch(G);
+    return true;
+  };
+  /** その子の、いまのスピード（アビリティこみ） */
+  Eng.speedOf = function (G, i) {
+    const a = G.al[i];
+    let sp = a.spd;
+    if (has(a, 'dash')) sp *= 1.5;
+    if (has(a, 'speedmode') && a.sm > 0) sp *= 1.5;
+    if (has(a, 'aura') && G.hp >= G.hpMax / 2) sp *= 1.5;
+    if (has(a, 'superaw')) sp *= 1 + 0.1 * G.gim.warps.length;
+    return sp;
+  };
+  function launch(G) {
+    const a = G.al[G.who], s = G.sh;
+    let sp = Eng.speedOf(G, G.who);
+    if (s.fb && a.id === 'rion') sp *= 1.6;
+    const v = Math.min(V.max, V.base + V.spd * sp);
+    s.vx = Math.cos(s.ang) * v;
+    s.vy = Math.sin(s.ang) * v;
+    G.phase = 'move';
+    ev(G, 'launch', { i: G.who, fb: s.fb });
+    if (s.fb && FB[a.id].go) FB[a.id].go(G, G.who);
+  }
+
+  function boost(G, k) {
+    const s = G.sh, v = hyp(s.vx, s.vy) || 1, n = Math.min(V.max, v * k);
+    s.vx *= n / v; s.vy *= n / v;
+  }
+
+  /** 球が1コマ進む */
+  function moveBall(G, dt) {
+    const s = G.sh, b = G.al[G.who];
+    let v = hyp(s.vx, s.vy);
+    // 重力バリア
+    let inG = false;
+    G.en.forEach((e) => { if (e.grav && alive(e) && sd(e, b.x, b.y) < e.grav + BR * 0.4) inG = true; });
+    if (inG) {
+      if (has(b, 'sgrav')) { if (!s.grU) { s.grU = true; boost(G, 1.5); ev(G, 'up', { i: G.who, w: 'スピードアップ' }); } }
+      else if (!has(b, 'agrav')) { const k = Math.exp(-3.6 * dt); s.vx *= k; s.vy *= k; if (!s.gT || s.t - s.gT > 0.4) { s.gT = s.t; ev(G, 'grav', { x: b.x, y: b.y }); } }
+    }
+    v = hyp(s.vx, s.vy);
+    const n = Math.max(1, Math.ceil((v * dt) / 8));
+    for (let i = 0; i < n; i++) {
+      b.x += (s.vx * dt) / n;
+      b.y += (s.vy * dt) / n;
+      touch(G, dt / n);
+      if (!s.on) return;
+    }
+    v = hyp(s.vx, s.vy);
+    const nv = v - (v * V.fr + V.dec) * (s.bub ? BUB : 1) * dt;
+    if (nv <= V.stop) { s.vx = s.vy = 0; s.on = false; ev(G, 'stop', { i: G.who }); return; }
+    s.vx *= nv / v; s.vy *= nv / v;
+  }
+
+  function wallHit(G, side, pos, x, y) {
+    const s = G.sh, b = G.al[G.who];
+    s.walls++;
+    ev(G, 'wall', { s: side, x, y });
+    const on = (l) => l.some((q) => q.s === side && pos >= q.a && pos <= q.b);
+    if (on(G.gim.dw)) {
+      if (has(b, 'adw') || has(b, 'superadw')) {
+        if (has(b, 'superadw') && !s.dwB) { s.dwB = true; ev(G, 'up', { i: G.who, w: '攻撃 1.3倍' }); }
+        ev(G, 'guard', { x, y });
+      } else if (s.t - s.dwT > 0.08 || s.dwT === 0) { s.dwT = s.t || 0.001; ev(G, 'dw', { x, y }); hurt(G, G.who, stage(G).dw || stage(G).dmg * 1.2, 'dw'); }
+    }
+    if (on(G.gim.slow)) {
+      if (has(b, 'aslow') || has(b, 'superaslow')) {
+        if (has(b, 'superaslow') && !s.slU) { s.slU = true; boost(G, 1.5); ev(G, 'up', { i: G.who, w: 'スピードアップ' }); }
+        ev(G, 'guard', { x, y });
+      } else { s.vx *= 0.5; s.vy *= 0.5; ev(G, 'slow', { x, y }); }
+    }
+    const tn = G.gim.tint.find((q) => q.s === side && pos >= q.a && pos <= q.b);
+    if (tn && s.tint !== tn.c) { s.tint = tn.c; ev(G, 'tint', { i: G.who, c: tn.c, x, y }); }
+    ray(G);
+  }
+  /** 愛菜のフルバースト：壁や敵に当たるたびに光の矢 */
+  function ray(G) {
+    const s = G.sh, b = G.al[G.who];
+    if (!s.fb || b.id !== 'mana' || s.rays >= 16) return;
+    const t = nearest(G, b.x, b.y);
+    if (t < 0) return;
+    s.rays++;
+    const e = G.en[t];
+    G.fx.push({ k: 'arrow', x: b.x, y: b.y, e: t, v: 1500, own: G.who, p: 1.1, kind: 'fb', a: Math.atan2(e.y - b.y, e.x - b.x) });
+  }
+
+  /** 当たり（壁・ブロック・敵・味方・地雷・ワープ・風船） */
+  function touch(G, dt) {
+    const s = G.sh, b = G.al[G.who];
+    if (b.x < L + BR) { b.x = L + BR; s.vx = Math.abs(s.vx); wallHit(G, 'L', b.y, L, b.y); }
+    else if (b.x > R - BR) { b.x = R - BR; s.vx = -Math.abs(s.vx); wallHit(G, 'R', b.y, R, b.y); }
+    if (b.y < T + BR) { b.y = T + BR; s.vy = Math.abs(s.vy); wallHit(G, 'T', b.x, b.x, T); }
+    else if (b.y > B - BR) { b.y = B - BR; s.vy = -Math.abs(s.vy); wallHit(G, 'B', b.x, b.x, B); }
+
+    const pass = has(b, 'ablock');
+    if (!pass || G.gim.boxes.length) {
+      for (const q of pass ? G.gim.boxes.filter((z) => z.on).map(boxRect) : solids(G)) {
+        const p = near(q, b.x, b.y), dx = b.x - p.x, dy = b.y - p.y, d = hyp(dx, dy);
+        if (d >= BR) continue;
+        if (q.box) { q.box.on = false; ev(G, 'box', { x: q.box.x, y: q.box.y }); if (pass) continue; }
+        let nx, ny;
+        if (d > 0.01) { nx = dx / d; ny = dy / d; } else { nx = 0; ny = 1; }
+        b.x = p.x + nx * (BR + 0.1); b.y = p.y + ny * (BR + 0.1);
+        const dot = s.vx * nx + s.vy * ny;
+        if (dot < 0) { s.vx -= 2 * dot * nx; s.vy -= 2 * dot * ny; ev(G, 'block', { x: p.x, y: p.y }); ray(G); }
+      }
+    }
+
+    for (let i = 0; i < G.en.length; i++) {
+      const e = G.en[i];
+      if (!alive(e)) continue;
+      if (e.cd > 0) e.cd -= dt;
+      const d = sd(e, b.x, b.y);
+      if (d >= BR) { e.in = false; continue; }
+      const [nx, ny] = nrm(e, b.x, b.y);
+      if (b.ty === 'bounce') {
+        const px = b.x - nx * d, py = b.y - ny * d;   // ふれた所
+        b.x += nx * (BR + 0.1 - d); b.y += ny * (BR + 0.1 - d);
+        const dot = s.vx * nx + s.vy * ny;
+        if (dot < 0) { s.vx = (s.vx - 2 * dot * nx) * RUB; s.vy = (s.vy - 2 * dot * ny) * RUB; }
+        if (e.cd <= 0) { e.cd = CD; meet(G, i, weakAt(e, nx, ny, px, py), px, py); ray(G); }
+      } else if (!e.in) {
+        e.in = true;
+        // 通りぬける線が、弱点の近くを通るか
+        let wk = false;
+        if (e.w != null) {
+          const v = hyp(s.vx, s.vy) || 1, ux = s.vx / v, uy = s.vy / v;
+          const wr = e.r * (e.core ? CORE : 0.78);
+          const wx = e.x + Math.cos(e.w) * wr - b.x, wy = e.y + Math.sin(e.w) * wr - b.y;
+          wk = wx * ux + wy * uy > -10 && Math.abs(wx * uy - wy * ux) < BR * 0.95;
+        }
+        meet(G, i, wk, b.x - nx * BR * 0.6, b.y - ny * BR * 0.6);
+        s.vx *= 0.985; s.vy *= 0.985;
+        ray(G);
+      }
+    }
+
+    for (let j = 0; j < G.al.length; j++) {
+      if (j === G.who || s.tl.includes(j)) continue;
+      const c = G.al[j];
+      if (hyp(b.x - c.x, b.y - c.y) < BR * 2 - 6) ally(G, j);
+    }
+
+    for (const q of G.gim.mines) {
+      if (!q.on || hyp(b.x - q.x, b.y - q.y) > BR + MINE_R) continue;
+      q.on = false;
+      if (has(b, 'ms') || has(b, 'superms')) { b.mines++; ev(G, 'pick', { i: G.who, x: q.x, y: q.y, n: b.mines }); }
+      else { ev(G, 'mine', { x: q.x, y: q.y }); hurt(G, G.who, stage(G).mine || stage(G).dmg * 1.4, 'mine'); }
+    }
+    for (const q of G.gim.orbs) {
+      if (!q.on || hyp(b.x - q.x, b.y - q.y) > BR + ORB_R) continue;
+      q.on = false;
+      b.eth++;
+      ev(G, 'orb', { i: G.who, x: q.x, y: q.y });
+    }
+    for (const q of G.gim.balls) {
+      if (!q.on || hyp(b.x - q.x, b.y - q.y) > BR + BALL_R) continue;
+      q.on = false;
+      heal(G, G.who, q.n, '花の風船');
+    }
+    const wp = G.gim.warps;
+    if (wp.length > 1 && !has(b, 'aw') && !has(b, 'superaw')) {
+      if (s.wz >= 0 && hyp(b.x - wp[s.wz].x, b.y - wp[s.wz].y) > WARP_R + BR * 0.7) s.wz = -1;
+      for (let i = 0; i < wp.length; i++) {
+        if (i === s.wz || hyp(b.x - wp[i].x, b.y - wp[i].y) > WARP_R + BR * 0.2) continue;
+        const to = (i + 1) % wp.length;
+        ev(G, 'warp', { x: wp[i].x, y: wp[i].y, x2: wp[to].x, y2: wp[to].y });
+        b.x = wp[to].x; b.y = wp[to].y;
+        s.wz = to;
+        break;
+      }
+    }
+  }
+  /** はね返るとき：当たった所が弱点か（まる＝向きが ±34度・四角＝その辺のまんなか 6割ほど） */
+  const weakAt = (e, nx, ny, px, py) => {
+    if (e.w == null || e.core) return false;
+    const c = Math.cos(e.w), s = Math.sin(e.w), dot = nx * c + ny * s;
+    return isSq(e) ? dot > 0.7 && Math.abs((px - e.x) * s - (py - e.y) * c) < e.r * 0.62 : dot > 0.825;
+  };
+
+  /** 敵にじかに当たった */
+  function meet(G, ei, weak, x, y) {
+    const s = G.sh, b = G.al[G.who], e = G.en[ei];
+    if (s.first < 0) s.first = ei;
+    if (has(b, 'drain') && s.dr < 10) { s.dr++; heal(G, G.who, MB.num(MB.AB.drain.num, b.lv), ''); }
+    if (e.sh && b.eth > 0) { b.eth--; e.sh = 0; e.shC = e.shM; ev(G, 'break', { e: ei, x: e.x, y: e.y }); }
+    hitEnemy(G, G.who, ei, b.ty === 'pierce' ? PIERCE : 1, 'direct', weak, x, y);
+    if (has(b, 'darkmatch') && alive(e)) { if (e.ps <= 0) ev(G, 'poison', { e: ei, x: e.x, y: e.y, on: true }); e.ps = 2; e.psd = Math.round(b.atk * 0.6); }
+    if (s.fb && !s.tc) { s.tc = true; const f = FB[b.id]; if (f.touch) f.touch(G, G.who, ei, weak, x, y); }
+  }
+
+  /** 味方にふれた */
+  function ally(G, j) {
+    const s = G.sh, b = G.al[G.who], c = G.al[j];
+    s.tl.push(j);
+    if (has(b, 'ssboost') && c.fb > 0) { c.fb--; ev(G, 'fbup', { i: j, n: 1 }); }
+    if (s.tl.length === 3) {
+      if (has(b, 'atkcharge')) { c.chg = 1; ev(G, 'up', { i: j, w: '攻撃 1.5倍' }); }
+      if (has(b, 'sscharge') && c.fb > 0) { c.fb = Math.max(0, c.fb - 2); ev(G, 'fbup', { i: j, n: 2 }); }
+    }
+    link(G, j, 1);
+  }
+  /** 味方 j のリンクスキル（1回のショットで1人1回） */
+  function link(G, j, m) {
+    const s = G.sh;
+    if (s.lk.includes(j)) return;
+    s.lk.push(j);
+    ev(G, 'link', { i: j, x: G.al[j].x, y: G.al[j].y, m });
+    LINK[G.al[j].id](G, j, m);
+  }
+
+  // ── ねらう相手 ──
+  function living(G) { const o = []; G.en.forEach((e, i) => { if (alive(e)) o.push(i); }); return o; }
+  function nearest(G, x, y) {
+    let k = -1, m = 1e9;
+    G.en.forEach((e, i) => { if (!alive(e)) return; const d = sd(e, x, y); if (d < m) { m = d; k = i; } });
+    return k;
+  }
+  const byDist = (G, x, y) => living(G).sort((a, b) => hyp(G.en[a].x - x, G.en[a].y - y) - hyp(G.en[b].x - x, G.en[b].y - y));
+  /** 点 (x,y) から角度 a にのばして、壁に当たるまでの長さ */
+  function toWall(x, y, a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    let m = 1e9;
+    if (c > 1e-6) m = Math.min(m, (R - x) / c); if (c < -1e-6) m = Math.min(m, (L - x) / c);
+    if (s > 1e-6) m = Math.min(m, (B - y) / s); if (s < -1e-6) m = Math.min(m, (T - y) / s);
+    return Math.max(0, m);
+  }
+  Eng.toWall = toWall;
+  /** まっすぐな光：線の上の敵ぜんぶに1回 */
+  function beam(G, o, x, y, a, len, wd, p, kind, v) {
+    const c = Math.cos(a), s = Math.sin(a);
+    G.fx.push({ k: 'beam', x, y, a, len, wd, t: 0, d: 0.34, own: o, v });
+    ev(G, 'beam', { x, y, a, len, wd, o, v });
+    G.en.forEach((e, i) => {
+      if (!alive(e)) return;
+      const dx = e.x - x, dy = e.y - y, f = dx * c + dy * s;
+      if (f < -e.r || f > len + e.r || Math.abs(dx * s - dy * c) > ext(e, -s, c) + wd / 2) return;
+      hitEnemy(G, o, i, p, kind, false, e.x, e.y, v);
+    });
+  }
+  /** おくれて当たる1発 */
+  const strike = (G, o, e, d, p, kind, v, weak, ox, oy) => { G.fx.push({ k: 'strike', e, d, t: 0, own: o, p, kind, v, weak: !!weak, ox: ox || 0, oy: oy || 0 }); };
+
+  // ── リンクスキル ──（m＝強さ。柚葉の爆発につられたときは 0.5）
+  const LINK = {
+    miduki(G, j, m) {
+      const c = G.al[j];
+      for (let i = 0; i < 8; i++) G.fx.push({ k: 'home', x: c.x, y: c.y, a: (i / 8) * Math.PI * 2 - Math.PI / 2, v: 620, t: 0, own: j, p: 0.34 * m, kind: 'link', n: i });
+    },
+    yuzuha(G, j, m) {
+      const c = G.al[j], r = 210;
+      G.fx.push({ k: 'ring', x: c.x, y: c.y, r: 20, rv: 1300, max: r, hit: [], own: j, p: 1.5 * m, kind: 'link', v: 'flame' });
+      G.al.forEach((q, i) => { if (i !== j && i !== G.who && hyp(q.x - c.x, q.y - c.y) < r + BR) link(G, i, m * 0.5); });
+    },
+    minase(G, j, m) {
+      heal(G, j, Math.round(MB.num(MB.byId('minase').link.num, G.al[j].lv) * m), '');
+      ev(G, 'bubble', { i: j, x: G.al[j].x, y: G.al[j].y });
+    },
+    sui(G, j, m) {
+      const c = G.al[j], l = living(G).sort((a, b) => G.en[b].hp - G.en[a].hp);
+      if (!l.length) return;
+      const e = G.en[l[0]], a = Math.atan2(e.y - c.y, e.x - c.x);
+      beam(G, j, c.x, c.y, a, toWall(c.x, c.y, a), 34, 2.1 * m, 'link', 'void');
+    },
+    mana(G, j, m) {
+      const c = G.al[j];
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.2; G.fx.push({ k: 'shard', x: c.x, y: c.y, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, bn: 1, hit: [], t: 0, own: j, p: 0.45 * m, kind: 'link' }); }
+    },
+    sana(G, j, m) {
+      const n = Math.round(MB.num(MB.byId('sana').link.num, G.al[j].lv) * m);
+      [j, G.who].forEach((i) => { G.al[i].bar += n; ev(G, 'barrier', { i, n }); });
+    },
+    yuduki(G, j, m) {
+      const c = G.al[j];
+      byDist(G, c.x, c.y).slice(0, 3).forEach((i, n) => {
+        const e = G.en[i], a = Math.atan2(e.y - c.y, e.x - c.x);
+        G.fx.push({ k: 'blade', x: c.x, y: c.y, a, v: 1250, len: toWall(c.x, c.y, a), go: 0, hit: [], w: n * 0.06, own: j, p: 0.85 * m, kind: 'link' });
+      });
+    },
+    rion(G, j, m) {
+      const c = G.al[j];
+      G.fx.push({ k: 'ring', x: c.x, y: c.y, r: 20, rv: 900, max: 330, hit: [], own: j, p: 1.0 * m, kind: 'link', v: 'wind' });
+      if (G.sh.on) boost(G, 1.15);
+    },
+    'miduki-xmas'(G, j, m) { living(G).forEach((i, n) => strike(G, j, i, 0.25 + n * 0.07, 0.95 * m, 'link', 'snow')); },
+    'mana-xmas'(G, j, m) {
+      const c = G.al[j];
+      for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; beam(G, j, c.x, c.y, a, toWall(c.x, c.y, a), 56, 1.15 * m, 'link', 'candle'); }
+    },
+    'yuduki-xmas'(G, j, m) {   // ★ 12-18 ご指定「限定の子1人にバブリーギフト」：ふれた味方が、とまるまで減速しにくい
+      const c = G.al[j];
+      if (G.sh.on) { G.sh.bub = true; ev(G, 'bubbly', { i: G.who, x: c.x, y: c.y }); }
+      for (let i = 0; i < 6; i++) beam(G, j, c.x, c.y, (i * Math.PI) / 3 - Math.PI / 2, Math.min(430, toWall(c.x, c.y, (i * Math.PI) / 3 - Math.PI / 2)), 26, 0.5 * m, 'link', 'ice');
+    },
+  };
+
+  // ── フルバースト ── go＝はじいたとき・touch＝最初に敵に当たったとき
+  const FB = {
+    miduki: {
+      touch(G, o, ei, weak) {
+        const e = G.en[ei];
+        G.fx.push({ k: 'tree', x: e.x, y: e.y, t: 0, d: 1.1 });
+        strike(G, o, ei, 0.45, 10, 'fb', 'tree', weak);
+        G.en.forEach((q, i) => { if (i !== ei && alive(q) && sd(q, e.x, e.y) < 260) strike(G, o, i, 0.5, 4, 'fb', 'tree'); });
+        heal(G, o, MB.num(MB.byId('miduki').fb.num, G.al[o].lv), 'Great Yggdrasil');
+      },
+    },
+    yuzuha: { touch(G, o, ei, weak) { for (let i = 0; i < 12; i++) strike(G, o, ei, 0.08 + i * 0.075, 0.8, 'fb', 'flame', weak, Math.cos(i * 2.4) * 34, Math.sin(i * 2.4) * 34); strike(G, o, ei, 1.15, 3.6, 'fb', 'flameBig', weak); } },
+    minase: { go(G, o) { heal(G, o, MB.num(MB.byId('minase').fb.num, G.al[o].lv), 'Healing Tide'); G.fx.push({ k: 'sea', t: 0, d: 0.9 }); living(G).forEach((i) => strike(G, o, i, 0.15 + (G.en[i].y / H) * 0.4, 4.5, 'fb', 'wave')); } },
+    sui: { go(G, o) { const b = G.al[o], a = G.sh.ang; G.sh.mul = 1.5; beam(G, o, b.x, b.y, a, toWall(b.x, b.y, a), 110, 8, 'fb', 'voidBig'); } },
+    mana: { go(G) { G.sh.rays = 0; } },
+    sana: { go(G) { G.sh.mul = 1.5; G.en.forEach((e) => { if (alive(e)) e.at.forEach((q) => { q.c += 2; }); }); ev(G, 'delay', {}); } },
+    yuduki: { touch(G, o, ei, weak) { for (let i = 0; i < 14; i++) strike(G, o, ei, 0.06 + i * 0.065, 0.62, 'fb', 'blade', weak, Math.cos(i * 1.3) * 40, Math.sin(i * 1.3) * 40); } },
+    rion: { go(G) { G.sh.mul = 2; } },
+    'miduki-xmas': { touch(G, o) { const l = living(G).sort((a, b) => (G.en[b].boss ? 1 : 0) - (G.en[a].boss ? 1 : 0)); for (let i = 0; i < 12; i++) strike(G, o, l[i % l.length], 0.2 + i * 0.09, 0.85, 'fb', 'meteor', false, (i % 3 - 1) * 26, ((i >> 1) % 3 - 1) * 22); } },
+    'mana-xmas': { touch(G, o, ei, weak, x, y) { for (let k = 0; k < 3; k++) { G.fx.push({ k: 'bell', x, y, w: k * 0.34, t: 0, d: 0.5 }); living(G).forEach((i) => strike(G, o, i, 0.2 + k * 0.34, 2.8, 'fb', 'bell')); } } },
+    'yuduki-xmas': { go(G, o) { const n = MB.num(MB.byId('yuduki-xmas').fb.num, G.al[o].lv); G.al.forEach((a, i) => { a.bar += n; ev(G, 'barrier', { i, n }); }); G.fx.push({ k: 'storm', t: 0, d: 1.0 }); living(G).forEach((i, k) => strike(G, o, i, 0.25 + k * 0.06, 4.2, 'fb', 'ice')); } },
+  };
+
+  // ── 飛んでいるもの ──
+  function moveFx(G, dt) {
+    for (const f of G.fx) {
+      if (f.w > 0) { f.w -= dt; continue; }
+      if (f.k === 'home') {
+        f.t += dt;
+        const k = nearest(G, f.x, f.y);
+        if (k < 0 || f.t > 3) { f.end = true; continue; }
+        const e = G.en[k], want = Math.atan2(e.y - f.y, e.x - f.x);
+        let da = Math.atan2(Math.sin(want - f.a), Math.cos(want - f.a));
+        const turn = (3 + f.t * 16) * dt;
+        f.a += clamp(da, -turn, turn);
+        const v = f.v + f.t * 900;
+        f.x += Math.cos(f.a) * v * dt; f.y += Math.sin(f.a) * v * dt;
+        if (sd(e, f.x, f.y) < 8) { hitEnemy(G, f.own, k, f.p, f.kind, false, f.x, f.y, 'leaf'); f.end = true; }
+      } else if (f.k === 'arrow') {
+        const e = G.en[f.e];
+        if (!e || !alive(e)) { const k = nearest(G, f.x, f.y); if (k < 0) { f.end = true; continue; } f.e = k; continue; }
+        f.a = Math.atan2(e.y - f.y, e.x - f.x);
+        f.x += Math.cos(f.a) * f.v * dt; f.y += Math.sin(f.a) * f.v * dt;
+        if (sd(e, f.x, f.y) < 10) { hitEnemy(G, f.own, f.e, f.p, f.kind, false, f.x, f.y, 'light'); f.end = true; }
+      } else if (f.k === 'shard') {
+        f.t += dt;
+        f.x += f.vx * dt; f.y += f.vy * dt;
+        let bn = false;
+        if (f.x < L || f.x > R) { f.vx *= -1; f.x = clamp(f.x, L, R); bn = true; }
+        if (f.y < T || f.y > B) { f.vy *= -1; f.y = clamp(f.y, T, B); bn = true; }
+        if (bn) { if (f.bn-- <= 0) { f.end = true; continue; } f.hit = []; }
+        G.en.forEach((e, i) => { if (f.end || !alive(e) || f.hit.includes(i) || sd(e, f.x, f.y) > 10) return; f.hit.push(i); hitEnemy(G, f.own, i, f.p, f.kind, false, f.x, f.y, 'star'); });
+        if (f.t > 2.4) f.end = true;
+      } else if (f.k === 'ring') {
+        f.r += f.rv * dt;
+        G.en.forEach((e, i) => { if (!alive(e) || f.hit.includes(i) || sd(e, f.x, f.y) > f.r) return; f.hit.push(i); hitEnemy(G, f.own, i, f.p, f.kind, false, e.x, e.y, f.v); });
+        if (f.r >= f.max) f.end = true;
+      } else if (f.k === 'blade') {
+        const d = f.v * dt;
+        f.x += Math.cos(f.a) * d; f.y += Math.sin(f.a) * d; f.go += d;
+        G.en.forEach((e, i) => { if (!alive(e) || f.hit.includes(i) || sd(e, f.x, f.y) > 16) return; f.hit.push(i); hitEnemy(G, f.own, i, f.p, f.kind, false, f.x, f.y, 'blade'); });
+        if (f.go >= f.len) f.end = true;
+      } else if (f.k === 'strike') {
+        f.t += dt;
+        if (f.t < f.d) continue;
+        let k = f.e;
+        if (!G.en[k] || !alive(G.en[k])) k = nearest(G, G.en[k] ? G.en[k].x : 360, G.en[k] ? G.en[k].y : 300);
+        if (k >= 0) { const e = G.en[k]; hitEnemy(G, f.own, k, f.p, f.kind, f.weak && k === f.e, e.x + f.ox, e.y + f.oy, f.v); }
+        f.end = true;
+      } else { // 見せるだけ（beam・tree・sea・bell・storm）
+        f.t += dt;
+        if (f.t >= f.d) f.end = true;
+      }
+    }
+    if (G.fx.some((f) => f.end)) G.fx = G.fx.filter((f) => !f.end);
+  }
+
+  // ── ショットの終わり → 敵の番 ──
+  function endShot(G) {
+    const s = G.sh, i = G.who, a = G.al[i];
+    if (a.chg > 0) a.chg--;
+    if (a.sm > 0) a.sm--;
+    if (has(a, 'regen') && G.hp > 0) heal(G, i, MB.num(MB.AB.regen.num, a.lv), 'リジェネ');
+    G.al.forEach((c, j) => {
+      if (c.fbU) { c.fbU = false; return; }
+      if (c.fb > 0) { c.fb--; if (c.fb === 0) ev(G, 'fbready', { i: j }); }
+    });
+    G.turn++;
+    if (s.dmg > G.stat.best) G.stat.best = s.dmg;
+    ev(G, 'shotend', { hits: s.hits, dmg: s.dmg, i });
+    unstick(G);
+    if (G.hp <= 0) return lose(G);
+    if (waveDone(G)) return;
+    G.q = [];
+    G.en.forEach((e, k) => {
+      if (!alive(e)) return;   // 消えているあいだは、数字もへらない
+      e.at.forEach((q) => { q.c--; if (q.c <= 0) { G.q.push({ e: k, k: q.k, p: q.p, t: 0, f: false }); q.c = q.n; } });
+    });
+    G.phase = 'enemy';
+    G.wait = G.q.length ? 0.25 : 0.12;
+  }
+  /** 敵がいなくなったか（あとから降りてくる敵がいれば、降ろす） */
+  function waveDone(G) {
+    if (remain(G)) return false;
+    const late = G.en.filter((e) => e.late);
+    if (late.length) {
+      late.forEach((e) => { e.late = false; });
+      unstick(G);
+      ev(G, 'descend', { boss: late.some((e) => e.boss) });
+      G.phase = 'pause';
+      G.wait = 2.0;
+      return true;
+    }
+    if (G.wave >= stage(G).waves.length - 1) { G.phase = 'win'; ev(G, 'win', {}); return true; }
+    ev(G, 'clear', { n: G.wave + 1 });
+    G.phase = 'next';
+    G.wait = 0.9;
+    return true;
+  }
+  function lose(G) { G.phase = 'lose'; ev(G, 'lose', {}); }
+
+  /** 光の線の上の味方（近い順） */
+  function onLine(G, x, y, a, wd) {
+    const c = Math.cos(a), s = Math.sin(a), o = [];
+    G.al.forEach((q, i) => { const dx = q.x - x, dy = q.y - y, f = dx * c + dy * s; if (f > 0 && Math.abs(dx * s - dy * c) < BR * 0.8 + wd) o.push([f, i]); });
+    return o.sort((p, q) => p[0] - q[0]);
+  }
+  const nearAlly = (G, e) => { let k = 0, m = 1e9; G.al.forEach((a, i) => { const d = hyp(a.x - e.x, a.y - e.y); if (d < m) { m = d; k = i; } }); return k; };
+  /** 敵 ei のつぎのこうげき k が、どこに当たるか（予告の絵にも使う） */
+  Eng.aimOf = function (G, ei, k) {
+    const e = G.en[ei];
+    if (k === 'laser') { const a = G.al[nearAlly(G, e)], t = Math.atan2(a.y - e.y, a.x - e.x); return { dirs: [t] }; }
+    if (k === 'cross') return { dirs: [0, Math.PI / 2, Math.PI, -Math.PI / 2] };
+    if (k === 'ring') return { r: e.r + RING_R };
+    if (k === 'shot') return { i: nearAlly(G, e) };
+    if (k === 'call') return { none: true };
+    return {};
+  };
+  function enemyAct(G, q) {
+    const e = G.en[q.e], base = e.atk * q.p, aim = Eng.aimOf(G, q.e, q.k);
+    G.last = q.e;
+    const d = { e: q.e, k: q.k, x: e.x, y: e.y, el: e.el };
+    if (q.k === 'shot') { d.i = aim.i; ev(G, 'eatk', d); hurt(G, aim.i, base, q.k, e.el); }
+    else if (q.k === 'call') { // 仲間を呼ぶ：この WAVE でたおした小さな敵が、HP 6割でもどる
+      const l = [];
+      G.en.forEach((m, i) => { if (m.boss || m.late || m.hp > 0 || m.tw) return; m.hp = Math.round(m.max * 0.6); m.ps = 0; m.at.forEach((z) => { z.c = z.n; }); l.push(i); });
+      ev(G, 'eatk', d); ev(G, 'call', { l }); unstick(G);
+    } else if (q.k === 'blow') { // 吹きとばし：みんなダメージを受けて、下まで飛ばされる
+      ev(G, 'eatk', d); G.al.forEach((a, i) => { hurt(G, i, base, q.k, e.el); a.y = B - BR; }); unstick(G);
+    } else if (q.k === 'end') { // 終の一撃：受けると負け
+      ev(G, 'eatk', d); G.stat.hurt.end = (G.stat.hurt.end || 0) + G.hp; G.hp = 0; G.al.forEach((a, i) => ev(G, 'hurt', { i, n: a.hp, g: 0, kind: 'end', x: a.x, y: a.y }));
+    } else if (q.k === 'spread' || q.k === 'doom') { ev(G, 'eatk', d); G.al.forEach((a, i) => hurt(G, i, base, q.k, e.el)); }
+    else if (q.k === 'ring') { d.r = aim.r; ev(G, 'eatk', d); G.al.forEach((a, i) => { if (sd(e, a.x, a.y) < RING_R + BR * 0.5) hurt(G, i, base, q.k, e.el); }); }
+    else {
+      d.ln = aim.dirs.map((t) => {
+        const l = onLine(G, e.x, e.y, t, LASER_W);
+        let len = toWall(e.x, e.y, t);
+        for (const [f, i] of l) {
+          if (has(G.al[i], 'laserstop')) { len = f; heal(G, i, MB.num(MB.AB.laserstop.num, G.al[i].lv), '超レーザーストップ'); break; }
+          hurt(G, i, base, q.k, e.el);
+        }
+        return [t, len];
+      });
+      ev(G, 'eatk', d);
+    }
+  }
+  function enemyStep(G, dt) {
+    if (G.q.length) {
+      const q = G.q[0], e = G.en[q.e];
+      if (!alive(e)) { G.q.shift(); return; }
+      if (!q.c) { q.c = true; ev(G, 'charge', { e: q.e, k: q.k }); }
+      q.t += dt;
+      const big = q.k === 'doom' || q.k === 'end' || q.k === 'blow', lead = big ? 0.75 : 0.34;
+      if (!q.f && q.t >= lead) { q.f = true; enemyAct(G, q); }
+      if (q.t >= lead + (big ? 0.75 : 0.4)) { G.q.shift(); if (G.hp <= 0) lose(G); }
+      return;
+    }
+    // 毒
+    let tick = false;
+    G.en.forEach((e, i) => {
+      if (e.ps > 0 && alive(e)) { e.ps--; const d = Math.min(e.hp, Math.max(1, Math.round(e.psd * (e.sh ? GUARD : 1)))); e.hp -= d; tick = true; ev(G, 'ptick', { e: i, n: d, x: e.x, y: e.y }); if (e.hp <= 0) ev(G, 'ko', { e: i, x: e.x, y: e.y, boss: e.boss }); }
+    });
+    // 弱点がまわる
+    G.en.forEach((e) => { if (e.w != null && e.wk) e.w = Math.atan2(Math.sin(e.w + e.wk), Math.cos(e.w + e.wk)); });
+    if (waveDone(G)) return;
+    // 双子：片方だけたおしたら、もう片方がいるかぎり、もどってくる
+    let wt = 0;
+    G.en.forEach((e, i) => {
+      if (!e.tw || e.hp > 0 || e.late || !G.en.some((m) => m.tw === e.tw && m.hp > 0)) return;
+      e.hp = Math.round(e.max * (stage(G).back || 0.5)); e.ps = 0; e.at.forEach((z) => { z.c = Math.max(1, z.n); });
+      ev(G, 'back', { e: i, x: e.x, y: e.y }); wt = 0.7;
+    });
+    // 盤がかわる：拍子・動く敵・氷の壁・ルーレット
+    G.beat++;
+    let ch = false;
+    G.en.forEach((e, i) => {
+      if (e.hp <= 0 || e.late) return;
+      if (e.bt >= 0) { e.hid = G.beat % 2 !== e.bt; ch = true; }
+      if (e.mv) { e.mi = (e.mi + 1) % e.mv.length; e.x = e.mv[e.mi][0]; e.y = e.mv[e.mi][1]; ch = true; ev(G, 'shift', { e: i, x: e.x, y: e.y }); }
+    });
+    if (G.gim.ice.length) ch = true;
+    if (G.gim.spin) { G.gim.tint.forEach((q) => { q.s = { L: 'T', T: 'R', R: 'B', B: 'L' }[q.s]; }); ch = true; }
+    if (ch || wt) { unstick(G); ev(G, 'beat', { n: G.beat }); wt = Math.max(wt, 0.45); }
+    // 守りがもどる・エーテルは毎ターン元の場所に出る・地雷は2ターンに1つ、しきなおす（味方のいる所には出ない）
+    const clear = (p, r) => G.al.every((a) => hyp(a.x - p.x, a.y - p.y) > BR + r + 4);
+    G.en.forEach((e, i) => { if (alive(e) && !e.sh && e.shC > 0 && --e.shC === 0) { e.sh = 1; ev(G, 'guardup', { e: i, x: e.x, y: e.y }); } });
+    G.gim.orbs.forEach((p) => { if (!p.on && clear(p, ORB_R)) p.on = true; });
+    if (G.turn % 2 === 0) { const p = G.gim.mines.find((q) => !q.on && clear(q, MINE_R)); if (p) { p.on = true; ev(G, 'lay', { x: p.x, y: p.y }); } }
+    G.phase = 'pause';
+    G.wait = Math.max(wt, tick ? 0.35 : 0.06);
+  }
+
+  function turnTo(G) {
+    G.who = (G.who + 1) % G.al.length;
+    G.phase = 'aim';
+    ev(G, 'turn', { i: G.who });
+  }
+
+  /** 時間を進める */
+  Eng.step = function (G, dt) {
+    G.t += dt;
+    if (G.phase === 'aim' || G.phase === 'win' || G.phase === 'lose') return;
+    if (G.phase === 'move') {
+      G.sh.t += dt;
+      if (G.sh.on) {
+        moveBall(G, dt);
+        if (G.sh.t > 14) G.sh.on = false;   // 念のため
+        if (!remain(G) && !G.fx.length && G.sh.t > 0.4) boost(G, 1 - 2.2 * dt);   // 敵がいなくなったら早めに止まる
+      }
+      moveFx(G, dt);
+      if (!G.sh.on && !G.fx.length) endShot(G);
+      return;
+    }
+    if (G.wait > 0) { G.wait -= dt; return; }
+    if (G.phase === 'intro') { if (G.turn === 0 && G.wave === 0) { G.phase = 'aim'; ev(G, 'turn', { i: G.who }); } else turnTo(G); }
+    else if (G.phase === 'cut') launch(G);
+    else if (G.phase === 'enemy') enemyStep(G, dt);
+    else if (G.phase === 'next') nextWave(G);
+    else if (G.phase === 'pause') turnTo(G);
+  };
+
+  /** ねらいの線：1回目のはね返りまで → { x, y, x1, y1（当たる所の中心）, x2, y2（はね返った先）, hit:'wall'|'enemy'|'block'|'warp'|'' } */
+  Eng.predict = function (G, ang) {
+    const b = G.al[G.who];
+    let x = b.x, y = b.y, vx = Math.cos(ang), vy = Math.sin(ang);
+    const o = { x, y, hit: '' };
+    const sol = solids(G), warpOn = G.gim.warps.length > 1 && !has(b, 'aw') && !has(b, 'superaw');
+    for (let n = 0; n < 400; n++) {
+      x += vx * 4; y += vy * 4;
+      let nx = 0, ny = 0;
+      if (x < L + BR) { x = L + BR; nx = 1; } else if (x > R - BR) { x = R - BR; nx = -1; }
+      if (y < T + BR) { y = T + BR; ny = 1; } else if (y > B - BR) { y = B - BR; ny = -1; }
+      if (nx || ny) { o.hit = 'wall'; if (nx) vx = Math.abs(vx) * nx; if (ny) vy = Math.abs(vy) * ny; break; }
+      if (!has(b, 'ablock')) {
+        for (const q of sol) {
+          const p = near(q, x, y), dx = x - p.x, dy = y - p.y, d = hyp(dx, dy);
+          if (d < BR) { nx = d > 0.01 ? dx / d : 0; ny = d > 0.01 ? dy / d : 1; o.hit = 'block'; break; }
+        }
+      }
+      if (!o.hit && b.ty === 'bounce') {
+        for (const e of G.en) { if (!alive(e)) continue; if (sd(e, x, y) < BR) { [nx, ny] = nrm(e, x, y); o.hit = 'enemy'; break; } }
+      }
+      if (o.hit) { const dot = vx * nx + vy * ny; if (dot < 0) { vx -= 2 * dot * nx; vy -= 2 * dot * ny; } break; }
+      if (warpOn && G.gim.warps.some((w) => hyp(x - w.x, y - w.y) < WARP_R + BR * 0.2)) { o.hit = 'warp'; break; }
+    }
+    o.x1 = x; o.y1 = y;
+    if (o.hit && o.hit !== 'warp') {
+      const len = Math.min(230, toWall(x, y, Math.atan2(vy, vx)));
+      o.x2 = clamp(x + vx * len, L + BR, R - BR); o.y2 = clamp(y + vy * len, T + BR, B - BR);
+    }
+    return o;
+  };
+})(window.MB);

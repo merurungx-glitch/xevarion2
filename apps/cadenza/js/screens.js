@@ -40,12 +40,14 @@
     clearTimeout(toastT);
     toastT = setTimeout(() => t.classList.remove('on'), 2000);
   };
+  // ★ 12-18 ご指定「1凸は左下・2凸は左下をあけて斜め」：L 字の凸でどれが光るか（0＝左下・1＝右下・2＝左上。portal/chara.js の diaOn と同じ決まり）
+  const diaOn = (n, i) => (n === 2 ? i > 0 : i < n);
   const dias = (n) => `<span class="dias">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   // ★ 12-15 ご指定：凸のダイヤは左下に L 字（縦2＋横2・角は共通）。左下の角→右→上の順に光る
   // ★ 12-17 ご指定「完凸で光るように」：完凸（凸3）の子のカードに mx と光の板（cadenza.css の .mxg）
   const mxC = (id) => (MC.awk(id) >= 3 ? ' mx' : '');
   const MXG = '<i class="mxg" aria-hidden="true"></i>';
-  const awkL = (n) => `<span class="awk" aria-label="凸 ${n}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const awkL = (n) => `<span class="awk" aria-label="凸 ${n}">${[0, 1, 2].map((i) => `<i class="${diaOn(n, i) ? 'on' : ''}"></i>`).join('')}</span>`;
   const stars = (n, big) => `<span class="stars${big ? ' big' : ''}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
   const elIc = (el) => `<img class="eic" src="img/icon/el-${el}.webp" alt="${MC.EL[el].en}">`;
 
