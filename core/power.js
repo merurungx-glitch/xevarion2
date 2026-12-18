@@ -163,10 +163,28 @@ export const idleMs = () => {
 };
 // ★ 12-17 3分さわらない＝休み：html に data-rest（CSS のくり返しのアニメを止める）。5秒ごとに見る
 export const REST_MS = 3 * 60000;
+// ★ 12-18 止めるのは「くり返しのアニメ」（iterations が Infinity）だけ。前は CSS で .x-page の中のアニメをすべて止めていたので、
+//   1回だけの出るアニメ（タイトルの絵の tt-fade・tt-zoom など）も止まり、ウィンドウを選ばずに1分おくとタイトルが白いままになった
+const restPaused = new Set();
+function restPause() {
+  if (!document.getAnimations) return;
+  for (const a of document.getAnimations()) {
+    if (a.playState !== 'running' || restPaused.has(a)) continue;
+    const t = a.effect?.getTiming?.();
+    const el = a.effect?.target;
+    if (!t || t.iterations !== Infinity || !el?.closest?.('.x-page')) continue;
+    try { a.pause(); restPaused.add(a); } catch { /* 消えたアニメ */ }
+  }
+}
+function restResume() {
+  for (const a of restPaused) { try { if (a.playState === 'paused') a.play(); } catch { /* 消えたアニメ */ } }
+  restPaused.clear();
+}
 function restCheck() {
   const de = document.documentElement;
   const rest = idleMs() >= REST_MS;
-  if (rest !== !!de.dataset.rest) { if (rest) de.dataset.rest = '1'; else delete de.dataset.rest; }
+  if (rest !== !!de.dataset.rest) { if (rest) de.dataset.rest = '1'; else { delete de.dataset.rest; restResume(); } }
+  if (rest) restPause();   // 休みのあいだに始まったくり返しのアニメも、5秒ごとに止める
 }
 setInterval(() => { if (!document.hidden) restCheck(); }, 5000);
 

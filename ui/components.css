@@ -298,7 +298,5 @@
   }
 }
 
-/* ★ 2026-12-17（Windows PC の電力）休み＝3分さわらない（ウィンドウを選んでいないと1分）：画面のくり返しのアニメを止める（core/power.js の data-rest・さわると動く） */
-@layer components {
-  :root[data-rest] .x-page *, :root[data-rest] .x-page *::before, :root[data-rest] .x-page *::after { animation-play-state: paused !important; }
-}
+/* ★ 2026-12-17（Windows PC の電力）休み＝3分さわらない（ウィンドウを選んでいないと1分）：画面のくり返しのアニメを止める（core/power.js の data-rest・さわると動く）
+   ★ 12-18 止めるのは core/power.js の restPause（くり返しのアニメだけ・Web Animations の pause）。CSS ですべて止めると、1回だけの出るアニメも止まってタイトルが白いままになった */
