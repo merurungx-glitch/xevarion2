@@ -89,6 +89,7 @@ export async function mount(el, { go }) {
         <span class="hm-bbt"><span class="tx">${esc(bbText(gs[0]))}</span>${gs.length > 1 ? `<i>${gs.map((g, i) => `<s class="${i ? '' : 'on'}"></s>`).join('')}</i>` : ''}</span></span></button>` : ''}
       <div class="hm-day"></div>
       <nav class="hm-med">
+        ${ev.halfOpen() ? `<button type="button" data-act="half" class="hm-hfb"><span class="d"><img src="${ev.HALF.face}" alt=""></span><span class="tx">半周年<u data-hf></u></span><em data-hfn hidden></em></button>` : ''}
         ${evNow ? `<button type="button" data-act="event" class="hm-evb"><span class="d"><img src="${evNow.coinImg}" alt=""></span><span class="tx">イベント<u data-ev></u></span><em data-evn hidden></em></button>` : ''}
         <button type="button" data-act="shop"><span class="d">${ico('shop')}</span><span class="tx">${t('tab.shop')}<u data-sp></u></span><em data-spn hidden>!</em></button>
         <button type="button" data-act="missions"><span class="d">${ico('mission')}</span><span class="tx">${t('ms.title')}<u data-ms></u></span><em data-msn hidden></em></button>
@@ -145,6 +146,7 @@ export async function mount(el, { go }) {
       ...bds.map((c) => `<span class="hm-chip bd">🎂 ${esc(t('bond.bdChip', { name: c.name }))}</span>`),
       ...(bond.isPlayerBirthday() ? [`<span class="hm-chip pb">🎉 ${t('bond.pbChip')}</span>`] : []),
       ...(s ? [`<span class="hm-chip se">${s.icon} ${esc(s.name)}</span>`] : []),
+      ...(ev.halfOpen() ? ['<span class="hm-chip hf">👑 HALF ANNIVERSARY</span>'] : []),   // ★ 2026-12-17 ハーフアニバーサリーの期間
     ].join('');
   }
   const subHTML = (c) => {
@@ -302,7 +304,9 @@ export async function mount(el, { go }) {
 
   // ★ 2026-12-15 イベント：ログインのコイン（1日1回・ホームを開いたとき）と、受け取れるミッションの数
   const evBadge = q('[data-evn]');
+  const hfBadge = q('[data-hfn]');   // ★ 2026-12-17 ハーフアニバーサリー（今日の記念ログボ・受け取れるスタンプのごほうび）
   const paintEv = () => {
+    if (hfBadge) { const h = ev.halfReady(); hfBadge.hidden = !h; hfBadge.textContent = h; }
     if (!evBadge) return;
     const n = ev.readyCount();
     evBadge.hidden = !n;
@@ -403,6 +407,7 @@ export async function mount(el, { go }) {
       },
       bb() { const g = gs[bbI] || GRAND_DEBUT; go('gacha/' + g.id); },
       event() { go('event'); },
+      half() { go('half'); },
       gacha() { go('gacha'); },
       missions() { openMissions(); },
       shop() { go('shop'); },

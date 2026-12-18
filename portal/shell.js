@@ -116,8 +116,10 @@ function paintAva(ava) {
   ava.classList.toggle('p-mx', mx);
   ava.classList.toggle('x-fx', mx);
   // ★ 2026-12-15 イベントのアイコンのわく（core/event.js の iconFr）
+  // ★ 2026-12-17 わくが2つ（starlit・half）になった → クラスは 'fr-' ＋ id
   const fr = store.get('iconFr');
-  ava.classList.toggle('fr-starlit', fr === 'starlit');
+  for (const c of [...ava.classList]) if (c.startsWith('fr-') && c !== 'fr-' + fr) ava.classList.remove(c);
+  if (fr && /^[a-z0-9]{1,16}$/.test(fr)) ava.classList.add('fr-' + fr);
 }
 
 /** 数字を今の表示から to まで数えあがらせる（0.65秒・はじめ速く終わりゆっくり）。演出を短く・省電力・動きを減らすでは、すぐ */

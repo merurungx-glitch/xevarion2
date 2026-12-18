@@ -75,6 +75,15 @@ export const EVENT_MAILS = [
     body: 'ジェフユナイテッド市原・千葉が、京都サンガF.C.に 3-1 で勝利しました！\n勝利を記念して、みなさんへ 3,000 XEVA をお届けします。\n受け取り期限は 12/31（木）23:59 です。\nNGX × ISHIDA Production',
     items: { xeva: 3000 },
   },
+  // ★★ 2026-12-17 ご指定「XEVARION HALF ANNIVERSARY…豪華な配布」（誕生日 6/13 から半年＝12/13）。期限はハーフアニバーサリーの終わり（1/12）まで。
+  //    ★ at は公開する時刻に合わせる（先の時刻にしない）
+  {
+    id: 'half-anniv', at: jst('2026-12-18 11:33'),   // at＝この配布を入れた版を送った時刻（公開のときに合わせる）
+    until: jst('2027-01-13 00:00'),
+    title: 'HALF ANNIVERSARY 記念プレゼント',
+    body: 'XEVARION は 6/13 の誕生から半年をむかえました。いつも遊んでくださって、本当にありがとうございます。\n感謝の気持ちをこめて、みなさんへ 💎300・🎫10・10,000 XEVA をお届けします。\n特設ページでは、記念ログインボーナスとスタンプラリーも開催中です（1/12 まで）。\n受け取り期限は 1/12（火）23:59 です。\nNGX × ISHIDA Production',
+    items: { xeva: 10000, gem: 300, ticket: 10 },
+  },
 ];
 function eventMails(now) {
   return EVENT_MAILS.filter((m) => now >= m.at && (!m.until || now < m.until))

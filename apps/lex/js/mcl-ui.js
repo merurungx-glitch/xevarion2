@@ -51,8 +51,11 @@
         (s === SJ ? '<i class="sjr-now">いま</i>' : sjNew(s) ? '<em class="sj-new">NEW</em>' : ic("chevR")) + "</button>").join("") + "</div>");
   }
   /* セットの段のうち、この科目にあるものの名前（化学「難関・応用・標準・基礎」／物理「標準」）。★★ 2026-12-07 5段階（M.LVS・M.LVN） */
+  /* ★★ 2026-12-17 組の並び：ふつうは番号の小さい順。D.GRPPOS（{組: 並びの値}）があればその値で（新しい標準セット1〜4＝組 22〜25 を 12〜15 の前に） */
+  const gpos = (g) => (D.GRPPOS && D.GRPPOS[g] != null ? D.GRPPOS[g] : g);
+  const grpKeys = (dflt) => Object.keys(D.GRP || dflt || {}).map(Number).sort((a, b) => gpos(a) - gpos(b));
   function lvNames() {
-    const g = Object.keys(D.GRP || {}).map(Number);
+    const g = grpKeys();
     return M.LVS.filter((v) => g.some((n) => M.lvOf(n) === v)).map((v) => M.LVN[v]).join("・") || "大問";
   }
   const XEVA_IMG = window.X2 ? window.X2.asset("ui/xeva-64.webp") : "";   /* ★ II の XEVA の絵 */
@@ -149,7 +152,7 @@
   const ringW = (p, size, stroke, inner, cls) => '<div class="ringw ' + (cls || "") + '" style="width:' + size + "px;height:" + size + 'px">' + ring(p, size, stroke) + '<div class="ring-in">' + (inner || "") + "</div></div>";
   /* 単元のタイル（周期表のマス風） */
   function sym(t, cls) { const T = D.T[t], s = T.sym || T.ic || "?"; return '<span class="sym' + (s.length >= 4 ? " sm" : s.length === 3 ? " md" : "") + (cls ? " " + cls : "") + '" style="--c:' + D.F[T.f].c + '">' + esc(s) + "</span>"; }
-  const setTitle = (k) => { const S = D.SETS[k]; return S ? (D.GRP ? D.GRP[S.grp] + "・" : "") + S.nm : k; };
+  const setTitle = (k) => { const S = D.SETS[k]; return S ? (S.diag ? "苦手診断・" : D.GRP ? D.GRP[S.grp] + "・" : "") + S.nm : k; };   /* ★ 2026-12-17 苦手診断は組の名前なし */
   const ST_LB = { new: "未解答", ng: "まちがえた", ok: "正解（習得中）", mas: "習得" };   /* ★★ 2026-10-12 復習中→習得中（セットの「習得中」とそろえる） */
   /* ★★ 2026-10-12 習得まで最短あと何日か（控えめな小さい字。習得ずみは出さない） */
   function etaHTML(id) {
@@ -439,6 +442,7 @@
       /* ★★ 2026-10-28 ビンゴカード・2026-11-13 反応経路スコアアタック・2026-12-02 拡充の予告は、2026-12-02 夜から上の「あそんで覚える」の段（playHub）へ */
       /* ★★ 2026-10-22 大問セット・単元マップへの入口（中身は「大問」タブ） */
       '<button class="bigl" data-a="tab" data-tab="big"><span class="bigl-i">' + ic("exam") + '</span><span class="bigl-t"><b>大問セット・単元マップ</b><small>' + lvNames() + 'セットと単元ごとの習得は「大問」タブにあります・' + tt.mas + " / " + tt.total + " 習得</small></span>" + ic("chevR") + "</button>" +
+      diagLink() +   /* ★★ 2026-12-17 苦手診断 β（化学だけ・D.DIAG があるとき） */
       rwCard() +
       '<p class="foot">' + SJ.foot + "</p>";
   }
@@ -452,7 +456,7 @@
       return '<div class="tm-f"><h3 style="--c:' + D.F[f].c + '"><i></i>' + D.F[f].nm + "<small>" + ts.length + "単元</small></h3><div class=\"tm-g\">" + ts.map(topicTile).join("") + "</div></div>";
     }).join("");
     /* ★★ 2026-12-07 5段階：段ごとに「見出し・説明・組の切りかえ（UI の記号）」。ある段だけ出す */
-    const grpAll = Object.keys(D.GRP || { 1: "" }).map(Number);
+    const grpAll = grpKeys({ 1: "" });
     const BIG = { o: ["入試の大問をまるごと（改題）", "grp", ""], s: ["マーク式の大問をまるごと（改題）・難関セットとは別", "sgrp", " std"],
       b: ["教科書レベルの大問をまるごと（改題）", "bgrp", " bas"], k: ["教科書の基本問題を作り直した大問・まずはここから", "kgrp", " bas"], i: ["はじめて学ぶ人のための大問", "igrp", " bas"] };
     const lvs = M.LVS.filter((v) => grpAll.some((g) => M.lvOf(g) === v));
@@ -548,7 +552,7 @@
   const GS_SORT = [["def", "いつもの並び（セット順）"], ["low", "習得率が低い順"], ["high", "習得率が高い順"], ["acc", "正答率が低い順"], ["many", "問題数が多い順"], ["few", "問題数が少ない順"], ["recent", "最近解いた順"], ["calc", "計算問題が多い順"]];
   const gsLb = (list, v) => { const p = list.find((x) => String(x[0]) === String(v)); return p ? p[1] : ""; };
   /* そのタブで選べる「組」（難関セット1〜／標準セット1〜） */
-  const gsGrps = (kind) => Object.keys(D.GRP || {}).map(Number).filter((g) => M.lvOf(g) === kind);
+  const gsGrps = (kind) => grpKeys().filter((g) => M.lvOf(g) === kind);
   /* そのタブで選べる条件：[[キー, 見出し, [[値, 名前]…]]…] */
   function gsSecs(kind) {
     const gl = kind === "r" ? Object.keys(D.F).map((k) => [k, D.F[k].nm]) : gsGrps(kind).map((g) => [String(g), D.GRP[g]]);
@@ -681,7 +685,7 @@
     } else if (kind !== "o" && kind !== "r") {   /* 応用・標準・基礎・入門 */
       /* ★★ 2026-10-14 ご指定「標準の左の線は 標準1の改題全ての後に関連問題、標準2…と続くようにして、それぞれまとめて」：
          組ごとに ①改題（第1問〜第5問）をまとめて → ②その組の関連問題（第1問の関連問題〜）を、左に線のある段にまとめて。基礎タブも同じ形 */
-      const sgs = Object.keys(D.GRP || {}).map(Number).filter((g) => M.lvOf(g) === kind);
+      const sgs = grpKeys().filter((g) => M.lvOf(g) === kind);
       body = sgs.map((gp) => {
         const lo = gs.filter((g) => g.grp === gp && g.kind === "o"), lx = gs.filter((g) => g.grp === gp && g.kind === "x");
         if (!lo.length && !lx.length) return "";
@@ -692,7 +696,7 @@
           "</section>";
       }).join("");
     } else if (kind === "o") {
-      const grps = Object.keys(D.GRP || { 1: "" }).map(Number).filter((g) => M.lvOf(g) === "o");
+      const grps = grpKeys({ 1: "" }).filter((g) => M.lvOf(g) === "o");
       /* ★★ 2026-10-07 大問ごとに小見出し（第1問 マーク …）を立て、その下に分けたセットを並べる
          ★★ 2026-10-12c その大問の関連問題も、改題と同じ小問の範囲ごとに分けてすぐ下に（ご指定・ごほうびつき） */
       body = grps.map((gp) => {
@@ -2008,10 +2012,88 @@
       '<div class="res-m">' + F.mascot(pct >= 0.8 ? "happy" : pct >= 0.6 ? "smile" : "think") + "<p>" + resMsg(pct) + "</p><small>時間 " + mmss(ms) + "（目安 " + S.min + "分）</small></div></section>" +
       (fin.tiers.length ? '<div class="fbn mas">' + ic("trophy") + "はじめて " + fin.tiers.map((t) => t + "%").join("・") + " をこえました！</div>" : "") +
       earnHTML(P.earned) +
+      (S.diag ? diagResHTML(rows) : "") +   /* ★★ 2026-12-17 苦手診断 β */
       '<h3 class="sec">単元ごとの正解</h3><section class="card">' + Object.keys(byT).map((t) => '<div class="tb"><span>' + sym(t, "xs") + " " + D.T[t].nm + '</span><div class="mini"><i style="width:' + (byT[t].ok / byT[t].n * 100).toFixed(0) + "%;--c:" + D.F[D.T[t].f].c + '"></i></div><b>' + byT[t].ok + "/" + byT[t].n + "</b></div>").join("") + "</section>" +
       '<h3 class="sec">答え合わせ<small>押すと解説</small></h3><div class="exl">' + rows.map((r) => { const q = D.BY[r.id]; return '<details class="exr ' + (r.ok ? "ok" : "ng") + '"><summary><span class="rk">' + ic(r.ok ? "check" : "x") + '</span><span class="n">' + (r.i + 1) + '</span><span class="rt">' + esc(short(r.id, 48)) + '</span></summary><div class="exr-b"><div class="qtext">' + fmt(q.q) + '</div><p class="ya">あなた：' + your(q, r.a) + '</p><p class="ca">正解：<b>' + M.answerText(q) + "</b></p>" + solHTML(q) + "</div></details>"; }).join("") + "</div>",
       (UI.lastWrong.length ? '<button class="bb ghost wide" data-a="redo">' + ic("review") + "まちがい直し（" + UI.lastWrong.length + "問）</button>" : "") + '<button class="bb main" data-a="close">ホームへ</button>');
     paintHeader();
+  }
+
+  /* ══ ★★ 2026-12-17 苦手診断 β（化学）══
+     ご指定「全体の問題を解いて苦手な部分を提示する機能を β 版として。まとまった問題を解いて苦手な分野を見つけ、
+     それをより詳しく学習できるようにし、すべてを完璧にマスターすることを目指す」
+     ・テストは D.DIAG（mcl-data18.js の dg1〜dg4）。模試と同じ形（時間の目安・最後にまとめて採点）で解く。
+     ・診断の結果＝それぞれのテストの<b>いちばん新しい挑戦</b>（runs の wrong）を単元ごとに数えたもの。もう一度受ければ上書き。
+     ・「くわしく学ぶ」＝その単元のまちがえた診断の問題 → その単元のまだ習得していない問題をやさしい順（同じ難しさの中はばらばら）に最大15問。
+     ・ゴール＝診断した単元の問題をすべて習得（lv≥2）。習得の数は単元別（topicStat）と同じ数え方。 */
+  const DG_LV = (a) => (a < 0.6 ? "weak" : a < 0.8 ? "mid" : "good");
+  const DG_LB = { weak: "苦手", mid: "もう少し", good: "得意" };
+  function diagStat() {
+    const L = (D.DIAG || []).filter((k) => D.SETS[k] && D.SETS[k].ids), runs = M.get().runs || [];
+    const tests = L.map((k) => ({ k, S: D.SETS[k], r: runs.find((x) => x.set === k) || null }));
+    const byT = {};
+    tests.forEach((o) => {
+      if (!o.r) return;
+      const wr = {}; (o.r.wrong || []).forEach((id) => { wr[id] = 1; });
+      o.S.ids.forEach((id) => {
+        const q = D.BY[id]; if (!q) return;
+        const b = byT[q.t] = byT[q.t] || { t: q.t, ok: 0, n: 0, wrong: [] };
+        b.n++; if (wr[id]) b.wrong.push(id); else b.ok++;
+      });
+    });
+    let mas = 0, tot = 0;
+    const units = Object.keys(byT).map((t) => { const b = byT[t], st = M.topicStat(t); b.acc = b.ok / b.n; b.lv = DG_LV(b.acc); b.mas = st.mas; b.total = st.total; mas += st.mas; tot += st.total; return b; })
+      .sort((a, b) => a.acc - b.acc || b.n - a.n);
+    return { tests, units, done: tests.filter((o) => o.r).length, mas, tot };
+  }
+  function diagLink() {
+    if (!D.DIAG || !D.DIAG.length) return "";
+    const st = diagStat(), weak = st.units.filter((u) => u.lv === "weak").length;
+    const n = st.tests.reduce((a, o) => a + o.S.ids.length, 0);
+    return '<button class="bigl dgl" data-a="diagOpen"><span class="bigl-i">' + ic("target") + '</span><span class="bigl-t"><b>苦手診断 <em class="dg-beta">β版</em></b><small>' +
+      (st.done ? "受けたテスト " + st.done + " / " + st.tests.length + "・苦手な単元 " + weak + "・診断した単元の習得 " + (st.tot ? Math.round(st.mas / st.tot * 100) : 0) + "%"
+        : st.tests.length + "つのテスト（全" + n + "問）で苦手な単元を見つけて、くわしく学ぶ") + "</small></span>" + ic("chevR") + "</button>";
+  }
+  function diagUnitRow(u, small) {
+    const T = D.T[u.t], full = u.total && u.mas >= u.total;
+    return '<div class="dg-u ' + u.lv + '" style="--c:' + D.F[T.f].c + '"><div class="dg-u1">' + sym(u.t, "s") + "<b>" + T.nm + '</b><span class="dg-tag ' + u.lv + '">' + DG_LB[u.lv] + "</span>" + (full ? '<span class="dg-tag mas">' + ic("medal") + "完璧</span>" : "") + "</div>" +
+      '<div class="dg-u2"><span>診断</span><div class="mini dg-bar"><i style="width:' + (u.acc * 100).toFixed(0) + '%"></i></div><b>' + u.ok + "/" + u.n + "</b>" +
+      (small ? "" : '<span>習得</span><div class="mini dg-bar m"><i style="width:' + (u.total ? u.mas / u.total * 100 : 0).toFixed(0) + '%"></i></div><b>' + u.mas + "/" + u.total + "</b>") + "</div>" +
+      '<div class="dg-u3"><button class="btn dg-go" data-a="diagStudy" data-t="' + u.t + '"' + (full ? " disabled" : "") + ">" + ic("play") + (full ? " 習得ずみ" : " くわしく学ぶ") + '</button><button class="btn ghost dg-f" data-a="topic" data-t="' + u.t + '">' + ic("card") + " " + (SJ.card || "公式") + "・単元</button></div></div>";
+  }
+  function openDiag() {
+    const st = diagStat(), n = st.tests.reduce((a, o) => a + o.S.ids.length, 0);
+    const cnt = { weak: 0, mid: 0, good: 0 }; st.units.forEach((u) => { cnt[u.lv]++; });
+    const p = st.tot ? st.mas / st.tot : 0;
+    sheet('<div class="dg-h"><span class="dg-hi">' + ic("target") + '</span><div><small>' + esc(SJ.nm || "") + '・β版</small><h2>苦手診断</h2></div></div>' +
+      '<p class="sh-sub">' + st.tests.length + "つのテスト（全" + n + "問）を解くと、単元ごとの正解から<b>苦手な単元</b>を見つけます。苦手な単元は「くわしく学ぶ」で、まちがえた問題と、その単元のまだ習得していない問題をやさしい順に。<b>すべての単元を完璧にマスター</b>しよう！</p>" +
+      '<h3 class="sh-h3">テスト<small>模試と同じく最後にまとめて採点・何度でも受けなおせます</small></h3><div class="dg-tests">' +
+      st.tests.map((o, i) => '<button class="dg-t" data-a="diagRun" data-set="' + o.k + '"><span class="dg-tn">' + (i + 1) + '</span><span class="dg-tt"><b>' + esc(o.S.nm0 || o.S.nm) + "</b><small>" + esc(o.S.sub || "") + "</small><small>" + o.S.ids.length + "問・目安 " + o.S.min + "分</small></span>" +
+        "<em" + (o.r ? ' class="on"' : "") + ">" + (o.r ? Math.round(o.r.score / o.r.total * 100) + "%" : "未受験") + "</em>" + ic("chevR") + "</button>").join("") + "</div>" +
+      (st.done
+        ? '<h3 class="sh-h3">診断の結果<small>受けたテスト ' + st.done + " / " + st.tests.length + "・それぞれいちばん新しい結果</small></h3>" +
+          '<div class="dg-sum">' + ringW(p, 86, 9, "<b>" + Math.round(p * 100) + "%</b><small>習得</small>") +
+          '<div class="dg-sum-t"><b>診断した単元の習得 ' + st.mas + " / " + st.tot + "問</b><span>ゴールはすべての単元の問題を習得（完璧にマスター）すること</span>" +
+          '<div class="dg-cnt"><span class="weak">苦手 <b>' + cnt.weak + '</b></span><span class="mid">もう少し <b>' + cnt.mid + '</b></span><span class="good">得意 <b>' + cnt.good + "</b></span></div></div></div>" +
+          '<div class="dg-us">' + st.units.map((u) => diagUnitRow(u)).join("") + "</div>" +
+          (st.done < st.tests.length ? '<p class="sh-note">' + ic("help") + " まだ受けていないテストがあります。ぜんぶ受けると、化学の全体から苦手が見つかります。</p>" : "")
+        : '<p class="sh-note">' + ic("help") + " まだ診断の結果がありません。まずはテスト1から受けてみよう！</p>"));
+  }
+  function diagStudyIds(t) {
+    const st = diagStat(), u = st.units.find((x) => x.t === t);
+    const wrong = (u ? u.wrong : []).filter((id) => M.status(id) !== "mas");
+    const rest = M.shuffle(D.Q.filter((x) => x.t === t && wrong.indexOf(x.id) < 0 && M.status(x.id) !== "mas")).sort((a, b) => (a.d || 1) - (b.d || 1));
+    return wrong.concat(rest.map((x) => x.id)).slice(0, 15);
+  }
+  /* テストの結果画面に出す「苦手な単元」（このテストの中の単元ごと） */
+  function diagResHTML(rows) {
+    const byT = {};
+    rows.forEach((r) => { const t = D.BY[r.id].t, b = byT[t] = byT[t] || { t, ok: 0, n: 0, wrong: [] }; b.n++; if (r.ok) b.ok++; else b.wrong.push(r.id); });
+    const l = Object.keys(byT).map((t) => { const b = byT[t], st = M.topicStat(t); b.acc = b.ok / b.n; b.lv = DG_LV(b.acc); b.mas = st.mas; b.total = st.total; return b; }).sort((a, b) => a.acc - b.acc || b.n - a.n);
+    const weak = l.filter((u) => u.lv !== "good");
+    return '<h3 class="sec">' + ic("target") + " 苦手診断の結果<small>正解 80% 未満の単元</small></h3><section class=\"card dg-res\">" +
+      (weak.length ? '<div class="dg-us">' + weak.map((u) => diagUnitRow(u, true)).join("") + "</div>" : '<p class="dg-none">' + ic("trophy") + " このテストでは苦手な単元は見つかりませんでした。すごい！</p>") +
+      '<button class="btn wide" data-a="diagOpen">' + ic("grid") + " 苦手診断のまとめを見る</button></section>";
   }
 
   /* ══════════════ 操作 ══════════════ */
@@ -2122,6 +2204,10 @@
     lclr: (el) => { const k = el.dataset.k; if (k === "t") LIB.t = ""; else LIB[k] = LIB[k].filter((v) => v !== el.dataset.v); go("lib", true); },
     libFilter: () => openLibFilter(),
     exam: (el) => openSet(el.dataset.set),
+    /* ★★ 2026-12-17 苦手診断 β：まとめのシート・テストを受ける（模試と同じ形）・単元をくわしく学ぶ */
+    diagOpen: () => openDiag(),
+    diagRun: (el) => { const k = el.dataset.set; if (!D.SETS[k]) return; if (P) closePlay(); startSession(M.build("set", { set: k, all: true }), { exam: true, set: k, title: setTitle(k) }); },
+    diagStudy: (el) => { const t = el.dataset.t; if (!D.T[t]) return; const ids = diagStudyIds(t); if (!ids.length) { toast("この単元はすべて習得ずみ！"); return; } if (P) closePlay(); startSession(ids, { title: "苦手克服・" + D.T[t].nm }); },
     examGo: (el) => { const k = el.dataset.set; startSession(M.build("set", { set: k, all: true }), { exam: true, set: k, title: setTitle(k) }); },   /* ★★ 2026-10-20 模試は計算なしモードでも全問 */
     setPractice: (el) => { const k = el.dataset.set; startSession(M.build("set", { set: k, shuffle: true }), { title: setTitle(k) + "（練習）" }); },
     pick: (el) => pick(+el.dataset.i),

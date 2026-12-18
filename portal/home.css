@@ -58,6 +58,7 @@
   /* ★ 2026-12-16 ご指摘「ホームの左上のアイコンのフレームなどが線より出ている」：帯の高さ 50px（広い画面は 56px）に、わく（外へ 5.5px）がはみ出していた
      → わくを付けた顔は小さくして、わくまで帯の上下の線の内側に入れる（光も弱く） */
   .hm-top .p-ava.fr-starlit { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 6px rgba(255, 215, 107, .55); }
+  .hm-top .p-ava.fr-half { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #4c6ef5, 0 0 0 5.5px #f2c94c, 0 0 6px rgba(116, 143, 252, .6); }   /* ★ 2026-12-17 HALF ANNIVERSARY のわく */
   .hm-top .p-who b { font-size: 15px; font-weight: 800; letter-spacing: .02em; }
   .hm-top .p-who small { font-weight: 600; letter-spacing: .08em; color: #cfdcff; }
   .hm-top .x-pill { position: relative; height: 100%; gap: 6px; padding: 0 9px; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 700 16px/1 var(--font-en); text-shadow: 0 1px 4px rgba(0, 8, 50, .5); pointer-events: auto; }
@@ -87,6 +88,7 @@
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .hm-chip.bd { background: linear-gradient(90deg, rgba(255, 90, 150, .82), rgba(255, 140, 190, .6)); }
   .hm-chip.pb { background: linear-gradient(90deg, rgba(240, 160, 20, .85), rgba(255, 200, 80, .6)); }
+  .hm-chip.hf { background: linear-gradient(90deg, rgba(59, 91, 219, .88), rgba(112, 72, 232, .78) 60%, rgba(224, 179, 65, .75)); letter-spacing: .03em; }
 
   /* 右：メダルのボタン（ショップ・ミッション・メール・お知らせ）。数の札は右上 */
   .hm-med { position: absolute; right: 10px; top: calc(var(--st) + 74px); z-index: 3; display: grid; gap: 5px; justify-items: center; }   /* ★ 12-15 ご指定「ショップやミッションの間をもう少しつめて」10→5px（ほかの大きさも同じくらいつめた） */
@@ -105,7 +107,10 @@
   .hm-med button[data-act="missions"] { --mc: #2fb56a; --ml: #d2f3df; --mk: #137a43; }
   .hm-med button[data-act="mail"] { --mc: #3a8dff; --ml: #d5e6ff; --mk: #1a55c0; }
   .hm-med button[data-act="news"] { --mc: #9a6bff; --ml: #e5dbff; --mk: #5a35c9; }
-  .hm-med button[data-act="event"] { --mc: #d23a55; --ml: #ffe0b0; --mk: #8a1c2f; }   /* ★ 2026-12-15 月替わりのイベント（コインの絵） */
+  .hm-med button[data-act="event"] { --mc: #d23a55; --ml: #ffe0b0; --mk: #8a1c2f; }
+  .hm-med button[data-act="half"] { --mc: #4c6ef5; --ml: #e0e7ff; --mk: #22306e; }   /* ★ 2026-12-17 HALF ANNIVERSARY（顔の絵） */
+  .hm-med button[data-act="half"] .d { overflow: hidden; }
+  .hm-med button[data-act="half"] .d img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }   /* ★ 2026-12-15 月替わりのイベント（コインの絵） */
   .hm-med .d img { width: 24px; height: 24px; }
   .hm-med .d { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; color: var(--mk); transition: transform .1s var(--ease), box-shadow .1s;
     background: linear-gradient(180deg, rgba(255, 255, 255, .95) 0 34%, rgba(255, 255, 255, 0) 35%), linear-gradient(180deg, #fff, color-mix(in srgb, var(--ml) 70%, #fff));
@@ -286,7 +291,7 @@
     .hm-top { top: calc(var(--st) + 20px); height: 56px; }
     .hm-top .p-me { padding-left: 18px; }
     .hm-top .p-ava { width: 46px; height: 46px; }
-    .hm-top .p-ava.fr-starlit { width: 40px; height: 40px; }
+    .hm-top .p-ava.fr-starlit, .hm-top .p-ava.fr-half { width: 40px; height: 40px; }
     .hm-top .p-who b { font-size: 17px; }
     .hm-top .p-topbar::after { width: 340px; }
     .hm-top .x-pill { padding: 0 14px; font-size: 20px; }

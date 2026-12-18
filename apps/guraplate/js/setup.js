@@ -151,6 +151,7 @@
       '<div class="t-main">' +
         '<button class="t-logo" data-a="start" aria-label="あそぶ"><img src="img/logo.webp" alt="MagiGura Plate" width="400" height="400"></button>' +
         '<h1 class="t-name"><span>Magi</span><b>Gura</b> <em>Plate</em></h1>' +
+        '<span class="t-trial">試用版</span>' +   /* ★ 12-17 ご指定「試用版のマーク」 */
         '<p class="t-tag">かたむく皿に、順番にコマを置いていこう！</p>' +
         '<div class="t-btns">' +
           '<button class="buzz lg" data-a="start"><span>あそぶ</span></button>' +

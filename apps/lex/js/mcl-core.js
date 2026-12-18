@@ -348,7 +348,7 @@
     if (GROUPS) return GROUPS;
     const out = [];
     Object.keys(D.SETS).forEach((k) => {
-      const S = D.SETS[k]; if (S.full || !S.ids || !S.ids.length) return;
+      const S = D.SETS[k]; if (S.full || S.diag || !S.ids || !S.ids.length) return;   /* ★ 2026-12-17 苦手診断（diag）は大問のセットに並べない */
       const base = { kind: "o", set: k, grp: S.grp };
       if (S.parts && S.parts.length) {
         const used = {}, mine = [];

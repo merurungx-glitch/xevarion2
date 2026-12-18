@@ -66,6 +66,8 @@ svg.ic .fl { fill: currentColor; stroke: none; }
 .t-name span { display: inline; }
 .t-name b { color: var(--y); font-weight: 800; }
 .t-name em { font-style: normal; color: #9fe2ff; }
+/* ★ 12-17 試用版の札（ホームのアイコンの札と同じ色） */
+.t-trial { display: inline-block; margin: -2px 0 0; padding: 2px 12px; border-radius: 99px; color: #fff; background: linear-gradient(180deg, #8e7dff, #5a49e0); font-size: 12px; font-weight: 900; letter-spacing: .08em; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 3px 10px rgba(60, 40, 180, .4); }
 .t-tag { margin: 0; color: #fff; font-size: clamp(14px, 3.6vw, 18px); font-weight: 900; letter-spacing: .03em; text-shadow: 0 2px 8px rgba(5, 30, 100, .5); text-align: center; }
 .t-btns { display: flex; flex-direction: column; align-items: center; gap: 13px; width: 100%; margin-top: 4px; }
 .t-last { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 99px; background: rgba(255, 255, 255, .16) !important; color: #fff !important; font-size: 14px; font-weight: 900; border: 1.5px solid rgba(255, 255, 255, .35); }

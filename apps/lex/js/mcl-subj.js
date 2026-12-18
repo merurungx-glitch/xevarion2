@@ -17,7 +17,8 @@
   const KEY = "x2a.lex.subj";
   const CHEM = ["mcl-data.js?v=1", "mcl-data2.js?v=1", "mcl-data3.js?v=1", "mcl-data4.js?v=1", "mcl-data5.js?v=1", "mcl-data6.js?v=1",
     "mcl-data7.js?v=1", "mcl-data8.js?v=1", "mcl-data9.js?v=1", "mcl-data10.js?v=1", "mcl-data11.js?v=1", "mcl-data12.js?v=1",
-    "mcl-data13.js?v=2"];   /* ★★ 2026-12-07 難易度を5段階に（名前の付けかえ）＋新しい基礎セット */
+    "mcl-data13.js?v=2",   /* ★★ 2026-12-07 難易度を5段階に（名前の付けかえ）＋新しい基礎セット */
+    "mcl-data14.js?v=1", "mcl-data15.js?v=1", "mcl-data16.js?v=1", "mcl-data17.js?v=2", "mcl-data18.js?v=1"];   /* ★★ 2026-12-17 標準セット1〜4 → 5〜8・新しい標準セット1〜4・苦手診断 β（18） */
   const LIST = [
     {
       id: "chem", nm: "化学", en: "CHEMISTRY", c: "#3b5bff", sub: "",
@@ -31,7 +32,7 @@
       lead: "難関・応用・標準・基礎セット（入試と教科書の改題）と関連問題。反応経路・気体のスコアアタックとビンゴも",
       tips: ["反応式は、係数と状態までセットで覚えよう！", "計算問題は、単位と有効数字まで見直そう！", "色・におい・沈殿は、まとめて覚えると強いよ！"],
       data: CHEM,
-      figs: ["mcl-fig2.js?v=1", "mcl-fig3.js?v=1", "mcl-fig4.js?v=1", "mcl-fig5.js?v=1", "mcl-fig6.js?v=1"],   /* ★ 2026-12-07 fig6＝基礎セットの図 */
+      figs: ["mcl-fig2.js?v=1", "mcl-fig3.js?v=1", "mcl-fig4.js?v=1", "mcl-fig5.js?v=1", "mcl-fig6.js?v=1", "mcl-fig7.js?v=2"],   /* ★ 2026-12-07 fig6＝基礎セットの図 */
       extra: ["mcl-bingo.js?v=1", "mcl-sa-kit.js?v=2", "mcl-route.js?v=3", "mcl-sa.js?v=1", "mcl-gas.js?v=2"],   /* ビンゴ・見た目と音・ケミカル・ルート・スコアアタックの仕組み・気体 */
       titles: null,   /* null＝mcl-core.js の TITLES（ビーカー見習い〜） */
       calc: [["R", "(8.31E3)"], ["F", "(9.65E4)"], ["Nₐ", "(6.02E23)"]],   /* 電卓のいちばん下の定数3つ（ボタン・値） */

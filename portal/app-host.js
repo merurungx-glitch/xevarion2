@@ -80,7 +80,14 @@ export async function mount(el, { params, go }) {
     cheer('done');
     // ★ 2026-12-15 イベントのコイン（アプリで遊ぶ・1日の上限まで）
     import('../core/event.js').then((ev) => { const n = ev.appPlayed(); if (n) import('../ui/toast.js').then((m) => m.toast(`${ev.active()?.coin || 'コイン'} +${n}`)); }).catch(() => {});
+    halfStamp();
   };
+  // ★ 2026-12-17 ハーフアニバーサリーのスタンプラリー：遊び終えた・または1分あそんだら、そのアプリのスタンプ（期間中・はじめてだけ）
+  const halfStamp = () => {
+    if (a.site) return;
+    import('../core/event.js').then((ev) => { if (ev.stamp(a.id)) import('../ui/toast.js').then((m) => m.toast(`HALF ANNIVERSARY スタンプ GET！（${ev.stampCount()} / ${ev.HALF.apps.length}）`)); }).catch(() => {});
+  };
+  const halfT = a.site ? 0 : setTimeout(halfStamp, 60000);
   // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex・lexPhy・lexEng・lexJpn の days[今日] の合計＝ミッションと同じ数え方）
   let offLex = null;
   if (a.id === 'lex') {
@@ -111,6 +118,7 @@ export async function mount(el, { params, go }) {
   el.appendChild(fr);
 
   return () => {
+    clearTimeout(halfT);
     offLex?.();
     bridge.leave();
     if (window.X2 === bridge.api) delete window.X2;

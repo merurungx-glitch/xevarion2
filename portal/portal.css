@@ -59,6 +59,7 @@
   .p-ttl.r-h { background: linear-gradient(120deg, #ff8cc0, #ff4f93); }
   .p-ttl.r-e { background: linear-gradient(120deg, #8a1c2f, #d4394f 55%, #e8b54a); color: #fff; }   /* ★ 2026-12-15 イベントの限定の称号 */
   /* ★ 2026-12-15 イベントのアイコンのわく（上のバー・メニューの顔）。ホームの上のバーの決まり（.hm-top .p-ava）と完凸の光（.p-mx の動き）より強く */
+  :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-half { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #4c6ef5, 0 0 0 5.5px #f2c94c, 0 0 12px rgba(116, 143, 252, .85); animation: none; }   /* ★ 2026-12-17 HALF ANNIVERSARY のわく（白・青・金） */
   :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-starlit { box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 12px rgba(255, 215, 107, .75); animation: none; }
   .p-ttl.r-v { background: linear-gradient(120deg, #26305c, #3d4f99); color: #ffd970; }
   /* ★ 2026-12-02 ご指摘「称号が ID の表示をつぶしている・位置が少しずれる」：称号は名前の行の横の小さな札（上下のまん中）・ID は2行目にいつも。

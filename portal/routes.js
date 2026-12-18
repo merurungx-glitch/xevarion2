@@ -11,6 +11,7 @@ export const ROUTES = {
   shop: { tab: 'home', sub: true, load: () => import('./shop.js') }, // ★ 2026-12-09 ショップ（ホームから・#/shop/gold・#/shop/silver）
   lobby: { load: () => import('./lobby.js') },
   event: { tab: 'home', sub: true, load: () => import('./event.js') }, // ★ 2026-12-15 月替わりのイベント（ホームの右の列「イベント」から）
+  half: { tab: 'home', sub: true, load: () => import('./half.js') }, // ★ 2026-12-17 XEVARION HALF ANNIVERSARY の特設ページ（ホームの右の列「HALF」から）
   profile: { load: () => import('./profile.js') }, // ★ 2026-12-01 段階4：ID カード・称号と実績（#/profile・/title・/rec）
   admin: { load: () => import('./admin.js') }, // 運営の管理画面（運営のアカウントだけ・メニューの「運営」から）
   app: { app: true, load: () => import('./app-host.js') }, // #/app/<id>（アプリの窓）
@@ -27,7 +28,7 @@ export const APPS = [
   { id: 'derby', name: 'MagiDerby', path: 'apps/derby/index.html', bg: '#eef3ee', earnCap: { xeva: 1e12 } },
   { id: 'shift', name: 'MagiShift', path: 'apps/shift/index.html', bg: '#f5f7fc' },
   { id: 'chain', name: 'MagiChainParty', short: 'ChainParty', path: 'apps/chainparty/index.html', bg: '#f6f7fd' },
-  { id: 'gura', name: 'MagiGuraPlate', short: 'GuraPlate', path: 'apps/guraplate/index.html', bg: '#090b1c' },
+  { id: 'gura', name: 'MagiGuraPlate', short: 'GuraPlate', path: 'apps/guraplate/index.html', bg: '#090b1c', trial: true },   // ★ 12-17 ご指定「MagiGuraPlate にも試用版のマーク」
   { id: 'yacht', name: 'MagiYacht', path: 'apps/yacht/index.html', bg: '#0c2c8c' },
   // ★ 2026-12-15 新作の試作（キャラをはじいて戦う音楽RPG・docs/magicadenza-plan.md）
   { id: 'cadenza', name: 'MagiCadenza', short: 'Cadenza', path: 'apps/cadenza/index.html', bg: '#1a2470', trial: true },   // ★ 12-15 試用版の札（trial）

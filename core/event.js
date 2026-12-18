@@ -12,7 +12,7 @@ import { serverNow } from './clock.js';
 
 store.define('evCoin', { kind: 'counter' });   // `${ev}`＝コインの残り（足す・使う）・`${ev}:earn`＝もらった合計・`${ev}:app:${日}`＝その日アプリでもらった数・`${ev}:plays`＝遊んだ回数・`${ev}:spin`＝ルーレットの回数
 store.define('evGot', { kind: 'flags' });      // `${ev}:login:${日}`・`${ev}:m:${ミッション}`・`${ev}:mark:${印}`（アプリから＝cad:clear など）
-store.define('iconFr', { kind: 'lww', def: null });   // アイコンのわく（null＝なし・'starlit'）
+store.define('iconFr', { kind: 'lww', def: null });   // アイコンのわく（null＝なし・'starlit'・'half'）
 
 const JST = 9 * 3600e3;
 const dayKey = (t = serverNow()) => new Date(t + JST).toISOString().slice(0, 10);
@@ -169,21 +169,94 @@ export function spin(n = 1) {
   return out;
 }
 
+// ── ★★ 2026-12-17 XEVARION HALF ANNIVERSARY（ご指定「特設ページの開設と、特別イベントの開催と、豪華な配布」・誕生日は 6/13＝半年は 12/13）──
+// ・月替わりのイベント（EVENTS・ルーレット）とは別に、同じ時期に開く記念のイベント。印はすべて evGot の 'half26:…'（アカウントで同期）
+//     'half26:lb:<1〜7>'＝記念ログインボーナスの n 日目を受け取った・'half26:lbd:<日>'＝その日に受け取った（1日1つ）
+//     'half26:st:<アプリ>'＝スタンプ・'half26:sm:<数>'＝スタンプのごほうびを受け取った・'half26:title'／'half26:frame'＝限定の称号・わく
+// ・記念ログインボーナス：7日ぶん（1日1つ・休んでも次の日はつづきから・特設ページで受け取る）
+// ・スタンプラリー：期間中に8つのアプリで遊ぶ（遊び終えた・または1分あそんだ＝portal/app-host.js）。2・4・6・8個でごほうび、8個で限定の称号とわく
+// ・記念のプレゼントはメール（core/mail.js の EVENT_MAILS 'half-anniv'）。画面は portal/half.js（#/half）
+export const HALF = {
+  id: 'half26',
+  name: 'XEVARION HALF ANNIVERSARY',
+  start: Date.parse('2026-12-13T00:00:00+09:00'),
+  end: Date.parse('2027-01-12T23:59:59+09:00'),
+  banner: 'assets/event/half26/banner-600.webp',
+  bannerBig: 'assets/event/half26/banner-1200.webp',
+  face: 'assets/event/half26/face-96.webp',
+  login: [{ ticket: 3 }, { xeva: 3000 }, { gem: 30 }, { ticket: 3 }, { xeva: 3000 }, { gem: 30 }, { ticket: 10 }],
+  apps: ['lex', 'quiz', 'derby', 'shift', 'chain', 'gura', 'yacht', 'cadenza'],
+  stamps: [
+    { n: 2, rw: { gem: 30 } },
+    { n: 4, rw: { ticket: 5 } },
+    { n: 6, rw: { gem: 50 } },
+    { n: 8, rw: { ticket: 10, title: true, frame: true } },
+  ],
+  title: { id: 'ev:half26', name: '半年をともに歩んだ人', from: 'XEVARION HALF ANNIVERSARY（2026年12月〜2027年1月）のスタンプラリーをコンプリート' },
+  frame: { id: 'half', name: 'HALF ANNIVERSARY のわく', from: 'XEVARION HALF ANNIVERSARY（2026年12月〜2027年1月）のスタンプラリーをコンプリート' },
+};
+const H = HALF.id;
+const giveItems = (it) => { for (const f of ['xeva', 'gem', 'ticket']) if (it && it[f]) wallet.add(f, it[f]); };
+export const halfOpen = (t = serverNow()) => t >= HALF.start && t <= HALF.end;
+/** 記念ログインボーナス：{ idx＝受け取った日数, today＝今日もう受け取った, done＝7日ぜんぶ, can＝いま受け取れる } */
+export function halfLogin() {
+  const g = G();
+  const idx = HALF.login.filter((_, i) => g[`${H}:lb:${i + 1}`]).length;
+  const today = !!g[`${H}:lbd:${dayKey()}`];
+  return { idx, today, done: idx >= HALF.login.length, can: halfOpen() && idx < HALF.login.length && !today };
+}
+/** 今日のぶんを受け取る（お財布へ入れる）。{ idx, items } か null */
+export function claimHalfLogin() {
+  const s = halfLogin();
+  if (!s.can) return null;
+  store.flag('evGot', `${H}:lbd:${dayKey()}`);
+  store.flag('evGot', `${H}:lb:${s.idx + 1}`);
+  const items = HALF.login[s.idx];
+  giveItems(items);
+  return { idx: s.idx, items };
+}
+export const stamped = (appId) => !!G()[`${H}:st:${appId}`];
+export const stampCount = () => HALF.apps.filter(stamped).length;
+/** スタンプを押す（期間中・はじめてのアプリだけ）。押せたら true */
+export function stamp(appId) {
+  if (!halfOpen() || !HALF.apps.includes(appId) || stamped(appId)) return false;
+  store.flag('evGot', `${H}:st:${appId}`);
+  return true;
+}
+/** スタンプのごほうび [{ n, rw, done, got }] */
+export function halfStamps() {
+  const n = stampCount(), g = G();
+  return HALF.stamps.map((s) => ({ ...s, done: n >= s.n, got: !!g[`${H}:sm:${s.n}`] }));
+}
+export function claimHalfStamp(n) {
+  const s = halfStamps().find((x) => x.n === Number(n));
+  if (!halfOpen() || !s || !s.done || s.got) return null;
+  store.flag('evGot', `${H}:sm:${s.n}`);
+  giveItems(s.rw);
+  if (s.rw.title) store.flag('evGot', `${H}:title`);
+  if (s.rw.frame) store.flag('evGot', `${H}:frame`);
+  return s.rw;
+}
+/** ホームの札の数（今日の記念ログボ ＋ 受け取れるスタンプのごほうび） */
+export const halfReady = () => (halfOpen() ? (halfLogin().can ? 1 : 0) + halfStamps().filter((s) => s.done && !s.got).length : 0);
+
 // ── 限定の称号・わく（終わったあとも残る） ──
+// ★ 2026-12-17 ハーフアニバーサリー（HALF）の称号・わくも同じ並びに入れる
+const LIM = () => [...EVENTS, HALF];
 /** 手に入れたイベントの称号 [{ id, name, from, got }]（core/achieve.js の titles が読む） */
 export function titles() {
   const g = G();
-  return EVENTS.filter((e) => e.title).map((e) => ({ ...e.title, got: !!g[`${e.id}:title`] }));
+  return LIM().filter((e) => e.title).map((e) => ({ ...e.title, got: !!g[`${e.id}:title`] }));
 }
 /** 持っているわく [{ id, name, from, ev }] */
 export function frames() {
   const g = G();
-  return EVENTS.filter((e) => e.frame && g[`${e.id}:frame`]).map((e) => ({ ...e.frame, ev: e.id }));
+  return LIM().filter((e) => e.frame && g[`${e.id}:frame`]).map((e) => ({ ...e.frame, ev: e.id }));
 }
 /** ★ 2026-12-16 ご指定「イベントの称号やアイコン設定をイベント後でも可能に」：すべてのわく [{ id, name, from, ev, got }]（プロフィールの「称号」に並べる） */
 export function allFrames() {
   const g = G();
-  return EVENTS.filter((e) => e.frame).map((e) => ({ ...e.frame, ev: e.id, got: !!g[`${e.id}:frame`] }));
+  return LIM().filter((e) => e.frame).map((e) => ({ ...e.frame, ev: e.id, got: !!g[`${e.id}:frame`] }));
 }
 /** 付けているわく（持っていなければ null） */
 export function frame() {
