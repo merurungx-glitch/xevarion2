@@ -100,7 +100,7 @@
         b++;
         w.b = b; w.bn = nb;
         const k = (b < nb ? 0.62 : 1) / Math.pow(boss.length, 0.85);   // 前の回は 0.62倍・何体かいるときは、合わせて1体より少し多いくらいに分ける
-        boss.forEach((e) => { e.hp = (e.hp || 1) * k; const a = x && x[e.k]; if (a) e.at = AT[a]; });
+        boss.forEach((e) => { e.hp = (e.hp || 1) * k; const a = x && x[e.k]; if (a) e.at = AT[a]; if (o.dm) e.at = (e.at || MB.ENEMY[e.k].at).map((q) => (q[0] === 'doom' ? [q[0], q[1], q[2], +(q[3] * o.dm).toFixed(3)] : q)); });   // dm＝大わざの重さ（★ 2026-12-19 ご指定：推奨 Lv の満タン HP の約8割。同じターンに2体が使うときは合計で。計算は tools/burst_doom.js）
       }
       if (x) ['al', 'tip', 'fbFull'].forEach((q) => { if (x[q]) w[q] = x[q]; });
       return w;
@@ -115,14 +115,14 @@
   ]);
 
   // ── 幽冥の庭園 ──
-  add('garden-1', { title: '月あかりの入り口', rec: 1, el: 'flare', need: 'warp', hpB: 36000, hpM: 3200, dmg: 460, par: 15, exp: 160, xeva: 400 }, [
+  add('garden-1', { title: '月あかりの入り口', rec: 1, el: 'flare', need: 'warp', hpB: 36000, hpM: 3200, dmg: 460, dm: 0.606, par: 15, exp: 160, xeva: 400 }, [
     ['bud 200 330, bud 520 330, bud 360 210, moth 360 400', { warps: '360 540, 360 690' }],
     ['moth 190 250, moth 530 250, bud 270 420, bud 450 420, bud 360 150', { warps: '110 540, 610 540' }],
     ['golem 266 320 s, golem 454 320 s, bud 130 180, bud 590 180, moth 360 160', { warps: '150 480, 570 480' }],
     ['noctilia 360 290 w90 k90, bud 112 200, bud 608 200, moth 360 534', { warps: '170 560, 550 560' }, { noctilia: 'n1' }],
     ['noctilia 232 270 w0 k180, bud 560 170, golem 540 340, moth 540 500', { warps: '330 560, 620 640' }, { noctilia: 'n2' }],
   ]);
-  add('garden-2', { title: 'しずくの小道', rec: 5, el: 'tide', need: 'grav', hpB: 32000, hpM: 2700, dmg: 520, par: 16, exp: 220, xeva: 500 }, [
+  add('garden-2', { title: 'しずくの小道', rec: 5, el: 'tide', need: 'grav', hpB: 32000, hpM: 2700, dmg: 520, dm: 0.645, par: 16, exp: 220, xeva: 500 }, [
     ['bud 180 240, golem 360 360 g70, bud 540 240, moth 360 180'],
     ['moth 150 390, golem 290 210 g66, golem 500 420 g66, moth 570 180, bud 130 180'],
     ['golem 266 340 s g60, golem 454 340 s g60, bud 130 190, bud 590 190, moth 360 170'],
@@ -136,7 +136,7 @@
     ['noctilia 360 290 w180 k90, golem 130 440, golem 590 440, moth 116 170', { dw: 'L60-520 R440-900' }, { noctilia: 'n1' }],
     ['noctilia 360 232 w90 k90, bud 112 200, bud 608 200, golem 220 488, golem 500 488', { dw: 'T60-660 L500-900' }, { noctilia: 'n2' }],
   ]);
-  add('garden-4', { title: '光る種の小道', rec: 15, el: 'nova', need: 'mine', hpB: 89000, hpM: 5600, dmg: 600, par: 17, exp: 400, xeva: 700 }, [
+  add('garden-4', { title: '光る種の小道', rec: 15, el: 'nova', need: 'mine', hpB: 89000, hpM: 5600, dmg: 600, dm: 0.8, par: 17, exp: 400, xeva: 700 }, [
     ['bud 200 300, bud 520 300, golem 360 200, moth 110 160, moth 610 160', { mines: '200 540, 360 600, 520 540', blocks: '90 400 160 40, 470 400 160 40' }],
     ['bell 360 340, bud 170 200, bud 550 200, moth 270 480, moth 450 480, golem 360 150', { mines: '130 380, 590 380, 360 620', blocks: '120 570 120 40, 480 570 120 40' }],
     ['golem 266 260 s, golem 454 260 s, lamp 360 440, bud 120 330, bud 600 330', { mines: '200 520, 520 520, 360 620, 360 120', blocks: '60 420 130 40, 530 420 130 40' }],
@@ -150,14 +150,14 @@
     ['noctilia 360 280 w0 k90, lamp 110 200, lamp 610 200, bud 200 500, bud 520 500', { slow: 'T100-620' }, { noctilia: 'n1' }],
     ['noctilia 232 290 w0 k90, bell 520 200 t1, bell 520 430 t1, moth 380 560, golem 600 315', { slow: 'L80-560 R500-900' }, { noctilia: 'n2' }],
   ]);
-  add('garden-6', { title: '火の花の輪', rec: 26, el: 'flare', need: 'grav', hpB: 82000, hpM: 4500, dmg: 880, par: 19, exp: 680, xeva: 1000 }, [
+  add('garden-6', { title: '火の花の輪', rec: 26, el: 'flare', need: 'grav', hpB: 82000, hpM: 4500, dmg: 880, dm: 0.714, par: 19, exp: 680, xeva: 1000 }, [
     ['golem 360 300 g80, bud 180 200, bud 540 200, moth 180 420, moth 540 420, bud 360 130', { balls: '360 540' }],
     ['lamp 200 230 g60, lamp 520 230 g60, golem 360 400 g70, bud 360 170, moth 120 400, moth 600 400', { balls: '120 560, 600 560' }],
     ['golem 168 290 s g46, golem 360 290 s g46, golem 552 290 s g46, bud 264 130, bud 456 130, moth 360 470', { balls: '140 520' }],
     ['noctilia 360 290 g80 w180 k90, bell 114 200, bell 606 200, bud 130 480, bud 590 480', { balls: '360 560' }, { noctilia: 'n3' }],
     ['noctilia 486 300 g70 w90 k90, golem 210 200 s g50, golem 210 392 s g50, moth 360 544, moth 590 560', { balls: '100 560' }, { noctilia: 'n2' }],
   ]);
-  add('garden-7', { title: 'うずの泉', rec: 32, el: 'tide', need: 'warp', hpB: 140000, hpM: 8600, dmg: 1100, par: 19, exp: 860, xeva: 1200 }, [
+  add('garden-7', { title: 'うずの泉', rec: 32, el: 'tide', need: 'warp', hpB: 140000, hpM: 8600, dmg: 1100, dm: 0.65, par: 19, exp: 860, xeva: 1200 }, [
     ['bud 160 220, bud 560 220, golem 360 280, moth 260 420, moth 460 420, bud 360 120', { warps: '110 520, 610 520, 360 640', boxes: '260 560, 460 560' }],
     ['lamp 180 300 t1, lamp 540 300 t1, golem 360 200 s, bell 360 430, moth 130 150, moth 590 150', { warps: '240 560, 480 560', boxes: '360 320, 360 560' }],
     ['golem 266 320 s t1, golem 454 320 s t1, bell 130 200, bell 590 200, bud 360 170, lamp 360 500', { warps: '130 440, 590 440', boxes: '200 540, 520 540' }],
@@ -187,7 +187,7 @@
   ]);
 
   // ── 蓬莱の九重 ──（ボスは2〜3体。壁とボス・ボスとボスのすきまに入ると、何度も当たる）
-  add('hourai-1', { title: '紅蓮の門', rec: 15, el: 'flare', need: 'grav', hpB: 68000, hpM: 5100, dmg: 900, par: 19, exp: 520, xeva: 900 }, [
+  add('hourai-1', { title: '紅蓮の門', rec: 15, el: 'flare', need: 'grav', hpB: 68000, hpM: 5100, dmg: 900, dm: 0.61, par: 19, exp: 520, xeva: 900 }, [
     ['cloud 170 260 g60, cloud 550 260 g60, lamp 360 170, bell 360 380, cloud 170 450'],
     ['bell 130 330, lamp 300 210 g62, lamp 470 410 g62, bell 590 200, cloud 290 440'],
     ['golem 266 320 s g50, golem 454 320 s g50, lamp 140 170, lamp 580 170, bell 360 480, cloud 360 160'],
@@ -201,7 +201,7 @@
     ['youka 218 270 S3 w90 k90, shien 502 270 w90 k-90, lamp 360 470, cloud 130 502, cloud 590 502', { warps: '360 130, 360 660', orbs: '220 600, 500 600' }, { youka: 'y1', shien: 's1' }],
     ['shien 502 230 w180 k90, gyoku 218 330 S3 w0 k-90, bell 130 102, bell 600 458, cloud 400 500', { warps: '620 600, 110 570', orbs: '360 620, 650 130' }, { shien: 's2', gyoku: 'g2' }],
   ]);
-  add('hourai-3', { title: '翠の雲橋', rec: 26, el: 'terra', need: 'mine', hpB: 310000, hpM: 13000, dmg: 500, par: 20, exp: 900, xeva: 1300 }, [
+  add('hourai-3', { title: '翠の雲橋', rec: 26, el: 'terra', need: 'mine', hpB: 310000, hpM: 13000, dmg: 500, dm: 0.727, par: 20, exp: 900, xeva: 1300 }, [
     ['cloud 200 240, cloud 520 240, lamp 360 340, bell 360 160, cloud 200 430, cloud 520 430', { mines: '270 550, 450 550, 360 660', tint: 'Lr100-500 Rb100-500' }],
     ['golem 266 300 s, golem 454 300 s, lamp 130 180, lamp 590 180, bell 360 460, bell 360 130', { mines: '200 440, 520 440, 360 590', tint: 'Tr100-620 Bb100-620' }],
     ['lamp 180 250 t1, lamp 540 250 t1, golem 360 250 s, cloud 130 430, cloud 590 430, bell 360 440', { mines: '250 380, 470 380, 360 570, 130 580', tint: 'Lb200-700 Rr200-700' }],
@@ -222,7 +222,7 @@
     ['youka 218 270 w90 k90 c, shien 502 270 w90 k-90 c, cloud 130 502, cloud 590 502, bell 360 470', { dw: 'T60-660 L560-900' }, { youka: 'y1', shien: 's1' }],
     ['shien 360 220 w90 k90 c, gyoku 360 500 w0 k90 c, lamp 130 190, lamp 590 190, cloud 130 430, cloud 590 430', { dw: 'L60-500 R440-900' }, { shien: 's2', gyoku: 'g2' }],
   ]);
-  add('hourai-6', { title: '篝火の舞台', rec: 44, el: 'flare', need: 'warp', hpB: 280000, hpM: 12000, dmg: 2000, par: 23, exp: 1700, xeva: 2100 }, [
+  add('hourai-6', { title: '篝火の舞台', rec: 44, el: 'flare', need: 'warp', hpB: 280000, hpM: 12000, dmg: 2000, dm: 0.256, par: 23, exp: 1700, xeva: 2100 }, [
     ['lamp 180 220, lamp 540 220, cloud 360 300 S3, bell 360 150, cloud 180 420, cloud 540 420', { warps: '110 560, 610 560', orbs: '360 490' }],
     ['golem 266 290 s, golem 454 290 s, bell 130 160, bell 590 160, lamp 360 450 S3, cloud 130 430, cloud 590 430', { warps: '360 120, 360 640', orbs: '200 570, 520 570' }],
     ['cloud 250 380, cloud 470 380, bell 360 250, lamp 150 200, lamp 570 200, golem 264 180 s t1 L, golem 456 180 s t1 L', { warps: '110 400, 610 400', orbs: '360 540' }],

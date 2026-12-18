@@ -182,6 +182,6 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; } h1, .sc-m > b, .wd-in b, .bt-banner
 /* ── PC・iPad 横 ── 世界は2つならべる・戦いの左右のあきには、その世界の床をぼかして敷く */
 @media (min-width: 900px) {
   .wd-list > * { max-width: 980px; } #wdList { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } #wdList .wd { margin: 0; } .wd-ex { grid-column: 1 / 3; width: calc(50% - 9px); justify-self: center; }
-  .st-list { display: grid; grid-template-columns: repeat(2, minmax(0, 480px)); gap: 12px; justify-content: center; align-content: start; } .st-list > * { width: 100%; max-width: none; margin: 0; } .st-more { grid-column: 1 / 3; }
+  .st-list { display: grid; grid-template-columns: repeat(2, minmax(0, 480px)); grid-auto-rows: max-content; gap: 12px; justify-content: center; align-content: start; } .st-list > * { width: 100%; max-width: none; margin: 0; } .st-more { grid-column: 1 / 3; }
   #battle::before { content: ""; position: absolute; inset: -30px; background: url("../img/board/garden.webp") 50% / cover; filter: blur(16px) brightness(.55) saturate(1.2); } #battle[data-w="hourai"]::before { background-image: url("../img/board/hourai.webp"); } #battle[data-w="ex"]::before { background-image: url("../img/board/ex-viola.webp"); } #battle > * { position: relative; }
 }
