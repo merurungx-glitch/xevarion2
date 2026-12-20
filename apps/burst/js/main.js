@@ -1,4 +1,4 @@
-// MagiBurst II — はじまり（前画面を出す・戦いのあいだだけ毎コマ描く）
+// MagiBurst II — はじまり（動画 → 前画面・戦いのあいだだけ毎コマ描く）
 (function (MB) {
   'use strict';
   let raf = 0, last = 0;
@@ -18,8 +18,9 @@
   window.addEventListener('resize', refit);
   if (window.ResizeObserver) new ResizeObserver(refit).observe(document.querySelector('.bt-board'));   // 上下の帯の高さが変わったとき
   // 裏に回ったら止める（もどったら続き）
-  document.addEventListener('visibilitychange', () => { if (MB.UI.cur() !== 'battle') return; if (document.hidden) MB.Play.pause(true); else if (!MB.UI.sheetOn()) MB.Play.pause(false); });
+  document.addEventListener('visibilitychange', () => { if (MB.UI.cur() !== 'battle') return; if (document.hidden) MB.Play.pause(true); else { MB.Draw.fresh(MB.Play.state()); if (!MB.UI.sheetOn()) MB.Play.pause(false); } });
   X2.onLeave(() => MB.Save.write());
   MB.UI.show('title');
-  MB.preload(['img/logo.webp']).then(() => X2.ready());
+  MB.BGM.stop(0);   // 動画のあいだは、動画の音だけ
+  MB.Intro.play(() => MB.preload(['img/logo.webp']).then(() => X2.ready())).then(() => { if (MB.UI.cur() === 'title') MB.BGM.play('garden'); });
 })(window.MB);

@@ -90,6 +90,11 @@ export async function pull(uid) {
   const s = await D.get(D.ref(db, `users/${uid}/data`));
   return s.val() || {};
 }
+/** ★ 2026-12-21 小さい記録を見はる：ほかの端末で変わったら、すぐ cb(キー, 記録)。止める関数を返す */
+export function watch(uid, names, cb) {
+  const offs = names.map((n) => D.onValue(D.ref(db, `users/${uid}/data/${n}`), (s) => cb(n, s.val()), (e) => console.warn('watch:', n, e?.message)));
+  return () => offs.forEach((f) => f());
+}
 export async function push(uid, recs, kinds) {
   const out = {};
   await Promise.all(Object.entries(recs).map(async ([n, r]) => {

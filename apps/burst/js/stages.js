@@ -49,7 +49,7 @@
     shield: { n: '光の守り', text: '守りのある敵には、ダメージが 10分の1。青いエーテルを拾って、じかに当てると割れる' },
     tint: { n: '色の壁', text: '最後にふれた色が、その回のあいだ続く。赤＝じかに当てる力・青＝LINK SKILL が強くなる' },
     core: { n: '内がわの弱点', text: 'まん中の近くにある弱点。PIERCE の子が通りぬけると 2倍（BOUNCE の子では届かない）' },
-    late: { n: '降りてくる敵', text: '手前の敵をたおすと、上から降りてくる' },
+    late: { n: '増援', text: 'いまいる敵をたおすと、あらたな敵が現れる' },
     call: { n: '仲間を呼びもどす', text: 'たおした小さな敵が、HP 6割でもどってくる' },
     blow: { n: '吹きとばし', text: 'みんなダメージを受けて、盤の下まで飛ばされる' },
     end: { n: '終の一撃', text: '数字が 0 になると負け。その前に、かならずたおす' },
@@ -63,12 +63,12 @@
   MB.WORLDS = {
     garden: { n: '幽冥の庭園', en: 'GARDEN', sub: '月の夜の花園・やさしい', lead: '味方に当ててつなぐ。LINK SKILL が 1.5倍', direct: 1, link: 1.5, unit: (i) => (i ? `第${i}ノ園` : '練習') },
     hourai: { n: '蓬莱の九重', en: 'HOURAI', sub: '金の雲の都・難しい', lead: 'どこへはじくか。じかに当てるダメージが 2倍・LINK SKILL は半分', direct: 2, link: 0.5, unit: (i) => (i === 10 ? '蓬莱天宮' : `第${'一二三四五六七八九'[i - 1]}重`) },
-    ex: { n: 'EXTRA', en: 'EXTRA', sub: '庭園と蓬莱の最後のクエストのあと、20%で現れる', lead: 'Lv60 でも難しい強敵。じかに当てるダメージが 1.5倍', direct: 1.5, link: 1, unit: () => 'EX' },
+    ex: { n: 'EXTRA', en: 'EXTRA', sub: '庭園と蓬莱の最後のクエストのあとに現れる', lead: 'Lv60 でも難しい強敵。じかに当てるダメージが 1.5倍', direct: 1.5, link: 1, unit: () => 'EX' },
   };
 
   // ── 書き方（短い文字 → 敵・しかけ）──
   // 敵：'種類 x y しるし…' をコンマでつなぐ。g70＝重力バリアのはば／w90＝弱点の向き（0＝右・90＝下）／k90＝敵の番ごとに回る角度／s＝四角（石だたみ）／c＝内がわの弱点
-  //     S＝光の守り（S3＝割れて3ターンでもどる）／L＝あとから降りてくる／t1＝双子の組／b0・b1＝拍子／m360:236:502:420＝動く場所／h1.2＝HP の倍率
+  //     S＝光の守り（S3＝割れて3ターンでもどる）／L＝あとから出てくる（増援）／t1＝双子の組／b0・b1＝拍子／m360:236:502:420＝動く場所／h1.2＝HP の倍率
   const en = (el, s) => s.split(',').map((q) => {
     const p = q.trim().split(/\s+/), o = { k: p[0], el, x: +p[1], y: +p[2] };
     p.slice(3).forEach((f) => {
@@ -85,10 +85,13 @@
   const rect = (s) => s.split(',').map((q) => { const [x, y, w, h, g] = q.trim().split(/\s+/).map(Number); return { x, y, w, h, ...(g == null ? {} : { g }) }; });
   const READ = { warps: pts, mines: pts, balls: pts, boxes: pts, orbs: pts, dw: seg, slow: seg, tint: seg, blocks: rect, ice: rect };
   const ST = MB.STAGES = {};
+  const EASE = 0.92;   // ★ 2026-12-21 FULL BURST を1〜2ターンおそくして、エーテルがそのターンだけになったぶん、敵の攻撃を 8% ひかえめに（勝てるわりあいは前と同じくらい）
   /** ステージを足す：o＝数字と題・waves＝[敵, しかけ, { ボスのこうげきの組, al, … }] */
   function add(id, o, waves) {
     const [world, no] = id.split('-');
     const st = ST[id] = Object.assign({ world, no: Number(no) || (world === 'ex' ? 1 : 0), need: null }, o);
+    st.dmg = Math.round(o.dmg * EASE);
+    const dm = (o.dm || 1) / EASE;   // 大わざの重さは、そのまま（満タン HP の約8割）
     const nb = waves.filter((w) => en(o.el, w[0]).some((e) => MB.ENEMY[e.k].boss)).length;
     let b = 0;
     st.waves = waves.map(([s, g, x]) => {
@@ -100,7 +103,7 @@
         b++;
         w.b = b; w.bn = nb;
         const k = (b < nb ? 0.62 : 1) / Math.pow(boss.length, 0.85);   // 前の回は 0.62倍・何体かいるときは、合わせて1体より少し多いくらいに分ける
-        boss.forEach((e) => { e.hp = (e.hp || 1) * k; const a = x && x[e.k]; if (a) e.at = AT[a]; if (o.dm) e.at = (e.at || MB.ENEMY[e.k].at).map((q) => (q[0] === 'doom' ? [q[0], q[1], q[2], +(q[3] * o.dm).toFixed(3)] : q)); });   // dm＝大わざの重さ（★ 2026-12-19 ご指定：推奨 Lv の満タン HP の約8割。同じターンに2体が使うときは合計で。計算は tools/burst_doom.js）
+        boss.forEach((e) => { e.hp = (e.hp || 1) * k; const a = x && x[e.k]; if (a) e.at = AT[a]; e.at = (e.at || MB.ENEMY[e.k].at).map((q) => (q[0] === 'doom' ? [q[0], q[1], q[2], +(q[3] * dm).toFixed(3)] : q)); });   // dm＝大わざの重さ（★ 2026-12-19 ご指定：推奨 Lv の満タン HP の約8割。同じターンに2体が使うときは合計で。計算は tools/burst_doom.js）
       }
       if (x) ['al', 'tip', 'fbFull'].forEach((q) => { if (x[q]) w[q] = x[q]; });
       return w;
@@ -258,7 +261,7 @@
     ['youhi 240 290 w0 k90, golem 560 200 s t1, golem 560 392 s t1, cloud 420 540, lamp 130 548', { slow: 'L60-620 R500-900' }, { youhi: 'h2' }],
   ]);
 
-  // ── EX ──（庭園 第10ノ園・蓬莱天宮をクリアすると 20%）
+  // ── EX ──（庭園 第10ノ園・蓬莱天宮をクリアすると 20%・★ 12-21 ご指定 イベントのあいだは 40%）
   add('ex-shion', { title: '月下の氷牢', rec: 60, el: 'tide', need: 'warp', hpB: 440000, hpM: 24000, dmg: 760, par: 24, exp: 4500, xeva: 5000, first: { gem: 40, lvup: 10 }, back: 0.6, board: 'ex-shion', ttl: '氷牢をとかした人' }, [
     ['lamp 180 230, lamp 540 230, golem 360 230 s, cloud 360 400, bell 130 420, bell 590 420', { warps: '110 620, 610 620', ice: '60 520 250 34 0, 410 520 250 34 1' }],
     ['golem 266 280 s t1, golem 454 280 s t1, lamp 130 160, lamp 590 160, bell 360 440, cloud 150 420, cloud 570 420', { warps: '360 120, 360 650', ice: '60 545 260 34 0, 400 545 260 34 1' }],
@@ -287,7 +290,12 @@
   });
 
   MB.LIST = { garden: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `garden-${i}`), hourai: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `hourai-${i}`), ex: ['ex-shion', 'ex-viola', 'ex-aira'] };
-  MB.EX_RATE = 0.2;
+  /** EX が現れる割合と、いま開いているイベント → { p, ev:'聖夜祭'|'' }（★ 2026-12-21 ご指定「イベント中は上げて」） */
+  MB.exRate = () => {
+    let e = '';
+    try { const q = window.X2.event, i = q.info(); e = i ? i.name : q.half && q.half() ? 'HALF ANNIVERSARY' : ''; } catch (x) { e = ''; }
+    return { p: e ? 0.4 : 0.2, ev: e };
+  };
   /** 「幽冥の庭園　第4ノ園」。EX は「EX　月下の氷牢」 */
   MB.fullName = (id) => { const s = ST[id]; return s.world === 'ex' ? `EX　${s.title}` : `${MB.WORLDS[s.world].n}　${MB.stageName(id)}`; };
   MB.stageName = (id) => { const s = ST[id]; return MB.WORLDS[s.world].unit(s.no); };

@@ -2201,6 +2201,9 @@ body.playing #app, body.playing #app *, body.playing #app *::before, body.playin
 .dgl-s { display: flex; align-items: center; gap: 5px; margin-top: 4px; }
 .dgl-s i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 8px; font-style: normal; font-size: .72rem; font-weight: 900; color: #cfe2ff; background: rgba(255, 255, 255, .14); }
 .dgl-s i.on { color: #0d4d3a; background: #69f0b4; }
+.dgl-s i.sus { color: #5a3b00; background: #ffd84d; }
+.dg-t em.sus { padding: 4px 10px; border-radius: 99px; color: #5a3b00; background: #ffd84d; font-size: .74rem; }
+.btn.danger-t { color: var(--ng); }
 .dgl-s i .di, .dgl-s i svg { width: 14px; height: 14px; }
 .dgl-s > span { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding: 5px 8px 5px 13px; border-radius: 99px; font-size: .76rem; font-weight: 900; color: #14235c; background: #fff; white-space: nowrap; }
 .dgl-s > span .di, .dgl-s > span svg { width: 15px; height: 15px; }

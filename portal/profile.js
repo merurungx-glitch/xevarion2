@@ -8,6 +8,7 @@ import * as chara from '../core/chara.js';
 import * as vet from '../core/veteran.js';
 import * as A from '../core/achieve.js';
 import * as ev from '../core/event.js';   // ★ 2026-12-16 イベントのわく（終わったあとも付けかえられる）
+import { ICON, cls } from '../core/wallet.js';
 import * as store from '../core/store.js';
 import * as router from '../core/router.js';
 import { ROUTES } from './routes.js';
@@ -77,8 +78,7 @@ const T = {
 const L = (k, o) => (T[k] ? T[k].replace(/\{(\w+)\}/g, (_, x) => (o && o[x] != null ? o[x] : '')) : t('pf.' + k, o));
 const CSS = 'portal/profile.css';
 const TABS = ['ach', 'title', 'rec'];
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
-const reward = (items) => Object.entries(items || {}).map(([k, n]) => `<span class="pf-rw"><img class="${k}" src="${ICON[k]}" alt="${t('cur.' + k)}">${k === 'xeva' ? fmt(n) : '×' + n}</span>`).join('');
+const reward = (items) => Object.entries(items || {}).map(([k, n]) => `<span class="pf-rw"><img class="${cls(k)}" src="${ICON[k]}" alt="${t('cur.' + k)}">${k === 'xeva' ? fmt(n) : '×' + n}</span>`).join('');
 const valText = (a, v) => `${a.pre || ''}${fmt(v)}${a.unit}`;
 
 /** カードに描くもの（いまの数から） */

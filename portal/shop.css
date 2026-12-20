@@ -7,7 +7,7 @@
   .sp-top h1 small { font: 800 16px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .16em; color: var(--accent); }
   .sp-back { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-s); }
   .sp-pills { display: flex; gap: 6px; margin-left: auto; }
-  @media (max-width: 560px) { .sp-pills { width: 100%; margin: 0; } .sp-pills .x-pill { flex: 1 1 0; } }
+  @media (max-width: 560px) { .sp-pills { width: 100%; margin: 0; } .sp-pills .x-pill { flex: 1 1 auto; justify-content: center; padding: 0 9px 0 4px; font-size: 13px; } }
   .sp-body { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; padding: 6px 14px 30px; display: flex; flex-direction: column; gap: 20px; }
   .sp-col { display: flex; flex-direction: column; gap: 18px; }
   .sp-col section[hidden] { display: none; }
@@ -65,11 +65,14 @@
   .sp-it { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow); }
   .sp-it.dt { background: linear-gradient(100deg, rgba(255, 244, 222, .96), rgba(255, 236, 252, .96) 60%, rgba(236, 240, 255, .96)); }
   .sp-it.or { background: linear-gradient(100deg, rgba(230, 238, 255, .97), rgba(244, 232, 255, .97)); box-shadow: 0 0 0 2px #b9a6ff, var(--shadow); }
-  :root[data-theme="dark"] .sp-it.dt, :root[data-theme="dark"] .sp-it.or { background: var(--glass); }
+  :root[data-theme="dark"] .sp-it.dt, :root[data-theme="dark"] .sp-it.dt.ticketS, :root[data-theme="dark"] .sp-it.or { background: var(--glass); }
   .sp-it > img { flex: none; width: 84px; height: auto; filter: drop-shadow(0 5px 8px rgba(90, 50, 160, .28)); }
   .sp-it.or > img { width: 62px; }
   .sp-it.lv { background: linear-gradient(100deg, rgba(222, 240, 255, .96), rgba(232, 236, 255, .96)); }   /* ★ 2026-12-19 育成素材セット */
-  .sp-it.lv + .lv { margin-top: 10px; } .sp-it.lv.big { background: linear-gradient(100deg, rgba(255, 240, 208, .97), rgba(255, 226, 246, .97)); box-shadow: 0 0 0 2px rgba(255, 190, 80, .75), var(--shadow); }
+  .sp-it.lv + .lv { margin-top: 10px; }
+  /* ★ 2026-12-21 ご指定「今日の商品のチケットは同じサイズに」：カードの高さもボタンの幅も、買う前とあとで同じ */
+  .sp-dts { display: grid; grid-auto-rows: 1fr; gap: 10px; } .sp-dts .sp-it b { white-space: nowrap; } .sp-it:is(.dt, .lv) .x-btn { width: 126px; padding: 0 6px; justify-content: center; }
+  .sp-it.dt.ticketS { background: linear-gradient(100deg, rgba(222, 250, 240, .96), rgba(226, 244, 255, .96) 60%, rgba(240, 240, 255, .96)); } .sp-it.lv.big { background: linear-gradient(100deg, rgba(255, 240, 208, .97), rgba(255, 226, 246, .97)); box-shadow: 0 0 0 2px rgba(255, 190, 80, .75), var(--shadow); }
   .sp-bt { position: relative; flex: none; width: 84px; } .sp-bt img { display: block; width: 100%; height: auto; filter: drop-shadow(0 5px 8px rgba(90, 50, 160, .28)); } .sp-bt i { position: absolute; right: -4px; bottom: 0; padding: 1px 9px; border-radius: 99px; background: linear-gradient(180deg, #ff8ac4, #e0408a); color: #fff; font-style: normal; font-size: 14px; font-weight: 900; line-height: 1.5; box-shadow: 0 0 0 2px #fff; } .big .sp-bt i { background: linear-gradient(180deg, #ffb13a, #e8700c); }
   .sp-it.lv > div > b { white-space: nowrap; } .sp-it small.c { font-size: 12.5px; color: var(--text-2, var(--text)); } .sp-it small.c b { display: inline; font-size: 14px; color: var(--accent); }
   :root[data-theme="dark"] .sp-it.lv { background: var(--glass); }
@@ -81,7 +84,7 @@
   .sp-it .sw { flex: none; width: 84px; display: flex; align-items: center; justify-content: center; gap: 3px; }
   .sp-it .sw .x-cur { width: 33px; height: 33px; }
   .sp-it .sw .x-i { width: 15px; height: 15px; color: var(--text-3); }
-  @media (max-width: 400px) { .sp-it { gap: 9px; padding: 12px; } .sp-it > img, .sp-it .sw, .sp-bt { width: 70px; } .sp-it .sw .x-cur { width: 28px; height: 28px; } .sp-it .x-btn { padding: 0 11px; font-size: 12.5px; } .sp-it.lv > div > b { font-size: 14px; } }
+  @media (max-width: 400px) { .sp-it { gap: 9px; padding: 12px; } .sp-it > img, .sp-it .sw, .sp-bt { width: 70px; } .sp-it .sw .x-cur { width: 28px; height: 28px; } .sp-it .x-btn { padding: 0 11px; font-size: 12.5px; } .sp-it:is(.dt, .lv) > div > b { font-size: 14px; } .sp-it:is(.dt, .lv) .x-btn { width: 112px; padding: 0 4px; } }
 
   /* 交換の確かめ */
   .sp-cf { --c: var(--accent); display: flex; gap: 16px; align-items: stretch; padding: 6px 6px 4px; }

@@ -4,6 +4,7 @@
 import { t, addWords } from '../core/i18n.js';
 import * as daily from '../core/daily.js';
 import * as chara from '../core/chara.js';
+import { ICON, cls } from '../core/wallet.js';
 import { openSheet } from '../ui/sheet.js';
 import { earnCard } from '../ui/earn.js';
 import { esc, fmt } from '../ui/dom.js';
@@ -13,6 +14,7 @@ addWords({
   'logbo.day': '{n}日目',
   'logbo.gem': '×{n}',
   'logbo.ticket': '×{n}',
+  'logbo.each': '各{n}',
   'logbo.recv': '受け取る',
   'logbo.from': '{name}からのログインボーナス',
   'logbo.note': '1日1回・7日で1周します。休んでも、次の日はつづきから。',
@@ -20,7 +22,6 @@ addWords({
   'logbo.sub': 'ログインボーナス {n}日目',
 });
 
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
 const label = (k, n) => (k === 'xeva' ? fmt(n) : k === 'gem' ? t('logbo.gem', { n }) : t('logbo.ticket', { n }));
 
 let autoDay = '';
@@ -37,9 +38,9 @@ export function openLogbo({ auto = false } = {}) {
   autoDay = s0.today;
   const p = chara.partner();
   const tiles = daily.LOGBO.map((it, i) => {
-    const [k, n] = Object.entries(it)[0];
+    const [[k, n], two] = Object.entries(it).filter(([x]) => x !== 'lvup');   // 7日目はチケットが2種類
     const st = i < s0.idx || (s0.claimed && i === s0.idx) ? 'got' : i === s0.idx ? 'now' : '';
-    return `<div class="lg-d ${st}${i === 6 ? ' d7' : ''}"><small>${t('logbo.day', { n: i + 1 })}</small><img class="${k}" src="${ICON[k]}" alt=""><b>${label(k, n)}</b>${it.lvup ? `<span class="lg-lv"><img src="${ICON.lvup}" alt="レベルアップボトル">×${it.lvup}</span>` : ''}</div>`;
+    return `<div class="lg-d ${st}${i === 6 ? ' d7' : ''}"><small>${t('logbo.day', { n: i + 1 })}</small><span class="lg-im${two ? ' two' : ''}"><img class="${cls(k)}" src="${ICON[k]}" alt="${t('cur.' + k)}">${two ? `<img class="${cls(two[0])}" src="${ICON[two[0]]}" alt="${t('cur.' + two[0])}">` : ''}</span><b>${two ? t('logbo.each', { n }) : label(k, n)}</b>${it.lvup ? `<span class="lg-lv"><img src="${ICON.lvup}" alt="${t('cur.lvup')}">×${it.lvup}</span>` : ''}</div>`;
   }).join('');
   const body = `<div class="lg">
       ${p ? `<div class="lg-p"><img src="${chara.art(p.id, 'face-96')}" alt=""><p>${esc(t('logbo.from', { name: p.name }))}</p></div>` : ''}

@@ -128,7 +128,10 @@ export function counterTotals(rec) {
   return out;
 }
 
-export const sameRec = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// ★ 2026-12-21：キーの並びはそろえてから比べる（Firebase は名前の順で返す＝中身が同じでも「ちがう」と見て、読むたびに送りなおしていた）
+const sorted = (k, v) => (isObj(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v);
+const canon = (r) => JSON.stringify(r ?? null, sorted);
+export const sameRec = (a, b) => { const x = JSON.stringify(a ?? null), y = JSON.stringify(b ?? null); return x === y || (x.length === y.length && canon(a) === canon(b)); };
 
 /**
  * MagiLex の学習の記録を合わせる（初代 xeva-cloud.js の mergeChem を写したもの）。W＝新しいほう・Lo＝古いほう（どちらも写し）。W を返す
@@ -173,6 +176,7 @@ export function mergeLex(W, Lo) {
   W.memo = obj(W.memo) ? W.memo : {};
   if (obj(Lo.memo)) Object.keys(Lo.memo).forEach((id) => { const l = Lo.memo[id], w = W.memo[id]; if (!obj(l)) return; if (!obj(w) || num(l.at) > num(w.at)) W.memo[id] = l; });
   W.rw = unionMarks(W.rw || {}, Lo.rw || {});
+  if (obj(Lo.sus)) { W.sus = obj(W.sus) ? W.sus : {}; Object.keys(Lo.sus).forEach((k) => { if (num(Lo.sus[k]?.at) > num(W.sus[k]?.at)) W.sus[k] = Lo.sus[k]; }); }   // ★ 2026-12-21 中断したテスト（セットごとに新しいほう）
   W.xp = Math.max(num(W.xp), num(Lo.xp));
   if (obj(Lo.best)) { W.best = obj(W.best) ? W.best : {}; Object.keys(Lo.best).forEach((k) => { W.best[k] = Math.max(num(W.best[k]), num(Lo.best[k])); }); }
   return W;

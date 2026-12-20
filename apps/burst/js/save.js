@@ -122,8 +122,8 @@
       }
       if (stars >= 3 && d.no > 0 && !S.first[st + ':s']) { S.first[st + ':s'] = 1; out.s3 = true; out.gem += MB.STAR3.gem; }
       if (stars > (S.stars[st] || 0)) S.stars[st] = stars;
-      // 最後のクエストをクリアすると、20%で EX が現れる（スキップでは現れない）
-      if (turn && d.ex) { const l = d.ex.filter((id) => !S.first[id + ':o']); if (l.length && Math.random() < MB.EX_RATE) { out.ex = l[Math.floor(Math.random() * l.length)]; S.first[out.ex + ':o'] = 1; } }
+      // 最後のクエストをクリアすると、20%（イベントのあいだは 40%）で EX が現れる（スキップでは現れない）
+      if (turn && d.ex) { const l = d.ex.filter((id) => !S.first[id + ':o']); if (l.length && Math.random() < MB.exRate().p) { out.ex = l[Math.floor(Math.random() * l.length)]; S.first[out.ex + ':o'] = 1; } }
       if (turn && (!S.best[st] || turn < S.best[st])) { out.best = !!S.best[st]; S.best[st] = turn; }
       write();
       const why = `MagiBurst II ${MB.WORLDS[d.world].n} ${MB.stageName(st)} クリア`;

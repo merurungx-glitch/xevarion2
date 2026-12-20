@@ -87,6 +87,12 @@ export async function pull(uid) {
   await wait();
   return JSON.parse(JSON.stringify(load().users[uid]?.data || {}));
 }
+/** 小さい記録を見はる（本物は Firebase の onValue・手元は別のタブで書かれたとき） */
+export function watch(uid, names, cb) {
+  const on = (e) => { if (e.key !== K) return; const d = load().users[uid]?.data || {}; names.forEach((n) => d[n] && cb(n, JSON.parse(JSON.stringify(d[n])))); };
+  addEventListener('storage', on);
+  return () => removeEventListener('storage', on);
+}
 /** 送られた記録をクラウド側で合わせて、合わせた結果を返す（本物はトランザクション） */
 export async function push(uid, recs, kinds) {
   await wait();

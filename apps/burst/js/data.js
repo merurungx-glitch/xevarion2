@@ -40,7 +40,7 @@ window.MB = window.MB || {};
 
   // ── ギミックとアンチアビリティ ──
   MB.GIM = {
-    warp: { n: 'ワープ', anti: ['aw', 'superaw'], text: 'ふれると、番号の次のうずへ飛ばされる' },
+    warp: { n: 'ワープ', anti: ['aw', 'superaw'], text: 'ふれると、べつのうずへ飛ばされる（ねらうと、出る先が光る）' },
     grav: { n: '重力バリア', anti: ['agrav', 'sgrav'], text: 'まわりの輪の中では、とてもおそくなる' },
     dw: { n: 'ダメージウォール', anti: ['adw', 'superadw'], text: 'この壁に当たると、HP がへる' },
     mine: { n: '地雷', anti: ['ms', 'superms'], text: 'ふれると爆発して、HP がへる' },
@@ -97,51 +97,53 @@ window.MB = window.MB || {};
   // ── 11人（hp・atk は Lv1・凸なし。spd は育たない） ──
   // link＝LINK SKILL・fb＝FULL BURST（turn＝ためるターン）。効き目は engine.js。num＝Lv60 のときの数値
   // ★ 2026-12-18 ご指定「リンクスキルやフルバーストも英語表記に」：名前は英語・説明は日本語
+  // pw＝威力 [攻撃の何倍, 何回, だれに]（engine.js もこの数字を使う）・f と s＝LINK SKILL の印（24×24 の線。f＝ぬる・s＝線）
+  // ★ 2026-12-21 ご指定「FBターンを少し遅く」：みんな ＋1〜2
   MB.CHARS = [
     { id: 'miduki', name: '美月', el: 'terra', type: 'bounce', hp: 1080, atk: 310, spd: 100, ab: ['agrav', 'gravkiller', 'regen'],
       aim: '重力バリアの敵に強く、毎回すこしずつ回復',
-      link: { n: 'Homing Leaves', t: '敵を追いかける若葉の弾を8つ放つ' },
-      fb: { n: 'Great Yggdrasil', turn: 8, t: '最初に当たった敵に大樹を生やして大ダメージ。まわりの敵もまきこみ、HP を {n} 回復', num: 1600 } },
+      link: { n: 'Homing Leaves', f: 'M4.5 19.5C4 10.5 9.5 4.5 19.5 4.5c.4 9.6-5.4 15.4-15 15z', s: 'M4.5 19.5L13 11', pw: [[0.34, 8]], t: '敵を追いかける若葉の弾を8つ放つ' },
+      fb: { n: 'Great Yggdrasil', turn: 10, pw: [[10, 1, '最初の敵に'], [4, 1, 'まわりの敵に']], t: '最初に当たった敵に大樹を生やして大ダメージ。まわりの敵もまきこみ、HP を {n} 回復', num: 1600 } },
     { id: 'yuzuha', name: '柚葉', el: 'flare', type: 'pierce', hp: 900, atk: 375, spd: 108, ab: ['adw', 'weakkiller', 'sokojikara'],
       aim: 'ピンチのときに、弱点をつく',
-      link: { n: 'Blaze Bomb', t: 'まわりの敵を爆発で攻撃し、近くの味方の LINK SKILL も起こす（威力は半分）' },
-      fb: { n: 'Crimson Barrage', turn: 7, t: '最初に当たった敵を、火の連撃でたたきこむ。弱点に当てると、連撃ぜんぶが弱点の強さになる' } },
+      link: { n: 'Blaze Bomb', f: 'M12 1.5l2.6 5.6 5.5-2.6-1.9 5.9 4.8 2.9-5.6 1.9 1.2 6.3-5-3.8-4.4 4.6.2-6.4-6-.6 4.7-4.2L5 5.6l5.2 1.6z', pw: [[1.5, 1, 'まわりの敵に']], t: 'まわりの敵を爆発で攻撃し、近くの味方の LINK SKILL も起こす（威力は半分）' },
+      fb: { n: 'Crimson Barrage', turn: 8, pw: [[0.8, 12], [3.6, 1, '最後の爆発']], t: '最初に当たった敵を、火の連撃でたたきこむ。弱点に当てると、連撃ぜんぶが弱点の強さになる' } },
     { id: 'minase', name: '水瀬', el: 'tide', type: 'bounce', hp: 1150, atk: 290, spd: 96, ab: ['aw', 'counterkiller', 'drain', 'pray'],
       aim: '敵のあいだで何度もはねて回復',
-      link: { n: 'Healing Bubble', t: '泡がはじけて、HP を {n} 回復', num: 640 },
-      fb: { n: 'Healing Tide', turn: 8, t: 'HP を {n} 回復し、大波で敵みんなを攻撃', num: 6400 } },
+      link: { n: 'Healing Bubble', f: 'M10 5.5h4V10h4.5v4H14v4.5h-4V14H5.5v-4H10z', t: '泡がはじけて、HP を {n} 回復', num: 640 },
+      fb: { n: 'Healing Tide', turn: 10, pw: [[4.5, 1, '敵みんなに']], t: 'HP を {n} 回復し、大波で敵みんなを攻撃', num: 6400 } },
     { id: 'sui', name: '翠', el: 'void', type: 'pierce', hp: 920, atk: 355, spd: 106, ab: ['ms', 'poisonkiller', 'darkmatch'],
       aim: '敵を毒にしてから攻める',
-      link: { n: 'Twilight Laser', t: 'いちばん HP の多い敵へ、敵をつらぬくレーザー' },
-      fb: { n: 'Abyss Pierce', turn: 8, t: 'はじいた向きへ、盤のはしまで届く太いレーザー。そのあと攻撃 1.5倍で走る' } },
+      link: { n: 'Twilight Laser', f: 'M17.5 2.5l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z', s: 'M3 21L15 9M3 14l5-5M10 21l5-5', pw: [[2.1, 1, '線の上の敵に']], t: 'いちばん HP の多い敵へ、敵をつらぬくレーザー' },
+      fb: { n: 'Abyss Pierce', turn: 9, pw: [[8, 1, 'レーザー']], t: 'はじいた向きへ、盤のはしまで届く太いレーザー。そのあと攻撃 1.5倍で走る' } },
     { id: 'mana', name: '愛菜', el: 'nova', type: 'bounce', hp: 1060, atk: 320, spd: 98, ab: ['aslow', 'mobkiller', 'aura'],
       aim: 'HP を高くたもって、ザコをまとめてたおす',
-      link: { n: 'Stardust Shot', t: '壁で1回はね返る星を、まわりへ10こ放つ' },
-      fb: { n: 'Radiant Arrows', turn: 8, t: 'この回は、壁や敵に当たるたびに、近くの敵へ光の矢を放つ（16本まで）' } },
+      link: { n: 'Stardust Shot', f: 'M12 5l2 4.6 5 .4-3.8 3.3 1.2 4.9L12 15.6l-4.4 2.6 1.2-4.9L5 10l5-.4z', s: 'M12 1v1.5M2.5 7l1 .6M21.5 7l-1 .6M4 21l1.2-1.2M20 21l-1.2-1.2', pw: [[0.45, 10]], t: '壁で1回はね返る星を、まわりへ10こ放つ' },
+      fb: { n: 'Radiant Arrows', turn: 10, pw: [[1.1, 16]], t: 'この回は、壁や敵に当たるたびに、近くの敵へ光の矢を放つ（16本まで）' } },
     { id: 'sana', name: '紗奈', el: 'void', type: 'bounce', hp: 1180, atk: 300, spd: 94, ab: ['ablock', 'firstkiller', 'barrier', 'ssboost'],
       aim: 'ねらった1体に集中し、味方の FULL BURST を早める',
-      link: { n: 'Aegis Shield', t: 'ふれた味方と自分に、{n} のバリア', num: 700 },
-      fb: { n: 'Silent Time', turn: 10, t: '敵みんなの行動を2ターンおくらせ、攻撃 1.5倍で走る' } },
+      link: { n: 'Aegis Shield', f: 'M12 2l8.5 3v6.5c0 5.2-3.6 9-8.5 10.5-4.9-1.5-8.5-5.3-8.5-10.5V5z', t: 'ふれた味方と自分に、{n} のバリア', num: 700 },
+      fb: { n: 'Silent Time', turn: 12, t: '敵みんなの行動を2ターンおくらせ、攻撃 1.5倍で走る' } },
     { id: 'yuduki', name: '結月', el: 'tide', type: 'pierce', hp: 940, atk: 325, spd: 112, ab: ['sgrav', 'combokillerM', 'dash'],
       aim: '同じ敵に何度も当てる',
-      link: { n: 'Aqua Blades', t: '近くの敵3体へ、つらぬく水の刃を飛ばす' },
-      fb: { n: 'Moonlit Blades', turn: 7, t: '最初に当たった敵のまわりを刃がまわって、14回切りつける' } },
+      link: { n: 'Aqua Blades', f: 'M3 20C5 11 11 5 20 3c-6 5-10 10-11.5 16.5C6.5 18.5 5 19 3 20zM12 21c1.5-5 4.5-9 9.5-11.5-3 3.5-5 7-5.5 11.5-1.2-.8-2.6-.8-4 0z', pw: [[0.85, 3]], t: '近くの敵3体へ、つらぬく水の刃を飛ばす' },
+      fb: { n: 'Moonlit Blades', turn: 8, pw: [[0.62, 14]], t: '最初に当たった敵のまわりを刃がまわって、14回切りつける' } },
     { id: 'rion', name: '莉音', el: 'terra', type: 'pierce', hp: 980, atk: 335, spd: 116, ab: ['superaw', 'vital', 'speedmode'],
       aim: 'WAVE のはじめに、元気な敵へ一気に',
-      link: { n: 'Wind Ring', t: 'まわりへ広がる風で攻撃し、ふれた味方のスピードを少し上げる' },
-      fb: { n: 'Gale Rush', turn: 6, t: 'スピード 1.6倍・攻撃 2倍で走りぬける' } },
+      link: { n: 'Wind Ring', s: 'M3 8.5h10.5a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 16.5h7a2.6 2.6 0 1 1-2.6 2.6', pw: [[1, 1, 'まわりの敵に']], t: 'まわりへ広がる風で攻撃し、ふれた味方のスピードを少し上げる' },
+      fb: { n: 'Gale Rush', turn: 7, t: 'スピード 1.6倍・攻撃 2倍で走りぬける' } },
     { id: 'miduki-xmas', name: '美月:Christmas', el: 'nova', type: 'pierce', hp: 960, atk: 365, spd: 110, limited: true, ab: ['superadw', 'bosskillerM', 'atkcharge', 'sscharge'],
       aim: '味方3人にふれて、3人目を強くする',
-      link: { n: 'Star Snow', t: '敵みんなの頭の上に、星の雪を降らせる' },
-      fb: { n: 'Holy Meteor', turn: 9, t: '最初に敵に当たると、流れ星が12こ、敵みんなへ順に降りそそぐ' } },
+      link: { n: 'Star Snow', f: 'M12 9.5l1 1.7 2-.1-1 1.8 1 1.8-2-.1-1 1.7-1-1.7-2 .1 1-1.8-1-1.8 2 .1z', s: 'M12 2v6M12 17v5M3.5 7l5 3M15.5 14l5 3M20.5 7l-5 3M8.5 14l-5 3', pw: [[0.95, 1, '敵みんなに']], t: '敵みんなの頭の上に、星の雪を降らせる' },
+      fb: { n: 'Holy Meteor', turn: 11, pw: [[0.85, 12]], t: '最初に敵に当たると、流れ星が12こ、敵みんなへ順に降りそそぐ' } },
     { id: 'mana-xmas', name: '愛菜:Christmas', el: 'flare', type: 'bounce', hp: 1040, atk: 345, spd: 102, limited: true, ab: ['superms', 'fatalkillerM', 'fsboost', 'laserstop'],
       aim: '弱った敵にとどめ。レーザーから味方を守る',
-      link: { n: 'Candle Cross', t: 'たてと横に、盤のはしまで炎がのびる' },
-      fb: { n: 'Triple Bell', turn: 8, t: '最初に敵に当たると、ベルが3回ひびき、そのたびに敵みんなを攻撃' } },
+      link: { n: 'Candle Cross', f: 'M12 1.5l3.2 4.5h-2v4.8H18v-2l4.5 3.2L18 15.2v-2h-4.8V18h2L12 22.5 8.8 18h2v-4.8H6v2L1.5 12 6 8.8v2h4.8V6h-2z', pw: [[1.15, 4]], t: 'たてと横に、盤のはしまで炎がのびる' },
+      fb: { n: 'Triple Bell', turn: 10, pw: [[2.8, 3, '敵みんなに']], t: '最初に敵に当たると、ベルが3回ひびき、そのたびに敵みんなを攻撃' } },
     { id: 'yuduki-xmas', name: '結月:Christmas', el: 'void', type: 'bounce', hp: 1100, atk: 335, spd: 104, limited: true, ab: ['superaslow', 'netherkillerM', 'wallboostM', 'allres'],
       aim: '壁を使うほど強い。ふれた味方を、長く走らせる',
-      link: { n: 'Bubbly Gift', t: 'ふれた味方を泡でつつみ、とまるまで減速しにくくする。まわりの6つの向きへ、氷の光ものびる' },
-      fb: { n: 'Blizzard Night', turn: 9, t: '味方みんなに {n} のバリアを張り、吹雪で敵みんなを攻撃', num: 1400 } },
+      link: { n: 'Bubbly Gift', s: 'M9.5 5a6 6 0 1 0 .01 0M6.3 10.5a3.2 3.2 0 0 1 2.2-2.5M18 12.5a3 3 0 1 0 .01 0M16.5 3a2 2 0 1 0 .01 0', pw: [[0.5, 6]], t: 'ふれた味方を泡でつつみ、とまるまで減速しにくくする。まわりの6つの向きへ、氷の光ものびる' },
+      fb: { n: 'Blizzard Night', turn: 11, pw: [[4.2, 1, '敵みんなに']], t: '味方みんなに {n} のバリアを張り、吹雪で敵みんなを攻撃', num: 1400 } },
   ];
   MB.byId = (id) => MB.CHARS.find((c) => c.id === id) || null;
   MB.skText = (s, lv) => (s.num ? s.t.replace('{n}', MB.num(s.num, lv).toLocaleString('ja-JP')) : s.t);
@@ -150,6 +152,14 @@ window.MB = window.MB || {};
     const c = MB.byId(id), m = MB.grow(lv) * (1 + 0.1 * (awk || 0));
     return { hp: Math.round(c.hp * m), atk: Math.round(c.atk * m), spd: c.spd };
   };
+  /** 時速（km）：見せるための数字（スピード 100 ＝ 250km） */
+  MB.kmh = (spd) => Math.round(spd * 2.5);
+  /** 威力の数字 [{ n, x, to }]。atk＝その子の攻撃・k＝世界の倍率など */
+  MB.powOf = (sk, atk, k) => (sk.pw || []).map(([p, x, to]) => ({ n: Math.round(atk * p * (k || 1)), x, to: to || '' }));
+  /** 威力の1行（「威力 1,054 ×8」「最初の敵に 12,400・まわりの敵に 4,960」） */
+  MB.powText = (sk, atk, k) => MB.powOf(sk, atk, k).map((q) => `${q.to ? q.to + ' ' : ''}<b>${q.n.toLocaleString('ja-JP')}</b>${q.x > 1 ? ` ×${q.x}` : ''}`).join('・');
+  /** LINK SKILL の印（svg） */
+  MB.linkSvg = (id) => { const l = MB.byId(id).link; return `<svg class="lki" viewBox="0 0 24 24" aria-hidden="true">${l.f ? `<path d="${l.f}" fill="currentColor"/>` : ''}${l.s ? `<path d="${l.s}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`; };
   MB.powerOf = (s) => Math.round(s.hp * 0.5 + s.atk * 3.3 + s.spd * 4);
 
   /** そのギミックのアンチアビリティを持っているか */

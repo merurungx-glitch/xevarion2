@@ -34,6 +34,7 @@
   .x-cur.gem { background-image: url("../assets/ui/gem-64.webp"); }
   .x-cur.lvup { background-image: url("../assets/ui/lvup-64.webp"); }
   .x-cur.ticket { width: 25px; height: 17px; background-image: url("../assets/ui/ticket-128.webp"); }
+  .x-cur.std { background-image: url("../assets/ui/ticketstd-128.webp"); }   /* ★ 2026-12-21 恒常ガチャチケット（class="x-cur ticket std"） */
 
   /* アプリのアイコン（初代の絵） */
   .x-appic { display: block; width: 56px; height: 56px; border-radius: 17px; object-fit: cover; background: var(--surface); box-shadow: 0 0 0 2px #fff, 0 8px 18px rgba(110, 100, 220, .24); }

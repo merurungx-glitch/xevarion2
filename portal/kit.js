@@ -8,8 +8,8 @@ import { esc, fmt, loadCSS } from '../ui/dom.js';
 import { appById } from './routes.js';
 
 addWords({
-  'kt.at': 'Lv.{lv}・{n}凸 のとき', 'kt.at0': 'Lv.1・凸なし のとき', 'kt.hp': 'HP', 'kt.atk': '攻撃', 'kt.def': '防御', 'kt.spd': 'スピード', 'kt.spdC': '速さ', 'kt.crit': '会心',
-  'kt.ab': 'アビリティ', 'kt.link': 'LINK SKILL', 'kt.linkS': '味方が当たると出る', 'kt.fb': 'FULL BURST', 'kt.fbS': '{n}ターンでたまる',
+  'kt.at': 'Lv.{lv}・{n}凸 のとき', 'kt.at0': 'Lv.1・凸なし のとき', 'kt.hp': 'HP', 'kt.atk': '攻撃', 'kt.def': '防御', 'kt.spd': '時速', 'kt.spdC': '速さ', 'kt.crit': '会心',
+  'kt.pw': '威力', 'kt.pwN': 'ふつうの相手に1回あたる数字。LINK SKILL は、庭園では 1.5倍・蓬莱では半分', 'kt.ab': 'アビリティ', 'kt.link': 'LINK SKILL', 'kt.linkS': '味方が当たると出る', 'kt.fb': 'FULL BURST', 'kt.fbS': '{n}ターンでたまる',
   'kt.sp': '必殺技', 'kt.spS': 'ノーツ {n}つ', 'kt.tech': '技', 'kt.role': '役わり', 'kt.trait': '特性', 'kt.ct': '待ち{n}', 'kt.any': 'いつでも',
   'kt.play': '{name} で遊ぶ', 'kt.none': 'このゲームの性能は、まだありません', 'kt.err': '読みこめませんでした。通信を確かめて、もう一度開いてください',
 });
@@ -37,12 +37,12 @@ const KIND = { anti: 'アンチ', killer: 'キラー', other: '' };
 function burstHTML(MB, id, lv, awk) {
   const c = MB.byId(id);
   if (!c) return '';
-  const s = MB.stats(id, lv, awk), T = MB.TYPE[c.type];
+  const s = MB.stats(id, lv, awk), T = MB.TYPE[c.type], pow = (sk) => (sk.pw ? `<p class="kt-pw">${t('kt.pw')} ${MB.powText(sk, s.atk)}</p>` : '');
   return `<p class="kt-ty"><b class="${c.type}">${T.en}</b>${esc(T.text)}</p><p class="kt-aim">${esc(c.aim)}</p>
-    <div class="cd-card kt-st">${stat(fmt(s.hp), t('kt.hp'))}${stat(fmt(s.atk), t('kt.atk'))}${stat(s.spd, t('kt.spd'))}</div>
+    <div class="cd-card kt-st">${stat(fmt(s.hp), t('kt.hp'))}${stat(fmt(s.atk), t('kt.atk'))}${stat(MB.kmh(s.spd) + '<small>km</small>', t('kt.spd'))}</div>
     ${head(t('kt.ab'))}<ul class="kt-ab">${c.ab.map((k) => `<li class="${MB.AB[k].k}"><b>${esc(MB.AB[k].n)}</b>${KIND[MB.AB[k].k] ? `<small>${KIND[MB.AB[k].k]}</small>` : ''}<span>${esc(MB.abText(k, lv))}</span></li>`).join('')}</ul>
-    ${head(t('kt.link'), t('kt.linkS'))}<div class="cd-card kt-sk"><b>${esc(c.link.n)}</b><p>${esc(MB.skText(c.link, lv))}</p></div>
-    ${head(t('kt.fb'), t('kt.fbS', { n: c.fb.turn }))}<div class="cd-card kt-sk big"><b>${esc(c.fb.n)}</b><p>${esc(MB.skText(c.fb, lv))}</p></div>`;
+    ${head(t('kt.link'), t('kt.linkS'))}<div class="cd-card kt-sk"><b>${MB.linkSvg(id)}${esc(c.link.n)}</b>${pow(c.link)}<p>${esc(MB.skText(c.link, lv))}</p></div>
+    ${head(t('kt.fb'), t('kt.fbS', { n: c.fb.turn }))}<div class="cd-card kt-sk big"><b>${esc(c.fb.n)}</b>${pow(c.fb)}<p>${esc(MB.skText(c.fb, lv))}</p></div><p class="ch-note">${t('kt.pw')}＝${t('kt.pwN')}</p>`;
 }
 
 function cadenzaHTML(MC, id, lv, awk) {

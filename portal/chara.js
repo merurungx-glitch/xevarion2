@@ -67,11 +67,11 @@ addWords({
   'chara.s.lv': 'レベルの高い順',
   // ★ 2026-12-18 キャラのレベル（core/level.js）
   'cd.t.level': 'レベル', 'cd.s.lv': 'レベル', 'cd.toLevel': 'レベルを上げる',
-  'lv.next': 'つぎの Lv まで {n}', 'lv.max': 'レベル最大です', 'lv.bottle': 'レベルアップボトル', 'lv.have': '持っている数 {n}本・1本で経験値 {e}',
-  'lv.use': '使う本数', 'lv.go': '{n}本使ってレベルを上げる', 'lv.go1': '{n}本使う', 'lv.go0': 'レベルアップボトルがありません', 'lv.gain': '経験値 +{n}', 'lv.done': 'Lv.{a} → Lv.{b} に上がりました！', 'lv.exp': '経験値 +{n}',
-  'lv.how': 'ボトルの手に入れ方', 'lv.h.play': 'アプリで遊ぶ（MagiLex は10問ごと）', 'lv.h.ms': 'ミッション', 'lv.h.log': 'ログインボーナス', 'lv.h.shop': 'ショップ',
-  'lv.h.playN': '今日 {n} / {m}本', 'lv.h.msN': '今日の3つで2本・今週の3つで5本', 'lv.h.logN': '毎日1本・7日目は3本', 'lv.h.shopN': '育成素材セット（{n}本 {p} XEVA・{m}本 {q} XEVA）',
-  'lv.note': 'このレベルは、MagiBurst II・MagiCadenza などのアプリで共通です。ボトルのほか、バトルに出た子と、アプリで遊んだときのメインの子にも経験値が入ります。',
+  'lv.next': 'つぎの Lv まで {n}', 'lv.max': 'レベル最大です', 'lv.bottle': 'レベルアップクリスタル', 'lv.have': '持っている数 {n}個・1個で経験値 {e}',
+  'lv.use': '使う数', 'lv.go': '{n}個使ってレベルを上げる', 'lv.go1': '{n}個使う', 'lv.go0': 'レベルアップクリスタルがありません', 'lv.gain': '経験値 +{n}', 'lv.done': 'Lv.{a} → Lv.{b} に上がりました！', 'lv.exp': '経験値 +{n}',
+  'lv.how': 'クリスタルの手に入れ方', 'lv.h.play': 'アプリで遊ぶ（MagiLex は10問ごと）', 'lv.h.ms': 'ミッション', 'lv.h.log': 'ログインボーナス', 'lv.h.shop': 'ショップ',
+  'lv.h.playN': '今日 {n} / {m}個', 'lv.h.msN': '今日の3つで {a}個・今週の3つで {b}個', 'lv.h.logN': '毎日 {a}個・7日目は {b}個', 'lv.h.shopN': '育成素材セット（{n}個 {p} XEVA・{m}個 {q} XEVA）',
+  'lv.note': 'このレベルは、MagiBurst II・MagiCadenza などのアプリで共通です。クリスタルのほか、バトルに出た子と、アプリで遊んだときのメインの子にも経験値が入ります。',
   // ★ 2026-12-16 詳細のメニューと数字の板
   'cd.t.info': '詳細', 'cd.t.kit': '性能', 'cd.t.bond': 'なかよし', 'cd.t.talk': '会話', 'cd.t.lobby': 'ロビー',
   'cd.s.bond': 'なかよし Lv', 'cd.s.awk': '凸', 'cd.s.copies': '持っている数', 'cd.s.bday': '誕生日', 'cd.s.slot': 'ホーム',
@@ -303,15 +303,15 @@ function detail(el, id, go) {
         <div class="cdl-top"><b class="cdl-lv"><small>Lv</small><span data-lvn>${LV.lv}</span><em>/${level.LV_MAX}</em></b>
           <span class="cdl-ex"><i class="cdl-bar"><u style="width:${pct}%"></u></i><small>${LV.need ? t('lv.next', { n: LV.need - LV.exp }) : t('lv.max')}</small></span></div>
         <div class="cdl-it"><img src="assets/ui/lvup-360.webp" alt=""><span><b>${t('lv.bottle')}</b><small>${t('lv.have', { n: fmt(have), e: level.EXP })}</small></span></div>
-        ${LV.need && top ? `<div class="cdl-n" role="group" aria-label="${t('lv.use')}"><button type="button" data-act="lvN" data-d="-1" aria-label="1本へらす"${useN <= 1 ? ' disabled' : ''}>−</button><b>${useN}<small>本</small></b><button type="button" data-act="lvN" data-d="1" aria-label="1本ふやす"${useN >= top ? ' disabled' : ''}>＋</button>
+        ${LV.need && top ? `<div class="cdl-n" role="group" aria-label="${t('lv.use')}"><button type="button" data-act="lvN" data-d="-1" aria-label="1個へらす"${useN <= 1 ? ' disabled' : ''}>−</button><b>${useN}<small>個</small></b><button type="button" data-act="lvN" data-d="1" aria-label="1個ふやす"${useN >= top ? ' disabled' : ''}>＋</button>
             <button type="button" class="q" data-act="lvN" data-d="10"${useN >= top ? ' disabled' : ''}>＋10</button><button type="button" class="q" data-act="lvN" data-d="max"${useN >= top ? ' disabled' : ''}>MAX</button></div>
           <p class="cdl-pv">Lv.${LV.lv}${ico('next')}<b>Lv.${A.lv}</b><small>${t('lv.gain', { n: fmt(useN * level.EXP) })}</small></p>
           <button type="button" class="x-btn primary block" data-act="lvUse">${t(A.lv > LV.lv ? 'lv.go' : 'lv.go1', { n: useN })}</button>` : LV.need ? `<button type="button" class="x-btn secondary block" disabled>${t('lv.go0')}</button>` : ''}
       </div>
       <div class="cd-sec cdl-how"><div class="ch-h">${t('lv.how')}</div>
         ${how('lvApps', 'apps', t('lv.h.play'), t('lv.h.playN', { n: d.b, m: level.DAY_BOTTLE }))}
-        ${how('lvMs', 'mission', t('lv.h.ms'), t('lv.h.msN'))}
-        ${how('lvLog', 'gift', t('lv.h.log'), t('lv.h.logN'))}
+        ${how('lvMs', 'mission', t('lv.h.ms'), t('lv.h.msN', { a: daily.DAILY_ALL.lvup, b: daily.WEEKLY_ALL.lvup }))}
+        ${how('lvLog', 'gift', t('lv.h.log'), t('lv.h.logN', { a: daily.LOGBO[0].lvup, b: daily.LOGBO[6].lvup }))}
         ${how('lvShop', 'shop', t('lv.h.shop'), t('lv.h.shopN', { n: sa.n, p: fmt(sa.price), m: sb.n, q: fmt(sb.price) }))}
         <p class="ch-note">${t('lv.note')}</p></div>`;
   }

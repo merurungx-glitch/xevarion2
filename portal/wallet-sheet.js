@@ -13,10 +13,11 @@ import { toast } from '../ui/toast.js';
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
   'shop.dt': '今日のガチャチケット',
-  'shop.dtNote': '1日1枚まで・0:00 に入れかわる',
+  'shop.dtNote': 'どちらも1日1枚まで・0:00 に入れかわる',
   'shop.dtBuy': '{n} XEVA',
   'shop.dtDone': '今日は買いました',
-  'shop.dtOk': 'ガチャチケットを1枚買いました',
+  'shop.dtGot': '購入ずみ',
+  'shop.dtOk': '{k}を1枚買いました',
   'wallet.title': 'お財布',
   'wallet.exTitle': '両替',
   'wallet.exDone': 'ジェム {n} に両替しました',
@@ -40,8 +41,9 @@ export function balancesHTML() {
   return `<div class="mn-wal">
     <div><span><i class="x-cur xeva"></i>${t('cur.xeva')}</span><b>${fmt(w.xeva)}</b></div>
     <div><span><i class="x-cur gem"></i>${t('cur.gem')}</span><b>${fmt(w.gem)}</b></div>
-    <div><span><i class="x-cur ticket"></i>チケット</span><b>${fmt(w.ticket)}</b></div>
-    <div><span><i class="x-cur lvup"></i>Lv ボトル</span><b>${fmt(w.lvup)}</b></div>
+    <div><span><i class="x-cur ticket"></i>限定チケット</span><b>${fmt(w.ticket)}</b></div>
+    <div><span><i class="x-cur ticket std"></i>恒常チケット</span><b>${fmt(w.ticketS)}</b></div>
+    <div><span><i class="x-cur lvup"></i>レベルアップ</span><b>${fmt(w.lvup)}</b></div>
   </div>`;
 }
 
@@ -57,13 +59,12 @@ export async function openWallet(o = {}) {
 
   const top = () => {
     const w = wallet.get();
-    const dt = daily.dailyTicket();
     return o.only ? balancesHTML() : `${balancesHTML()}
-      <div class="wl-dt">
-        <img src="assets/ui/ticket-128.webp" alt="">
-        <div><b>${t('shop.dt')}</b><small>${t('shop.dtNote')}</small></div>
-        <button type="button" class="x-btn ${dt.bought ? 'secondary' : 'primary'} small" data-dt ${dt.bought || w.xeva < dt.price ? 'disabled' : ''}>${dt.bought ? t('shop.dtDone') : t('shop.dtBuy', { n: fmt(dt.price) })}</button>
-      </div>`;
+      <p class="mn-note"><b>${t('shop.dt')}</b>　${t('shop.dtNote')}</p>${daily.DT_KINDS.map((k) => { const dt = daily.dailyTicket(k); return `<div class="wl-dt">
+        <img src="${wallet.ICON[k]}" alt="">
+        <div><b>${t('cur.' + k)}</b></div>
+        <button type="button" class="x-btn ${dt.bought ? 'secondary' : 'primary'} small" data-dt="${k}" ${dt.bought || w.xeva < dt.price ? 'disabled' : ''}>${dt.bought ? t('shop.dtGot') : t('shop.dtBuy', { n: fmt(dt.price) })}</button>
+      </div>`; }).join('')}`;
   };
   const pick = `
     <div class="wl-pick">
@@ -136,8 +137,8 @@ export async function openWallet(o = {}) {
       busy = true;
       dt.disabled = true;
       try {
-        const r = await daily.buyDailyTicket();
-        toast(r === 'ok' ? t('shop.dtOk') : r === 'done' ? t('shop.dtDone') : t('wallet.exShort'));
+        const x = dt.dataset.dt, r = await daily.buyDailyTicket(x);
+        toast(r === 'ok' ? t('shop.dtOk', { k: t('cur.' + x) }) : r === 'done' ? t('shop.dtDone') : t('wallet.exShort'));
       } finally { busy = false; $('[data-top]').innerHTML = top(); }
       return;
     }

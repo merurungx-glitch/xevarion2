@@ -3,6 +3,7 @@
 // ・メールはホームの「メール」の行とメニューから・コード入力はメニューから
 import { t, addWords } from '../core/i18n.js';
 import * as mail from '../core/mail.js';
+import { ICON, cls } from '../core/wallet.js';
 import { serverNow } from '../core/clock.js';
 import { openSheet } from '../ui/sheet.js';
 import { earnCard } from '../ui/earn.js';
@@ -34,8 +35,7 @@ addWords({
   'code.expired': 'このコードは期限が過ぎています',
 });
 
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
-const reward = (items) => Object.entries(items).map(([k, n]) => `<span class="ml-rw"><img class="${k}" src="${ICON[k]}" alt="">${k === 'xeva' ? fmt(n) : '×' + fmt(n)}</span>`).join('');
+const reward = (items) => Object.entries(items).map(([k, n]) => `<span class="ml-rw"><img class="${cls(k)}" src="${ICON[k]}" alt="">${k === 'xeva' ? fmt(n) : '×' + fmt(n)}</span>`).join('');
 const dateOf = (at) => {
   const d = new Date(at + 9 * 3600000);
   return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;

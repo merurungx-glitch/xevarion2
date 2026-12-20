@@ -49,7 +49,7 @@ addWords({
   'gacha.puNotNote': 'まだ会っていません。このガチャで出会えます。',
   'gacha.puDex': '図鑑で見る',
   'gacha.confirmT': '{n}回ひきますか？',
-  'gacha.payTicket': 'ガチャチケット {n}枚',
+  'gacha.payTicket': '{k} {n}枚',
   'gacha.payGem': 'ジェム {n}',
   'gacha.toExchange': '両替する',
   'gacha.shop': 'ショップ',
@@ -142,7 +142,7 @@ export async function mount(el, { params, go }) {
   el.innerHTML = `<div class="gc-pages"></div>
     <header class="gc-top"><h1>GACHA</h1><div class="gc-mny">
       <button type="button" class="x-pill" data-act="wallet" data-earn="gem" aria-label="${t('cur.gem')}"><i class="x-cur gem"></i><span data-v="gem" data-num></span></button>
-      <button type="button" class="x-pill" data-act="wallet" data-earn="ticket" aria-label="${t('cur.ticket')}"><i class="x-cur ticket"></i><span data-v="ticket" data-num></span></button></div></header>
+      <button type="button" class="x-pill" data-act="wallet" data-tk><i class="x-cur ticket"></i><span data-v="ticket" data-num></span></button></div></header>
     <nav class="gc-gt" role="tablist" aria-label="${t('gacha.list')}"></nav>
     <div class="gc-btns">
       <button type="button" class="gc-pull one" data-act="pull" data-n="1"><b>${t('gacha.one')}</b><small data-v="c1"></small></button>
@@ -171,14 +171,17 @@ export async function mount(el, { params, go }) {
   const costHTML = (n) => {
     const c = gacha.cost(n, G);
     const parts = [];
-    if (c.tickets) parts.push(`<i class="x-cur ticket"></i>${c.tickets}`);
+    for (const [k, m] of Object.entries(c.tk)) parts.push(`<i class="x-cur ${wallet.cls(k)}"></i>${m}`);
     if (c.gems) parts.push(`<i class="x-cur gem"></i>${c.gems}`);
     return parts.join(' ＋ ');
   };
   /** 上のお金・ひくボタンの値段・10回目の札（見ているガチャ・お財布が変わったとき） */
   function paintBtns() {
     const w = wallet.get();
-    for (const k of ['gem', 'ticket']) if (!v(k).dataset.hold) v(k).textContent = fmt(w[k]); // 入手の演出中は描きなおさない
+    // ★ 2026-12-21 上のチケットは、見ているガチャで使う種類（期間限定＝限定・いつでも＝恒常）
+    const tk = gacha.payKinds(G)[0], tb = el.querySelector('[data-tk]');
+    if (tb.dataset.earn !== tk) { tb.dataset.earn = tk; tb.setAttribute('aria-label', t('cur.' + tk)); tb.firstElementChild.className = 'x-cur ' + wallet.cls(tk); }
+    for (const k of ['gem', 'ticket']) if (!v(k).dataset.hold) v(k).textContent = fmt(w[k === 'gem' ? k : tk]); // 入手の演出中は描きなおさない
     v('c1').innerHTML = costHTML(1);
     v('c10').innerHTML = costHTML(10);
     v('tenth').textContent = t('gacha.tenBadge', { p: Math.round((G.tenthRate + gacha.extraOf(G).rate) * 100) });
@@ -429,7 +432,7 @@ export async function mount(el, { params, go }) {
         return;
       }
       const c = gacha.cost(n, g);
-      const pay = [c.tickets ? t('gacha.payTicket', { n: c.tickets }) : '', c.gems ? t('gacha.payGem', { n: c.gems }) : ''].filter(Boolean).join(' ＋ ');
+      const pay = [...Object.entries(c.tk).map(([k, m]) => t('gacha.payTicket', { k: t('cur.' + k), n: m })), c.gems ? t('gacha.payGem', { n: c.gems }) : ''].filter(Boolean).join(' ＋ ');
       busy = true;   // 確かめの板のあいだも、面を動かさない
       try {
         if (!(await ask({ title: t('gacha.confirmT', { n }), text: `${esc(g.name)}<br>${esc(pay)}`, ok: n === 1 ? t('gacha.one') : t('gacha.ten') }))) return;

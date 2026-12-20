@@ -33,3 +33,6 @@
 .kt-nt { display: inline-flex; gap: 4px; } .kt-nt i { width: 13px; height: 13px; border-radius: 50%; background: var(--n); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
 .kt-tr li { position: relative; padding-left: 14px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); } .kt-tr li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; rotate: 45deg; background: var(--accent); }
 .kt-go { margin-top: 16px; }
+.kt-pw { font-weight: 800; color: var(--text) !important; } .kt-sk .kt-pw b { display: inline; font: 900 17px/1 var(--font-en); color: #d8452a; }
+.kt-sk .lki { flex: none; width: 24px; height: 24px; padding: 4px; margin-right: -2px; border-radius: 50%; background: #141044; color: #9fd6ff; } .kt-sk:has(.lki) > b { justify-content: flex-start; }
+.kt-st b small { margin-left: 1px; font-size: 11px; }

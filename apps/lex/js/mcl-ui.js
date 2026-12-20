@@ -114,6 +114,7 @@
     cal: '<rect class="b" x="3" y="5" width="18" height="16" rx="2.5"/><rect class="f" x="3" y="5" width="18" height="16" rx="2.5"/><path class="f" d="M3 10h18M8 3v4M16 3v4"/>',
     /* ★★ 2026-10-06c 問題セット・確認テスト・メモの移動／拡大 */
     sets: '<rect class="b" x="6" y="3.5" width="14" height="13" rx="2.2"/><path class="f" d="M8 3h10.5A2.5 2.5 0 0 1 21 5.5V14"/><rect class="f" x="3" y="6.5" width="15" height="14" rx="2.4"/><path class="f" d="M6.5 11h8M6.5 14.5h5.5"/>',
+    pause: '<path style="fill:currentColor;stroke:none" d="M6.5 5h3a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM14.5 5h3a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',   /* ★ 2026-12-21 中断 */
     exam: '<rect class="b" x="5" y="3" width="14" height="18" rx="2.2"/><rect class="f" x="5" y="3" width="14" height="18" rx="2.2"/><path class="f" d="M8.5 8.5l1.3 1.3 2.4-2.6M8.5 14.5l1.3 1.3 2.4-2.6M14 8.6h2.5M14 14.6h2.5"/>',
     medal: '<circle class="b" cx="12" cy="15" r="5.5"/><path class="f" d="M8 3h8l-2.5 6h-3z"/><circle class="f" cx="12" cy="15" r="6"/><path class="f" d="M12 12.4l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/>',
     hand: '<path class="b" d="M7.5 12V7.3a1.5 1.5 0 0 1 3 0V5.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V10a1.5 1.5 0 0 1 3 0v4.5a7 7 0 0 1-7 7h-.6a6.2 6.2 0 0 1-5-2.6L4.2 15.6a1.5 1.5 0 0 1 2.3-1.9l1 1z"/><path class="f" d="M7.5 14.7V7.3a1.5 1.5 0 0 1 3 0V11M10.5 11V5.5a1.5 1.5 0 0 1 3 0V11M13.5 11V6.5a1.5 1.5 0 0 1 3 0V12M16.5 12v-2a1.5 1.5 0 0 1 3 0v4.5a7 7 0 0 1-7 7h-.6a6.2 6.2 0 0 1-5-2.6L4.2 15.6a1.5 1.5 0 0 1 2.3-1.9l1 1"/>',
@@ -1634,6 +1635,28 @@
     renderQ(true);
     clearInterval(tickId); tickId = setInterval(tick, 1000);
   }
+  /* ══ ★★ 2026-12-21 ご指定「苦手診断を途中で中断できるように」══
+     答え・見直しの印・いまの問題・のこり時間を、学習の記録（sus）に置く（ほかの端末でも、つづきからできる）。中身は JSON の文字のまま（Firebase が配列を崩さない）。
+     提出した・はじめからにしたときは、空の印（j なし）を残す（古い記録が、合わせたときにもどらないように） */
+  function susGet(k) { const s = M.get().sus, x = s && s[k]; if (!x || !x.j) return null; try { const o = JSON.parse(x.j); o.ids = (o.ids || []).filter((id) => D.BY[id]); return o.ids.length ? o : null; } catch (e) { return null; } }
+  function susPut(k, o) { if (!o && !(M.get().sus || {})[k]) return; M.mut((s) => { if (!s.sus || typeof s.sus !== "object") s.sus = {}; s.sus[k] = o ? { at: Date.now(), j: JSON.stringify(o) } : { at: Date.now() }; }); }
+  function susSave() {
+    if (!P || !P.exam || P.report || !P.set) return;
+    if (!Object.keys(P.ans).length && !P.i && !susGet(P.set)) return;   /* 1問も見ていない・答えていないなら残さない */
+    saveTq();
+    susPut(P.set, { ids: P.ids, i: P.i, ans: P.ans, flags: P.flags, tq: P.tq, left: P.deadline - Date.now(), ms: Date.now() - P.start, up: P.timeUp ? 1 : 0 });
+  }
+  function susResume(k) {
+    const o = susGet(k); if (!o) return false;
+    if (P) closePlay();
+    startSession(o.ids, { exam: true, set: k, title: setTitle(k) });
+    P.ans = o.ans || {}; P.flags = o.flags || {}; P.tq = o.tq || {}; P.i = Math.max(0, Math.min(o.ids.length - 1, o.i || 0));
+    P.deadline = Date.now() + (o.left || 0); P.start = Date.now() - (o.ms || 0); P.timeUp = !!o.up;
+    renderQ();
+    return true;
+  }
+  window.addEventListener("pagehide", susSave);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") susSave(); });
   function closePlay() {
     clearInterval(tickId); P = null;
     busy(false);
@@ -1942,7 +1965,9 @@
   function quit() {
     if (!P) return;
     if (P.exam) {
-      sheet('<h2 class="sh-t">模試をやめますか？</h2><p class="sh-sub">ここまでの答えは記録されません。</p><div class="sh-btns"><button class="btn danger" data-a="quitExam">やめる</button><button class="btn main" data-a="shclose">つづける</button></div>');
+      const na = Object.keys(P.ans).length;
+      sheet('<h2 class="sh-t">ここで中断しますか？</h2><p class="sh-sub">解答ずみ <b>' + na + "</b> / " + P.ids.length + "　残り時間 " + timeText() + '<br>答え・見直しの印・残り時間を残しておきます。次は<b>つづきから</b>始められます（ほかの端末でも）。</p>' +
+        '<div class="sh-btns"><button class="btn main" data-a="pauseExam">' + ic("pause") + ' 中断する</button><button class="btn" data-a="shclose">つづける</button><button class="btn ghost danger-t" data-a="quitExam">残さずにやめる</button></div>');
       return;
     }
     if (Object.keys(P.res).length) summary(); else closePlay();
@@ -1963,6 +1988,7 @@
     const rows = P.ids.map((id, i) => { const q = D.BY[id], a = P.ans[i]; return { id, i, ok: a != null && M.judge(q, a), a }; });
     rows.forEach((r) => { M.answer(r.id, r.ok, { ms: P.tq[r.i] || 0, exam: true }); });
     const score = rows.filter((r) => r.ok).length, total = rows.length, ms = Date.now() - P.start;
+    susPut(P.set, null);
     const fin = M.finishSet(P.set, { score, total, ms, wrong: rows.filter((r) => !r.ok).map((r) => r.id) });
     P.earned = M.takeEarned();
     clearInterval(tickId);
@@ -2079,7 +2105,7 @@
     return '<button class="dgl" data-a="diagOpen">' + radar + '<span class="dgl-t"><b>苦手診断<em>β版</em></b><small>' +
       (st.done ? (weak ? "苦手な単元が <u>" + weak + "</u> つ見つかっています" : "苦手な単元はありません！") + "・習得 " + (st.tot ? Math.round(st.mas / st.tot * 100) : 0) + "%"
         : "テスト（全" + n + "問）で苦手な単元を見つけて、くわしく学ぶ") + '</small><span class="dgl-s">' +
-      st.tests.map((o, i) => '<i class="' + (o.r ? "on" : "") + '">' + (o.r ? ic("check") : i + 1) + "</i>").join("") + "<span>" + (st.done >= st.tests.length ? "結果を見る" : st.done ? "つづきを受ける" : "診断をはじめる") + ic("chevR") + "</span></span></span></button>";
+      st.tests.map((o, i) => '<i class="' + (susGet(o.k) ? "sus" : o.r ? "on" : "") + '">' + (susGet(o.k) ? ic("pause") : o.r ? ic("check") : i + 1) + "</i>").join("") + "<span>" + (st.tests.some((o) => susGet(o.k)) ? "つづきから" : st.done >= st.tests.length ? "結果を見る" : st.done ? "つづきを受ける" : "診断をはじめる") + ic("chevR") + "</span></span></span></button>";
   }
   function diagUnitRow(u, small) {
     const T = D.T[u.t], full = u.total && u.mas >= u.total;
@@ -2094,9 +2120,9 @@
     const p = st.tot ? st.mas / st.tot : 0;
     sheet('<div class="dg-h"><span class="dg-hi">' + ic("target") + '</span><div><small>' + esc(SJ.nm || "") + '・β版</small><h2>苦手診断</h2></div></div>' +
       '<p class="sh-sub">' + st.tests.length + "つのテスト（全" + n + "問）を解くと、単元ごとの正解から<b>苦手な単元</b>を見つけます。苦手な単元は「くわしく学ぶ」で、まちがえた問題と、その単元のまだ習得していない問題をやさしい順に。<b>すべての単元を完璧にマスター</b>しよう！</p>" +
-      '<h3 class="sh-h3">テスト<small>模試と同じく最後にまとめて採点・何度でも受けなおせます</small></h3><div class="dg-tests">' +
+      '<h3 class="sh-h3">テスト<small>最後にまとめて採点・途中で中断できます・何度でも受けなおせます</small></h3><div class="dg-tests">' +
       st.tests.map((o, i) => '<button class="dg-t" data-a="diagRun" data-set="' + o.k + '"><span class="dg-tn">' + (i + 1) + '</span><span class="dg-tt"><b>' + esc(o.S.nm0 || o.S.nm) + "</b><small>" + esc(o.S.sub || "") + "</small><small>" + o.S.ids.length + "問・目安 " + o.S.min + "分</small></span>" +
-        "<em" + (o.r ? ' class="on"' : "") + ">" + (o.r ? Math.round(o.r.score / o.r.total * 100) + "%" : "未受験") + "</em>" + ic("chevR") + "</button>").join("") + "</div>" +
+        "<em" + (susGet(o.k) ? ' class="sus"' : o.r ? ' class="on"' : "") + ">" + (susGet(o.k) ? "つづきから" : o.r ? Math.round(o.r.score / o.r.total * 100) + "%" : "未受験") + "</em>" + ic("chevR") + "</button>").join("") + "</div>" +
       (st.done
         ? '<h3 class="sh-h3">診断の結果<small>受けたテスト ' + st.done + " / " + st.tests.length + "・それぞれいちばん新しい結果</small></h3>" +
           '<div class="dg-sum">' + ringW(p, 86, 9, "<b>" + Math.round(p * 100) + "%</b><small>習得</small>") +
@@ -2105,6 +2131,12 @@
           '<div class="dg-us">' + st.units.map((u) => diagUnitRow(u)).join("") + "</div>" +
           (st.done < st.tests.length ? '<p class="sh-note">' + ic("help") + " まだ受けていないテストがあります。ぜんぶ受けると、化学の全体から苦手が見つかります。</p>" : "")
         : '<p class="sh-note">' + ic("help") + " まだ診断の結果がありません。まずはテスト1から受けてみよう！</p>"));
+  }
+  /* 中断したテストを押したとき：つづきから・はじめから */
+  function openSus(k) {
+    const o = susGet(k), S = D.SETS[k], na = Object.keys(o.ans || {}).length, l = o.left || 0;
+    sheet('<p class="sh-pre">苦手診断</p><h2 class="sh-t">' + esc(S.nm0 || S.nm) + '</h2><p class="sh-sub">中断しています：解答ずみ <b>' + na + "</b> / " + o.ids.length + "　" + (l > 0 ? "残り時間 " + mmss(l) : "目安の時間は過ぎています") + "</p>" +
+      '<div class="sh-btns"><button class="btn main" data-a="diagCont" data-set="' + k + '">' + ic("play") + " つづきから（" + ((o.i || 0) + 1) + '問目）</button><button class="btn ghost" data-a="diagRun" data-new="1" data-set="' + k + '">はじめから受ける</button></div>');
   }
   function diagStudyIds(t) {
     const st = diagStat(), u = st.units.find((x) => x.t === t);
@@ -2233,7 +2265,8 @@
     exam: (el) => openSet(el.dataset.set),
     /* ★★ 2026-12-17 苦手診断 β：まとめのシート・テストを受ける（模試と同じ形）・単元をくわしく学ぶ */
     diagOpen: () => openDiag(),
-    diagRun: (el) => { const k = el.dataset.set; if (!D.SETS[k]) return; if (P) closePlay(); startSession(M.build("set", { set: k, all: true }), { exam: true, set: k, title: setTitle(k) }); },
+    diagRun: (el) => { const k = el.dataset.set; if (!D.SETS[k]) return; if (!el.dataset.new && susGet(k)) { openSus(k); return; } if (P) closePlay(); susPut(k, null); startSession(M.build("set", { set: k, all: true }), { exam: true, set: k, title: setTitle(k) }); },
+    diagCont: (el) => { if (!susResume(el.dataset.set)) toast("つづきが見つかりません"); },
     diagStudy: (el) => { const t = el.dataset.t; if (!D.T[t]) return; const ids = diagStudyIds(t); if (!ids.length) { toast("この単元はすべて習得ずみ！"); return; } if (P) closePlay(); startSession(ids, { title: "苦手克服・" + D.T[t].nm }); },
     examGo: (el) => { const k = el.dataset.set; startSession(M.build("set", { set: k, all: true }), { exam: true, set: k, title: setTitle(k) }); },   /* ★★ 2026-10-20 模試は計算なしモードでも全問 */
     setPractice: (el) => { const k = el.dataset.set; startSession(M.build("set", { set: k, shuffle: true }), { title: setTitle(k) + "（練習）" }); },
@@ -2250,7 +2283,8 @@
     jump: (el) => { if (!P) return; saveTq(); P.i = +el.dataset.i; closeSheet(); renderQ(); },
     submitExam: () => submitExam(),
     quit: () => quit(),
-    quitExam: () => { closeSheet(); closePlay(); },
+    quitExam: () => { const k = P && P.set; closeSheet(); closePlay(); if (k) { susPut(k, null); go(TAB, true); } },
+    pauseExam: () => { susSave(); closeSheet(); closePlay(); toast("中断しました。苦手診断の「つづきから」で再開できます"); },
     close: () => closePlay(),
     redo: () => { const ids = UI.lastWrong.slice(); closePlay(); startSession(ids, { title: "まちがい直し" }); },
     more: () => { closePlay(); startSession(M.build("rec", { n: 10 }), { title: TITLE.rec }); },

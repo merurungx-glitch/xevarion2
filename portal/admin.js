@@ -21,7 +21,7 @@ const DAY = 86400000;
 const TABS = { users: 'ユーザー', news: 'お知らせ', mail: 'メール', code: 'コード', pass: '合言葉' };
 const NEWS_TABS = { news: 'お知らせ', update: '更新内容' };   // ★ 2026-12-01 ご指定で「開発メモ」（dev）はやめた（前に書いた 'dev' は画面に出ない＝一覧では「開発メモ（出ません）」・直すとお知らせに）
 const ACTS = { '': 'なし', gacha: 'ガチャへ', missions: 'ミッションを見る', logbo: 'ログインボーナス', veteran: 'はじまり特典' };
-const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: 'ガチャチケット', lvup: 'レベルアップボトル' };
+const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: '限定ガチャチケット', ticketS: '恒常ガチャチケット', lvup: 'レベルアップクリスタル' };
 const LIMITS = [[0, 'なし'], [7, '7日'], [14, '14日'], [30, '30日'], [60, '60日']];
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -48,6 +48,15 @@ function copy(text) {
   (navigator.clipboard?.writeText(text) || Promise.reject(new Error('no clipboard')))
     .then(() => toast('コピーしました'))
     .catch(() => toast('コピーできませんでした（長押しで選んでコピーしてください）'));
+}
+
+// ★ 2026-12-21 ご指定「サッカーのための配布を楽に」：相手とスコアだけで、題と本文を作る
+const CLUBS = ['鹿島アントラーズ', '水戸ホーリーホック', '浦和レッズ', '柏レイソル', 'FC東京', '東京ヴェルディ', 'FC町田ゼルビア', '川崎フロンターレ', '横浜F・マリノス', '清水エスパルス', '名古屋グランパス', '京都サンガF.C.', 'ガンバ大阪', 'セレッソ大阪', 'ヴィッセル神戸', 'ファジアーノ岡山', 'サンフレッチェ広島', 'アビスパ福岡', 'V・ファーレン長崎'];
+const FB_TEAM = 'ジェフユナイテッド市原・千葉';
+/** n日後の 23:59 まで（日本の時刻）→ { until, text:'1/31（日）23:59' } */
+function dayEnd(n) {
+  const J = 9 * 3600000, until = (Math.floor((serverNow() + J) / DAY) + n + 1) * DAY - J, d = new Date(until - 1 + J);
+  return { until, text: `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${'日月火水木金土'[d.getUTCDay()]}）23:59` };
 }
 
 /** 入力の板（form）。onSave(api の q) が true を返したら閉じる */
@@ -197,7 +206,7 @@ export async function mount(el, { go }) {
       </div>
       <h3 class="ad-h">お財布</h3>
       <div class="ad-dl ad-dl2">
-        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('ガチャチケット', fmt(w.ticket))}${row('ゴールドチケット', fmt(orbit.gold))}${row('シルバーチケット', fmt(orbit.silver))}${orbit.pt > 0 ? row('オービット（引きかえ前）', fmt(orbit.pt)) : ''}
+        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('限定ガチャチケット', fmt(w.ticket))}${row('恒常ガチャチケット', fmt(w.ticketS))}${row('レベルアップクリスタル', fmt(w.lvup))}${row('ゴールドチケット', fmt(orbit.gold))}${row('シルバーチケット', fmt(orbit.silver))}${orbit.pt > 0 ? row('オービット（引きかえ前）', fmt(orbit.pt)) : ''}
       </div>
       <h3 class="ad-h">キャラ（${S.meet} / ${S.charsAll} 人・完凸 ${S.max} 人）</h3>
       <div class="ad-chs">${charsHTML}</div>
@@ -283,6 +292,7 @@ export async function mount(el, { go }) {
     for (const [id, box] of Object.entries(to)) for (const [mid, m] of Object.entries(box || {})) rows.push({ path: `mail/to/${id}/${mid}`, who: `ID ${id}`, m });
     const list = rows.filter((r) => r.m && typeof r.m.title === 'string').sort((a, b) => (Number(b.m.at) || 0) - (Number(a.m.at) || 0));
     return `<button type="button" class="x-btn primary block" data-new="mail">${ico('mail')}メールを送る</button>
+      <button type="button" class="x-btn secondary block" data-new="fb">⚽ サッカーの勝利記念を配る</button>
       <p class="ad-note">受け取ったかどうかは、それぞれのアカウントに記録されます（1人1回）。消すと、まだ受け取っていない人は受け取れなくなります。</p>
       ${list.length ? list.map((r) => `<div class="ad-i${r.m.until && Number(r.m.until) <= serverNow() ? ' old' : ''}">
           <div class="ad-m"><span class="x-chip">${esc(r.who)}</span><small>${dateOf(r.m.at)}・${untilText(Number(r.m.until) || 0)}</small></div>
@@ -324,6 +334,50 @@ export async function mount(el, { go }) {
         return true;
       },
     });
+  }
+
+  // ── サッカーの勝利記念（相手とスコアを入れるだけ → みんなへのメール） ──
+  function fbForm() {
+    const score = (n, v) => `<span class="ad-sc"><button type="button" data-sc="${n}" data-d="-1" aria-label="1へらす">−</button><input data-f="${n}" type="number" inputmode="numeric" min="0" max="30" value="${v}"><button type="button" data-sc="${n}" data-d="1" aria-label="1ふやす">＋</button></span>`;
+    const read = (el) => {
+      const q = (n) => el.querySelector(`[data-f="${n}"]`).value.trim();
+      const a = Math.max(0, Math.floor(+q('a')) || 0), b = Math.max(0, Math.floor(+q('b')) || 0), xeva = Math.max(0, Math.floor(+q('xeva')) || 0);
+      const lim = dayEnd(Number(q('limit')) || 30), short = q('team') === FB_TEAM ? 'ジェフ千葉' : q('team');
+      return { team: q('team'), vs: q('vs'), a, b, xeva, until: lim.until, title: `${short} 勝利記念プレゼント`,
+        body: `${q('team')}が、${q('vs') || '（相手）'}に ${a}-${b} で勝利しました！\n勝利を記念して、みなさんへ ${fmt(xeva)} XEVA をお届けします。\n受け取り期限は ${lim.text} です。\nNGX × ISHIDA Production` };
+    };
+    const s = formSheet({
+      title: 'サッカーの勝利記念',
+      ok: 'みんなに送る',
+      body: `<label class="x-field"><span>勝ったチーム</span><input data-f="team" maxlength="30" value="${FB_TEAM}"></label>
+        <label class="x-field"><span>相手</span><input data-f="vs" maxlength="30" list="ad-clubs" placeholder="えらぶか、書く"><datalist id="ad-clubs">${CLUBS.map((c) => `<option value="${c}">`).join('')}</datalist></label>
+        <span class="ad-l">スコア（勝ったチーム − 相手）</span><div class="ad-score">${score('a', 1)}<b>−</b>${score('b', 0)}</div>
+        <label class="x-field"><span>配る XEVA</span><input data-f="xeva" type="number" inputmode="numeric" min="1" step="500" value="3000"></label>
+        <div class="ad-q4">${[1000, 3000, 5000, 10000].map((n) => `<button type="button" data-xv="${n}">${fmt(n)}</button>`).join('')}</div>
+        <label class="x-field"><span>受け取り期限</span>${select('limit', 30, LIMITS.slice(1))}</label>
+        <span class="ad-l">できあがり</span><div class="ad-pv"></div>`,
+      onSave: async ({ err }) => {
+        const r = read(s.el);
+        if (!r.team || !r.vs) { err.textContent = 'チームの名前を入れてください'; return false; }
+        if (r.a <= r.b) { err.textContent = '勝ったチームの点を、相手より多くしてください'; return false; }
+        if (!r.xeva) { err.textContent = '配る XEVA を入れてください'; return false; }
+        if (!(await ask({ title: 'みんなに送る', text: `「${esc(r.title)}」（${esc(r.vs)}に ${r.a}-${r.b}）で、みんなに ${fmt(r.xeva)} XEVA を送りますか？`, ok: '送る' }))) return false;
+        await A.write(`mail/all/${A.newId()}`, { at: serverNow(), title: r.title, body: r.body, items: { xeva: Math.min(r.xeva, 1e6) }, until: r.until });
+        toast('勝利記念を送りました');
+        refreshMail({ force: true });
+        paint();
+        return true;
+      },
+    });
+    const pv = () => { const r = read(s.el); s.el.querySelector('.ad-pv').innerHTML = `<b>${esc(r.title)}</b><p>${bodyHTML(r.body)}</p>`; };
+    s.el.addEventListener('input', pv);
+    s.el.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-sc]'), x = e.target.closest('[data-xv]');
+      if (c) { const i = s.el.querySelector(`[data-f="${c.dataset.sc}"]`); i.value = Math.max(0, Math.min(30, (+i.value || 0) + +c.dataset.d)); }
+      if (x) s.el.querySelector('[data-f="xeva"]').value = x.dataset.xv;
+      if (c || x) pv();
+    });
+    pv();
   }
 
   // ── コード ──
@@ -418,7 +472,7 @@ export async function mount(el, { go }) {
     if (us) { openUser(us.dataset.user); return; }
     if (e.target.closest('[data-urefresh]')) { paint(); return; }
     const nw = e.target.closest('[data-new]');
-    if (nw) { ({ news: () => newsForm(null, null), mail: mailForm, code: codeForm })[nw.dataset.new](); return; }
+    if (nw) { ({ news: () => newsForm(null, null), mail: () => mailForm(), fb: fbForm, code: codeForm })[nw.dataset.new](); return; }
     const ed = e.target.closest('[data-edit-news]');
     if (ed) {
       try { newsForm(ed.dataset.editNews, await A.read(`news/${ed.dataset.editNews}`)); } catch (err) { toast(errText(err)); }

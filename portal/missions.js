@@ -3,6 +3,7 @@
 // ・中身・数・数え方は core/daily.js
 import { t, addWords } from '../core/i18n.js';
 import * as daily from '../core/daily.js';
+import { ICON, cls } from '../core/wallet.js';
 import { openSheet } from '../ui/sheet.js';
 import { earnFly } from '../ui/earn.js';
 import { esc, fmt, loadCSS } from '../ui/dom.js';
@@ -24,8 +25,7 @@ addWords({
   'ms.weekLeft': 'あと{n}つ',
 });
 
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
-const reward = (items) => Object.entries(items || {}).map(([k, n]) => `<span class="ms-rw"><img class="${k}" src="${ICON[k]}" alt="">${k === 'xeva' ? fmt(n) : '×' + n}</span>`).join('');
+const reward = (items) => Object.entries(items || {}).map(([k, n]) => `<span class="ms-rw"><img class="${cls(k)}" src="${ICON[k]}" alt="">${k === 'xeva' ? fmt(n) : '×' + n}</span>`).join('');
 
 function btn(m) {
   if (m.claimed) return `<span class="ms-st got">${t('ms.got')}</span>`;

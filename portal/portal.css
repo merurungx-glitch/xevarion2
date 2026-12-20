@@ -126,6 +126,7 @@
   .lg-d small { font-size: 10px; color: var(--text-3); }
   .lg-d img { width: 26px; height: 26px; object-fit: contain; margin: 2px 0; }
   .lg-d img.ticket { width: 34px; }
+  .lg-im.two { position: relative; display: block; width: 38px; height: 30px; } .lg-d .lg-im.two img { position: absolute; left: 0; top: 0; margin: 0; width: 29px; height: 20px; } .lg-d .lg-im.two img + img { left: auto; right: 0; top: auto; bottom: 0; }
   .lg-d b { font-size: 11px; font-variant-numeric: tabular-nums; }
   .lg-lv { display: inline-flex; align-items: center; gap: 1px; font-size: 10px; font-weight: 800; color: var(--text-2); }
   .lg-d .lg-lv img { width: 16px; height: 16px; margin: 0; }

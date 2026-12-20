@@ -23,7 +23,7 @@ export const ROUTES = {
  * earnCap＝X2.earn の1回の上限を広げる（MagiDerby の払い戻しは実際の払戻金どおり＝1 XEVA＝1円・1レース 100,000 XEVA まで買える）
  */
 export const APPS = [
-  { id: 'lex', name: 'MagiLex', path: 'apps/lex/index.html', bg: '#ffffff' },
+  { id: 'lex', name: 'MagiLex', path: 'apps/lex/index.html', bg: '#ffffff', mark: '苦手診断' },   // ★ 2026-12-21 ご指定「苦手診断ができることを知らせる簡単なマーク」
   { id: 'quiz', name: 'MagiQuiz', path: 'apps/quiz/index.html', bg: '#6704dc', roomMax: 4 },
   { id: 'derby', name: 'MagiDerby', path: 'apps/derby/index.html', bg: '#eef3ee', earnCap: { xeva: 1e12 } },
   { id: 'shift', name: 'MagiShift', path: 'apps/shift/index.html', bg: '#f5f7fc' },

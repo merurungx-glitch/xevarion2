@@ -33,18 +33,20 @@ addWords({
   'shop.toGacha': 'ガチャへ',
   'shop.day': '今日の商品',
   'shop.dt': '今日のガチャチケット',
-  'shop.dtNote': '1日1枚・0:00 に更新',
-  'shop.dtHave': '持っている数 {n}枚',
+  'shop.dtUse.ticket': '期間限定のガチャ用',
+  'shop.dtUse.ticketS': 'いつでもあるガチャ用',
+  'shop.dtHave': '1日1枚・所持 {n}枚',
   'shop.dtBuy': '{n} XEVA',
   'shop.dtDone': '今日は買いました',
-  'shop.dtOk': 'ガチャチケットを1枚買いました',
+  'shop.dtGot': '購入ずみ',
+  'shop.dtOk': '{k}を1枚買いました',
   'shop.xShort': 'XEVA が足りません',
   'shop.ls': '育成素材',
   'shop.lv0': '育成素材セット',
   'shop.lv1': '育成素材 大セット',
-  'shop.lvN': 'ボトル <b>{n}本</b>入り',
-  'shop.lvNote': '今日 {n} / {m}セット</small><small>持っている数 {h}本',
-  'shop.lvOk': 'レベルアップボトルを {n}本 受け取りました',
+  'shop.lvN': 'クリスタル <b>{n}個</b>入り',
+  'shop.lvNote': '今日 {n} / {m}セット</small><small>持っている数 {h}個',
+  'shop.lvOk': 'レベルアップクリスタルを {n}個 受け取りました',
   'shop.change': '両替',
   'shop.chT': 'XEVA をジェムに',
   'shop.chNote': '{r} XEVA → ジェム 1',
@@ -83,10 +85,10 @@ export async function mount(el, { params, go }) {
   const back = () => { if (ROUTES[from]?.tab && from !== 'shop') history.back(); else go('home', { replace: true }); };
   let k = [params[0], store.get('shopTk')].find((x) => KINDS.includes(x)) || (gacha.exchangeList('gold').length ? 'gold' : 'silver');
 
-  const pill = (key) => `<button type="button" class="x-pill" data-act="wallet" data-earn="${key}" aria-label="${t('cur.' + key)}"><i class="x-cur ${key}"></i><span data-v="${key}" data-num></span></button>`;
+  const pill = (key) => `<button type="button" class="x-pill" data-act="wallet" data-earn="${key}" aria-label="${t('cur.' + key)}"><i class="x-cur ${wallet.cls(key)}"></i><span data-v="${key}" data-num></span></button>`;
   el.innerHTML = `${decoHTML()}
     <header class="sp-top"><button type="button" class="sp-back" data-act="back" aria-label="${t('btn.back')}">${ico('back')}</button><h1>${t('tab.shop')}<small>SHOP</small></h1>
-      <div class="sp-pills">${['xeva', 'gem', 'ticket'].map(pill).join('')}</div></header>
+      <div class="sp-pills">${['xeva', 'gem', 'ticket', 'ticketS'].map(pill).join('')}</div></header>
     <div class="p-body x-scroll"><div class="sp-body">
       <section class="sp-ex">
         <h2 class="sp-h">${t('shop.ex')}<small>EXCHANGE</small></h2>
@@ -96,7 +98,7 @@ export async function mount(el, { params, go }) {
       </section>
       <div class="sp-col">
         <section class="sp-orb" hidden></section>
-        <section><h2 class="sp-h">${t('shop.day')}<small>DAILY</small></h2><div class="sp-it dt"></div></section>
+        <section><h2 class="sp-h">${t('shop.day')}<small>DAILY</small></h2><div class="sp-dts">${daily.DT_KINDS.map((x) => `<div class="sp-it dt ${x}" data-k="${x}"></div>`).join('')}</div></section>
         <section><h2 class="sp-h">${t('shop.ls')}<small>TRAINING</small></h2><div class="sp-it lv" data-i="0"></div><div class="sp-it lv big" data-i="1"></div></section>
         <section><h2 class="sp-h">${t('shop.change')}<small>CHANGE</small></h2><div class="sp-it ch"></div></section>
       </div>
@@ -138,14 +140,17 @@ export async function mount(el, { params, go }) {
   }
   function paintSide() {
     const w = wallet.get();
-    for (const key of ['xeva', 'gem', 'ticket']) { const e = q(`[data-v="${key}"]`); if (!e.dataset.hold) e.textContent = fmt(w[key]); }
-    const dt = daily.dailyTicket();
-    q('.sp-it.dt').innerHTML = `<img src="assets/ui/ticket-360.webp" alt=""><div><b>${t('shop.dt')}</b><small>${t('shop.dtNote')}</small><small>${t('shop.dtHave', { n: fmt(w.ticket) })}</small></div>
-      <button type="button" class="x-btn ${dt.bought ? 'secondary' : 'primary'}" data-act="buy" ${dt.bought || w.xeva < dt.price ? 'disabled' : ''}>${dt.bought ? `${ico('check')}${t('shop.dtDone')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(dt.price) })}`}</button>`;
+    for (const key of ['xeva', 'gem', 'ticket', 'ticketS']) { const e = q(`[data-v="${key}"]`); if (!e.dataset.hold) e.textContent = fmt(w[key]); }
+    // ★ 2026-12-21 今日のチケット：限定と恒常（どちらも1日1枚）
+    for (const e of el.querySelectorAll('.sp-it.dt')) {
+      const x = e.dataset.k, dt = daily.dailyTicket(x);
+      e.innerHTML = `<img src="${wallet.ICON[x].replace('-128', '-360')}" alt=""><div><b>${t('cur.' + x)}</b><small>${t('shop.dtUse.' + x)}</small><small>${t('shop.dtHave', { n: fmt(w[x]) })}</small></div>
+      <button type="button" class="x-btn ${dt.bought ? 'secondary' : 'primary'}" data-act="buy" data-k="${x}" ${dt.bought || w.xeva < dt.price ? 'disabled' : ''}>${dt.bought ? `${ico('check')}${t('shop.dtGot')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(dt.price) })}`}</button>`;
+    }
     el.querySelectorAll('.sp-it.lv').forEach((e) => {   // ★ 2026-12-19 育成素材セット（レベルアップボトルのまとめ買い）
       const i = +e.dataset.i, lv = daily.lvSet(i), end = lv.got >= lv.max;
       e.innerHTML = `<span class="sp-bt"><img src="assets/ui/lvup-360.webp" alt=""><i>×${lv.n}</i></span><div><b>${t('shop.lv' + i)}</b><small class="c">${t('shop.lvN', { n: lv.n })}</small><small>${t('shop.lvNote', { n: lv.got, m: lv.max, h: fmt(w.lvup) })}</small></div>
-      <button type="button" class="x-btn ${end ? 'secondary' : 'primary'}" data-act="buyLv" data-i="${i}" ${end || w.xeva < lv.price ? 'disabled' : ''}>${end ? `${ico('check')}${t('shop.dtDone')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(lv.price) })}`}</button>`;
+      <button type="button" class="x-btn ${end ? 'secondary' : 'primary'}" data-act="buyLv" data-i="${i}" ${end || w.xeva < lv.price ? 'disabled' : ''}>${end ? `${ico('check')}${t('shop.dtGot')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(lv.price) })}`}</button>`;
     });
     const gems = Math.floor(w.xeva / wallet.RATE);
     q('.sp-it.ch').innerHTML = `<span class="sw"><i class="x-cur xeva"></i>${ico('next')}<i class="x-cur gem"></i></span><div><b>${t('shop.chT')}</b><small>${t('shop.chNote', { r: wallet.RATE })}</small><small>${gems ? t('shop.chMax', { n: fmt(gems) }) : t('shop.chNone', { n: fmt(wallet.RATE - w.xeva) })}</small></div>
@@ -222,11 +227,11 @@ export async function mount(el, { params, go }) {
       busy = true;
       b.disabled = true;
       try {
-        const r = await daily.buyDailyTicket();
-        toast(r === 'ok' ? t('shop.dtOk') : r === 'done' ? t('shop.dtDone') : t('shop.xShort'));
+        const x = b.dataset.k, r = await daily.buyDailyTicket(x);
+        toast(r === 'ok' ? t('shop.dtOk', { k: t('cur.' + x) }) : r === 'done' ? t('shop.dtDone') : t('shop.xShort'));
         if (r === 'ok') {
-          const im = q('.sp-it.dt img').getBoundingClientRect();
-          import('../ui/earn.js').then((m) => m.earnFly({ ticket: 1 }, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});
+          const im = q(`.sp-it.dt.${x} img`).getBoundingClientRect();
+          import('../ui/earn.js').then((m) => m.earnFly({ [x]: 1 }, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});
         }
       } finally { busy = false; paintSide(); }
     },

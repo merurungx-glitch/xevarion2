@@ -5,6 +5,7 @@
 // ・クラスは hf- で始める。色はバナー（白・青・すみれ・金）に合わせる
 import * as ev from '../core/event.js';
 import * as mail from '../core/mail.js';
+import { ICON } from '../core/wallet.js';
 import * as router from '../core/router.js';
 import { ROUTES, appById } from './routes.js';
 import { ico } from '../ui/icons.js';
@@ -16,7 +17,6 @@ import { decoHTML } from './shell.js';
 const H = ev.HALF;
 const WD = ['日', '月', '火', '水', '木', '金', '土'];
 const dayText = (ms) => { const d = new Date(ms + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WD[d.getUTCDay()]}）`; };
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
 const itText = (it) => [it.gem ? `💎${fmt(it.gem)}` : '', it.ticket ? `🎫${it.ticket}` : '', it.xeva ? `${fmt(it.xeva)} XEVA` : ''].filter(Boolean).join('・');
 const rwText = (r) => [itText(r), r.title ? '限定の称号' : '', r.frame ? 'アイコンのわく' : ''].filter(Boolean).join('・');
 /** 記念で配るものの合計（プレゼント・ログボ・スタンプ） */

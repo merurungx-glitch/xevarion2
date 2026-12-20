@@ -1,15 +1,22 @@
-// XEVARION II — お財布（XEVA・ジェム・ガチャチケット・★ 2026-12-18 レベルアップボトル lvup）
+// XEVARION II — お財布（お金とアイテム）
 // ★ counter（端末ごとの足し引き）で持つので、2台で同時に増やしても減らしても消えない。
+// ★ 2026-12-21 ご指定：ガチャチケットを2種類に。ticket＝限定ガチャチケット（それまでのチケットはこちら）・ticketS＝恒常ガチャチケット／lvup＝レベルアップクリスタル
 import * as store from './store.js';
 
 store.define('wallet', { kind: 'counter' });
 
 /** 両替：200 XEVA → ジェム 1（一方通行） */
 export const RATE = 200;
+/** 入っているもの（メール・ごほうび・管理画面も、この並びで読む）と絵 */
+export const FIELDS = ['xeva', 'gem', 'ticket', 'ticketS', 'lvup'];
+const u = (s) => `assets/ui/${s}.webp`;
+export const ICON = { xeva: u('xeva-64'), gem: u('gem-64'), ticket: u('ticket-128'), ticketS: u('ticketstd-128'), lvup: u('lvup-128') };
+/** 絵のクラス（恒常のチケットは、大きさは ticket と同じで絵だけちがう） */
+export const cls = (k) => (k === 'ticketS' ? 'ticket std' : k);
 
 export function get() {
   const t = store.get('wallet');
-  return { xeva: Math.max(0, t.xeva || 0), gem: Math.max(0, t.gem || 0), ticket: Math.max(0, t.ticket || 0), lvup: Math.max(0, t.lvup || 0) };
+  return Object.fromEntries(FIELDS.map((k) => [k, Math.max(0, t[k] || 0)]));
 }
 export function add(field, n) {
   n = Math.floor(n);

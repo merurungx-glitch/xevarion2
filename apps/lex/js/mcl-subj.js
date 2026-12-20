@@ -33,7 +33,7 @@
       tips: ["反応式は、係数と状態までセットで覚えよう！", "計算問題は、単位と有効数字まで見直そう！", "色・におい・沈殿は、まとめて覚えると強いよ！"],
       data: CHEM,
       figs: ["mcl-fig2.js?v=1", "mcl-fig3.js?v=1", "mcl-fig4.js?v=1", "mcl-fig5.js?v=1", "mcl-fig6.js?v=1", "mcl-fig7.js?v=2"],   /* ★ 2026-12-07 fig6＝基礎セットの図 */
-      extra: ["mcl-bingo.js?v=1", "mcl-sa-kit.js?v=2", "mcl-route.js?v=3", "mcl-sa.js?v=1", "mcl-gas.js?v=2"],   /* ビンゴ・見た目と音・ケミカル・ルート・スコアアタックの仕組み・気体 */
+      extra: ["mcl-bingo.js?v=2", "mcl-sa-kit.js?v=2", "mcl-route.js?v=3", "mcl-sa.js?v=1", "mcl-gas.js?v=2"],   /* ビンゴ・見た目と音・ケミカル・ルート・スコアアタックの仕組み・気体 */
       titles: null,   /* null＝mcl-core.js の TITLES（ビーカー見習い〜） */
       calc: [["R", "(8.31E3)"], ["F", "(9.65E4)"], ["Nₐ", "(6.02E23)"]],   /* 電卓のいちばん下の定数3つ（ボタン・値） */
     },

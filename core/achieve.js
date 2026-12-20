@@ -27,7 +27,7 @@ import { titles as evTitles } from './event.js';   // ★ 2026-12-15 イベン�
 
 // ── 表 ──
 /** 段ごとのごほうび（1段目・2段目・3段目・4段目） */
-export const REWARD = [{ gem: 3 }, { gem: 10 }, { ticket: 3 }, { ticket: 5 }];
+export const REWARD = [{ gem: 3 }, { gem: 10 }, { ticket: 2, ticketS: 2 }, { ticket: 3, ticketS: 3 }];
 /** 段ごとの称号の色（b＝銅・s＝銀・g＝金・r＝虹）。特別な称号：h＝親友（桃）・v＝初代（紺と金） */
 export const RARITY = ['b', 's', 'g', 'r'];
 

@@ -105,7 +105,7 @@ export async function mount(el, { go }) {
       <div class="hm-say" aria-live="polite"></div>
       <div class="hm-nm"></div>
       <div class="hm-con"><i class="hm-cons"></i><div class="hm-dock">
-        ${homeApps().map((a) => `<button type="button" class="hm-app" data-act="app" data-id="${a.id}" data-name="${esc(a.name)}"><span class="ic"><img src="assets/apps/${a.id}-192.webp" alt="" decoding="async"></span><b>${esc(a.short || a.name)}</b>${a.trial ? `<i class="ap-trial">${t('app.trial')}</i>` : ''}</button>`).join('')}
+        ${homeApps().map((a) => `<button type="button" class="hm-app" data-act="app" data-id="${a.id}" data-name="${esc(a.name)}"><span class="ic"><img src="assets/apps/${a.id}-192.webp" alt="" decoding="async"></span><b>${esc(a.short || a.name)}</b>${a.trial || a.mark ? `<i class="ap-trial${a.mark ? ' mk' : ''}">${a.mark || t('app.trial')}</i>` : ''}</button>`).join('')}
         <button type="button" class="hm-app" data-act="sites"><span class="ic sites"><img src="assets/apps/ngx-96.webp" alt=""><img src="assets/apps/ishida-96.webp" alt=""></span><b>${t('home.sites')}</b></button>
       </div><button type="button" class="hm-more l" data-dir="-1" aria-label="${t('home.more')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="hm-more" data-dir="1" aria-label="${t('home.more')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     </div>`;
@@ -291,8 +291,8 @@ export async function mount(el, { go }) {
   //   PC の説明は、いまできること か 持っている天井のチケット（ゴールド・シルバー）
   const spText = q('[data-sp]'), spBadge = q('[data-spn]');
   const paintShop = () => {
-    const dt = daily.dailyTicket();
-    const now = canExchange('gold') || canExchange('silver') ? 'shop.homeEx' : orbit() ? 'shop.homeOrb' : !dt.bought && wallet.get().xeva >= dt.price ? 'shop.homeDt' : '';
+    const dts = daily.DT_KINDS.map(daily.dailyTicket);
+    const now = canExchange('gold') || canExchange('silver') ? 'shop.homeEx' : orbit() ? 'shop.homeOrb' : dts.some((d) => !d.bought && wallet.get().xeva >= d.price) ? 'shop.homeDt' : '';
     spText.textContent = now ? t(now) : t('shop.homeTk', { g: fmt(tickets('gold')), s: fmt(tickets('silver')) });
     spBadge.hidden = !now;
   };

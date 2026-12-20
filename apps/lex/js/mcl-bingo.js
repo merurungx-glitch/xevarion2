@@ -184,7 +184,7 @@
         if (r.tk) tk += r.tk;
       });
       try { M.takeEarned(); } catch (e) {}   /* 演習の結果のトーストに混ぜない */
-      try { if ((gem || tk) && window.X2) window.X2.earn({ gem, ticket: tk }, "MagiLex " + why); } catch (e) {}   /* ★ II：💎・🎫 も本人のお財布へ */
+      try { if ((gem || tk) && window.X2) window.X2.earn({ gem, ticketS: tk }, "MagiLex " + why); } catch (e) {}   /* ★ II：💎・🎫 も本人のお財布へ */
       open(true);
       celebrate(marked, { xeva, gem, tk, cash, half });
       try { if (U.tab === "home") U.go("home", true); } catch (e) {}
@@ -315,7 +315,7 @@
   function rwChips(r) {
     const out = [];
     if (r.xeva) out.push("<span>+" + (r.xeva * M.mult()).toLocaleString() + " XEVA</span>");
-    if (r.tk) out.push("<span>" + art("XevaGachaTicketSVG", 13) + "ガチャチケット×" + r.tk + "</span>");
+    if (r.tk) out.push("<span>" + art("XevaGachaTicketSVG", 13) + "恒常ガチャチケット×" + r.tk + "</span>");
     if (r.gem) out.push("<span>💎×" + r.gem + "</span>");
     return out.join("");
   }
@@ -389,7 +389,7 @@
     const li = [];
     if (got.xeva) li.push('<li><span class="bk"><img src="' + XEVA_IMG + '" alt="" width="22" height="22"></span>XEVA<b>+' + got.xeva.toLocaleString() + "</b></li>");
     if (got.gem) li.push('<li><span class="bk">💎</span>ジェム<b>+' + got.gem + "</b></li>");
-    if (got.tk) li.push('<li><span class="bk">' + art("XevaGachaTicketSVG", 18) + "</span>ガチャチケット<b>×" + got.tk + "</b></li>");
+    if (got.tk) li.push('<li><span class="bk">' + art("XevaGachaTicketSVG", 18) + "</span>恒常ガチャチケット<b>×" + got.tk + "</b></li>");
     fx.innerHTML = '<div class="bry"></div><h3>' + Array.from(word).map((ch, i) => '<span style="animation-delay:' + (i * 0.06).toFixed(2) + 's">' + ch + "</span>").join("") + "</h3>" +
       '<div class="bsub">' + esc(marked.map((t) => t.nm).join("・")) + (nLines > 1 ? "（" + nLines + "ライン）" : "") + "</div>" +
       (li.length ? "<ul>" + li.join("") + "</ul>" : "") + '<div class="btap">タップで閉じる</div>';

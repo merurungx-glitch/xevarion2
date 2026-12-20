@@ -9,12 +9,13 @@
 //   ・2社のロゴのあいだに丸ごと読む（fetch → blob：SW から Range なしで受け取れる・iPhone でも再生できる）。
 //     ロゴが終わって 1.5 秒たっても読めていなければ、この回は出さない（遅い回線で待たせない。次からは保存したものですぐ出る）
 //   ・タップでとばせる（ロゴのときはロゴだけ・動画のときは動画）。省電力・「演出を短く」・再生できない端末では出さない
-//   ・縦長の画面は画面いっぱい（左右を少し切る）／横長の画面は動画をまん中に。左右は動画のはしの色をのばした地（小さなキャンバスに1コマずつ写す）
+//   ・動画は切らずにまん中へ。あいたところ（縦長は上下・横長は左右）は動画のはしの色をのばした地（小さなキャンバスに1コマずつ写す）
 //   ★ 2026-12-14 ご指定「iPhone でのみ、企業ロゴの次の動画が一度押さないと表示されない → 自動で始まるように」：
 //     iPhone（WebKit）は、再生を始めるまで動画を読まない（preload="auto" でも loadeddata が来ない）ことがあり、
 //     前は loadeddata を待ってから play() していた → 待ちきれずに出さない／タップしてから動く、になっていた。
 //     → すぐ play()（autoplay も付ける）・「playing」（絵が動き出した）を待つ（3秒まで。来なければ出さない＝黒のまま止まらない）。
 //     見えない動画は止められることがあるので、幕（.op）は最初から見せて、上にかぶせた黒（.op-cv）を消して出す
+//   ★ 2026-12-21 ご指定で動画を新しくした（前は art/old/2026-12-21）。新しい動画はロゴと「Powered by NGX」が出たまま終わる → 消える時間を少し長く
 // ・アプリを開いたときだけ（このページの読みこみで1回）。裏から戻ったときは出さない
 // ・タップでとばせる。省電力・「演出を短く」では約半分の時間
 import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
@@ -24,7 +25,7 @@ const SRC = {
   ishida: 'assets/brand/ishida-on-dark-480.webp',
 };
 const OPENING = 'assets/title/opening-720.mp4';
-const WIDE = matchMedia('(min-aspect-ratio: 3/4)');   // fx.css の .op-v と同じ決まり（横に広い画面＝動画はまん中・左右に地）
+const WIDE = matchMedia('(min-aspect-ratio: 9/16)');   // fx.css の .op-v と同じ決まり（横に広い＝左右に地・縦に長い＝上下に地）
 let played = false;
 export const introPlayed = () => played;
 
@@ -79,7 +80,7 @@ export async function playIntro({ light } = {}) {
     phase = 'end';
   }
   if (opening) light?.();
-  await anim(el, [{ opacity: 1 }, { opacity: 0 }], { d: opening ? 420 : 160 });
+  await anim(el, [{ opacity: 1 }, { opacity: 0 }], { d: opening ? 700 : 160 });
   el.remove();
   return { opening };
 }
@@ -124,15 +125,17 @@ async function playOpening(el, op, setEnd) {
     return false;
   }
   el.setAttribute('aria-label', 'XEVARION II');
-  // 横長の画面：左右の地＝動画の左はし・右はしの色を 9×16 のキャンバスに写して広げる（ぼかしは CSS）
+  // 地＝動画のはしの色を 9×16 のキャンバスに写して広げる（ぼかしは CSS）
   const paint = () => {
     if (!live) return;
-    if (WIDE.matches && v.videoWidth) {
+    if (v.videoWidth) {
       const w = v.videoWidth, h = v.videoHeight;
       try {
+        if (!WIDE.matches) { g.drawImage(v, 0, 0, w, h * 0.06, 0, 0, 9, 8); g.drawImage(v, 0, h * 0.94, w, h * 0.06, 0, 8, 9, 8); } else {
         g.drawImage(v, 0, 0, w * 0.08, h, 0, 0, 4, 16);
         g.drawImage(v, w * 0.92, 0, w * 0.08, h, 5, 0, 4, 16);
         g.drawImage(v, w * 0.46, 0, w * 0.08, h, 4, 0, 1, 16);
+        }
       } catch (e) { /* まだ絵がない */ }
     }
     rv = v.requestVideoFrameCallback ? v.requestVideoFrameCallback(paint) : requestAnimationFrame(paint);

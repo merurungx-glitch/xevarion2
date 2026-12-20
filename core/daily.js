@@ -25,23 +25,23 @@ store.define('shopd', { kind: 'flags' });
 
 // ── 表（第5回の相談の数字） ──
 /** ログインボーナス：1〜7日目 */
-/*  ★ 2026-12-18 レベルアップボトル（lvup）を毎日に足した */
-export const LOGBO = [{ xeva: 300, lvup: 1 }, { xeva: 300, lvup: 1 }, { gem: 2, lvup: 1 }, { xeva: 500, lvup: 1 }, { xeva: 500, lvup: 1 }, { gem: 3, lvup: 1 }, { ticket: 1, lvup: 3 }];
+/*  ★ 2026-12-18 レベルアップ（lvup）を毎日に足した → 2026-12-21 ご指定で数をふやした・7日目はチケットを2種類とも */
+export const LOGBO = [{ xeva: 300, lvup: 3 }, { xeva: 300, lvup: 3 }, { gem: 2, lvup: 3 }, { xeva: 500, lvup: 3 }, { xeva: 500, lvup: 3 }, { gem: 3, lvup: 3 }, { ticket: 1, ticketS: 1, lvup: 10 }];
 /** 今日のミッション（各 100 XEVA・3つとも達成で 💎1） */
 export const DAILY = [
   { id: 'app', name: 'アプリで1回あそぶ', need: 1, items: { xeva: 100 } },
   { id: 'lex', name: 'MagiLex で10問とく', need: 10, items: { xeva: 100 } },
   { id: 'talk', name: 'パートナーと話す', need: 1, items: { xeva: 100 } },
 ];
-export const DAILY_ALL = { gem: 1, lvup: 2 };
-/** 今週のミッション（月曜〜日曜・3つとも達成で 🎫1） */
+export const DAILY_ALL = { gem: 1, lvup: 5 };
+/** 今週のミッション（月曜〜日曜・3つとも達成で チケット2種類） */
 export const WEEKLY = [
   { id: 'login', name: '5日ログインする', need: 5 },
   { id: 'party', name: 'パーティーゲームで3回あそぶ', need: 3 },
   { id: 'gacha', name: 'ガチャを10回ひく', need: 10 },
 ];
-export const WEEKLY_ALL = { ticket: 1, lvup: 5 };
-/** ショップの今日のチケット（1日1枚まで・0:00 に入れかわる） */
+export const WEEKLY_ALL = { ticket: 1, ticketS: 1, lvup: 15 };
+/** ショップの今日のチケット（限定と恒常・どちらも1日1枚まで・0:00 に入れかわる） */
 export const DAILY_TICKET_PRICE = 800;
 
 // ── 日付（JST） ──
@@ -143,19 +143,22 @@ export function note(kind) {
 onPull((n) => { if (store.userId() && n > 0) store.add('mcount', 'gacha:' + weekKey(), n); });
 
 // ── ショップ：今日のチケット ──
-export const dailyTicket = () => ({ bought: !!flags('shopd')[dayKey()], price: DAILY_TICKET_PRICE });
+export const DT_KINDS = ['ticket', 'ticketS'];
+const dtKey = (k) => (k === 'ticket' ? '' : 's:') + dayKey();
+/** k＝'ticket'（限定）・'ticketS'（恒常） */
+export const dailyTicket = (k) => ({ bought: !!flags('shopd')[dtKey(k)], price: DAILY_TICKET_PRICE });
 /** 買う：'ok'・'done'（今日はもう買った）・'short'（XEVA が足りない） */
-export async function buyDailyTicket() {
+export async function buyDailyTicket(k) {
   await sync.pullQuick().catch(() => false);
-  if (dailyTicket().bought) return 'done';
+  if (dailyTicket(k).bought) return 'done';
   if (!store.userId() || !wallet.spend('xeva', DAILY_TICKET_PRICE)) return 'short';
-  store.flag('shopd', dayKey());
-  wallet.add('ticket', 1);
+  store.flag('shopd', dtKey(k));
+  wallet.add(k, 1);
   sync.pushNow().catch(() => {});
   return 'ok';
 }
 
-// ★ 2026-12-19 育成素材セット（ご提案）：id・ボトルの数・XEVA・1日のセット数。印は shopd の '<id>:<日付>:<何セット目>'
+// ★ 2026-12-19 育成素材セット（ご提案）：id・クリスタルの数・XEVA・1日のセット数。印は shopd の '<id>:<日付>:<何セット目>'
 export const LV_SETS = [{ id: 'ls', n: 5, price: 1200, max: 3 }, { id: 'll', n: 30, price: 6000, max: 1 }];
 export function lvSet(i) {
   const f = flags('shopd'), s = LV_SETS[i], d = dayKey();

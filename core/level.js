@@ -3,8 +3,8 @@
 // ・Lv 1〜60。つぎの Lv までの経験値は 60＋40×Lv（前の MagiCadenza と同じ式＝いまの Lv がそのまま続く）
 // ・経験値の合計 ＝ MagiCadenza の前の記録（cadenza の lv・もう書きたさない）＋ chExp（counter＝端末ごとの足し引き）
 //   → 移しかえをしないので、2台で別々に使っても、二重に数えたり消えたりしない
-// ・増える道：① レベルアップボトル（お財布の lvup・1本＝EXP）をキャラ詳細で使う ② 戦うアプリは出た子に（X2.level.add）
-//   ③ アプリで遊び終えたとき、メインの子に少し（played・1日 DAY_EXP 回まで）。ボトルももらえる（1日 DAY_BOTTLE 本まで）
+// ・増える道：① レベルアップクリスタル（お財布の lvup・1個＝EXP）をキャラ詳細で使う ② 戦うアプリは出た子に（X2.level.add）
+//   ③ アプリで遊び終えたとき、メインの子に少し（played・1日 DAY_EXP 回まで）。クリスタルももらえる（1日 DAY_BOTTLE 個まで）
 // ★ キーは同期の最初の読みこみより前に登録する（boot.js が読む）。画面の言葉は portal/chara.js
 import * as store from './store.js';
 import * as wallet from './wallet.js';
@@ -15,11 +15,11 @@ store.define('chExp', { kind: 'counter' });            // 経験値（キャラ�
 store.define('lvDay', { kind: 'lww', def: null });     // 今日の数え { d, b（ボトル）, x（メインの子の経験値） }
 
 export const LV_MAX = 60;
-/** ボトル1本の経験値 */
+/** クリスタル1個の経験値 */
 export const EXP = 500;
-/** アプリで遊び終えるごとに：メインの子の経験値・ボトルは1本 */
+/** アプリで遊び終えるごとに：メインの子の経験値・クリスタルは1個 */
 export const PLAY_EXP = 80;
-export const DAY_BOTTLE = 5;
+export const DAY_BOTTLE = 10;   // ★ 2026-12-21 ご指定「入手できる数をふやす」5 → 10
 export const DAY_EXP = 10;
 
 /** lv → lv+1 にいる経験値 */

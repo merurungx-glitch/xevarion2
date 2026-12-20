@@ -18,16 +18,15 @@ store.define('mailgot', { kind: 'flags' });
 store.define('codegot', { kind: 'flags' });
 store.define('mailCache', { scope: 'user', sync: false }); // 読んだメールの写し（このアカウント・この端末だけ）
 
-const KINDS = ['xeva', 'gem', 'ticket', 'lvup'];
 const ID_RE = /^[A-Za-z0-9_-]{4,40}$/;
 export const CODE_RE = /^[A-Z0-9]{4,16}$/;
 /** コードの書き方をそろえる（大文字・空白とハイフンをとる） */
 export const normCode = (s) => String(s ?? '').toUpperCase().replace(/[\s\-ー－]/g, '');
 
-/** もらえるものを数だけにそろえる（xeva・gem・ticket の正の整数だけ） */
+/** もらえるものを数だけにそろえる（お財布にあるものの、正の整数だけ） */
 export function normItems(o) {
   const out = {};
-  for (const k of KINDS) {
+  for (const k of wallet.FIELDS) {
     const n = Math.floor(Number(o && o[k]) || 0);
     if (n > 0) out[k] = Math.min(n, 1e9);
   }
@@ -73,6 +72,14 @@ export const EVENT_MAILS = [
     until: jst('2027-01-01 00:00'),
     title: 'ジェフ千葉 勝利記念プレゼント',
     body: 'ジェフユナイテッド市原・千葉が、京都サンガF.C.に 3-1 で勝利しました！\n勝利を記念して、みなさんへ 3,000 XEVA をお届けします。\n受け取り期限は 12/31（木）23:59 です。\nNGX × ISHIDA Production',
+    items: { xeva: 3000 },
+  },
+  // ★ 2026-12-21 ご指定「ジェフが C大阪に 1-0・3,000 XEVA」。年末に送るので、期限は 1/31 まで。これからのサッカーの配布は、管理画面の「サッカーの勝利記念」でできる
+  {
+    id: 'jef-cosaka-1219', at: jst('2026-12-21 01:44'),   // at＝VER 1.15.0（2026-12-21-1）を送る時刻
+    until: jst('2027-02-01 00:00'),
+    title: 'ジェフ千葉 勝利記念プレゼント',
+    body: 'ジェフユナイテッド市原・千葉が、セレッソ大阪に 1-0 で勝利しました！\n勝利を記念して、みなさんへ 3,000 XEVA をお届けします。\n受け取り期限は 1/31（日）23:59 です。\nNGX × ISHIDA Production',
     items: { xeva: 3000 },
   },
   // ★★ 2026-12-17 ご指定「XEVARION HALF ANNIVERSARY…豪華な配布」（誕生日 6/13 から半年＝12/13）。期限はハーフアニバーサリーの終わり（1/12）まで。

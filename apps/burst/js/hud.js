@@ -19,7 +19,9 @@
     MB.Draw.enter(G);
     const st = MB.STAGES[G.st];
     $('battle').dataset.w = st.world;
+    $('battle').style.setProperty('--bgi', `url("${new URL(MB.boardUrl(st), location.href).href}")`);   // PC の左右のあき
     $('btName').textContent = MB.fullName(G.st);
+    $('btInfo').dataset.id = G.st;
     $('btWaves').innerHTML = st.waves.map(() => '<i></i>').join('');
     $('btTip').classList.remove('on');
     $('btCards').innerHTML = G.al.map((a, i) => `<button class="ac" data-a="ally" data-i="${i}" style="--el:${MB.EL[a.el].col};--lt:${MB.EL[a.el].lt}">
@@ -28,7 +30,7 @@
       <span class="ac-fb"><i></i><b></b></span><em class="ac-st"></em></button>`).join('');
     gauge(true);
     speedBtn();
-    if (resumed) { banner('つづきから', '', 900); snap = true; music(); turnTo(); }
+    if (resumed) { banner('つづきから', '', 800); snap = true; music(); turnTo(); }
     refresh();
   };
   function music() {
@@ -80,10 +82,11 @@
     bs.forEach(({ e, i }) => {
       const q = el.querySelector(`[data-i="${i}"]`), r = Math.max(0, e.hp / e.max);
       q.querySelector('.bg-b i').style.transform = q.querySelector('.bg-b u').style.transform = `scaleX(${r.toFixed(4)})`;
-      q.classList.toggle('half', r <= 0.5); q.classList.toggle('ko', e.hp <= 0); q.classList.toggle('sh', !!e.sh);
+      q.classList.toggle('half', r <= 0.5); q.classList.toggle('ko', e.hp <= 0); q.classList.toggle('grd', !!e.sh);   // ★ 12-21 直し：印の名前が板（.sh）と同じで、守りのあいだゲージが消えていた
+     
       // 大わざ・終の一撃まで（ボスが2体・3体のときは短く書く）
       const d = e.hp > 0 ? e.at.filter((a) => a.k === 'end' || (a.k === 'doom' && a.c <= 3)).sort((a, b) => a.c - b.c)[0] : null, nb = bs.length;
-      const m = q.querySelector('em'); m.className = d ? d.k : ''; m.textContent = d ? (nb > 2 ? `${d.k === 'end' ? '終' : '大'} ${d.c}` : `${d.k === 'end' ? '終の一撃' : '大わざ'}${nb > 1 ? '' : 'まで'} ${d.c}`) : '';
+      const m = q.querySelector('em'); m.className = d ? d.k : e.sh && e.hp > 0 ? 'grd' : ''; m.textContent = !d ? (e.sh && e.hp > 0 ? (nb > 1 ? '守' : '光の守り') : '') : (nb > 2 ? `${d.k === 'end' ? '終' : '大'} ${d.c}` : `${d.k === 'end' ? '終の一撃' : '大わざ'}${nb > 1 ? '' : 'まで'} ${d.c}`);
       q.querySelector('span').innerHTML = e.hp > 0 ? `${nb < 2 || (nb < 3 && !d) ? `<small>${fmt(e.hp)}</small>` : ''}<b>${Math.ceil(r * 100)}</b>%` : w.en[i].tw && bs.some((x) => x.e.hp > 0) ? 'もどる' : 'KO';
     });
   }
@@ -110,7 +113,7 @@
       el.querySelector('.ac-st').textContent = a.bar > 0 ? `盾 ${fmt(a.bar)}` : a.chg > 0 ? '攻撃 1.5倍' : '';
     });
     const c = MB.byId(me.id), T = MB.TYPE[me.ty];
-    $('btWho').innerHTML = `<b>${c.name.replace(':Christmas', '<i>Xmas</i>')}</b><span class="ty ${me.ty}">${T.en}</span><small>${arm ? `<em>${c.fb.n}</em>${MB.skText(c.fb, me.lv)}` : T.text}</small>`;
+    $('btWho').innerHTML = `<b>${c.name.replace(':Christmas', '<i>Xmas</i>')}</b><span class="ty ${me.ty}">${T.en}</span><small>${arm ? `<em>${c.fb.n}</em>${MB.skText(c.fb, me.lv)}` : `時速 ${MB.kmh(MB.Engine.speedOf(G, G.who))}km・${T.text}`}</small>`;
     $('btWho').classList.toggle('arm', arm);
     const fb = $('btFb');
     fb.disabled = !aiming || me.fb > 0;
@@ -138,7 +141,7 @@
     pull: ['はじく', '盤のどこかを押して、飛ばしたい向きと<br><b>反対に引っぱって、はなす</b>'],
     link: ['味方に当てる', '味方に当たると、その子の<b>LINK SKILL</b>が出る<br>味方を通って、敵へ当てよう'],
     fb: ['FULL BURST', '下の<b>「FULL BURST」を押してから</b>、はじく<br>黄色い<b>「弱」</b>に当てると 2倍'],
-    warp: ['ワープ', 'ふれると、<b>次の番号のうず</b>から出てくる<br>アンチワープの子は、そのまま進める'],
+    warp: ['ワープ', 'ふれると、<b>べつのうず</b>から出てくる。ねらうと、出る先が光る<br>アンチワープの子は、そのまま進める'],
     grav: ['重力バリア', '紫の輪の中では<b>とてもおそくなる</b><br>アンチ重力バリアの子で飛びこもう'],
     dw: ['ダメージウォール', 'とげの壁に当たると、<b>HP がへる</b><br>その向きをさけるか、アンチの子で'],
     doom: ['大わざ', 'とげの星の印は<b>大わざ</b><br>数字が 0 になる前に、ボスをたおそう'],
@@ -180,14 +183,15 @@
     MB.Draw.on(G, e);
     switch (e.t) {
       case 'wave':
-        { const w = MB.STAGES[G.st].waves[G.wave], bl = G.en.filter((q) => q.boss && !q.late); banner(bl.length ? (w.b === w.bn && w.bn > 1 ? 'FINAL' : 'BOSS') : `WAVE ${e.n}`, bl.length ? bl.map((q) => MB.ENEMY[q.k].name).join('・') : `${e.n} / ${e.max}`, bl.length ? 1500 : 950, bl.length ? 'boss' : ''); S.wave(bl.length > 0); }
+        { const w = MB.STAGES[G.st].waves[G.wave], bl = G.en.filter((q) => q.boss && !q.late); banner(bl.length ? (w.b === w.bn && w.bn > 1 ? 'FINAL' : 'BOSS') : `WAVE ${e.n}`, bl.length ? bl.map((q) => MB.ENEMY[q.k].name).join('・') : `${e.n} / ${e.max}`, bl.length ? 1200 : 700, bl.length ? 'boss' : ''); S.wave(bl.length > 0); }
         music(); refresh(); break;
-      case 'descend': if (e.boss) { banner('BOSS', G.en.filter((q) => q.boss).map((q) => MB.ENEMY[q.k].name).join('・'), 1500, 'boss'); S.wave(true); } else banner('降りてくる', '', 900); music(); refresh(); break;
+      case 'swap': refresh(); break;
+      case 'join': if (e.boss) { banner('BOSS', G.en.filter((q) => q.boss).map((q) => MB.ENEMY[q.k].name).join('・'), 1200, 'boss'); S.wave(true); } else { banner('増援', 'あらたな敵が現れた', 800, 'join'); S.wave(false); } music(); refresh(); break;
       case 'turn': turnTo(); break;
       case 'cut': cutIn(e.i); S.cut(); break;
       case 'launch': S.launch(e.fb); tipOff(); break;
       case 'hit': hitN++; hitD += e.n; gd = true; combo(); S.hit(e.kind, e.weak); break;
-      case 'ptick': case 'back': case 'call': case 'beat': gd = true; break;
+      case 'ptick': case 'back': case 'call': case 'beat': case 'flee': gd = true; break;
       case 'break': gd = true; S.barrier(); break;
       case 'guardup': gd = true; break;
       case 'bubbly': S.heal(); break;

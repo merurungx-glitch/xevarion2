@@ -3,6 +3,7 @@
 // ・お知らせ（portal/news.js）とメニューから開く
 import { t, addWords } from '../core/i18n.js';
 import * as vet from '../core/veteran.js';
+import { ICON } from '../core/wallet.js';
 import { openSheet } from '../ui/sheet.js';
 import { earnCard } from '../ui/earn.js';
 import { toast } from '../ui/toast.js';
@@ -31,7 +32,6 @@ addWords({
   'earn.veteran': 'はじまり特典',
 });
 
-const ICON = { xeva: 'assets/ui/xeva-64.webp', ticket: 'assets/ui/ticket-128.webp' };
 const ERR = { done: 'vet.already', notfound: 'vet.notfound', nopin: 'vet.nopin', badpin: 'vet.badpin', taken: 'vet.taken', network: 'err.network' };
 const msg = (code) => (ERR[code] ? t(ERR[code]) : t('err.unknown', { code }));
 

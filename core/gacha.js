@@ -1,28 +1,11 @@
-// XEVARION II — ガチャのしくみ（GRAND DEBUT GACHA ＋ 期間限定のフェス）
-// ・みんなまとめて（案1）：キャラ 6%（3人で等分）・10連の10回目は 20%
-//   ★ 2026-11-25 第7回：翠・愛菜を足して5人（G1）。1人あたりはいまと同じ 2%（10回目 6.7%）になるよう、キャラ 10%・10回目 1/3 に上げた
-// ・それ以外は何も出ない（天井のチケット＋1 だけ）。★ 2026-11-24 第5回の相談で決定（前は XEVA 200〜5,000＝平均 約610 が戻っていた）
-// ・天井：1回ごとに天井のチケット1枚 → 100枚で好きな子1人（下の ★ 2026-12-09）
-// ・凸：4人目で完凸（3凸・★ 2026-11-25 ご指定で 4凸→3凸）。完凸のあとに出たらジェム25 に変わる
-// ・最初の10連は、キャラが1人かならず出る（どのガチャでも・最初の1回だけ）
-//   ★ 2026-12-14 ご指定「最初に入手できるキャラを美月に固定」：最初の10連は 10回目が美月（FIRST_CHAR）・パートナーも美月
-//     同日ご指定「はじめの10連でも道中で恒常キャラが少しの確率で出るように」：1〜9回目は1回ごとに FIRST_EXTRA（3%）で美月以外の恒常の子・ほかはジェムかチケット
-// ★ 2026-11-29 ご指定：期間限定の HOLY NIGHT FEST（美月:Christmas・愛菜:Christmas＝別仕様の2人）を足した → ガチャは GACHAS の表で複数
-//   ・フェスは 1人あたり 3%（GRAND DEBUT の 1.5倍）・10回目は 1人 10%。値段・天井・完凸のあとのジェムは同じ
-//   ・（前は、オービット〔天井〕がガチャ共通だった → ★ 2026-12-09 からゴールド・シルバーの2つ）
-//   ・期間（start〜end・日本の時刻）が終わったフェスは一覧から消え、ひけない・交換できない（出た子はそのまま）
-// ★ 2026-12-02 ご指定：GRAND DEBUT に紗奈・結月を足して7人・**キャラ全体 18%**（1人 約2.57%・10回目は前のまま全体 1/3）。
-//   **キャラが出なかったときに、低い確率でジェム 1・3・5 個**（gems の表＝ひいた回数ぜんぶに対する確率：💎5 1%・💎3 2%・💎1 5%）。
-//   ジェムの回も天井のチケットは +1（どの回も +1）。ひいた記録（glog）はキャラだけのまま
-// ★★ 2026-12-09 ご指定：天井は オービット（ガチャ共通）をやめて、ゴールドチケットとシルバーチケットの2つに
-//   ・期間限定のガチャ（kind: 'fest'）＝ゴールドチケット（期間限定のガチャ全部で共通・ガチャが終わってもなくならない）
-//   ・GRAND DEBUT GACHA（kind: 'always'）＝シルバーチケット
-//   ・1回ひくごとに1枚（キャラが出た回も）・100枚で、そのチケットがもらえるガチャ（いま開いているもの）のピックアップの子1人と交換＝ホームのショップ（portal/shop.js）
-//   ・前のオービットの残りはなくさない：ショップで1つ＝1枚、ゴールドかシルバーに引きかえられる（swapOrbit）
-//   ・記録は前と同じキー 'orbit'（counter）の中の欄：gold・silver＝枚数／n＝ひいた回数（1.7.0 から・実績「ガチャ」で使う）／pt＝前のオービット（1.6.0 までは1回 +1）
-// ★ 2026-12-09 ご指定「期間限定ガチャの中に、恒常キャラをあまり高すぎない確率で」：期間限定のガチャに、恒常の子（GRAND DEBUT GACHA の全員）を合計 4%（EXTRA）で入れた。
-//   ピックアップの確率はそのまま（何も出なかった回から 4% を分ける）・10連の10回目も同じ 4%・ゴールドチケットの交換はピックアップの子だけ
-// ★ 数字は叩き台。変えるときは各ガチャの表（GRAND_DEBUT・HOLY_NIGHT）だけ直せばよい（提供割合の表も同じ数字から作る）
+// XEVARION II — ガチャのしくみ（GRAND DEBUT GACHA ＋ 期間限定のフェス）。経緯は docs/decisions.md
+// ・キャラ以外は、天井のチケット＋1 か、低い確率のジェム（gems の表）。凸：4人目で完凸（3凸）。完凸のあとに出たらジェム overGem
+// ・天井：1回ごとに1枚 → 100枚で、そのチケットがもらえるガチャのピックアップの子1人と交換（ショップ）。期間限定＝ゴールド・いつでも＝シルバー
+// ・払い方（★ 2026-12-21 ご指定）：期間限定＝限定ガチャチケット（wallet の ticket）・いつでも＝恒常ガチャチケット（ticketS）。足りないぶんはジェム
+// ・最初の10連：10回目が美月（FIRST_CHAR）・1〜9回目は FIRST_EXTRA で美月以外の恒常の子
+// ・期間限定のガチャには、恒常の子も合計 EXTRA で入る。期間（start〜end・日本の時刻）が終わったら一覧から消える
+// ・記録 'orbit'（counter）：gold・silver＝天井のチケット／n＝ひいた回数／pt＝前のオービットの残り（ショップで引きかえ）
+// ★ 数字を変えるときは各ガチャの表だけ直す（提供割合の表も同じ数字から作る）
 import * as store from './store.js';
 import * as wallet from './wallet.js';
 import { serverNow } from './clock.js';
@@ -42,7 +25,7 @@ export const GRAND_DEBUT = {
   // ★ 2026-12-10 ご指定「GRAND DEBUT GACHA バナーを新しくした・ガチャロゴも変更」：新しいバナーの王冠つきのプレート1枚（tools/build_assets.py の build_grand）
   logo: ['assets/gacha/logo-grand-debut.webp'],
   fx: 'petal',
-  price: 5, // ジェム／1回（ガチャチケットは1枚で1回）
+  price: 5,                    // ジェム／1回（チケットは1枚で1回）
   charRate: 0.18,              // ★ 2026-12-02 ご指定「全体18%」（前は 5人で 10%）
   tenthRate: 1 / 3,
   pity: 100,
@@ -113,10 +96,13 @@ const rnd = () => {
   return a[0] / 4294967296;
 };
 
-/** n回ひくときの払い方：チケットを先に使い、足りないぶんをジェムで（値段はどのガチャも同じ） */
+/** そのガチャで使うチケット（限定＝ticket・恒常＝ticketS。最初の10連がまだなら、前にもらった ticket も使える） */
+export const payKinds = (g = GRAND_DEBUT) => (g.kind === 'fest' ? ['ticket'] : firstTenDone() ? ['ticketS'] : ['ticketS', 'ticket']);
+/** n回ひくときの払い方：チケットを先に使い、足りないぶんをジェムで → { tk: { 種類: 枚数 }, gems } */
 export function cost(n, g = GRAND_DEBUT) {
-  const tickets = Math.min(wallet.get().ticket, n);
-  return { tickets, gems: (n - tickets) * g.price };
+  const w = wallet.get(), tk = {};
+  for (const k of payKinds(g)) { const m = Math.min(w[k], n); if (m) { tk[k] = m; n -= m; } }
+  return { tk, gems: n * g.price };
 }
 export const shortBy = (n, g = GRAND_DEBUT) => Math.max(0, cost(n, g).gems - wallet.get().gem);
 /** 天井のチケット（★ 2026-12-09）：絵は img＝小さな印・big＝カードやショップ */
@@ -157,11 +143,7 @@ export function pull(n, g = GRAND_DEBUT) {
   if (!isOpen(g)) return null;
   const c = cost(n, g);
   if (wallet.get().gem < c.gems) return null;
-  if (c.tickets && !wallet.spend('ticket', c.tickets)) return null;
-  if (c.gems && !wallet.spend('gem', c.gems)) {
-    wallet.add('ticket', c.tickets);
-    return null;
-  }
+  for (const [k, m] of [...Object.entries(c.tk), ['gem', c.gems]]) wallet.spend(k, m);   // 枚数は、いまのお財布から数えたもの（かならず足りる）
   const guarantee = n === 10 && !firstTenDone();
   const X = extraOf(g);
   const oneOf = (a) => a[Math.floor(rnd() * a.length)];
@@ -270,7 +252,7 @@ export function rates(g = GRAND_DEBUT) {
 /** リリース記念（アカウントを作ったときに1回だけ） */
 export function grantWelcome() {
   if (store.get('gflags').welcome) return false;
-  wallet.add('ticket', GRAND_DEBUT.welcomeTickets);
+  wallet.add('ticketS', GRAND_DEBUT.welcomeTickets);
   store.flag('gflags', 'welcome');
   return true;
 }

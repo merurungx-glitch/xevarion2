@@ -29,7 +29,7 @@
   const awkL = (n) => `<span class="awk" aria-label="凸 ${n}">${[0, 1, 2].map((i) => `<i class="${diaOn(n, i) ? 'on' : ''}"></i>`).join('')}</span>`;
   const mxC = (id) => (MB.awk(id) >= 3 ? ' mx' : '');
   const MXG = '<i class="mxg" aria-hidden="true"></i>';
-  const coin = (it) => [it.xeva ? `<span><img src="${X2.asset('ui/xeva-64.webp')}" alt="XEVA">${fmt(it.xeva)}</span>` : '', it.gem ? `<span><img src="${X2.asset('ui/gem-64.webp')}" alt="ジェム">${it.gem}</span>` : '', it.lvup ? `<span><img src="${X2.asset('ui/lvup-64.webp')}" alt="レベルアップボトル">×${it.lvup}</span>` : ''].join('');
+  const coin = (it) => [it.xeva ? `<span><img src="${X2.asset('ui/xeva-64.webp')}" alt="XEVA">${fmt(it.xeva)}</span>` : '', it.gem ? `<span><img src="${X2.asset('ui/gem-64.webp')}" alt="ジェム">${it.gem}</span>` : '', it.lvup ? `<span><img src="${X2.asset('ui/lvup-64.webp')}" alt="レベルアップクリスタル">×${it.lvup}</span>` : ''].join('');
   // しかけの小さな絵
   const GI = {
     warp: '<svg viewBox="0 0 24 24"><path d="M12 12c3-5 8-3 8 1 0 5-6 8-11 5S4 8 9 5s10 0 11 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
@@ -77,6 +77,7 @@
   }
 
   // ── ステージ ──
+  const pct = () => `${Math.round(MB.exRate().p * 100)}%`, exEv = () => { const e = MB.exRate().ev; return e ? `<br><b>${esc(e)} のあいだは、ふだんの2倍の 40%</b>` : ''; };
   function drawStages() {
     const S = MB.Save, d = MB.WORLDS[wld], left = S.skipLeft();
     $('stage').dataset.w = wld;
@@ -92,7 +93,7 @@
             <span class="sc-t">${elIc(s.el)}${s.need ? gimTag(s.need, true) : '<em>ギミックなし</em>'}</span></span>
           <span class="sc-r">${open ? stars(n) : `<em class="lk">${ex ? 'まだ出ていない' : '前をクリア'}</em>`}</span></button>
         <span class="sc-f"><em>推奨 Lv.${s.rec}</em><button data-a="stInfo" data-id="${id}">くわしく</button>${n >= 3 && s.no > 0 && !ex ? `<button class="skip" data-a="skip" data-id="${id}" ${left ? '' : 'disabled'}>スキップ</button>` : ''}</span></div>`;
-    }).join('') + `<p class="st-more">${wld === 'ex' ? '庭園の 第10ノ園 か、蓬莱天宮 をクリアすると、20%で1つ現れます<br>一度現れた EX は消えません。はじめてのクリアで、限定の称号がもらえます' : '★ クリア・★ HP を半分以上のこす・★ 目標のターンまで<br>★3 にすると、スキップ（経験値だけもらう）が1日3回まで使えます'}</p>`;
+    }).join('') + `<p class="st-more">${wld === 'ex' ? '庭園の 第10ノ園 か、蓬莱天宮 をクリアすると、${pct()}で1つ現れます${exEv()}<br>一度現れた EX は消えません。はじめてのクリアで、限定の称号がもらえます' : '★ クリア・★ HP を半分以上のこす・★ 目標のターンまで<br>★3 にすると、スキップ（経験値だけもらう）が1日3回まで使えます'}</p>`;
   }
 
   const ATKT = (at, st) => at.map(([k, n, , p]) => `<li class="${k === 'doom' || k === 'end' ? 'doom' : ''}"><b>${MB.ATK[k].n}</b><span>${k === 'end' ? `${n}ターンで` : `${n}ターンごと`}</span>${k === 'end' ? '<em>負け</em>' : st && st.dmg && p ? `<em>約${fmt(Math.round(st.dmg * p))}</em>` : '<em></em>'}</li>`).join('');
@@ -115,7 +116,7 @@
       <h3>ごほうび</h3>
       <div class="si-rw"><p><small>はじめてのクリア${first ? '' : '（受け取りずみ）'}</small>${coin({ xeva: s.xeva, gem: s.no ? F.gem : 0, lvup: s.no ? F.lvup : 0 })}</p>${s.no ? `<p><small>はじめての★3${MB.Save.get().first[id + ':s'] ? '（受け取りずみ）' : ''}</small>${coin(MB.STAR3)}</p>` : ''}<p><small>毎回</small><span>4人に経験値 ${fmt(s.exp)}</span></p></div>
       <h3>★ の条件</h3><ul class="si-s"><li>クリアする</li><li>HP を半分以上のこす</li><li>${s.par}ターンまでにクリア${MB.Save.get().best[id] ? `（最短 ${MB.Save.get().best[id]}ターン）` : ''}</li></ul>
-      <div class="sh-b">${inParty || !MB.Save.open(id) ? '' : `<button class="bt1" data-a="stage" data-id="${id}" data-close="1">編成へ</button>`}<button class="bt2" data-a="close">とじる</button></div>`);
+      <div class="sh-b">${inParty || cur === 'battle' || !MB.Save.open(id) ? '' : `<button class="bt1" data-a="stage" data-id="${id}" data-close="1">編成へ</button>`}<button class="bt2" data-a="close">とじる</button></div>`);
   };
 
   // ── 編成 ──
@@ -167,16 +168,17 @@
 
   // ── キャラの板 ──
   const AK = { anti: 'アンチ', killer: 'キラー', other: 'アビリティ' };
-  MB.kitHTML = (id, lv) => { const c = MB.byId(id); return `
+  /** 性能の欄。atk＝いまの攻撃（威力の数字）・w＝世界（戦いのときは、その世界の倍率こみ） */
+  MB.kitHTML = (id, lv, atk, w) => { const c = MB.byId(id), pow = (sk, k, s) => (sk.pw ? `<p class="pw">威力 ${MB.powText(sk, atk || MB.statsOf(id).atk, k)}${s || ''}</p>` : ''), wk = w && w.link !== 1 ? `<small>（${w.n} の ${w.link}倍こみ）</small>` : ''; return `
       <div class="ck-l">${c.ab.map((k) => `<p class="ab ${MB.AB[k].k}"><b>${MB.AB[k].n}</b><small>${AK[MB.AB[k].k]}</small><span>${MB.abText(k, lv)}</span></p>`).join('')}</div>
-      <div class="ck-s link"><small>LINK SKILL（味方が当たると出る）</small><b>${c.link.n}</b><p>${MB.skText(c.link, lv)}</p></div>
-      <div class="ck-s fb"><small>FULL BURST（${c.fb.turn}ターンでたまる）</small><b>${c.fb.n}</b><p>${MB.skText(c.fb, lv)}</p></div>`; };
+      <div class="ck-s link"><small>LINK SKILL（味方が当たると出る）</small><b>${MB.linkSvg(id)}${c.link.n}</b>${pow(c.link, w ? w.link : 1, wk)}<p>${MB.skText(c.link, lv)}</p></div>
+      <div class="ck-s fb"><small>FULL BURST（${c.fb.turn}ターンでたまる）</small><b>${c.fb.n}</b>${pow(c.fb, 1)}<p>${MB.skText(c.fb, lv)}</p></div>${w ? '' : '<p class="pw-n">威力は、ふつうの相手に1回あたる数字。LINK SKILL は、庭園では 1.5倍・蓬莱では半分になります</p>'}`; };
   UI.charSheet = function (id, live, i) {
-    const c = MB.byId(id), lv = live ? live.lv : MB.lv(id), s = MB.statsOf(id), k = party.indexOf(id);
+    const c = MB.byId(id), lv = live ? live.lv : MB.lv(id), s = live || MB.statsOf(id), k = party.indexOf(id), G = live ? MB.Play.state() : null;
     openSheet(`<div class="ck-h" style="--el:${MB.EL[c.el].col}"><img src="${X2.asset(`chara/${id}/banner-470.webp`)}" alt=""><div><b>${esc(c.name)}</b>
         <span class="ck-t">${elTag(c.el)}<span class="ty ${c.type}">${MB.TYPE[c.type].en}</span><small>${MB.TYPE[c.type].text}</small></span>
-        <span class="ck-n"><span>Lv <b>${lv}</b></span><span>HP <b>${fmt(s.hp)}</b></span><span>攻撃 <b>${fmt(s.atk)}</b></span><span>スピード <b>${s.spd}</b></span></span>
-        <p>${esc(c.aim)}</p></div></div>${MB.kitHTML(id, lv)}
+        <span class="ck-n"><span>Lv <b>${lv}</b></span><span>HP <b>${fmt(s.hp)}</b></span><span>攻撃 <b>${fmt(s.atk)}</b></span><span>速さ <b>時速 ${MB.kmh(G ? MB.Engine.speedOf(G, i) : s.spd)}km</b></span></span>
+        <p>${esc(c.aim)}</p></div></div>${MB.kitHTML(id, lv, s.atk, G ? MB.WORLDS[MB.STAGES[G.st].world] : null)}
       <div class="sh-b">${live ? (MB.Play.canFb(i) ? `<button class="bt1" data-a="fb" data-close="1">${MB.Play.isArmed() ? 'FULL BURST をやめる' : 'FULL BURST を使う'}</button>` : '') : `<button class="bt1" data-a="pick" data-id="${id}" data-close="1" ${k < 0 && party.length >= TEAM ? 'disabled' : ''}>${k >= 0 ? '編成から外す' : '編成に入れる'}</button>`}<button class="bt2" data-a="close">とじる</button></div>`, !!live);
   };
   // ── 敵の板 ──
@@ -211,18 +213,19 @@
     openSheet(`<h2 class="sh-t">遊び方</h2><div class="ht">
       <div><b>はじく</b><p>盤のどこかを押して、飛ばしたい向きと反対に引っぱり、はなす。点の線は、1回目にはね返る所まで出る。押した所へもどすと、やめられる。</p></div>
       <div><b>BOUNCE と PIERCE</b><p><span class="ty bounce">BOUNCE</span> は敵ではね返る。すきまに入ると何度も当たる。<span class="ty pierce">PIERCE</span> は敵を通りぬける。一列に並んだ敵をまとめてねらえる。</p></div>
-      <div><b>LINK SKILL</b><p>味方に当たると、その子の技が出る（1回のショットで1人1回）。味方を通る向きを考えよう。</p></div>
-      <div><b>FULL BURST</b><p>ターンがたまったら、下の「FULL BURST」を押してから、はじく。下の4人のカードを押すと、いつでもくわしく見られる。</p></div>
+      <div><b>LINK SKILL</b><p>味方に当たると、その子の技が出る（1回のショットで1人1回）。どんな技かは、ボール絵の左上の印でわかる。</p></div>
+      <div><b>FULL BURST</b><p>ターンがたまったら、下の「FULL BURST」を押してから、はじく。下の4人のカードを押すと、その子のことが、左上のクエスト名を押すと、しかけと敵のことが、いつでも見られる。</p></div>
       <div><b>敵の数字</b><p>0 になると、こうげきしてくる。赤い数字は、つぎに来る合図。赤くそまった所に当たる。敵を押すと、くわしく見られる。</p></div>
       <div><b>ボスの HP</b><p>盤の上の大きなゲージ。まん中の線が半分。四角いボスと壁のすきまに入ると、何度も当たる。</p></div>
       <div><b>弱点</b><p>黄色い「弱」に当てると 2倍。敵の番のあとに、場所が変わる。</p></div>
+      <div><b>ボスをたおすと</b><p>その WAVE のボスがみんなたおれると、のこりの小さな敵は引きあげる。</p></div>
       <div><b>属性</b><p>${elIc('flare')}→${elIc('terra')}→${elIc('tide')}→${elIc('flare')} の順に強い。${elIc('nova')} と ${elIc('void')} は、おたがいに強い（1.5倍）。</p></div>
       <div><b>アンチアビリティ</b><p>ワープや重力バリアなどのじゃまを受けない力。クエストの「必須」に合う子を、1人は入れよう。</p></div>
       <div><b>2つの世界</b><p>庭園は LINK SKILL が 1.5倍＝味方に当ててつなぐ。蓬莱はじかに当てるダメージが 2倍＝どこへはじくかを考える。</p></div>
       </div><div class="sh-b"><button class="bt2" data-a="close">とじる</button></div>`);
   };
   UI.menu = function () {
-    openSheet(`<h2 class="sh-t">ひとやすみ</h2><div class="mn"><button class="bt1" data-a="close">つづける</button><button class="bt2" data-a="howto">遊び方</button>
+    openSheet(`<h2 class="sh-t">ひとやすみ</h2><div class="mn"><button class="bt1" data-a="close">つづける</button><div class="mn-r"><button class="bt2" data-a="stInfo" data-id="${MB.Play.state() ? MB.Play.state().st : stId}">クエスト情報</button><button class="bt2" data-a="howto">遊び方</button></div>
       <div class="mn-r"><button class="bt2" data-a="bgm">BGM <b id="mnBgm">${MB.BGM.on() ? 'ON' : 'OFF'}</b></button><button class="bt2" data-a="snd">効果音 <b id="mnSnd">${MB.Save.get().snd ? 'ON' : 'OFF'}</b></button></div>
       <button class="bt2" data-a="pausego">あとでつづける</button><button class="bt3" data-a="giveup">あきらめる</button>
       <p>「あとでつづける」は、この端末で、つぎに開いたときに続きから遊べます（1日まで）</p></div>`, true);
@@ -274,7 +277,7 @@
       card.innerHTML = `<div class="rs-t">CLEAR!</div><p class="rs-n">${MB.fullName(G.st)}</p>${stars(n, true)}
         <ul class="rs-c"><li class="on">クリア</li><li class="${half ? 'on' : ''}">HP を半分以上のこす<small>${Math.round((G.hp / G.hpMax) * 100)}%</small></li><li class="${fast ? 'on' : ''}">${s.par}ターンまで<small>${G.turn}ターン</small></li></ul>
         ${r.xeva || r.gem || r.lvup ? `<div class="rs-rw"><small>${r.first ? 'はじめてのクリア' : 'はじめての★3'}</small><div>${coin(r)}</div>${r.ttl ? `<p class="rs-tt">称号「${r.ttl}」を手に入れた</p>` : ''}</div>` : ''}
-        ${r.ex ? `<div class="rs-ex"><img src="img/boss/${MB.ENEMY[r.ex.slice(3)].pic}-face.webp" alt=""><div><small>20%の出会い</small><b>EX クエスト出現！</b><span>${MB.ENEMY[r.ex.slice(3)].name}「${MB.STAGES[r.ex].title}」</span></div><button class="bt1" data-a="next" data-id="${r.ex}">挑戦</button></div>` : ''}
+        ${r.ex ? `<div class="rs-ex"><img src="img/boss/${MB.ENEMY[r.ex.slice(3)].pic}-face.webp" alt=""><div><small>${pct()}の出会い</small><b>EX クエスト出現！</b><span>${MB.ENEMY[r.ex.slice(3)].name}「${MB.STAGES[r.ex].title}」</span></div><button class="bt1" data-a="next" data-id="${r.ex}">挑戦</button></div>` : ''}
         ${r.first && G.st === MB.HOURAI_KEY ? '<p class="rs-op">「蓬莱の九重」が開きました</p>' : ''}
         <div class="rs-m">${r.exp.map((e, i) => `<div><span class="rf" style="--el:${MB.EL[G.al[i].el].col}"><img src="${MB.faceUrl(e.id)}" alt=""></span><b>Lv.${e.to}${e.to > e.from ? '<i>UP!</i>' : ''}</b><small>+${fmt(s.exp)}</small><span class="dm"><i style="width:${Math.round((G.stat.by[i] / tot) * 100)}%"></i></span><em>${Math.round((G.stat.by[i] / tot) * 100)}%</em></div>`).join('')}</div>
         <p class="rs-b">1回のショットの最大 <b>${fmt(G.stat.best)}</b>${r.best ? '・最短ターン更新！' : ''}</p>
@@ -310,7 +313,7 @@
     play: () => { if (MB.ownedChars().length < TEAM) { UI.toast('キャラが4人そろうと遊べます'); MB.Sound.ng(); return; } MB.Sound.ok(); UI.show('world'); },
     howto: () => UI.howto(),
     back: () => { MB.Sound.back(); UI.show({ world: 'title', stage: 'world', party: 'stage' }[cur] || 'title'); },
-    world: (d) => { if (d.w === 'hourai' && !MB.Save.hourai()) { UI.toast(`庭園の ${MB.stageName(MB.HOURAI_KEY)} をクリアすると開きます`); MB.Sound.ng(); return; } if (d.w === 'ex' && !MB.LIST.ex.some((id) => MB.Save.ex(id))) { UI.toast('庭園と蓬莱の最後のクエストをクリアすると、20%で現れます'); MB.Sound.ng(); return; } wld = d.w; MB.Sound.ok(); UI.show('stage'); },
+    world: (d) => { if (d.w === 'hourai' && !MB.Save.hourai()) { UI.toast(`庭園の ${MB.stageName(MB.HOURAI_KEY)} をクリアすると開きます`); MB.Sound.ng(); return; } if (d.w === 'ex' && !MB.LIST.ex.some((id) => MB.Save.ex(id))) { UI.toast(`庭園と蓬莱の最後のクエストをクリアすると、${pct()}で現れます`); MB.Sound.ng(); return; } wld = d.w; MB.Sound.ok(); UI.show('stage'); },
     stage: (d) => { if (!MB.Save.open(d.id)) { UI.toast(d.id.startsWith('ex-') ? 'この EX は、まだ現れていません' : '1つ前をクリアすると開きます'); MB.Sound.ng(); return; } stId = d.id; wld = MB.STAGES[d.id].world; if (!party.length) party = MB.Save.party(); if (party.length < TEAM) auto(); MB.Sound.ok(); UI.show('party'); },
     stInfo: (d) => { MB.Sound.tap(); UI.stageSheet(d.id, cur === 'party'); },
     skip: (d) => skip(d.id),

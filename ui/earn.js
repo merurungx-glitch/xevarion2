@@ -8,8 +8,7 @@ import * as wallet from '../core/wallet.js';
 import { fmt } from './dom.js';
 import { anim, short, preloadAll } from './fx.js';
 
-const ICON = { xeva: 'assets/ui/xeva-64.webp', gem: 'assets/ui/gem-64.webp', ticket: 'assets/ui/ticket-128.webp', lvup: 'assets/ui/lvup-128.webp' };
-const NAME = { xeva: 'cur.xeva', gem: 'cur.gem', ticket: 'cur.ticket', lvup: 'cur.lvup' };
+const { ICON, cls } = wallet;
 
 function countUp(el, from, to, ms, fmtFn) {
   if (ms <= 0) { el.textContent = fmtFn(to); return Promise.resolve(); }
@@ -69,7 +68,7 @@ async function flyOne(k, n, target, from) {
     const c = document.createElement('i');
     c.className = 'fx-coin';
     c.style.backgroundImage = `url('${ICON[k]}')`;
-    if (k === 'ticket') { c.style.width = '30px'; c.style.height = '20px'; }
+    if (k === 'ticket' || k === 'ticketS') { c.style.width = '30px'; c.style.height = '20px'; }
     document.body.appendChild(c);
     const a = Math.random() * 6.283;
     const d = 40 + Math.random() * 50;
@@ -97,7 +96,7 @@ export async function earnCard(items, { sub = '' } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'fx-get';
   wrap.innerHTML = `<div class="fx-get-card" role="dialog" aria-modal="true"><h3>GET!</h3><p>${sub}</p>
-    <div class="fx-get-rows">${list.map(([k, n]) => `<div class="fx-get-row" data-n="${n}"><i class="x-cur ${k}"></i><span>${t(NAME[k])}</span><b>+0</b></div>`).join('')}</div>
+    <div class="fx-get-rows">${list.map(([k, n]) => `<div class="fx-get-row" data-n="${n}"><i class="x-cur ${cls(k)}"></i><span>${t('cur.' + k)}</span><b>+0</b></div>`).join('')}</div>
     <button type="button" class="x-btn primary block">${t('btn.ok')}</button></div>`;
   document.body.appendChild(wrap);
   const card = wrap.firstElementChild;

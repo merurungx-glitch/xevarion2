@@ -20,17 +20,15 @@
   .fx-intro .co { display: block; max-width: none; height: auto; }
   .fx-intro .co.ngx { width: min(50vw, 220px); }
   .fx-intro .co.ishida { width: min(48vw, 210px); }
-  /* ★ 2026-12-10 2社のロゴのあとのタイトル動画（portal/intro.js）。縦長＝画面いっぱい（左右を少し切る）／横長（幅÷高さ 3/4 以上）＝動画はまん中・
-     左右は動画のはしの色をのばした地（9×16 のキャンバスを広げてぼかす）・動画の左右のはしはぼかして地になじませる */
+  /* ★ 2026-12-10 2社のロゴのあとのタイトル動画（portal/intro.js）。★ 2026-12-21 どの画面でも動画を切らない（新しい動画はロゴの字が左右いっぱい）：
+     9:16 より縦長＝横いっぱい・上下に地／横長＝高さいっぱい・左右に地。地は動画のはしの色をのばしたもの（9×16 のキャンバスを広げてぼかす）・動画のはしはぼかして地になじませる */
   /* ★ 2026-12-14 幕（.op）は最初から見せる（iPhone は見えない動画を止めることがある）→ 上の黒（.op-cv）を消して、黒からふわっと出す */
   .fx-intro .op { position: absolute; inset: 0; background: #eaf0fd; }
   .fx-intro .op-cv { position: absolute; inset: 0; background: #000; pointer-events: none; }
-  .fx-intro .op-v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .fx-intro .op-bg { display: none; }
-  @media (min-aspect-ratio: 3/4) {
-    .fx-intro .op-bg { display: block; position: absolute; left: -8%; top: -8%; width: 116%; height: 116%; filter: blur(26px); }
-    .fx-intro .op-v { left: 50%; right: auto; width: auto; aspect-ratio: 720 / 1280; translate: -50% 0;
-      -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .fx-intro .op-bg { position: absolute; left: -8%; top: -8%; width: 116%; height: 116%; filter: blur(26px); }
+  .fx-intro .op-v { --mk: linear-gradient(transparent, #000 9%, #000 91%, transparent); position: absolute; left: 0; top: 50%; width: 100%; height: auto; aspect-ratio: 720 / 1280; translate: 0 -50%; -webkit-mask-image: var(--mk); mask-image: var(--mk); }
+  @media (min-aspect-ratio: 9/16) {
+    .fx-intro .op-v { --mk: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); left: 50%; top: 0; width: auto; height: 100%; translate: -50% 0; }
   }
 
   /* ===== タイトル（2026-11-24 第6回 T1：ひかりの中から・いただいた絵をそのまま） =====

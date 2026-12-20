@@ -13,7 +13,7 @@ import { decoHTML } from './shell.js';
 addWords({
   'first.kick': 'WELCOME',
   'first.title': 'ようこそ XEVARION II へ',
-  'first.gift': 'リリース記念として ガチャチケット10枚 をプレゼント！',
+  'first.gift': 'リリース記念として 恒常ガチャチケット10枚 をプレゼント！',
   'first.lead': '最初の10連では、{name} がかならず出ます。{name} があなたのパートナーになります。',
   'first.pull': '最初の10連をひく',
   'first.partner': '{name} があなたのパートナーになりました',
@@ -35,7 +35,7 @@ export async function mount(el, { go }) {
       <div class="fs-kick">${t('first.kick')}</div>
       <h1>${t('first.title')}</h1>
       <div class="fs-gift">
-        <div class="fs-tix">${'<i class="x-cur ticket"></i>'.repeat(10)}</div>
+        <div class="fs-tix">${'<i class="x-cur ticket std"></i>'.repeat(10)}</div>
         <p>${t('first.gift')}</p>
         <button type="button" class="x-btn white small" data-recv style="margin-top:12px">${t('first.receive')}</button>
       </div>
@@ -49,7 +49,7 @@ export async function mount(el, { go }) {
   const pullBtn = el.querySelector('[data-pull]');
   recv.addEventListener('click', async () => {
     recv.disabled = true;
-    await earnCard({ ticket: gacha.GRAND_DEBUT.welcomeTickets }, { sub: t('earn.release') });
+    await earnCard({ ticketS: gacha.GRAND_DEBUT.welcomeTickets }, { sub: t('earn.release') });
     recv.textContent = t('first.received');
     pullBtn.disabled = false;
   });
