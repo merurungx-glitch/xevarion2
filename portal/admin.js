@@ -21,7 +21,7 @@ const DAY = 86400000;
 const TABS = { users: 'ユーザー', news: 'お知らせ', mail: 'メール', code: 'コード', early: '先行入手', pass: '合言葉' };
 const NEWS_TABS = { news: 'お知らせ', update: '更新内容' };   // ★ 2026-12-01 ご指定で「開発メモ」（dev）はやめた（前に書いた 'dev' は画面に出ない＝一覧では「開発メモ（出ません）」・直すとお知らせに）
 const ACTS = { '': 'なし', gacha: 'ガチャへ', missions: 'ミッションを見る', logbo: 'ログインボーナス', veteran: 'はじまり特典' };
-const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: '限定ガチャチケット', ticketS: '恒常ガチャチケット', lvup: 'レベルアップクリスタル', skup: 'スキルアップの書', limup: '限界突破の星', limsh: '限界突破のかけら' };
+const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: '限定ガチャチケット', ticketS: '恒常ガチャチケット', lvup: 'レベルアップクリスタル', skup: 'スキルアップの書', limup: '限界突破の星', limsh: '限界突破のかけら', dtk: '馬券チケット' };
 const LIMITS = [[0, 'なし'], [7, '7日'], [14, '14日'], [30, '30日'], [60, '60日']];
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -206,7 +206,7 @@ export async function mount(el, { go }) {
       </div>
       <h3 class="ad-h">お財布</h3>
       <div class="ad-dl ad-dl2">
-        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('限定ガチャチケット', fmt(w.ticket))}${row('恒常ガチャチケット', fmt(w.ticketS))}${['lvup', 'skup', 'limup', 'limsh'].map((k) => row(ITEM_NAMES[k], fmt(w[k]))).join('')}${row('ゴールドチケット', fmt(orbit.gold))}${row('シルバーチケット', fmt(orbit.silver))}${orbit.pt > 0 ? row('オービット（引きかえ前）', fmt(orbit.pt)) : ''}
+        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('限定ガチャチケット', fmt(w.ticket))}${row('恒常ガチャチケット', fmt(w.ticketS))}${['lvup', 'skup', 'limup', 'limsh', 'dtk'].map((k) => row(ITEM_NAMES[k], fmt(w[k]))).join('')}${row('ゴールドチケット', fmt(orbit.gold))}${row('シルバーチケット', fmt(orbit.silver))}${orbit.pt > 0 ? row('オービット（引きかえ前）', fmt(orbit.pt)) : ''}
       </div>
       <h3 class="ad-h">キャラ（${S.meet} / ${S.charsAll} 人・完凸 ${S.max} 人）</h3>
       <div class="ad-chs">${charsHTML}</div>

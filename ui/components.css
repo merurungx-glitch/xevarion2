@@ -36,6 +36,7 @@
   .x-cur.skup { background-image: url("../assets/ui/skup-64.webp"); }
   .x-cur.limup { background-image: url("../assets/ui/limup-64.webp"); }
   .x-cur.limsh { background-image: url("../assets/ui/limsh-64.webp"); }
+  .x-cur.dtk { background-image: url("../assets/ui/dtk-128.webp"); width: 24px; height: 24px; margin: -3px 0; }
   .x-cur.ticket { width: 25px; height: 17px; background-image: url("../assets/ui/ticket-128.webp"); }
   .x-cur.std { background-image: url("../assets/ui/ticketstd-128.webp"); }   /* ★ 2026-12-21 恒常ガチャチケット（class="x-cur ticket std"） */
 

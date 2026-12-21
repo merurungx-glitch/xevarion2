@@ -17,16 +17,22 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 /** iPhone・iPad（navigator.standalone は iOS の WebKit にだけある・iPad は Mac のふりをする） */
 const isIOS = () => typeof navigator.standalone === 'boolean' || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-/** スマホ（短いほうの辺が 540 より小さい・指で使う）。★ 2026-12-21 ご指定「横向きスマホは基本なし」：
- *  横にしたら「縦向きでどうぞ」だけを出す（base.css の html.x2-phone）。ホーム画面から開いた Android は、縦に固定する。
- *  おりたたみは開くと大きさが変わるので、画面の大きさが変わるたびに見なおす */
-let ph = false;
+/** スマホ（短いほうの辺が 600 より小さい・指で使う）。★ 2026-12-21 ご指定「横向きスマホは基本なし」：横にしたら案内だけを出す（base.css の html.x2-phone）。
+ *  ★ 2026-12-22 ご報告「Android で縦に固定していても横になる」：ホーム画面のアプリは manifest の orientation（portrait）で縦に。
+ *  ここでも縦に固定し、外れることがある（開いた直後・全画面のあと・裏から戻ったとき）ので、そのたびにかけ直す。タブレットは端末の設定どおり（'any'） */
+let held = '';
+function hold() {
+  if (!standalone() || document.hidden || !screen.orientation?.lock) return;   // iPhone・iPad は固定できない
+  const w = document.documentElement.classList.contains('x2-phone') ? 'portrait-primary' : 'any';
+  if (held === w) return;
+  held = w;
+  try { screen.orientation.lock(w).catch(() => { held = ''; }); } catch { held = ''; }
+}
 function phone() {
-  const p = Math.min(screen.width, screen.height) < 540 && matchMedia('(pointer: coarse)').matches;
-  if (p === ph) return;
-  ph = p;
+  const p = Math.min(screen.width, screen.height) < 600 && matchMedia('(any-pointer: coarse)').matches;
   document.documentElement.classList.toggle('x2-phone', p);
-  if (standalone()) { try { p ? screen.orientation.lock('portrait-primary').catch(() => {}) : screen.orientation.unlock(); } catch { /* iPhone など：固定できない */ } }
+  if (p && innerWidth > innerHeight) held = '';
+  hold();
 }
 
 let last = { t: 0, r: 0, b: 0, l: 0 };
@@ -102,7 +108,9 @@ export function init() {
   window.visualViewport?.addEventListener('resize', () => { fit(); pinLater(); });
   addEventListener('orientationchange', () => setTimeout(fit, 300));
   addEventListener('pageshow', fit);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) fit(); });
+  document.addEventListener('visibilitychange', () => { held = ''; if (!document.hidden) fit(); });
+  document.addEventListener('fullscreenchange', () => { held = ''; hold(); });
+  addEventListener('pointerdown', hold, { passive: true });
   addEventListener('scroll', pin, { passive: true });
   document.addEventListener('focusout', pinLater);
 }

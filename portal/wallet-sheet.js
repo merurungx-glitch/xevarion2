@@ -47,6 +47,7 @@ export function balancesHTML() {
     <div><span><i class="x-cur skup"></i>スキルアップ</span><b>${fmt(w.skup)}</b></div>
     <div><span><i class="x-cur limup"></i>限界突破の星</span><b>${fmt(w.limup)}</b></div>
     <div><span><i class="x-cur limsh"></i>突破のかけら</span><b>${fmt(w.limsh)}</b></div>
+    ${w.dtk ? `<div><span><i class="x-cur dtk"></i>馬券チケット</span><b>${fmt(w.dtk)}</b></div>` : ''}
   </div>`;
 }
 

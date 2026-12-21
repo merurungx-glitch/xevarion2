@@ -364,7 +364,9 @@
   /* ══════════ 購入 ══════════
      r：index のレース、race：race/<id>.json。lines：[{ type, mode, sel, cb:[[..]], u（1点あたり XEVA）}]
      失敗は { err: "notyet" | "closed" | "nodraw" | "balance" | "cap" | "empty" | "invalid" }（★★ 2026-10-28 オフラインでも買える＝"offline" は返さない） */
-  B.buy = async function (r, race, lines) {
+  /* ★★ 2026-12-22 opt.dtk＝使う馬券チケットの枚数（1枚 D.DTK＝2,000 XEVA 分・おつりは出ない）。チケットで払ったぶんは券の cpn に残し、買った額（st.bet）には入れない */
+  B.paidOf = (t) => Math.max(0, (Number(t && t.cost) || 0) - (Number(t && t.cpn) || 0));
+  B.buy = async function (r, race, lines, opt) {
     lines = (lines || []).filter((l) => l && l.cb && l.cb.length && l.u >= D.UNIT);
     if (!lines.length) return { err: "empty" };
     if (!r || !r.rid || !race || r.st === "result") return { err: "closed" };
@@ -381,9 +383,13 @@
     if (!N.onSale(r, tNow())) return { err: "notyet" };   /* ★★ 2026-10-22 発売の時間は JRA と同じ（N.saleWins・サーバーの時刻） */
     const cost = lines.reduce((t, l) => t + l.cb.length * l.u, 0);
     if (B.raceSpent(r.rid) + cost > D.MAX_PER_RACE) return { err: "cap", cost: cost };
-    const bal = X2 ? X2.wallet().xeva : 0;
-    if (bal < cost) return { err: "balance", cost: cost, bal: bal };
-    if (!X2 || !X2.spend({ xeva: cost }, "MagiDerby：馬券（" + D.shortName(r.nm) + "）")) return { err: "balance", cost: cost, bal: bal };
+    const wal = X2 ? X2.wallet() : {}, bal = Number(wal.xeva) || 0;
+    const use = Math.max(0, Math.min(Math.floor((opt && opt.dtk) || 0), Math.ceil(cost / D.DTK)));
+    if (use > (Number(wal.dtk) || 0)) return { err: "dtk", cost: cost };
+    const cash = Math.max(0, cost - use * D.DTK);
+    if (bal < cash) return { err: "balance", cost: cash, bal: bal };
+    if (!X2 || !X2.spend({ xeva: cash, dtk: use }, "MagiDerby：馬券（" + D.shortName(r.nm) + "）")) return { err: "balance", cost: cash, bal: bal };
+    let left = cost - cash;   /* チケットで払ったぶん（先の買い目から順に当てる） */
     const at = Math.round(tNow());
     const bo = 1;   /* 初代のイベントの倍率（🎃 など）。II にはイベントが無いので 1 */
     const s = B.load(), made = [];
@@ -399,11 +405,12 @@
          買い目に入っている馬の名前を券に残す（nn＝馬番→馬名。枠順の発表前の券は差し替えのときに B.fixPre が作る） */
       else if (!B.TYPE[l.type].frame) { const use = {}; l.cb.forEach((c) => c.forEach((x) => { use[x] = 1; })); tk.nn = {}; (race.entries || []).forEach((e) => { if (e.no && use[e.no]) tk.nn[e.no] = e.nm; }); }
       s.tk[id] = tk; made.push(tk);
-      s.st.bet += tk.cost; s.st.n += 1;
+      const cp = Math.min(left, tk.cost); if (cp > 0) { tk.cpn = cp; left -= cp; }
+      s.st.bet += tk.cost - cp; s.st.n += 1;
     });
     B.save(s);
     flush();   /* 買った券をすぐクラウドへ（オフラインなら、つながったときに II が送る） */
-    return { ok: true, tickets: made, cost: cost, off: off };
+    return { ok: true, tickets: made, cost: cost, cash: cash, dtk: use, off: off };
   };
 
   /* ══ ★★ 2026-10-24 枠順の発表前に買った券の差し替え ══
@@ -545,13 +552,13 @@
          ★ II：返還は「買った額 bet を減らす」のではなく「返還の合計 rf に足す」（集計は同期で大きいほうを取るので、減らすと元に戻っていた＝初代からの不具合）。
            買った額の表示は B.netBet（bet − rf） */
       const addRf = (n) => { s.st.rf = (Number(s.st.rf) || 0) + n; };
-      if (rs.st === "void") addRf(tk.cost);
+      if (rs.st === "void") addRf(B.paidOf(tk));   /* 返還は、チケットで買ったぶんも XEVA で返す（買った額から引くのは XEVA で払ったぶんだけ） */
       else {
         if (rs.win > 0) {
           s.st.ret += rs.win; s.st.hit += 1;
           if (!s.st.best || rs.win > s.st.best.pay) s.st.best = { pay: rs.win, rid: tk.rid, nm: tk.nm, type: tk.type, date: tk.date };
         }
-        if (rs.ref > 0) addRf(rs.ref);
+        if (rs.ref > 0) addRf(Math.min(rs.ref, B.paidOf(tk)));
       }
       B.save(s);
       if (rs.st === "void") X2.earn({ xeva: tk.cost }, "MagiDerby：返還（" + nm + "）");

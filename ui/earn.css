@@ -1,0 +1,17 @@
+/* XEVARION II — 入手の演出の見た目（ui/earn.js・★ 2026-12-22 起動を軽くするため portal/fx.css から分けた） */
+@layer portal {
+  /* ===== 入手（A：お財布へ飛ぶ／C：GET! のカード） ===== */
+  /* ★ 2026-12-01 段階5「入手の光」：もらった所ではじけるきらきら（ui/earn.js の sparkle）。丸い光と4つの角の星 */
+  .fx-spark { position: fixed; left: 0; top: 0; z-index: 996; width: 9px; height: 9px; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #ffd34d 34% 62%, rgba(255, 211, 77, 0) 66%); }
+  .fx-spark.st { width: 14px; height: 14px; border-radius: 0; background: linear-gradient(135deg, #fff, #ffe27a); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+  .fx-coin { position: fixed; left: 0; top: 0; width: 24px; height: 24px; z-index: 990; pointer-events: none; background: center / contain no-repeat; }
+  .fx-get { position: fixed; inset: 0; z-index: 970; display: grid; place-items: center; padding: 20px; background: rgba(30, 26, 80, .45); }
+  .fx-get-card { width: min(100%, 360px); background: var(--bg); color: var(--text); border-radius: 26px; padding: 20px 18px 18px; text-align: center; box-shadow: 0 20px 50px rgba(60, 40, 150, .35); border: 1px solid var(--glass-line); }
+  .fx-get-card h3 { margin: 0; font: 800 44px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .06em; background: var(--grad-btn); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .fx-get-card p { margin: 6px 0 12px; font-size: 12.5px; color: var(--text-3); }
+  .fx-get-rows { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .fx-get-row { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; font-weight: 800; }
+  .fx-get-row span { flex: 1; }
+  .fx-get-row b { font-variant-numeric: tabular-nums; }
+  .fx-get-card .x-btn { margin-top: 16px; }
+}

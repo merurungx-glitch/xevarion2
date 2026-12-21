@@ -5,10 +5,11 @@
 //   数え上げのあいだは、お財布の数字に data-hold を付けて、ほかの描きなおしで飛ばないようにする
 import { t } from '../core/i18n.js';
 import * as wallet from '../core/wallet.js';
-import { fmt } from './dom.js';
+import { fmt, loadCSS } from './dom.js';
 import { anim, short, preloadAll } from './fx.js';
 
 const { ICON, cls } = wallet;
+const css = loadCSS('ui/earn.css');
 
 function countUp(el, from, to, ms, fmtFn) {
   if (ms <= 0) { el.textContent = fmtFn(to); return Promise.resolve(); }
@@ -24,7 +25,8 @@ function countUp(el, from, to, ms, fmtFn) {
 }
 
 /** ★ 2026-12-01 段階5「入手の光」：もらった所から、きらきらがはじける（相談の見本と同じ）。演出を短く・省電力・動きを減らすでは出さない */
-export function sparkle(x, y, n = 12) {
+export async function sparkle(x, y, n = 12) {
+  await css;
   const ds = document.documentElement.dataset;
   if (short() || ds.power === 'saver' || ds.motion === 'reduced') return;
   for (let i = 0; i < n; i++) {
@@ -41,6 +43,7 @@ export function sparkle(x, y, n = 12) {
 
 /** A：お財布へ飛ぶ */
 export async function earnFly(items, { from } = {}) {
+  await css;
   const f0 = from || { x: innerWidth / 2, y: innerHeight * 0.55 };
   if (Object.values(items || {}).some((n) => n > 0)) sparkle(f0.x, f0.y);
   const jobs = [];
@@ -92,7 +95,7 @@ async function flyOne(k, n, target, from) {
 /** C：GET! のカード → OK で閉じたら A */
 export async function earnCard(items, { sub = '' } = {}) {
   const list = Object.entries(items).filter(([k, n]) => n && ICON[k]);
-  await preloadAll(list.map(([k]) => ICON[k]), 800);
+  await Promise.all([css, preloadAll(list.map(([k]) => ICON[k]), 800)]);
   const wrap = document.createElement('div');
   wrap.className = 'fx-get';
   wrap.innerHTML = `<div class="fx-get-card" role="dialog" aria-modal="true"><h3>GET!</h3><p>${sub}</p>

@@ -13,7 +13,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("ja-JP");
   const now = () => B.clock.now();
-  const U = { tab: "home", idx: null, err: "", rid: null, race: null, ex: null, rtab: "card", otype: "win", oaxis: 0, player: null, slip: null, tkf: "all", tkr: "", tkt: "", tks: "new", resAll: {}, data: null, lastSt: "", year: 0, arch: {}, archErr: {} };   /* ★★ 2026-11-02 year＝見ている年（0＝今年）・arch＝過去の年のデータ */
+  const U = { tab: "home", idx: null, err: "", rid: null, race: null, ex: null, rtab: "card", otype: "win", oaxis: 0, player: null, tkf: "all", tkr: "", tkt: "", tks: "new", resAll: {}, data: null, lastSt: "", year: 0, arch: {}, archErr: {} };   /* ★★ 2026-11-02 year＝見ている年（0＝今年）・arch＝過去の年のデータ */
   const TAB_KEY = "x2a.derby.tab";   /* 見ていたタブ（この窓のあいだだけ・初代は md_tab） */
   try { const t = sessionStorage.getItem(TAB_KEY); if (t === "home" || t === "tickets" || t === "data") U.tab = t; } catch (e) {}
   const X2 = window.X2;
@@ -42,9 +42,9 @@
   function tkSum(list) {
     const o = { n: 0, cost: 0, pay: 0, pend: 0, hit: 0, sc: 0, pl: 0 };
     list.forEach((t) => {
-      o.n++; o.cost += t.cost || 0;
+      o.n++; o.cost += B.paidOf(t);   /* ★★ 2026-12-22 馬券チケットで買ったぶんは入れない */
       if (t.st === "open" || t.st === "ready") { o.pend++; return; }
-      o.pay += t.pay || 0; o.sc += t.cost || 0; if (t.st === "hit") o.hit++;
+      o.pay += t.pay || 0; o.sc += B.paidOf(t); if (t.st === "hit") o.hit++;
     });
     o.pl = o.pay - o.sc;
     return o;
@@ -126,7 +126,7 @@
     } else body = topPicks(r, race, 5);
     const btns = st === "final"
       ? '<button class="btn" data-race="' + r.rid + '" data-rt="result">結果・払戻を見る</button>'   /* ★★ 2026-10-26 ご指定「結果で再現は要りません」→ 再現アニメのボタンは外した */
-      : r.rid ? '<button class="btn" data-race="' + r.rid + '">出馬表・データ</button>' + (st === "sale" ? '<button class="btn pri buy-go" data-bet="' + r.rid + '">馬券を買う<small>発売中</small></button>' : "") : "";
+      : r.rid ? '<button class="btn" data-race="' + r.rid + '">出馬表・データ</button>' + (st === "sale" ? '<button class="btn pri buy-go" data-bet="' + r.rid + '">馬券を買う<small>発売中</small></button>' : prepOk(r, st) ? '<button class="btn pri" data-bet="' + r.rid + '">買い目を作っておく</button>' : "") : "";
     return '<section class="hero ' + surfCls(r) + " s-" + st + '">' +
       '<div class="hero-deco" aria-hidden="true"></div>' +
       '<div class="hero-top"><span class="g1">G1</span><span class="hero-date">' + esc(N.dateStr(r.date)) + " " + esc(r.post || "") + ' 発走</span>' + statusChip(st) + "</div>" +
@@ -463,7 +463,7 @@
   function openMyPage() {
     const s = B.load(), all = Object.values(s.tk), bet = B.netBet(s.st), pl = s.st.ret - bet;   /* II：買った額は返還をのぞいた bet − rf */
     const cnt = (f) => all.filter(f).length;
-    const byType = {}; all.forEach((t) => { if (t.st === "open" || t.st === "ready") return; const k = t.type, o = byType[k] = byType[k] || { n: 0, hit: 0, bet: 0, ret: 0 }; o.n++; o.bet += t.cost || 0; o.ret += t.pay || 0; if (t.st === "hit") o.hit++; });
+    const byType = {}; all.forEach((t) => { if (t.st === "open" || t.st === "ready") return; const k = t.type, o = byType[k] = byType[k] || { n: 0, hit: 0, bet: 0, ret: 0 }; o.n++; o.bet += B.paidOf(t); o.ret += t.pay || 0; if (t.st === "hit") o.hit++; });
     const tyRows = Object.keys(B.TYPE).filter((k) => byType[k]).map((k) => { const o = byType[k]; return "<tr><td><b>" + esc(B.TYPE[k].nm) + "</b></td><td>" + o.n + "</td><td>" + o.hit + "</td><td>" + fmt(o.bet) + "</td><td>" + fmt(o.ret) + "</td><td>" + (o.bet ? Math.round(100 * o.ret / o.bet) : 0) + "%</td></tr>"; }).join("");
     const html = '<div class="sh-hd"><b>マイページ<small>MagiDerby の成績（XEVA）</small></b><button class="sh-x" data-a="closeSheet" aria-label="閉じる">✕</button></div>' +
       '<div class="sh-body mypg"><section class="card stat"><div class="stat-g">' +
@@ -504,7 +504,7 @@
       : '<button class="btn" data-race="' + esc(tk.rid) + '" data-rt="' + (tk.st === "open" ? "card" : "result") + '">' + (tk.st === "open" ? "出馬表・データを見る" : "レースの結果を見る") + "</button>";
     const html = '<div class="sh-hd"><b>馬券<small>' + esc(D.shortName(tk.nm)) + " " + esc(N.dateStr(tk.date)) + " " + esc(tk.post || "") + " 発走・" + esc(ST_NM[tk.st] || "") + '</small></b><button class="sh-x" data-a="closeSheet" aria-label="閉じる">✕</button></div>' +
       '<div class="sh-body tkd' + (anim ? " rv-anim" : "") + '"><div class="jt-zoom">' + jtHTML(tk, true) + "</div>" + jtStateHTML(tk) +
-      '<div class="tkd-meta"><span>' + esc(B.lineLabel(tk)) + "</span><span>" + tk.cb.length + "点 × " + fmt(tk.u) + " XEVA</span><span>購入 " + esc(N.dtStr(tk.at)) + "</span></div>" +
+      '<div class="tkd-meta"><span>' + esc(B.lineLabel(tk)) + "</span><span>" + tk.cb.length + "点 × " + fmt(tk.u) + " XEVA</span>" + (tk.cpn ? "<span>うち馬券チケット " + fmt(tk.cpn) + " XEVA 分</span>" : "") + "<span>購入 " + esc(N.dtStr(tk.at)) + "</span></div>" +
       (tk.cb.length > 4 ? '<div class="tkd-cbs">' + tk.cb.map((c) => '<span class="cb' + ((tk.hits || []).some((h) => B.keyOf(tk.type, h[0]) === B.keyOf(tk.type, c)) ? " hit" : "") + '">' + esc(B.isPre(tk) ? c.map((x) => tkName(tk, null, x)).join(B.TYPE[tk.type].ord ? "→" : "−") : c.map((x) => x || "消").join(B.TYPE[tk.type].ord ? "→" : "-")) + "</span>").join("") + "</div>" : "") +
       '<div class="tkd-btns">' + btns + "</div></div>";
     if (U.sheetOpen && $("#sheet .sh-pane.tkd-pane")) { $("#sheet .sh-pane").innerHTML = html; zoomFit(); fitSoon($("#sheet")); return; }
@@ -631,6 +631,7 @@
   }
   window.addEventListener("popstate", () => {
     if (ignorePop > 0) { ignorePop--; return; }
+    if (U.sheetOpen && window.MD_BUY && window.MD_BUY.back()) { try { history.pushState({ md: "sheet" }, ""); } catch (e) {} return; }   /* 買う画面は、1段ずつもどる */
     if (U.sheetOpen) { closeSheet(true); return; }
     if (U.rid) closeRace(true);
   });
@@ -660,7 +661,7 @@
     else body = cardHTML(r, race);
     el.innerHTML = raceHead(r, race) + '<div class="rc-body">' + body + "</div>" +
       (liveDay(r, st) ? '<div class="rc-live">' + liveBtn(false) + "</div>" : "") +
-      (st === "sale" ? '<div class="rc-buy"><button class="btn pri big buy-go" data-bet="' + r.rid + '">馬券を買う（発売中）<small>締切 ' + esc(N.hm(N.closeAt(r))) + "（発走の2分前）</small></button></div>" : "");
+      (st === "sale" ? '<div class="rc-buy"><button class="btn pri big buy-go" data-bet="' + r.rid + '">馬券を買う（発売中）<small>締切 ' + esc(N.hm(N.closeAt(r))) + "（発走の2分前）</small></button></div>" : prepOk(r, st) ? '<div class="rc-buy"><button class="btn pri big" data-bet="' + r.rid + '">買い目を作っておく<small>発売は ' + esc(N.dtStr(N.nextSaleAt(r, t) || N.saleAt(r))) + " から</small></button></div>" : "");
     if (U.rtab === "course" && race) { const cv = $("#courseCv"); if (cv) requestAnimationFrame(() => RC.drawCourse(cv, Object.assign({}, r, race))); }
     fitSoon(el);   /* ★★ 2026-10-26 結果のタブの「このレースのあなたの馬券」も詰め字にする（前は測っていなかった） */
   }
@@ -857,193 +858,16 @@
   function closeSheet(fromPop) {
     const sh = $("#sheet"); sh.classList.remove("on"); sh.innerHTML = "";
     const was = U.sheetOpen;
-    U.slip = null; U.sheetOpen = false; U.tkOpen = null;
+    if (window.MD_BUY) window.MD_BUY.closed();
+    U.sheetOpen = false; U.tkOpen = null;
     lockBg(false);
     if (!fromPop && was) { try { if (history.state && history.state.md === "sheet") { ignorePop++; history.back(); } } catch (e) {} }
   }
 
-  /* ══════════ 馬券を買う（スリップ）══════════ */
-  async function openSlip(rid) {
-    const r = raceOf(rid); if (!r) return;
-    let race = U.rid === rid && U.race ? U.race : N.peekRace(rid);
-    if (!race || r.st !== "result") { try { race = await N.race(rid, false, true); } catch (e) {} }
-    if (!race) { toast("出馬表を読めませんでした", "err"); return; }
-    B.fixAll(rid, race);
-    /* ★★ 2026-10-24 枠順の発表前は仮の番号の写し（N.betRace）で買う。オッズはまだ無い */
-    race = N.betRace(race);
-    /* ★★ 2026-10-28 ご指定「馬券購入で初期入力値を0に」（u: 100 → 0。金額のボタンで足していく） */
-    /* ★★ 2026-11-19 券種ははじめ選ばない（type: null）＝単勝のまま気づかずに買うのを防ぐ */
-    U.slip = { rid: rid, race: race, ex: U.rid === rid && !race.pre ? U.ex : null, type: null, tyOpen: false, mode: "norm", cols: [[], [], []], pick: [], axis: [], part: [], pos: "1", u: 0, lines: [] };
-    openSheet('<div id="slip"></div>', "slip");
-    paintSlip();
-    if (!race.pre) N.odds(rid).then((ex) => { if (U.slip && U.slip.rid === rid) { U.slip.ex = ex; paintSlip(); } }).catch(() => {});
-  }
-  /* 枠順の発表前の組を馬名で（"ダノン−ロブチェン"） */
-  function preStr(race, type, c) { const nm = (p) => { const e = (race.entries || []).find((x) => x.pno === p); return e ? e.nm : "?"; }; return c.map(nm).join(B.TYPE[type].ord ? "→" : "−"); }
-  function slipCombos() {
-    const S = U.slip; if (!S || !S.type) return [];
-    const sel = S.mode === "box" ? { pick: S.pick } : S.mode === "nag" ? { axis: S.axis, part: S.part, pos: S.pos } : { cols: S.cols };
-    let cb = B.expand(S.type, S.mode, sel);
-    if (S.race) cb = cb.filter((c) => B.comboOk(S.race, S.type, c));
-    return cb.slice(0, D.MAX_COMBOS);
-  }
-  function slipSel() { const S = U.slip; return S.mode === "box" ? { pick: S.pick.slice() } : S.mode === "nag" ? { axis: S.axis.slice(), part: S.part.slice(), pos: S.pos } : { cols: S.cols.map((c) => c.slice()) }; }
-  function gridHTML(key, sel, multi, frame) {
-    const race = U.slip.race, ents = N.runners(race).filter((e) => !e.cx && e.no);
-    if (frame) {
-      const fr = {}; ents.forEach((e) => { (fr[e.waku] = fr[e.waku] || []).push(e); });
-      return '<div class="grid fr">' + [1, 2, 3, 4, 5, 6, 7, 8].filter((w) => fr[w]).map((w) => '<button class="gb' + (sel.indexOf(w) >= 0 ? " on" : "") + '" data-pk="' + key + ":" + w + '">' + wakuChip(w) + "<small>" + fr[w].map((e) => esc(e.nm.slice(0, 5))).join("<br>") + "</small></button>").join("") + "</div>";
-    }
-    return '<div class="grid">' + ents.map((e) => { const o = N.winOdds(race, e); return '<button class="gb' + (sel.indexOf(e.no) >= 0 ? " on" : "") + '" data-pk="' + key + ":" + e.no + '">' + (race.pre ? '<b class="no pre">?</b>' : noChip(e.no, e.waku)) + "<span>" + esc(e.nm) + "</span><small>" + (o ? esc(o[0]) : "") + "</small></button>"; }).join("") + "</div>";
-  }
-  /* ══ ★★ 2026-11-19 ご報告「馬券購入で、単勝などの種類が上にあり、購入する際に間違えることが多い」══
-     真因：① 開くと<b>単勝が選ばれた状態</b>で、券種を選ばずに馬を選んで買うと単勝になった
-           ② 券種のボタンはシートのいちばん上だけ＝下で馬・金額を選んでいるあいだ、何を買おうとしているか見えなかった
-           ③ 券種を押しなおすと、選んだ馬が<b>何も言わずに消えた</b>
-     → ① はじめは何も選ばない（まず券種をえらぶ）② 券種は「1頭・2頭・3頭」の段に分け、色と短い説明つきの大きなボタン。
-         えらんだら<b>色つきの帯</b>（.tynow）にたたみ、スクロールしても上に貼りつく。追加のボタン・買い目・購入の確認にも券種の名前と色。
-       ③ 同じ頭数の券種へ変えるときは、選んだ馬をそのまま引きつぐ。消えるときは知らせる。 */
-  const TY_UI = {
-    win: { c: "#d23a2f", s: "1着" }, place: { c: "#2b6fd6", s: "3着以内" },
-    waku: { c: "#8a5a12", s: "枠で1・2着" }, quin: { c: "#12884a", s: "1・2着 順不同" }, wide: { c: "#6a3fd0", s: "2頭とも3着内" }, exa: { c: "#e0700f", s: "1着→2着" },
-    trio: { c: "#0e8a9e", s: "1〜3着 順不同" }, tri: { c: "#c2185b", s: "1→2→3着" },
-  };
-  function tyTag(type, mode, extra) {
-    const T = B.TYPE[type], ui = TY_UI[type] || { c: "#0f5a35" };
-    return '<i class="tytag" style="--tc:' + ui.c + '">' + esc(T ? T.nm : "?") + (mode && mode !== "norm" ? "・" + esc(B.MODES[mode] || "") : "") + (extra ? esc(extra) : "") + "</i>";
-  }
-  function tyChooser(S, race) {
-    const groups = [["1頭をえらぶ", 1], ["2頭をえらぶ", 2], ["3頭をえらぶ", 3]];
-    return '<div class="tysel">' + groups.map((g) => {
-      const list = B.TYPES.filter((x) => x.n === g[1] && !(race.pre && x.frame));
-      return '<div class="tyg"><div class="tyg-h">' + g[0] + '</div><div class="tyg-b c' + list.length + '">' + list.map((x) => {
-        const ui = TY_UI[x.k] || { c: "#0f5a35", s: "" };
-        return '<button data-ty="' + x.k + '" class="ty2' + (S.type === x.k ? " on" : "") + '" style="--tc:' + ui.c + '"><b>' + x.nm + "</b><small>" + esc(ui.s) + "</small></button>";
-      }).join("") + "</div></div>";
-    }).join("") + "</div>";
-  }
-  /* 券種を変える：同じ頭数（枠かどうかも同じ）なら選んだ馬を引きつぐ。ちがえば消して知らせる */
-  function slipSetType(k) {
-    const S = U.slip, T0 = B.TYPE[S.type], T1 = B.TYPE[k]; if (!T1) return;
-    const had = S.cols.some((c) => c.length) || S.pick.length || S.axis.length || S.part.length;
-    const same = T0 && T0.n === T1.n && !!T0.frame === !!T1.frame;
-    S.type = k; S.tyOpen = false;
-    if (!same) {
-      S.cols = [[], [], []]; S.pick = []; S.axis = []; S.part = [];
-      if (T1.n === 1) S.mode = "norm";
-      if (had) toast("券種を「" + T1.nm + "」に変えたので、選んだ馬をリセットしました");
-    }
-    paintSlip();
-  }
-  function paintSlip() {
-    const S = U.slip, box = $("#slip"); if (!S || !box) return;
-    /* ★★ 2026-10-26 ご報告「馬券購入で値段を押すたびに画面上部に戻される」：中身を描き直すと .sh-body のスクロールが 0 に戻っていた → 位置を覚えて戻す */
-    const sb0 = box.querySelector(".sh-body"), keepY = sb0 ? sb0.scrollTop : 0;
-    const r = raceOf(S.rid), race = S.race, T = B.TYPE[S.type] || null;
-    const t = now(), st = N.status(r, t);
-    const modes = !T || T.n === 1 ? [["norm", "通常"]] : [["norm", "通常"], ["box", "ボックス"], ["nag", "ながし"], ["form", "フォーメーション"]];
-    if (!modes.some((m) => m[0] === S.mode)) S.mode = "norm";
-    let picks = "";
-    if (!T) picks = "";
-    else {
-    const lab = T.ord ? ["1着", "2着", "3着"] : T.frame ? ["枠", "枠", "枠"] : ["1頭目", "2頭目", "3頭目"];
-    if (T.n === 1) picks = '<div class="pick-h"><small>何頭でも（1頭ずつ別の買い目）</small></div>' + gridHTML("c0", S.cols[0], true);
-    else if (S.mode === "norm") for (let i = 0; i < T.n; i++) picks += '<div class="pick-h">' + lab[i] + "</div>" + gridHTML("n" + i, S.cols[i], false, T.frame);
-    else if (S.mode === "box") picks = '<div class="pick-h"><small>えらんだもののすべての組み合わせ</small></div>' + gridHTML("bx", S.pick, true, T.frame);
-    else if (S.mode === "form") for (let i = 0; i < T.n; i++) picks += '<div class="pick-h">' + lab[i] + "<small>何頭でも</small></div>" + gridHTML("f" + i, S.cols[i], true, T.frame);
-    else {
-      const two = T.n === 3 && S.axis.length >= 2;
-      const posOpts = !T.ord ? [] : T.n === 2 ? [["1", "1着"], ["2", "2着"], ["m", "マルチ"]] : two ? [["12", "1・2着"], ["13", "1・3着"], ["23", "2・3着"], ["m", "マルチ"]] : [["1", "1着"], ["2", "2着"], ["3", "3着"], ["m", "マルチ"]];
-      if (posOpts.length && !posOpts.some((p) => p[0] === S.pos)) S.pos = posOpts[0][0];
-      picks = '<div class="pick-h">軸' + (T.n === 3 ? "<small>1頭か2頭</small>" : "") + "</div>" + gridHTML("ax", S.axis, T.n === 3, T.frame) +
-        (posOpts.length ? '<div class="seg sm">' + posOpts.map((p) => '<button data-pos="' + p[0] + '" class="' + (S.pos === p[0] ? "on" : "") + '">軸 ' + p[1] + "</button>").join("") + "</div>" : "") +
-        '<div class="pick-h">相手<small>何頭でも</small></div>' + gridHTML("pt", S.part, true, T.frame);
-    }
-    }
-    const cb = slipCombos();
-    const ex = S.ex;
-    let orng = "";
-    if (cb.length) {
-      /* ★★ 2026-10-27 本物が無ければ単勝からの試算（予想オッズ）。複勝・ワイドは下限〜上限 */
-      const os = cb.map((c) => B.oddsAny(race, ex, S.type, c)).filter((o) => o);
-      if (os.length) {
-        const lo = Math.min.apply(null, os.map((o) => (Array.isArray(o.o) ? o.o[0] : o.o))), hi = Math.max.apply(null, os.map((o) => (Array.isArray(o.o) ? o.o[1] : o.o)));
-        const est = os.some((o) => o.est);
-        orng = (est ? "予想オッズ " : "オッズ ") + lo.toFixed(1) + (hi > lo ? "〜" + hi.toFixed(1) : "") + " 倍" + (est ? "（試算）" : "");
-      }
-    }
-    const lineCost = cb.length * S.u, total = S.lines.reduce((a, l) => a + l.cb.length * l.u, 0);
-    const bal = xevaNow();
-    const spent = B.raceSpent(S.rid);
-    box.innerHTML =
-      '<div class="sh-hd"><b>馬券を買う<small>' + esc(D.shortName(r.nm)) + " " + esc(N.dateStr(r.date)) + " " + esc(r.post) + '発走</small></b><button class="sh-x" data-a="closeSheet" aria-label="閉じる">✕</button></div>' +
-      '<div class="sh-body slip">' +
-      (race.pre && st === "sale" ? '<div class="warn pre">🕘 <b>枠順の発表前</b>です。馬名で買えます（馬番は「?」・発表されしだい券に本当の馬番が入ります）。発表までに出走しなくなった馬を含む組は返還。枠連とオッズは枠順が出てから。</div>' : "") +
-      (st !== "sale" ? '<div class="warn">' + (st === "entry" ? "発売は " + esc(N.dtStr(N.saleAt(r))) + " から" : st === "pre" ? "発売は " + esc(N.dtStr(N.saleAt(r))) + " から（あと <b data-cd=\"" + N.saleAt(r) + "\">" + N.left(N.saleAt(r) - t) + "</b>）。買い目は先に作っておけます" : st === "gap" ? "前日発売は終わりました。当日発売は " + esc(N.dtStr(N.nextSaleAt(r, t) || N.closeAt(r))) + " から（JRA と同じ時間）。買い目は先に作っておけます" : "このレースの発売は終わりました（締切は発走の2分前）") + "</div>" : '<div class="slip-cd">締切まで <b data-cd="' + N.closeAt(r) + '">' + N.left(N.closeAt(r) - t) + "</b><small>（" + esc(N.hm(N.closeAt(r))) + "・サーバーの時刻）</small></div>") +
-      /* ★★ 2026-11-19 ① 券種（はじめは選ばない・えらんだら色つきの帯にたたんで上に貼りつける） */
-      (!T || S.tyOpen
-        ? '<div class="step-h"><em>1</em>券種をえらぶ<button class="tdesc-q" data-a="helpTypes">？ 馬券の種類</button></div>' + tyChooser(S, race) +
-          (!T ? '<p class="ty-need">↑ まず<b>券種</b>をえらんでください（えらぶと、馬をえらぶ画面が出ます）</p>' : '<p class="ty-need"><button class="btn sm" data-a="tyClose">このまま「' + esc(T.nm) + "」で買う</button></p>")
-        : '<div class="tynow" style="--tc:' + (TY_UI[S.type] || {}).c + '"><span class="tn-l"><small>券種</small><b>' + esc(T.nm) + "</b></span><span class=\"tn-d\">" + esc(T.d) + '</span><button data-a="tyOpen">券種を<br>変える</button></div>') +
-      (T && !S.tyOpen ?
-        (modes.length > 1 ? '<div class="step-h"><em>2</em>買い方</div><div class="seg modes">' + modes.map((m) => '<button data-md="' + m[0] + '" class="' + (S.mode === m[0] ? "on" : "") + '">' + m[1] + "</button>").join("") + "</div>" : "") +
-        '<div class="step-h"><em>' + (modes.length > 1 ? 3 : 2) + "</em>" + (T.frame ? "枠" : "馬") + "をえらぶ</div>" +
-        picks +
-        '<div class="amt" style="--tc:' + (TY_UI[S.type] || {}).c + '"><div class="amt-c">' + tyTag(S.type, S.mode) + "<span>" + cb.length + "点</span>" + (orng ? "<small>" + esc(orng) + "</small>" : "") + "</div>" +
-          '<div class="amt-u"><button data-u="-">−</button><b>' + fmt(S.u) + '</b><button data-u="+">＋</button><span>XEVA/点</span></div>' +
-          /* ★★ 2026-10-26 ご指定「値段を押したときプラスされる形に・リセットボタンも」 */
-          '<div class="amt-q">' + [100, 500, 1000, 5000].map((v) => '<button data-uq="' + v + '">＋' + fmt(v) + "</button>").join("") + '<button class="rs" data-ur="1">リセット</button></div>' +
-          '<button class="btn add" data-a="addLine" ' + (cb.length && S.u >= D.UNIT ? "" : "disabled") + ">" + (S.u >= D.UNIT ? (cb.length ? "<b>" + esc(T.nm) + (S.mode !== "norm" ? "・" + esc(B.MODES[S.mode] || "") : "") + "</b> を買い目に追加（" + cb.length + "点・" + fmt(lineCost) + " XEVA）" : (T.frame ? "枠" : "馬") + "をえらんでください") : "金額を入れてください（1点 " + fmt(D.UNIT) + " XEVA から）") + "</button></div>"
-        : "") +
-      (S.lines.length ? '<div class="lines"><div class="pick-h">買い目<small>' + S.lines.length + "件（このまま「購入する」で、この内容を買います）</small></div>" + S.lines.map((l, i) => '<div class="ln" style="--tc:' + (TY_UI[l.type] || {}).c + '"><span><b>' + tyTag(l.type, "", "") + esc(B.lineLabel(l).replace(B.TYPE[l.type].nm, "").trim()) + "</b><small>" + esc(l.cb.slice(0, 6).map((c) => race.pre ? preStr(race, l.type, c) : B.comboStr(l.type, c)).join(" ") + (l.cb.length > 6 ? " …" : "")) + "</small></span><em>" + l.cb.length + "点×" + fmt(l.u) + "</em><b>" + fmt(l.cb.length * l.u) + '</b><button data-del="' + i + '" aria-label="消す">✕</button></div>').join("") + "</div>" : "") +
-      '<p class="sm">1点 100 XEVA から。払い戻しは実際の払戻金（100円あたり）どおり。1レース ' + fmt(D.MAX_PER_RACE) + " XEVA まで。結果と払い戻しはデータが届きしだい（" + PAY_NOTE + "）。" +
-        (navigator.onLine === false ? "<br>📴 オフラインでも買えます（時刻はこの端末の時計で記録し、つながったときに同期・確認します）。" : "") + "</p></div>" +
-      /* ★★ 2026-10-28 ご報告「購入するボタンが下の縁から浮いて上目に表示」：
-         前は .sh-body（スクロールの箱）の中の sticky（bottom:-16px）で、下の余白（16px＋env の下）のぶん浮いていた（iPhone のアプリ表示では env が二重）
-         → シートの<b>下のふちに固定した帯</b>（.sh-ft・スクロールの外）にした。下の余白は --xv-safeb（二重にならない値） */
-      '<div class="buy sh-ft"><div><small>合計</small><b>' + fmt(total) + ' XEVA</b><small>残高 ' + fmt(bal) + (spent ? "・このレースで " + fmt(spent) + " 購入ずみ" : "") + "</small></div>" +
-        '<button class="btn pri big" data-a="buy" ' + (S.lines.length && st === "sale" ? "" : "disabled") + ">購入する</button></div>";
-    const sb1 = box.querySelector(".sh-body"); if (sb1 && keepY) sb1.scrollTop = keepY;
-  }
-  function slipPick(key, v) {
-    const S = U.slip, T = B.TYPE[S.type];
-    const tog = (arr, x, single) => { const i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); else { if (single) arr.length = 0; arr.push(x); } };
-    if (key === "c0") tog(S.cols[0], v, false);
-    else if (key[0] === "n") tog(S.cols[Number(key[1])], v, true);
-    else if (key[0] === "f") tog(S.cols[Number(key[1])], v, false);
-    else if (key === "bx") tog(S.pick, v, false);
-    else if (key === "ax") { const i = S.axis.indexOf(v); if (i >= 0) S.axis.splice(i, 1); else { if (S.axis.length >= (T.n === 3 ? 2 : 1)) S.axis.shift(); S.axis.push(v); } const j = S.part.indexOf(v); if (j >= 0 && !T.frame) S.part.splice(j, 1); }
-    else if (key === "pt") { if (!T.frame && S.axis.indexOf(v) >= 0) return; tog(S.part, v, false); }
-    paintSlip();
-  }
-  async function doBuy() {
-    const S = U.slip; if (!S || !S.lines.length) return;
-    const r = raceOf(S.rid);
-    const total = S.lines.reduce((a, l) => a + l.cb.length * l.u, 0);
-    /* ★★ 2026-11-19 確認の文に券種を入れる（「単勝 3点・馬連 6点」）＝ちがう券種のまま買うのに気づける */
-    const byTy = {}; S.lines.forEach((l) => { byTy[l.type] = (byTy[l.type] || 0) + l.cb.length; });
-    const kinds = B.TYPES.filter((x) => byTy[x.k]).map((x) => x.nm + " " + byTy[x.k] + "点").join("・");
-    if (!confirmBox(kinds + "／" + fmt(total) + " XEVA")) return;
-    const btn = $('[data-a="buy"]'); if (btn) { btn.disabled = true; btn.textContent = "時刻を確かめています…"; }
-    const res = await B.buy(r, S.race, S.lines);
-    if (res.ok) {
-      closeSheet();
-      toast("🎫 購入しました：" + res.tickets.length + "件・" + fmt(res.cost) + " XEVA" + (res.off ? "（オフライン：つながったら同期します）" : ""), "ok");
-      paintHead(); render(); if (U.rid) renderRace();
-      return;
-    }
-    const msg = { offline: "通信できませんでした。もう一度お試しください", closed: "締切を過ぎています（締切は発走の2分前）", nodraw: "枠順が決まるまで買えません",
-      notyet: "いまは発売していません（発売は" + D.SALE_TXT + " から・締切は発走の2分前）",
-      balance: "XEVA が足りません（必要 " + fmt(res.cost || 0) + "・残高 " + fmt(res.bal || 0) + "）", cap: "1レースで買えるのは " + fmt(D.MAX_PER_RACE) + " XEVA までです", invalid: "出走しない馬（取消・除外）を含む買い目があります", empty: "買い目がありません" }[res.err] || "購入できませんでした";
-    toast(msg, "err");
-    paintSlip();
-  }
-  /* confirm() が出ない環境があるので（MagiLex・MagiTier で踏んだ罠）、購入は「2回押し」で確かめる */
-  function confirmBox(msg) {
-    const btn = $('[data-a="buy"]');
-    if (btn && btn.dataset.arm !== "1") { btn.dataset.arm = "1"; btn.textContent = "もう一度押すと購入（" + msg + "）"; btn.classList.add("arm"); setTimeout(() => { if (btn.isConnected) { btn.dataset.arm = ""; btn.textContent = "購入する"; btn.classList.remove("arm"); } }, 6000); return false; }
-    return true;
-  }
+  /* ══════════ 馬券を買う ══════════
+     ★★ 2026-12-22 ご指定「使いづらくわかりづらいので1から作り直して」→ 画面いっぱいの3段（券種 → 馬 → 金額）＝js/md-buy.js・css/md-buy.css */
+  const prepOk = (r, st) => { if (st !== "entry" && st !== "pre" && st !== "gap") return false; const x = N.peekRace(r.rid); return !!(x && (x.entries || []).some((e) => !e.cx)); };   /* 発売の前でも、買い目だけ作っておける */
+  const openSlip = (rid) => { if (window.MD_BUY) window.MD_BUY.open(rid); };
 
   /* ══════════ 精算と的中の演出 ══════════ */
   /* ★★ 2026-10-24 結果が出た馬券は「計算だけ」して、押して確認してもらう（払い戻しは確認したとき） */
@@ -1081,13 +905,13 @@
     /* 状態が変わったら描きなおす（締切・発走） */
     if (U.idx) {
       const sig = (U.idx.races || []).map((r) => N.status(r, t)).join("");
-      if (sig !== U.lastSt) { const first = !U.lastSt; U.lastSt = sig; if (!first) { render(); if (U.rid && U.rtab !== "replay") renderRace(); if (U.slip) paintSlip(); } }
+      if (sig !== U.lastSt) { const first = !U.lastSt; U.lastSt = sig; if (!first) { render(); if (U.rid && U.rtab !== "replay") renderRace(); if (window.MD_BUY) window.MD_BUY.repaint(); } }
     }
   }
 
   /* ══════════ 操作 ══════════ */
   document.addEventListener("click", (e) => {
-    const a = e.target.closest("[data-a],[data-tab],[data-race],[data-rt],[data-bet],[data-horse],[data-mk],[data-ot],[data-oax],[data-tkf],[data-tkr],[data-tkt],[data-tks],[data-ty],[data-md],[data-pk],[data-pos],[data-u],[data-uq],[data-ur],[data-del],[data-tk],[data-rv],[data-yr]");
+    const a = e.target.closest("[data-a],[data-tab],[data-race],[data-rt],[data-bet],[data-horse],[data-mk],[data-ot],[data-oax],[data-tkf],[data-tkr],[data-tkt],[data-tks],[data-tk],[data-rv],[data-yr]");
     if (!a) return;
     const d = a.dataset;
     /* ★★ 2026-10-24 馬券：券を押す＝くわしく（結果ありなら確認）／確認する／まとめて確認 */
@@ -1105,13 +929,6 @@
     if (d.a === "closeRace") { closeRace(); return; }
     if (d.a === "closeSheet") { closeSheet(); return; }
     if (d.a === "closeFx") { const f = a.closest(".winfx"); if (f) f.remove(); return; }
-    if (d.a === "addLine") {
-      const S = U.slip, cb = slipCombos(); if (!cb.length || S.u < D.UNIT) return;
-      S.lines.push({ type: S.type, mode: S.mode, sel: slipSel(), cb: cb, u: S.u });
-      S.cols = [[], [], []]; S.pick = []; S.axis = []; S.part = [];
-      paintSlip(); return;
-    }
-    if (d.a === "buy") { doBuy(); return; }
     if (d.tab != null && !a.closest(".rc-tabs")) { U.tab = d.tab; try { sessionStorage.setItem(TAB_KEY, U.tab); } catch (e2) {} window.scrollTo(0, 0); render(); return; }
     if (d.bet) { openSlip(d.bet); return; }
     if (d.race && !a.closest("#race .rc-tabs")) {
@@ -1139,19 +956,6 @@
     if (d.tkr != null) { U.tkr = d.tkr; render(); if (U.sheetOpen) openTkFilter(); return; }
     if (d.tkt != null) { U.tkt = d.tkt; render(); if (U.sheetOpen) openTkFilter(); return; }
     if (d.tks) { U.tks = d.tks; closeSheet(); render(); return; }
-    if (!U.slip) return;
-    /* ★★ 2026-11-19 券種：同じ頭数なら選んだ馬を引きつぐ（slipSetType）・帯の「券種を変える」で選びなおす */
-    if (d.ty) { slipSetType(d.ty); const sb = $("#slip .sh-body"); if (sb) sb.scrollTop = 0; return; }
-    if (d.a === "tyOpen") { U.slip.tyOpen = true; paintSlip(); const sb = $("#slip .sh-body"); if (sb) sb.scrollTop = 0; return; }
-    if (d.a === "tyClose") { U.slip.tyOpen = false; paintSlip(); return; }
-    if (d.md) { U.slip.mode = d.md; U.slip.cols = [[], [], []]; U.slip.pick = []; U.slip.axis = []; U.slip.part = []; paintSlip(); return; }
-    if (d.pk) { const p = d.pk.split(":"); slipPick(p[0], Number(p[1])); return; }
-    if (d.pos) { U.slip.pos = d.pos; paintSlip(); return; }
-    if (d.u) { const v = U.slip.u; U.slip.u = d.u === "+" ? Math.min(D.MAX_PER_RACE, v + (v >= 1000 ? 500 : 100)) : Math.max(0, v - (v > 1000 ? 500 : 100)); paintSlip(); return; }
-    /* ★★ 2026-10-26 金額のボタンは押すたびに足す（ご指定）・リセットで 0 */
-    if (d.uq) { U.slip.u = Math.min(D.MAX_PER_RACE, (U.slip.u || 0) + Number(d.uq)); paintSlip(); return; }
-    if (d.ur) { U.slip.u = 0; paintSlip(); return; }
-    if (d.del != null) { U.slip.lines.splice(Number(d.del), 1); paintSlip(); return; }
   });
   if (X2) X2.onWallet(paintHead);   /* お財布が変わったら上の XEVA を描きなおす（初代は xeva:change） */
   window.addEventListener("md:save", () => { if (U.tab === "tickets" || B.readyList().length) render(); });
@@ -1173,5 +977,5 @@
     }, 60000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-  window.MD_UI = { render: render, openRace: openRace, openSlip: openSlip, U: U };
+  window.MD_UI = { render: render, openRace: openRace, openSlip: openSlip, U: U, raceOf: raceOf, noChip: noChip, wakuChip: wakuChip, toast: toast, openSheet: openSheet, closeSheet: closeSheet, paintHead: paintHead, renderRace: renderRace, jtHTML: jtHTML, fitSoon: fitSoon };   /* md-buy.js が使う */
 })();

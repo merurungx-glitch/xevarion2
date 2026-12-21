@@ -356,4 +356,27 @@
     .hm-med { top: calc(var(--st) + 290px); gap: 6px; }
     .hm-med button { padding: 5px 14px 5px 8px; }
   }
+
+  /* ===== ログインボーナスの板（portal/logbo.js・★ 2026-12-22 portal.css から移した・メニューから開くときもこのファイルを読む） ===== */
+  .lg-p { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .lg-p img { width: 44px; height: 44px; border-radius: var(--r-face); object-fit: cover; box-shadow: 0 0 0 2px var(--g3); }
+  .lg-p p { margin: 0; font-size: 13.5px; font-weight: 800; }
+  .lg-wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .lg-d { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-weight: 800; text-align: center; }
+  .lg-d small { font-size: 10px; color: var(--text-3); }
+  .lg-d img { width: 26px; height: 26px; object-fit: contain; margin: 2px 0; }
+  .lg-d img.ticket { width: 34px; }
+  .lg-im.two { position: relative; display: block; width: 38px; } .lg-d .lg-im.two img { position: absolute; left: 0; top: 0; margin: 0; width: 29px; height: 20px; } .lg-d .lg-im.two img + img { left: auto; right: 0; top: auto; bottom: 0; }
+  .lg-d b { font-size: 11px; font-variant-numeric: tabular-nums; }
+  /* ★ 2026-12-21 ご指定「レベルアップのアイテムなどの左右の列をそろえる」：絵の列と数の列を、どの日も同じはばに（1段目の絵の高さも同じ） */
+  .lg-im { display: grid; place-items: center; height: 31px; }
+  .lg-lv { display: grid; grid-template-columns: 16px 19px; column-gap: 1px; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: var(--text-2); font-variant-numeric: tabular-nums; text-align: left; } .lg-lv span { display: contents; }
+  .lg-d .lg-lv img { width: 16px; height: 16px; margin: 0; }
+  .lg-d.d7 .lg-lv { color: #6b4a12; }
+  .lg-d.got { opacity: .45; }
+  .lg-d.got::after { content: "✓"; position: absolute; right: 4px; top: 2px; font-size: 11px; color: var(--terra); }
+  .lg-d.now { border: 2px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--grad) border-box; box-shadow: 0 4px 14px rgba(90, 60, 220, .25); }
+  .lg-d.d7:not(.got) { border: 2px solid transparent; background: linear-gradient(#fff8e6, #fff8e6) padding-box, linear-gradient(90deg, #ffd57a, #ff9a3d) border-box; color: #1d1d1f; }
+  .lg-note { margin: 12px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.6; }
+  @media (max-width: 380px) { .lg-wk { gap: 4px; } .lg-d img { width: 22px; height: 22px; } .lg-d b { font-size: 10px; } }
 }

@@ -4,7 +4,7 @@
 
 const ja = {
   'tab.home': 'ホーム', 'tab.apps': 'アプリ', 'tab.gacha': 'ガチャ', 'tab.chara': 'キャラ', 'tab.menu': 'メニュー', 'tab.shop': 'ショップ',
-  'cur.xeva': 'XEVA', 'cur.gem': 'ジェム', 'cur.ticket': '限定ガチャチケット', 'cur.ticketS': '恒常ガチャチケット', 'cur.lvup': 'レベルアップクリスタル', 'cur.skup': 'スキルアップの書', 'cur.limup': '限界突破の星', 'cur.limsh': '限界突破のかけら',
+  'cur.xeva': 'XEVA', 'cur.gem': 'ジェム', 'cur.ticket': '限定ガチャチケット', 'cur.ticketS': '恒常ガチャチケット', 'cur.lvup': 'レベルアップクリスタル', 'cur.skup': 'スキルアップの書', 'cur.limup': '限界突破の星', 'cur.limsh': '限界突破のかけら', 'cur.dtk': '馬券チケット',
   'btn.cancel': 'やめる', 'btn.ok': 'OK', 'btn.back': 'もどる',
   'dev.bar': '手元の試験モード',
   'soon': '{name} は準備中です',

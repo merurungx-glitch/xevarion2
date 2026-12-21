@@ -9,11 +9,11 @@ store.define('wallet', { kind: 'counter' });
 /** 両替：200 XEVA → ジェム 1（一方通行） */
 export const RATE = 200;
 /** 入っているもの（メール・ごほうび・管理画面も、この並びで読む）と絵 */
-export const FIELDS = ['xeva', 'gem', 'ticket', 'ticketS', 'lvup', 'skup', 'limup', 'limsh'];
+export const FIELDS = ['xeva', 'gem', 'ticket', 'ticketS', 'lvup', 'skup', 'limup', 'limsh', 'dtk'];   // ★ 12-22 dtk＝馬券チケット（1枚 2,000 XEVA 分・MagiDerby）
 /** 育てるアイテム（ログボの板などで、お金・チケットと分けて小さく出す） */
 export const GROW = ['lvup', 'skup', 'limup', 'limsh'];
 const u = (s) => `assets/ui/${s}.webp`;
-export const ICON = { xeva: u('xeva-64'), gem: u('gem-64'), ticket: u('ticket-128'), ticketS: u('ticketstd-128'), lvup: u('lvup-128'), skup: u('skup-128'), limup: u('limup-128'), limsh: u('limsh-128') };
+export const ICON = { xeva: u('xeva-64'), gem: u('gem-64'), ticket: u('ticket-128'), ticketS: u('ticketstd-128'), lvup: u('lvup-128'), skup: u('skup-128'), limup: u('limup-128'), limsh: u('limsh-128'), dtk: u('dtk-128') };
 /** 絵のクラス（恒常のチケットは、大きさは ticket と同じで絵だけちがう） */
 export const cls = (k) => (k === 'ticketS' ? 'ticket std' : k);
 

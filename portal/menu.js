@@ -280,7 +280,7 @@ export async function mount(el, { go }) {
     device() { import('./device.js').then((m) => m.openDevice()); },
     shop() { go('shop'); },   // ★ 2026-12-09 ショップ（両替・今日のチケット・チケット交換）はホームから開く画面に
     missions() { import('./missions.js').then((m) => m.openMissions()); },
-    logbo() { import('./logbo.js').then((m) => m.openLogbo()); },
+    logbo() { Promise.all([import('./logbo.js'), loadCSS('portal/home.css')]).then(([m]) => m.openLogbo()); },
     news() { import('./news.js').then((N) => N.openNews()); },
     devnotes() { import('./devnotes.js').then((D) => D.openList()); },
     veteran() { import('./veteran.js').then((m) => m.openVeteran()); },
