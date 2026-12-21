@@ -43,7 +43,7 @@ export async function openLobbySet() {
       ${[0, 1].map((k) => `<div class="ls-h">${t('ls.sub', { n: k + 1 })}<small>${t('ls.subNote')}</small></div>
         <div class="ls-row x-scroll">${auto(k)}${own.map((c) => face(c, s[k] === c.id, `data-ls-sub="${k}" data-id="${c.id}"`, p?.id === c.id ? t('ls.main') : '')).join('')}</div>`).join('')}
       <div class="ls-h">${t('ls.live')}</div>
-      <div class="ls-lv"><p>${t('ls.liveNote', { names: [...chara.LIVE_BETA].filter((id) => chara.shown(id)).map((id) => chara.byId(id)?.name).filter(Boolean).join('・') })}</p>
+      <div class="ls-lv"><p>${t('ls.liveNote', { names: [...chara.LIVE_BETA].map(chara.byId).filter(chara.shown).map((c) => c.name).join('・') })}</p>
         <div class="ls-sw" role="group" aria-label="${t('ls.live')}">${[true, false].map((v) => `<button type="button" data-ls-live="${v ? 1 : 0}" class="${chara.liveBetaOn() === v ? 'on' : ''}" aria-pressed="${chara.liveBetaOn() === v}">${t(v ? 'ls.on' : 'ls.off')}</button>`).join('')}</div></div>
     </div>`;
   };
