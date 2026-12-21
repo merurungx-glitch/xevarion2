@@ -58,9 +58,9 @@ addWords({
   'gacha.ratesLead': '{n}人とも同じ確率です。10連の10回目はキャラの確率が上がります。',
   'gacha.ratesFest': '期間限定のガチャです（{t} まで）。',
   'gacha.itemXeva': '{n} XEVA',
-  'gacha.missRow': 'キャラ以外（{name}＋1 だけ）',
-  'gacha.missRowGem': 'キャラ・ジェム以外（{name}＋1 だけ）',
-  'gacha.gemRow': 'ジェム {n}個（＋{name}＋1）',
+  'gacha.gemRow': 'ジェム {n}個',
+  'gacha.itRow': '{name} ×{n}',
+  'gacha.itHead': 'アイテム',
   'gacha.tkNote': '・1回ひくごとに{name}が1枚たまり、{n}枚で、{who}のキャラ1人とショップで交換できます（{keep}）。',
   'gacha.tkWhoFest': '開催中の期間限定ガチャのピックアップ',
   'gacha.tkWhoAlways': 'GRAND DEBUT GACHA',
@@ -476,8 +476,9 @@ export async function mount(el, { params, go }) {
       const X = R.extra;   // ★ 2026-12-09 期間限定のガチャの恒常キャラ
       const rows = (X ? head(t('gacha.pickup')) : '') + G.chars.map((id) => who(id, R.each, R.eachTenth)).join('')
         + (X ? head(t('gacha.exRow', { p: pct(X.rate) })) + X.chars.map((id) => who(id, X.each, X.each)).join('') : '')
-        + R.gems.map((x) => `<tr><td><span class="who"><img src="assets/ui/gem-64.webp" alt="" style="border-radius:0">${t('gacha.gemRow', { n: x.n, name: K.name })}</span></td><td class="r">${pct(x.p)}</td><td class="r">${pct(x.p)}</td></tr>`).join('')   // ★ 2026-12-02
-        + `<tr${X ? ' class="ms"' : ''}><td>${t(R.gems.length ? 'gacha.missRowGem' : 'gacha.missRow', { name: K.name })}</td><td class="r">${pct(R.miss)}</td><td class="r">${pct(R.missTenth)}</td></tr>`;
+        + head(t('gacha.itHead'))
+        + R.gems.map((x) => `<tr><td><span class="who"><img src="assets/ui/gem-64.webp" alt="" style="border-radius:0">${t('gacha.gemRow', { n: x.n })}</span></td><td class="r">${pct(x.p)}</td><td class="r">${pct(x.p)}</td></tr>`).join('')   // ★ 2026-12-02
+        + R.items.map((x) => `<tr><td><span class="who"><img src="${wallet.ICON[x.k]}" alt="" style="border-radius:0">${t('gacha.itRow', { name: t('cur.' + x.k), n: x.n })}</span></td><td class="r">${pct(x.p)}</td><td class="r">${pct(x.q)}</td></tr>`).join('');   // ★ 2026-12-21
       openSheet({
         title: `${t('gacha.rates')}（${esc(G.name)}）`,
         body: `<p style="margin:0 0 8px;font-size:13px;color:var(--text-2)">${X ? t('gacha.ratesLeadX', { n: G.chars.length, m: X.chars.length, p: pct(X.rate) }) : t('gacha.ratesLead', { n: G.chars.length })}${G.kind === 'fest' ? t('gacha.ratesFest', { t: untilStr(gacha.lastMinute(G)) }) : ''}</p>

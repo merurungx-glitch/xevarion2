@@ -1,5 +1,5 @@
 // XEVARION II — ガチャのしくみ（GRAND DEBUT GACHA ＋ 期間限定のフェス）。経緯は docs/decisions.md
-// ・キャラ以外は、天井のチケット＋1 か、低い確率のジェム（gems の表）。凸：4人目で完凸（3凸）。完凸のあとに出たらジェム overGem
+// ・キャラ以外は、ジェム（gems）か育成のアイテム（ITEMS・★ 2026-12-21 ご指定）。天井のチケットは毎回＋1。凸：同じ子が出るたびに1つ・4人目で完凸（3凸）。完凸のあとに出たらジェム overGem
 // ・天井：1回ごとに1枚 → 100枚で、そのチケットがもらえるガチャのピックアップの子1人と交換（ショップ）。期間限定＝ゴールド・いつでも＝シルバー
 // ・払い方（★ 2026-12-21 ご指定）：期間限定＝限定ガチャチケット（wallet の ticket）・いつでも＝恒常ガチャチケット（ticketS）。足りないぶんはジェム
 // ・最初の10連：10回目が美月（FIRST_CHAR）・1〜9回目は FIRST_EXTRA で美月以外の恒常の子
@@ -32,7 +32,7 @@ export const GRAND_DEBUT = {
   overGem: 25,
   welcomeTickets: 10,
   chars: ['yuzuha', 'minase', 'miduki', 'sui', 'mana', 'sana', 'yuduki', 'rion'],   // ★ 2026-12-02 夜 莉音（全体 18% のまま＝1人 2.25%・ご回答）
-  gems: [{ n: 5, p: 0.01 }, { n: 3, p: 0.02 }, { n: 1, p: 0.05 }],   // ★ 2026-12-02 キャラ以外で低い確率のジェム（ひく回数ぜんぶに対する確率）
+  gems: [{ n: 5, p: 0.01 }, { n: 3, p: 0.02 }, { n: 1, p: 0.05 }],
   newChars: ['sana', 'yuduki', 'rion'],   // ★ 2026-12-02 夜 ご指定「莉音を前回の2人と共に NEW に」   // 新しく参戦した子（ガチャとホームのイベントの札に NEW）。前は翠・愛菜（11-25〜）
   newUntil: '2027-01-01',      // この日まで NEW を出す（日本の日付）
 };
@@ -84,6 +84,9 @@ export const PLUM_BLOSSOM = {
 /** ★ 2026-12-09 期間限定のガチャに入る恒常の子：確率の合計（これから足す期間限定のガチャにも自動で入る。ガチャごとに変えるなら、その表に extra: 0.04 のように書く・0 で入れない） */
 const EXTRA = 0.04;
 export const extraOf = (g) => (g && g.kind === 'fest' ? { rate: g.extra ?? EXTRA, chars: GRAND_DEBUT.chars } : { rate: 0, chars: [] });
+
+/** キャラ・ジェム以外で出るアイテム（どのガチャも同じ・p＝ひく回数ぜんぶに対する確率・最後の1つ＝残りぜんぶ） */
+export const ITEMS = [{ k: 'limsh', n: 1, p: 0.03 }, { k: 'skup', n: 1, p: 0.1 }, { k: 'lvup', n: 3, p: 0.25 }, { k: 'lvup', n: 1 }];
 
 /** ガチャの一覧（ガチャの画面の並び＝期間限定を先に） */
 export const GACHAS = [PLUM_BLOSSOM, HOLY_NIGHT, GRAND_DEBUT];
@@ -179,17 +182,15 @@ export function pull(n, g = GRAND_DEBUT) {
       if (tenth) { out.push({ type: 'char', id: FIRST_CHAR, g: g.id }); continue; }
       const pool = GRAND_DEBUT.chars.filter((id) => id !== FIRST_CHAR);
       if (u < FIRST_EXTRA && pool.length) { out.push({ type: 'char', id: oneOf(pool), g: g.id }); continue; }
-      const gem = gemOf(g, rnd() * Math.max(0, 1 - rate - X.rate));
-      out.push(gem ? { type: 'gem', n: gem, g: g.id } : { type: 'tk', g: g.id });
+      out.push(other(g, rnd() * Math.max(0, 1 - rate - X.rate)));
       continue;
     }
     if (hit) { out.push({ type: 'char', id: oneOf(g.chars), g: g.id }); continue; }
     // ピックアップ以外：同じ乱数のつづき（u − rate）で決める＝ふつうの回も10回目も、書いてある確率そのまま
-    //   ★ 2026-12-09 期間限定のガチャの恒常の子 → ★ 2026-12-02 ジェム 5・3・1 個 → チケットだけ
+    //   ★ 2026-12-09 期間限定のガチャの恒常の子 → ★ 2026-12-02 ジェム → アイテム
     const rest = Math.max(0, u - rate);
     if (rest < X.rate) { out.push({ type: 'char', id: oneOf(X.chars), g: g.id }); continue; }
-    const gem = gemOf(g, rest - X.rate);
-    out.push(gem ? { type: 'gem', n: gem, g: g.id } : { type: 'tk', g: g.id });
+    out.push(other(g, rest - X.rate));
   }
   store.add('orbit', ticketOf(g), n);   // 天井のチケット（ゴールドかシルバー）を1回ごとに1枚
   store.add('orbit', 'n', n);           // ひいた回数（実績）
@@ -207,17 +208,16 @@ const pullSubs = new Set();
 export function onPull(fn) { pullSubs.add(fn); return () => pullSubs.delete(fn); }
 function pulled(n) { for (const fn of pullSubs) { try { fn(n); } catch (e) { console.error(e); } } }
 
-/** キャラが出なかった回のジェム（v＝0 から 1−キャラの確率 までの数）→ 個数か 0 */
-function gemOf(g, v) {
+/** キャラが出なかった回の中身（v＝0 から 1−キャラの確率 までの数）：ジェムかアイテム */
+function other(g, v) {
   let acc = 0;
-  for (const x of g.gems || []) { acc += x.p; if (v < acc) return x.n; }
-  return 0;
+  for (const x of g.gems || []) { acc += x.p; if (v < acc) return { type: 'gem', n: x.n, g: g.id }; }
+  const x = ITEMS.find((y) => !y.p || v < (acc += y.p));
+  return { type: 'item', k: x.k, n: x.n, g: g.id };
 }
 
 function apply(r, g = GRAND_DEBUT) {
-  if (r.type === 'tk') return;                                    // キャラ以外：天井のチケット（上でまとめて足した）だけ
-  if (r.type === 'gem') { wallet.add('gem', r.n); return; }       // ★ 2026-12-02 キャラ以外で低い確率のジェム（チケットも +1）
-  if (r.type === 'xeva') { wallet.add('xeva', r.n); return; }     // （2026-11-24 より前の記録の形）
+  if (r.type !== 'char') { wallet.add(r.k || 'gem', r.n); return; }
   const before = copies(r.id);
   if (before >= MAX_COPIES) { r.over = g.overGem; wallet.add('gem', g.overGem); return; }
   store.add('copies', r.id, 1);
@@ -259,15 +259,14 @@ export function freshChars() {
 /** 提供割合（表と見出しは必ずここから作る） */
 export function rates(g = GRAND_DEBUT) {
   const gems = (g.gems || []).map((x) => ({ n: x.n, p: x.p }));   // ★ 2026-12-02 ジェム（ふつうも10回目も同じ確率）
-  const gemSum = gems.reduce((s, x) => s + x.p, 0);
-  const X = extraOf(g);
+  const X = extraOf(g), sum = (a) => a.reduce((s, x) => s + (x.p || 0), 0);
+  const left = 1 - X.rate - sum(gems) - sum(ITEMS);
   return {
     each: g.charRate / g.chars.length,
     eachTenth: g.tenthRate / g.chars.length,
     gems,
     extra: X.rate ? { rate: X.rate, each: X.rate / X.chars.length, chars: X.chars } : null,   // ★ 2026-12-09 期間限定のガチャの恒常の子（ふつうも10回目も同じ）
-    miss: 1 - g.charRate - X.rate - gemSum,          // キャラ以外（天井のチケット＋1 だけ）
-    missTenth: 1 - g.tenthRate - X.rate - gemSum,
+    items: ITEMS.map((x) => ({ k: x.k, n: x.n, p: x.p || left - g.charRate, q: x.p || left - g.tenthRate })),   // q＝10回目
   };
 }
 

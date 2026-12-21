@@ -252,6 +252,7 @@
   /* ★ 2026-12-02 キャラ以外で低い確率のジェム（1・3・5個） */
   .gx-c .fr img.gm { width: 56%; height: auto; filter: drop-shadow(0 0 10px rgba(120, 220, 255, .75)); }
   .gx-c .fr .gmn { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font: 900 15px/1 var(--font-disp); color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+  .gx-c .fr img.it { width: 70%; margin-bottom: 12%; filter: drop-shadow(0 0 9px rgba(255, 220, 140, .6)); }   /* ★ 2026-12-21 育成のアイテム */
   .gx-c .fr img.who { width: 100%; height: 100%; object-fit: cover; }
   .gx-c .fr .x-cur.xeva { width: 50%; height: auto; aspect-ratio: 1; }
   .gx-c.char { --c: var(--g3); }
@@ -307,6 +308,12 @@
   .gx-card.gem { gap: 2px; background: linear-gradient(160deg, rgba(90, 200, 255, .32), rgba(20, 40, 90, .55)); border-color: rgba(160, 230, 255, .5); }
   .gx-card.gem img { width: 56%; height: auto; filter: drop-shadow(0 0 8px rgba(120, 220, 255, .7)); }
   .gx-card.gem b { font-size: 10.5px; font-weight: 900; color: #c4f4ff; letter-spacing: .02em; }
+  .gx-card.it { --i: 214, 150, 40; gap: 1px; background: linear-gradient(160deg, rgba(var(--i), .42), rgba(20, 22, 60, .6)); border-color: rgba(var(--i), .65); }   /* ★ 2026-12-21 育成のアイテム */
+  .gx-card.it.skup { --i: 70, 140, 255; } .gx-card.it.limsh { --i: 236, 78, 96; box-shadow: 0 0 14px rgba(236, 78, 96, .45); }
+  .gx-card.it img { width: 62%; height: auto; }
+  .gx-card.it b { font-size: 8.5px; font-weight: 800; line-height: 1.25; text-align: center; color: #fff; white-space: nowrap; }
+  .gx-card.it i { font: 900 12px/1.1 var(--font-disp); color: #ffe9a8; }
+  .gx-grid.one .gx-card.it b { font-size: 14px; } .gx-grid.one .gx-card.it i { font-size: 20px; }
   .gx-card.tk { gap: 4px; background: linear-gradient(160deg, rgba(64, 90, 200, .28), rgba(20, 24, 70, .5)); border-color: rgba(159, 216, 255, .28); }
   .gx-card.tk.gold { background: linear-gradient(160deg, rgba(214, 150, 40, .36), rgba(60, 34, 6, .6)); border-color: rgba(255, 214, 120, .4); }
   .gx-card.tk img { width: 90%; height: auto; }
@@ -318,6 +325,8 @@
   .gx-sum img { width: 30px; height: 30px; }
   .gx-sum img.tk { width: 42px; height: 28px; }
   .gx-sum b { font-weight: 900; }
+  .gx-sum .its { display: flex; align-items: center; justify-content: center; gap: 3px; flex-basis: 100%; }
+  .gx-sum .its img { width: 26px; height: 26px; } .gx-sum .its b { margin-right: 8px; }
   .gx-sum small { font-size: 12px; font-weight: 700; color: var(--on-night-2); }
   .gx-foot { display: flex; gap: 10px; width: 100%; max-width: 420px; padding-top: 14px; }
   .gx-foot .x-btn { flex: 1; }
