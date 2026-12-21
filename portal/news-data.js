@@ -84,7 +84,7 @@ export const NEWS = [
   {
     id: 'n-yuduki-xmas', tab: 'news', at: jst('2026-12-17 01:55'), act: 'gacha', g: 'holy-night', until: jst('2027-01-01 00:00'),
     title: '新キャラ「結月:Christmas」が HOLY NIGHT FEST に登場！（12/31 まで延長）',
-    body: 'クリスマスの衣装の結月が、HOLY NIGHT FEST に加わりました。属性は VOID です。\nピックアップは 美月:Christmas・愛菜:Christmas・結月:Christmas の3人。1人あたりの確率は今までと同じ 3%（10回目は 10%）です。\n結月:Christmas・愛菜:Christmas・柚葉の絵は「試用版」です。仕上がった絵に入れかえる予定です。',
+    body: 'クリスマスの衣装の結月が、HOLY NIGHT FEST に加わりました。属性は VOID です。\nピックアップは 美月:Christmas・愛菜:Christmas・結月:Christmas の3人。1人あたりの確率は今までと同じ 3%（10回目は 10%）です。',
   },
   {
     id: 'n-lex-geo', tab: 'news', at: jst('2026-12-17 01:55'),
@@ -248,6 +248,11 @@ export const NEWS = [
   },
 
   // ── 更新内容（版ごと・新しい順） ──
+  {
+    id: 'u-2026-12-21-3', tab: 'update', at: jst('2026-12-21 17:02'),
+    title: 'VER 1.16.1：「試用版」の札を外しました',
+    body: '【キャラ】柚葉・愛菜:Christmas・結月:Christmas の絵に付いていた「試用版」の札を外しました。',
+  },
   {
     id: 'u-2026-12-21-2', tab: 'update', at: jst('2026-12-21 16:57'),
     title: 'VER 1.16.0：MagiBurst II のマルチプレイと新クエスト・キャラの育成・起動のロゴと音',

@@ -117,8 +117,8 @@ export function setIcon(id) {
 // ★ 2026-12-15 ご指定：LIVE β（新しい動き）は完凸の子だけ・ロビー設定で ON／OFF。LIVE β がある子には図鑑で札
 export const LIVE_BETA = new Set(['miduki', 'miduki-xmas']);
 // ★ 2026-12-17 ご指定「今回変更した3体のキャラの画像は未完成版であることを表記」：絵がまだ仕上がっていない子（図鑑・キャラの画面・ホーム・ロビー・ガチャに「未完成版」の札）。
-//   仕上がった絵に入れかえたら、ここから外す
-export const ART_WIP = new Set(['yuzuha', 'mana-xmas', 'yuduki-xmas']);
+//   ★ 2026-12-21 ご指定で、3人（柚葉・愛菜:Christmas・結月:Christmas）とも外した。また要るときは、ここに id を足す
+export const ART_WIP = new Set([]);
 export const WIP_LABEL = '試用版';   // ★ 12-17 ご指定「未完成版ではなく、試用版の表記に」
 export const liveBetaOn = () => store.get('liveB') !== false;
 export const setLiveBeta = (on) => store.set('liveB', !!on);
