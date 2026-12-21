@@ -213,7 +213,7 @@ async function claimWhere(pick) {
 // ── 称号 ──
 /** ★ 2026-12-19 MagiBurst II の EX・★ 12-21 天外 五ノ宮と天界の審判をはじめてクリアした人の称号（名前は apps/burst/js/stages.js の ttl と同じ） */
 const BURST_EX = [['ex-shion', '氷牢をとかした人', 'EX「月下の氷牢」'], ['ex-viola', '運命をはじいた人', 'EX「深夜のルーレット」'], ['ex-aira', '大楽団の指揮者', 'EX「狂騒の大楽団」'],
-  ['hourai-15', '天外にとどいた人', '蓬莱の九重「天外の御座」'], ['judge-1', '天秤を読む人', '天界の審判「天秤の間」']];
+  ['hourai-15', '天外にとどいた人', '蓬莱の九重「蓬莱神天」'], ['judge-1', '天秤を読む人', '天界の審判「天秤の間」']];
 function burstFirst() {
   let v = store.get('burst');
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } }

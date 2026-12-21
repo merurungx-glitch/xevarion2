@@ -129,6 +129,11 @@ main{max-width:860px;margin:0 auto;padding:4px 12px calc(28px + var(--safe-b))}
 .paymini i{display:block;font-style:normal;font-size:10px;color:#e3f4ea}
 .hero-btns{display:flex;gap:8px;margin-top:12px}
 .hero-btns .btn{flex:1}
+/* ★ 2026-12-22 レース名は1行に（10文字の「ホープフルステークス」が1文字だけ2行目に行っていた）・同じ週末の GⅠ を2つならべる（せまい画面は人気の3頭まで＝2つ目がすぐ見える） */
+.hero{container-type:inline-size}
+.hero-nm{font-size:max(19px,min(var(--mx,40px),calc(100cqw / (var(--n,8) * 1.07)),max(28px,8vw)))}
+@media (max-width:759px){.heroes .pk:nth-child(n+5){display:none}}
+@media (min-width:760px){.heroes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 12px}.heroes .hero{margin:0;display:flex;flex-direction:column}.heroes .hero-nm{--mx:32px}.heroes .hero-btns{margin-top:auto;padding-top:12px}}
 
 /* ── ミニ・季節の一覧 ── */
 .mini{cursor:pointer}

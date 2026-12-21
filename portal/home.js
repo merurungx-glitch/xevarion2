@@ -132,7 +132,7 @@ export async function mount(el, { go }) {
   };
   paintBg();
 
-  /** サブ2人：ロビー設定で選んだ子 → 空いている枠はおまかせ（開いているフェスの子・新しく参戦した子〔NEW のあいだ〕を先に、あとは日替わり） */
+  /** サブ2人：ロビー設定で選んだ子 → 空いている枠はおまかせ（開いているフェスの子・新しく参戦した子〔NEW のあいだ〕→ 日替わり。★ 12-22 お気に入りの子がいれば、いちばん先） */
   function subs(p) {
     const chosen = chara.subsChosen().map((id) => (id ? chara.byId(id) : null));
     const used = new Set([p?.id, ...chosen.map((c) => c?.id)].filter(Boolean));
@@ -140,7 +140,9 @@ export async function mount(el, { go }) {
     const fresh = freshChars().map(chara.byId).filter((c) => c && all.includes(c));   // ★ 2026-11-29 開いているフェスの子も先に
     const rot = all.filter((c) => !fresh.includes(c));
     const k = rot.length ? Math.floor((Date.now() + 9 * 3600e3) / 864e5) % rot.length : 0;
-    const auto = [...fresh, ...rot.slice(k), ...rot.slice(0, k)];
+    const turn = [...rot.slice(k), ...rot.slice(0, k)];
+    const fv = (c) => chara.isFav(c.id), line = [...fresh, ...turn];
+    const auto = [...line.filter(fv), ...line.filter((c) => !fv(c))];   // ★ 12-22 お気に入りの子を先に
     return chosen.map((c) => c || auto.shift() || null);
   }
   // ★ 2026-11-30 段階3：誕生日の子にケーキの印・季節の日と誕生日の小さな札・パートナーのなかよし度（ハート）

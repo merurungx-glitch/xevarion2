@@ -42,7 +42,10 @@ window.MB = window.MB || {};
   };
   MB.WAVE_HEAL = 0.06;   // ★ 2026-12-21 WAVE CLEAR の回復（HP の割合）
   MB.HEALER_UP = 0.04;   // ヒーラー1人につき
-  MB.waveHeal = (ids) => MB.WAVE_HEAL + MB.HEALER_UP * ids.filter((id) => MB.byId(id).role === 'heal').length;
+  // ★ 2026-12-22 ご提案「所持している完凸のキャラ数などで回復量を増やす」：持っている完凸の子1人につき（編成に入れなくてもよい）・上限つき
+  MB.MAX_UP = 0.005; MB.MAX_CAP = 0.06;
+  MB.healParts = (ids, mx) => [MB.WAVE_HEAL, MB.HEALER_UP * ids.filter((id) => MB.byId(id).role === 'heal').length, Math.min(MB.MAX_CAP, MB.MAX_UP * (mx || 0))];
+  MB.waveHeal = (ids, mx) => MB.healParts(ids, mx).reduce((a, b) => a + b, 0);
 
   // ── レベルと数値 ──
   MB.LV_MAX = 60;
@@ -54,10 +57,11 @@ window.MB = window.MB || {};
   MB.num = (n, lv, sk) => Math.max(10, Math.round((n / 4) * MB.grow(lv) * MB.skMul(sk) / 10) * 10);
 
   // ── ギミックとアンチアビリティ ──
+  MB.DW_P = 0.03;   // ダメージウォール1回で、推奨 Lv の満タン HP のどれだけへるか
   MB.GIM = {
     warp: { n: 'ワープ', anti: ['aw', 'superaw'], text: 'ふれると、べつのうずへ飛ばされる（ねらうと、出る先が光る）' },
     grav: { n: '重力バリア', anti: ['agrav', 'sgrav'], text: 'まわりの輪の中では、とてもおそくなる' },
-    dw: { n: 'ダメージウォール', anti: ['adw', 'superadw'], text: 'この壁に当たると、HP がへる' },
+    dw: { n: 'ダメージウォール', anti: ['adw', 'superadw'], text: 'この壁に当たるたびに、HP がへる（1回で、満タンのおよそ3%）' },
     mine: { n: '地雷', anti: ['ms', 'superms'], text: 'ふれると爆発して、HP がへる' },
     slow: { n: '減速壁', anti: ['aslow', 'superaslow'], text: 'この壁に当たると、半分の速さになる' },
     block: { n: 'ブロック', anti: ['ablock'], text: 'はね返る石の箱（必須ではない）' },
@@ -180,7 +184,7 @@ window.MB = window.MB || {};
       aim: '長く走って勢いをつけ、追いかける水の弾をまとめて当てる',
       link: { el: 1, n: 'Homing Splash', f: 'M12 2c3.6 4.7 5.6 7.7 5.6 10.8a5.6 5.6 0 0 1-11.2 0C6.4 9.7 8.4 6.7 12 2z', s: 'M2.8 15.5c.8 3 2.6 5 5.2 6M21.2 15.5c-.8 3-2.6 5-5.2 6', pw: [[0.24, 12]], t: '敵を追いかける水の弾を12こ、敵みんなに分けて放つ' },
       sub: { n: 'Clear Bell', el: 0, pw: [[0.3, 1, '敵みんなに']], t: 'すんだ鈴の音が、敵みんなにひびく' },
-      fb: { n: 'Bellflower Rush', turn: 9, pw: [[0.5, 24]], t: 'スピード 1.4倍。敵に当たるたびに、追いかける桔梗の弾を2つずつ放つ（24こまで）' } },
+      fb: { n: 'Bellflower March', turn: 9, mul: 1.2, t: '号令。味方3人も、同じ向きへいっせいに走りだす。4人とも攻撃 {m}倍。3人はギミックを受けない' } },
     { id: 'chihiro', name: '千尋', el: 'terra', type: 'bounce', role: 'heal', hp: 1190, atk: 360, spd: 104, limited: true, ab: ['sgrav', 'aw', 'houraikillerM', 'regenM'],
       aim: '毎回しっかり回復。蓬莱のボスに強い',
       link: { el: 1, n: 'Sunrise Rays', f: 'M5 17.5a7 7 0 0 1 14 0z', s: 'M1.5 21h21M12 7.5V2.5M5.6 10.4L2.4 7.6M18.4 10.4l3.2-2.8M8.4 8.2L6.6 4.2M15.6 8.2l1.8-4', pw: [[0.6, 5]], t: '上へ、おうぎ形に5本の光を放ち（敵をつらぬく）、HP を {n} 回復', num: 400 },

@@ -115,6 +115,10 @@ export function mergeBurst(W, Lo) {
   W.stars = pick('stars', (a, b) => a > b);
   W.best = pick('best', (a, b) => a < b);
   for (const f of ['first', 'tips']) W[f] = { ...(isObj(Lo[f]) ? Lo[f] : {}), ...(isObj(W[f]) ? W[f] : {}) };
+  // ★ 2026-12-22 編成の組は新しいほう（なければ古いほう）・月のごほうびの印は両方・その月の「いちばん難しい」は、先に決めたほう
+  if (!W.teams && Lo.teams) { W.teams = Lo.teams; W.tm = Lo.tm; }
+  if (isObj(W.mc) || isObj(Lo.mc)) { const a = isObj(Lo.mc) ? Lo.mc : {}, b = isObj(W.mc) ? W.mc : {}; W.mc = {}; for (const m of new Set([...Object.keys(a), ...Object.keys(b)])) W.mc[m] = { ...a[m], ...b[m] }; }
+  if (isObj(Lo.mt)) W.mt = { ...(isObj(W.mt) ? W.mt : {}), ...Lo.mt };
   if (isObj(Lo.skip) && (!isObj(W.skip) || Lo.skip.d > W.skip.d || (Lo.skip.d === W.skip.d && Lo.skip.n > W.skip.n))) W.skip = Lo.skip;
   return W;
 }

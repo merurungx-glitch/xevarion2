@@ -10,6 +10,7 @@
 //   X2.go(route)          II の画面へ切りかえる（'home'・'apps'・'app/lex' など。★ 2026-11-28 公式サイトの中のリンク用）
 //   X2.onLeave(fn)        アプリを閉じる直前に呼ぶ（途中の保存など）
 //   X2.me()               この端末の本人 { uid, id, name, face, faceSrc }
+//   X2.isFav(id)          お気に入りの子か
 //   X2.faces()            メンバーのアイコンに選べるキャラ [{ id, name, src }]
 //   X2.faceSrc(id)        キャラの顔の絵の URL
 //   X2.isMax(id)          この端末の本人がそのキャラを完凸しているか（完凸の光）
@@ -159,6 +160,7 @@ export function makeBridge(app, { exit, ready, go, done, busy }) {
     },
     faces: () => chara.list().map((c) => ({ id: c.id, name: c.name, kana: c.kana, key: c.en + (c.alias || ''), src: faceSrc(c.id) })),
     faceSrc,
+    isFav: (id) => chara.isFav(id),   // ★ 2026-12-22 お気に入り
     isMax: (id) => !!(chara.byId(id) && chara.isMax(id)),
     owned: (id) => !!(chara.byId(id) && chara.owned(id)),
     shown: (id) => chara.shown(chara.byId(id)),   // ★ 2026-12-21 もう登場した子か（登場の前は、持っている人だけ true）

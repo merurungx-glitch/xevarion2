@@ -11,6 +11,7 @@ store.define('copies', { kind: 'counter' }); // 出た回数（1人目＝0凸 �
 store.define('partner', { kind: 'lww', def: null }); // メイン（ホームのいちばん大きな板で動く子・MY PARTNER）
 store.define('subs', { kind: 'lww', def: null });    // サブ2人 [id|null, id|null]（null＝おまかせ）★ 2026-11-25 ロビー設定
 store.define('icon', { kind: 'lww', def: null });    // プロフィールのアイコンの子（null＝メイン）★ 2026-11-25 図鑑の「アイコンにする」
+store.define('fav', { kind: 'lww', def: null });     // ★ 2026-12-22 お気に入りの子 [id…]（登録した順）
 store.define('liveB', { kind: 'lww', def: null });   // ★ 2026-12-15 LIVE β（新しい動き）を使う：null／true＝使う・false＝使わない（ロビー設定）
 
 export const ELEMENTS = {
@@ -114,8 +115,18 @@ export function setIcon(id) {
   if (owned(id)) store.set('icon', id);
 }
 
+/** お気に入り（何人でも） */
+export const favs = () => (store.get('fav') || []).filter(byId);
+export const isFav = (id) => favs().includes(id);
+/** つける・はずす → つけたら true */
+export function toggleFav(id) {
+  const l = favs(), on = !l.includes(id);
+  store.set('fav', on ? [...l, id] : l.filter((x) => x !== id));
+  return on;
+}
+
 // ★ 2026-12-15 ご指定：LIVE β（新しい動き）は完凸の子だけ・ロビー設定で ON／OFF。LIVE β がある子には図鑑で札
-export const LIVE_BETA = new Set(['miduki', 'miduki-xmas']);
+export const LIVE_BETA = new Set(['miduki', 'miduki-xmas', 'yuduki', 'yuduki-xmas', 'mana-xmas', 'takina', 'chihiro']);   // ★ 2026-12-22 5人を追加
 // ★ 2026-12-17 ご指定「今回変更した3体のキャラの画像は未完成版であることを表記」：絵がまだ仕上がっていない子（図鑑・キャラの画面・ホーム・ロビー・ガチャに「未完成版」の札）。
 //   ★ 2026-12-21 ご指定で、3人（柚葉・愛菜:Christmas・結月:Christmas）とも外した。また要るときは、ここに id を足す
 export const ART_WIP = new Set([]);
@@ -126,6 +137,6 @@ export const setLiveBeta = (on) => store.set('liveB', !!on);
 export const liveBetaOk = (id) => LIVE_BETA.has(id) && isMax(id) && liveBetaOn();
 
 export const onChange = (fn) => {
-  const offs = ['copies', 'partner', 'subs', 'icon', 'liveB'].map((k) => store.on(k, fn));
+  const offs = ['copies', 'partner', 'subs', 'icon', 'liveB', 'fav'].map((k) => store.on(k, fn));
   return () => offs.forEach((f) => f());
 };

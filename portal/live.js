@@ -43,6 +43,8 @@ function bustW(x, y, b) {
 const loadImg = (src) => new Promise((ok, ng) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = ng; i.src = src; });
 // ★ 2026-12-14 新しいエンジンで動かす子（★ 2026-12-15 美月（クリスマス）も）。使うかどうか（完凸・ロビー設定）は呼ぶ側が opts.rich で決める（chara.liveBetaOk）
 const RICH = { miduki: () => import('./live-miduki.js'), 'miduki-xmas': () => import('./live-miduki-xmas.js') };
+// ★ 2026-12-22 5人の LIVE β（部品は2人ずつ1つ＝live-five.js が、その子のぶんだけ読む）
+for (const id of ['takina', 'chihiro', 'mana-xmas', 'yuduki-xmas', 'yuduki']) RICH[id] = () => import('./live-five.js').then((m) => m.load(id));
 const IDLE_MS = 3 * 60000;   // さわらないで動かしつづける長さ（★ 2026-11-30 1分 → 3分）
 const reduced = () => { try { return power.shortFx() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 

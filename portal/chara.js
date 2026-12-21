@@ -42,6 +42,7 @@ addWords({
   'chara.f.own': '持っている',
   'chara.f.not': 'まだ',
   'chara.f.max': '完凸',
+  'chara.f.fav': 'お気に入り', 'chara.s.fav': 'お気に入りが先', 'chara.favOn': '{name} をお気に入りに登録しました', 'chara.favOff': '{name} をお気に入りから外しました', 'chara.favNone': 'お気に入りの子は、まだいません。キャラの画面で、名前の右のハートを押すと登録できます',   // ★ 12-22
   'chara.s.no': '番号順',
   'chara.s.name': '名前順',
   'chara.s.awk': '凸の多い順',
@@ -71,7 +72,7 @@ addWords({
   'lv.next': 'つぎの Lv まで {n}', 'lv.max': 'レベル最大です', 'lv.bottle': 'レベルアップクリスタル', 'lv.have': '持っている数 {n}個・1個で経験値 {e}',
   'lv.use': '使う数', 'lv.go': '{n}個使ってレベルを上げる', 'lv.go1': '{n}個使う', 'lv.go0': 'レベルアップクリスタルがありません', 'lv.gain': '経験値 +{n}', 'lv.done': 'Lv.{a} → Lv.{b} に上がりました！', 'lv.exp': '経験値 +{n}',
   'lv.how': '育成アイテムの手に入れ方', 'lv.h.event': 'イベント・MagiBurst II', 'lv.h.eventN': 'ルーレットやクエストのはじめての宝', 'lv.h.play': 'アプリで遊ぶ（MagiLex は10問ごと）', 'lv.h.ms': 'ミッション', 'lv.h.log': 'ログインボーナス', 'lv.h.shop': 'ショップ',
-  'lv.h.playN': 'クリスタル 今日 {n} / {m}個・{k}回目に書1冊', 'lv.h.msN': '今日の3つ：クリスタル{a}・書{c}<br>今週の3つ：クリスタル{b}・書{d}・かけら{e}', 'lv.h.logN': 'クリスタルは毎日・書は3日目と6日目・かけらは7日目', 'lv.h.shopN': '育成素材セット・限界突破セット',
+  'lv.h.playN': 'クリスタル 今日 {n} / {m}個・{k}回ごとに書1冊', 'lv.h.msN': '今日の3つ：クリスタル{a}・書{c}<br>今週の3つ：クリスタル{b}・書{d}・かけら{e}', 'lv.h.logN': 'クリスタルは毎日・書は3日目と6日目・かけらは7日目', 'lv.h.shopN': '育成素材セット・限界突破セット',
   'lv.note': 'このレベルは、MagiBurst II・MagiCadenza などのアプリで共通です。クリスタルのほか、バトルに出た子と、アプリで遊んだときのメインの子にも経験値が入ります。',
   // ★ 2026-12-16 詳細のメニューと数字の板
   'cd.t.info': '詳細', 'cd.t.kit': '性能', 'cd.t.bond': 'なかよし', 'cd.t.talk': '会話', 'cd.t.lobby': 'ロビー',
@@ -115,7 +116,7 @@ function cardHTML(c, icon) {
   const tags = `${sl ? `<em>${slotTag(sl)}</em>` : own && icon === c.id ? `<em class="ic">${t('chara.iconOn')}</em>` : ''}${chara.LIVE_BETA.has(c.id) ? '<em class="lvb">LIVE β</em>' : chara.ART_WIP.has(c.id) ? `<em class="wip">${chara.WIP_LABEL}</em>` : ''}`;
   return `<button type="button" class="cc ${c.el}${own ? '' : ' no'}" data-act="open" data-id="${c.id}" aria-label="${esc(c.name)}（${stateOf(c.id)}）">
       <span class="cc-fr${chara.isMax(c.id) ? ' p-mx x-fx' : ''}"><img class="x-sk" src="${chara.art(c.id, 'banner-470')}" alt="" decoding="async" loading="lazy"><span class="cc-sh"></span>
-        ${elImg(c.el, 'cc-el')}${tags ? `<span class="cc-tags">${tags}</span>` : ''}
+        ${elImg(c.el, 'cc-el')}${chara.isFav(c.id) ? `<i class="cc-fv" role="img" aria-label="${t('chara.f.fav')}">${ico('heart')}</i>` : ''}${tags ? `<span class="cc-tags">${tags}</span>` : ''}
         ${own ? '' : `<span class="cc-lock">${ico('lock')}</span>`}${bond.isBirthday(c.id) ? '<i class="ch-cake" role="img" aria-label="誕生日">🎂</i>' : ''}
         ${own ? `<span class="cc-ft">${dia(chara.awk(c.id))}<b class="cc-lv"><small>Lv</small>${level.level(c.id)}</b></span>` : ''}</span>
       <span class="cc-nm"><small>${t('chara.no', { n: c.no })}</small><b>${esc(c.base ? chara.byId(c.base).name : c.name)}</b>${c.ver ? `<em>${esc(c.ver)}</em>` : ''}</span>
@@ -124,7 +125,7 @@ function cardHTML(c, icon) {
 
 function list(el, go) {
   const v0 = store.get('charaView') || {};
-  const V = { f: ['all', 'own', 'not', 'max'].includes(v0.f) ? v0.f : 'all', el: EL_KEYS.includes(v0.el) ? v0.el : '', s: ['no', 'name', 'awk', 'lv'].includes(v0.s) ? v0.s : 'no', q: '' };
+  const V = { f: ['all', 'own', 'not', 'max', 'fav'].includes(v0.f) ? v0.f : 'all', el: EL_KEYS.includes(v0.el) ? v0.el : '', s: ['no', 'name', 'awk', 'lv', 'fav'].includes(v0.s) ? v0.s : 'no', q: '' };
   const save = () => store.set('charaView', { f: V.f, el: V.el, s: V.s });
   el.innerHTML = `${decoHTML()}${headHTML('chara')}<div class="p-body x-scroll"><div class="ch-wrap"><div class="ch-main">
       <div class="ch-tools">
@@ -146,11 +147,13 @@ function list(el, go) {
       if (V.f === 'own' && !own) return false;
       if (V.f === 'not' && own) return false;
       if (V.f === 'max' && !chara.isMax(c.id)) return false;
+      if (V.f === 'fav' && !chara.isFav(c.id)) return false;
       if (V.el && c.el !== V.el) return false;
       return !q || [c.name, c.kana, c.en, c.ver, c.alias, 'no' + c.no, String(c.no)].some((x) => x && fold(x).includes(q));
     });
     if (V.s === 'name') xs = xs.slice().sort((a, b) => a.kana.localeCompare(b.kana, 'ja') || a.no - b.no);
     else if (V.s === 'lv') xs = xs.slice().sort((a, b) => Number(chara.owned(b.id)) - Number(chara.owned(a.id)) || level.level(b.id) - level.level(a.id) || a.no - b.no);
+    else if (V.s === 'fav') xs = xs.slice().sort((a, b) => Number(chara.isFav(b.id)) - Number(chara.isFav(a.id)) || a.no - b.no);
     else if (V.s === 'awk') xs = xs.slice().sort((a, b) => chara.copies(b.id) - chara.copies(a.id) || a.no - b.no);
     return xs;
   };
@@ -171,11 +174,11 @@ function list(el, go) {
     const opt = (k, v, on, label, cls = '') => `<button type="button" class="chf-o${on ? ' on' : ''} ${cls}" data-${k}="${v}" aria-pressed="${on}">${label}</button>`;
     const body = () => `<div class="chf">
       <div class="chf-h">${t('chara.fOwn')}</div>
-      <div class="chf-g g4">${['all', 'own', 'not', 'max'].map((k) => opt('f', k, V.f === k, t('chara.f.' + k))).join('')}</div>
+      <div class="chf-g g3">${['all', 'fav', 'own', 'not', 'max'].map((k) => opt('f', k, V.f === k, t('chara.f.' + k))).join('')}</div>
       <div class="chf-h">${t('chara.fEl')}</div>
       <div class="chf-g g3">${opt('el', '', !V.el, t('chara.f.all'))}${EL_KEYS.map((k) => opt('el', k, V.el === k, `${elImg(k)}<span><b>${chara.ELEMENTS[k].ja}</b><small>${chara.ELEMENTS[k].en}</small></span>`, 'el ' + k)).join('')}</div>
       <div class="chf-h">${t('chara.s.label')}</div>
-      <div class="chf-g g4 s">${['no', 'name', 'awk', 'lv'].map((k) => opt('s', k, V.s === k, t('chara.s.' + k))).join('')}</div>
+      <div class="chf-g g4 s">${['no', 'fav', 'name', 'awk', 'lv'].map((k) => opt('s', k, V.s === k, t('chara.s.' + k))).join('')}</div>
     </div>`;
     const s = openSheet({ title: t('chara.filter'), body: body(), actions: [{ label: t('chara.fReset'), value: 'reset' }, { label: t('chara.fShow', { n: pick().length }), kind: 'primary', value: true }],
       onAction: (a, api) => {
@@ -208,7 +211,7 @@ function list(el, go) {
     const cnt = barEl.querySelector('.ch-cnt');
     if (cnt) cnt.textContent = t('chara.count', { n: xs.length, all: chara.list().length });
     box.innerHTML = xs.length ? xs.map((c) => cardHTML(c, icon)).join('')
-      : `<div class="ch-none">${emptyHTML('none', t('chara.none'))}</div>`;   // ★ 2026-12-01 段階5：メインの子のひとこと
+      : `<div class="ch-none">${emptyHTML('none', t(V.f === 'fav' && !chara.favs().length ? 'chara.favNone' : 'chara.none'))}</div>`;   // ★ 2026-12-01 段階5：メインの子のひとこと
   };
   paintTools();
   paint();
@@ -311,7 +314,7 @@ function detail(el, id, go) {
       </div>
       ${grow.html(id)}
       <div class="cd-sec cdl-how"><div class="ch-h">${t('lv.how')}</div>
-        ${how('lvApps', 'apps', t('lv.h.play'), t('lv.h.playN', { n: d.b, m: level.DAY_BOTTLE, k: level.DAY_BOOK }))}
+        ${how('lvApps', 'apps', t('lv.h.play'), t('lv.h.playN', { n: d.b * level.PLAY_BOTTLE, m: level.DAY_BOTTLE * level.PLAY_BOTTLE, k: level.DAY_BOOK }))}
         ${how('lvMs', 'mission', t('lv.h.ms'), t('lv.h.msN', { a: daily.DAILY_ALL.lvup, b: daily.WEEKLY_ALL.lvup, c: daily.DAILY_ALL.skup, d: daily.WEEKLY_ALL.skup, e: daily.WEEKLY_ALL.limsh }))}
         ${how('lvLog', 'gift', t('lv.h.log'), t('lv.h.logN'))}
         ${how('lvShop', 'shop', t('lv.h.shop'), t('lv.h.shopN'))}
@@ -333,7 +336,8 @@ function detail(el, id, go) {
     const festChip = g && g.kind === 'fest' ? `<span class="x-chip ch-fest">${esc(g.name)}</span>` : '';
     nameEl.innerHTML = `<div class="cd-no">${t('chara.no', { n: c.no })}<i></i>${c.en}<i></i>${esc(c.kana)}</div>
       <div class="cd-nm${own ? '' : ' off'}">${dia(n)}<div class="cd-nmr"><h2>${esc(c.base ? chara.byId(c.base).name : c.name)}${c.ver ? `<em>${esc(c.ver)}</em>` : ''}</h2>
-        <div class="cd-elrow">${elImg(c.el)}<b>${chara.ELEMENTS[c.el].en}</b><small>${chara.ELEMENTS[c.el].ja}</small><span class="cd-st">${own ? (chara.isMax(id) ? t('chara.max') : t('chara.awk', { n })) : t('chara.notOwned')}</span></div></div></div>
+        <div class="cd-elrow">${elImg(c.el)}<b>${chara.ELEMENTS[c.el].en}</b><small>${chara.ELEMENTS[c.el].ja}</small><span class="cd-st">${own ? (chara.isMax(id) ? t('chara.max') : t('chara.awk', { n })) : t('chara.notOwned')}</span></div></div>
+        <button type="button" class="cd-fv${chara.isFav(id) ? ' on' : ''}" data-act="fav" aria-pressed="${chara.isFav(id)}" aria-label="${t('chara.f.fav')}">${ico('heart')}</button></div>
       ${festChip || chara.LIVE_BETA.has(id) || chara.ART_WIP.has(id) ? `<div class="cd-chips">${festChip}${chara.LIVE_BETA.has(id) ? '<span class="pl-lvb">LIVE β</span>' : ''}${chara.ART_WIP.has(id) ? `<span class="pl-wip">${chara.WIP_LABEL}の絵</span>` : ''}</div>` : ''}`;
     // 右下：キャラのレベル（＋でレベルのメニューへ）★ 2026-12-18 ご指定：なかよし度の Lv から、アプリで共通のレベルに
     const P = bond.progress(id), LV = level.get(id);
@@ -427,6 +431,7 @@ function detail(el, id, go) {
       letter: () => bondUI.openLetter(id),
       gacha: () => { const g = gacha.gachaOf(id); go(g ? 'gacha/' + g.id : 'gacha'); },
       lobby: () => go('lobby/' + id),
+      fav() { const on = chara.toggleFav(id); toast(t(on ? 'chara.favOn' : 'chara.favOff', { name: c.name })); const b = nameEl.querySelector('.cd-fv'); if (on) b?.animate?.([{ transform: 'scale(.6)' }, { transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); },
       icon() { chara.setIcon(id); toast(t('chara.iconSet', { name: c.name })); },
       slot(b) {
         const k = b.dataset.k;

@@ -19,6 +19,7 @@
   .fx-intro .cos { position: absolute; left: 50%; top: 48%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: clamp(24px, 4.6vh, 42px); opacity: 0; }
   /* ★ 2026-12-21 ご指定：4社の大きさをそろえる（同じ箱 238×64 におさめる） */
   .fx-intro .co { display: block; width: min(62vw, 238px); height: min(16.7vw, 64px); object-fit: contain; }
+  .fx-intro .co.ngx { height: min(20.9vw, 80px); }   /* ★ 2026-12-22 ご指定：NGX は縦に長い絵で横がせまかった → 見た目の横幅を STUDIO DOGA とそろえる（約 213px） */
   @media (min-aspect-ratio: 1/1) { .fx-intro .cos { display: grid; grid-template-columns: auto auto; justify-items: center; gap: clamp(28px, 9vh, 80px) clamp(48px, 9vw, 130px); } .fx-intro .co { scale: 1.12; } }
   /* ★ 2026-12-10 2社のロゴのあとのタイトル動画（portal/intro.js）。★ 2026-12-21 どの画面でも動画を切らない（新しい動画はロゴの字が左右いっぱい）：
      9:16 より縦長＝横いっぱい・上下に地／横長＝高さいっぱい・左右に地。地は動画のはしの色をのばしたもの（9×16 のキャンバスを広げてぼかす）・動画のはしはぼかして地になじませる */

@@ -6,7 +6,7 @@
   const UI = MB.UI, { esc, fmt, elIc, GI } = UI.parts, F = MB.Find = {}, $ = (id) => document.getElementById(id);
   const ELS = Object.keys(MB.EL), ROLES = Object.keys(MB.ROLE), KEYS = ['el', 'gim', 'role', 'type', 'have'];
   const SORT = { fit: 'おすすめ', power: '総合力', lv: 'Lv', atk: '攻撃', hp: 'HP', spd: 'スピード', awk: '凸', el: '属性', role: 'ROLE', name: '名前' };
-  const HAVE = { own: '仲間の子', no: 'まだいない子', max: '完凸の子' };
+  const HAVE = { own: '仲間の子', no: 'まだいない子', max: '完凸の子', fav: 'お気に入り' };
   const blank = (sort) => ({ q: '', el: [], gim: [], role: [], type: [], have: [], sort, rev: false });
   const base = (k) => (k === 'chars' ? 'power' : 'fit');   // はじめの並び
   const V = { chars: blank('power'), pick: blank('fit') };
@@ -24,7 +24,7 @@
 
   const st = (id) => MB.statsOf(id);
   const NUM = { power: (id) => MB.powerOf(st(id)), lv: (id) => MB.lv(id), atk: (id) => st(id).atk, hp: (id) => st(id).hp, spd: (id) => st(id).spd, awk: (id) => MB.awk(id) };
-  const isIn = { el: (c, v) => c.el === v, gim: (c, v) => MB.hasAnti(c.id, v), role: (c, v) => c.role === v, type: (c, v) => c.type === v, have: (c, v) => (v === 'own' ? MB.owned(c.id) : v === 'no' ? !MB.owned(c.id) : X2.isMax(c.id)) };
+  const isIn = { el: (c, v) => c.el === v, gim: (c, v) => MB.hasAnti(c.id, v), role: (c, v) => c.role === v, type: (c, v) => c.type === v, have: (c, v) => (v === 'own' ? MB.owned(c.id) : v === 'no' ? !MB.owned(c.id) : v === 'fav' ? !!(X2.isFav && X2.isFav(c.id)) : X2.isMax(c.id)) };
   const ok = (c, v) => (!v.q || names(c).some((n) => n.includes(fold(v.q)))) && KEYS.every((g) => !v[g].length || v[g].some((x) => isIn[g](c, x)));
   /** 条件に合う子を、えらんだ順に。list は、はじめから「おすすめの順」（編成）で渡す */
   function view(k, list, v = V[k]) {
@@ -66,7 +66,7 @@
       ${row('アンチアビリティ', Object.keys(GI).filter((g) => MB.CHARS.some((c) => MB.hasAnti(c.id, g))).map((g) => chip('gim', g, `<span class="an an-${g}">${GI[g]}</span>${MB.GIM[g].n}`)).join(''))}
       ${row('ROLE', ROLES.map((r) => chip('role', r, `<u style="background:${MB.ROLE[r].col}"></u>${MB.ROLE[r].en}`)).join(''))}
       ${row('打ち方', Object.keys(MB.TYPE).map((t) => chip('type', t, MB.TYPE[t].en)).join(''))}
-      ${row('仲間', Object.keys(HAVE).filter((h) => at === 'chars' || h === 'max').map((h) => chip('have', h, HAVE[h])).join(''))}
+      ${row('仲間', Object.keys(HAVE).filter((h) => at === 'chars' || h === 'max' || h === 'fav').map((h) => chip('have', h, HAVE[h])).join(''))}
       <div class="sh-b fd-f"><button class="bt2" data-a="fdReset">もとにもどす</button><button class="bt1" data-a="fdOk">決定<small id="fdN"></small></button></div>`);
     $('fdQ').addEventListener('input', (e) => { D.q = e.target.value.trim(); cnt(); });
     $('fdQ').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) UI.act.fdOk(); });

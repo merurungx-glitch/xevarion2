@@ -195,6 +195,15 @@
     for (let i = list.length - 1; i >= 0; i--) if (list[i].st === "result") return list[i];
     return list[list.length - 1] || null;
   };
+  /* ★ 2026-12-22 ご指定「ホープフルS と有馬記念の両方を大きく」：同じ週末（前後1日）に GⅠ が続くときは、ぜんぶ大きく出す。
+     いちばん大事なレースが先・まだのものは発走の順・確定したものはうしろ */
+  N.focusRaces = function (races, now) {
+    const f = N.focusRace(races, now);
+    if (!f) return [];
+    const near = (races || []).filter((r) => r !== f && Math.abs(N.dayAt(r.date) - N.dayAt(f.date)) <= 864e5);
+    const done = (r) => (r.st === "result" ? 1 : 0);
+    return [f].concat(near.sort((a, b) => done(a) - done(b) || N.postAt(a) - N.postAt(b)));
+  };
 
   /* ══════════ 出馬表・結果の読みかえ ══════════ */
   /* ══ ★★ 2026-10-24 枠順の発表前の発売 ══

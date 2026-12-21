@@ -26,21 +26,22 @@ store.define('shopd', { kind: 'flags' });
 // ── 表（第5回の相談の数字） ──
 /** ログインボーナス：1〜7日目 */
 /*  ★ 2026-12-18 レベルアップ（lvup）を毎日に足した → 2026-12-21 ご指定で数をふやした・7日目はチケットを2種類とも。同じ日に、スキルアップの書（skup）と限界突破のかけら（limsh）も */
-export const LOGBO = [{ xeva: 300, lvup: 4 }, { xeva: 300, lvup: 4 }, { gem: 2, lvup: 4, skup: 1 }, { xeva: 500, lvup: 4 }, { xeva: 500, lvup: 4 }, { gem: 3, lvup: 4, skup: 1 }, { ticket: 1, ticketS: 1, lvup: 10, limsh: 1 }];
+//  ★ 2026-12-22 ご提案「入手方法の拡充と数量の増量を」→ 毎日 4→6・3日目と6日目の書 1→2・7日目 10→15
+export const LOGBO = [{ xeva: 300, lvup: 6 }, { xeva: 300, lvup: 6 }, { gem: 2, lvup: 6, skup: 2 }, { xeva: 500, lvup: 6 }, { xeva: 500, lvup: 6 }, { gem: 3, lvup: 6, skup: 2 }, { ticket: 1, ticketS: 1, lvup: 15, limsh: 1 }];
 /** 今日のミッション（各 100 XEVA・3つとも達成で 💎1） */
 export const DAILY = [
   { id: 'app', name: 'アプリで1回あそぶ', need: 1, items: { xeva: 100 } },
   { id: 'lex', name: 'MagiLex で10問とく', need: 10, items: { xeva: 100 } },
   { id: 'talk', name: 'パートナーと話す', need: 1, items: { xeva: 100 } },
 ];
-export const DAILY_ALL = { gem: 1, lvup: 5, skup: 1 };
+export const DAILY_ALL = { gem: 1, lvup: 8, skup: 1 };
 /** 今週のミッション（月曜〜日曜・3つとも達成で チケット2種類） */
 export const WEEKLY = [
   { id: 'login', name: '5日ログインする', need: 5 },
   { id: 'party', name: 'パーティーゲームで3回あそぶ', need: 3 },
   { id: 'gacha', name: 'ガチャを10回ひく', need: 10 },
 ];
-export const WEEKLY_ALL = { ticket: 1, ticketS: 1, lvup: 15, skup: 2, limsh: 1 };
+export const WEEKLY_ALL = { ticket: 1, ticketS: 1, lvup: 25, skup: 3, limsh: 1 };
 /** ショップの今日のチケット（限定と恒常・どちらも1日1枚まで・0:00 に入れかわる） */
 export const DAILY_TICKET_PRICE = 800;
 
@@ -158,14 +159,22 @@ export async function buyDailyTicket(k) {
   return 'ok';
 }
 
-// ★ 2026-12-19 育成素材セット（ご提案）：id・中身・XEVA・1日（wk＝1週間）のセット数。印は shopd の '<id>:<日付か週>:<何セット目>'
+// ★ 2026-12-19 育成素材セット（ご提案）：id・中身・XEVA・買えるセット数。印は shopd の '<id>:<日付か週か月>:<何セット目>'
 // ★ 2026-12-21 ご指定「育成パックでも入手できるように」：数をふやして、スキルアップの書・限界突破のかけらも
+// ★ 2026-12-22 ご指定「さらに種類を拡充・少し値下げ・高いパックほど何％お得」：3つ → 6つ。ls・ll・lw は前からの印を引きつぐ
+//   前の値段：8個 1,200／40個＋書2 6,000／書4＋かけら1 12,000。per＝d（1日）・w（1週間）・m（1か月）。★ 同じ日にご指定「値段を半額以下に」→ さらに半分より下へ
 export const LV_SETS = [
-  { id: 'ls', items: { lvup: 8 }, price: 1200, max: 3 },
-  { id: 'll', items: { lvup: 40, skup: 2 }, price: 6000, max: 1 },
-  { id: 'lw', items: { skup: 4, limsh: 1 }, price: 12000, max: 1, wk: true },
+  { id: 'ls', items: { lvup: 8 }, price: 500, max: 3, per: 'd' },
+  { id: 'lb', items: { lvup: 30 }, price: 1700, max: 1, per: 'd' },
+  { id: 'll', items: { lvup: 40, skup: 3 }, price: 3000, max: 1, per: 'd' },
+  { id: 'lw', items: { skup: 4, limsh: 1 }, price: 4200, max: 1, per: 'w' },
+  { id: 'lg', items: { lvup: 100, skup: 6, limsh: 2 }, price: 12000, max: 1, per: 'w' },
+  { id: 'lx', items: { lvup: 200, skup: 15, limup: 1 }, price: 25000, max: 1, per: 'm' },
 ];
-const setKey = (s) => (s.wk ? weekKey() : dayKey());
+/** 1つずつの目安の値段（「◯％お得」は、これで計算した合計とくらべる） */
+export const UNIT = { lvup: 65, skup: 400, limsh: 4000, limup: 20000 };
+export const offOf = (s) => Math.floor((1 - s.price / Object.entries(s.items).reduce((a, [k, n]) => a + UNIT[k] * n, 0)) * 100 + 1e-6);
+const setKey = (s) => (s.per === 'w' ? weekKey() : s.per === 'm' ? dayKey().slice(0, 7) : dayKey());
 export function lvSet(i) {
   const f = flags('shopd'), s = LV_SETS[i], d = setKey(s);
   let got = 0;

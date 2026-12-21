@@ -40,7 +40,7 @@ export async function mount(el, { params, go }) {
   }
   el.style.setProperty('--lb-c', `var(--${c.el})`);
   const rich = chara.liveBetaOk(id);   // ★ 2026-12-15 LIVE β は完凸の子だけ・ロビー設定で ON／OFF
-  const night = id === 'miduki-xmas';
+  const night = id.endsWith('-xmas');   // ★ 2026-12-22 クリスマスの3人とも夜のテラス
   el.classList.toggle('lb-night', night);
   el.innerHTML = `
     <div class="lb-stage"${night ? '' : ` style="background-image:url(${BG})"`}><img class="still" src="${chara.art(id, 'full-1672')}" alt="${esc(c.name)}"></div>

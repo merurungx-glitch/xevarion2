@@ -16,10 +16,10 @@ addWords({
   'ls.main': 'メイン',
   'ls.mainNote': 'MY PARTNER・ログボもこの子から',
   'ls.sub': 'サブ{n}',
-  'ls.subNote': 'おまかせ＝新しい子・日替わり',
+  'ls.subNote': 'おまかせ＝お気に入り・新しい子・日替わり',
   'ls.auto': 'おまかせ',
   'ls.live': 'LIVE β（新しい動き）',
-  'ls.liveNote': '完凸の {names} が、まばたき・表情・仕草つきで動きます（β版）',
+  'ls.liveNote': '完凸にすると、まばたき・表情・仕草つきで動きます（β版）。いま動くのは {names}',
   'ls.on': 'ON',
   'ls.off': 'OFF',
 });
@@ -29,7 +29,7 @@ export async function openLobbySet() {
   await loadCSS('portal/lobby.css');   // ロビー設定の見た目（起動では読まない・2026-12-03）
   if (open) return open;
   const html = () => {
-    const own = chara.CHARS.filter((c) => chara.owned(c.id));
+    const own = chara.CHARS.filter((c) => chara.owned(c.id)).sort((a, b) => chara.isFav(b.id) - chara.isFav(a.id));   // お気に入りの子が先（12-22）
     const p = chara.partner();
     const s = chara.subsChosen();
     const face = (c, on, attrs, tag = '') => `<button type="button" class="ls-f${on ? ' on' : ''}" ${attrs} aria-pressed="${on}">
@@ -43,7 +43,7 @@ export async function openLobbySet() {
       ${[0, 1].map((k) => `<div class="ls-h">${t('ls.sub', { n: k + 1 })}<small>${t('ls.subNote')}</small></div>
         <div class="ls-row x-scroll">${auto(k)}${own.map((c) => face(c, s[k] === c.id, `data-ls-sub="${k}" data-id="${c.id}"`, p?.id === c.id ? t('ls.main') : '')).join('')}</div>`).join('')}
       <div class="ls-h">${t('ls.live')}</div>
-      <div class="ls-lv"><p>${t('ls.liveNote', { names: [...chara.LIVE_BETA].map((id) => chara.byId(id)?.name).filter(Boolean).join('・') })}</p>
+      <div class="ls-lv"><p>${t('ls.liveNote', { names: [...chara.LIVE_BETA].filter((id) => chara.shown(id)).map((id) => chara.byId(id)?.name).filter(Boolean).join('・') })}</p>
         <div class="ls-sw" role="group" aria-label="${t('ls.live')}">${[true, false].map((v) => `<button type="button" data-ls-live="${v ? 1 : 0}" class="${chara.liveBetaOn() === v ? 'on' : ''}" aria-pressed="${chara.liveBetaOn() === v}">${t(v ? 'ls.on' : 'ls.off')}</button>`).join('')}</div></div>
     </div>`;
   };

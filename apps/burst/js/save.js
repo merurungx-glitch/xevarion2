@@ -3,6 +3,8 @@
 //   星は多いほう・最短ターンは小さいほう・はじめての印は両方・スキップは同じ日なら多いほう・編成や設定は新しいほう）
 // ・★ 2026-12-21 ご指定「それぞれの星は、次から達成できなくても残す」：星は条件ごとの印（first の ':c' クリア・':h' HP 半分・':f' 目標のターン）。stars はその数
 // ・レベルと経験値は共通のレベル（X2.level）。ここには持たない
+// ・★ 2026-12-22 編成は名前つきで 10 組まで（teams＝[{ n, m:[4人] }]・tm＝いまえらんでいる組）
+// ・★ 2026-12-22 毎月のごほうび（2027-01 から）：mc＝{ '2027-01': { 'garden-1':1 } }（その月にクリアしたか、パスで受け取った）・mt＝{ '2027-01':'hourai-12' }（前の月にクリアした、いちばん難しいクエスト）
 // ・戦いの途中（続きから）は、この端末だけに残す（x2a.burst.resume）
 (function (MB) {
   'use strict';
@@ -11,6 +13,7 @@
   const LVL = window.X2 && window.X2.level;
   const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
 
+  const TEAMS = 10, name = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 10) || '編成';
   function norm(s) {
     s = obj(s);
     s.v = 1;
@@ -19,6 +22,11 @@
     s.first = obj(s.first);   // { 'garden-1:c': 1（はじめてのクリア）, 'garden-1:s': 1（はじめての★3）, 'ex-shion:o': 1（EX が現れた） }
     const pa = Array.isArray(s.party) ? s.party : Object.values(obj(s.party));   // Firebase は配列を {0:…} にすることがある
     s.party = pa.filter((id) => MB.byId(id)).slice(0, 4);
+    const list = (v) => (Array.isArray(v) ? v : Object.values(obj(v)));
+    s.teams = list(s.teams).map((t) => ({ n: name(obj(t).n), m: list(obj(t).m).filter((id) => MB.byId(id)).slice(0, 4) })).slice(0, TEAMS);
+    if (!s.teams.length) s.teams = [{ n: '編成1', m: s.party.slice() }];
+    s.tm = Math.max(0, Math.min(s.teams.length - 1, Math.floor(Number(s.tm)) || 0));
+    s.mc = obj(s.mc); s.mt = obj(s.mt);
     s.snd = s.snd !== false;
     s.bgm = s.bgm !== false;
     s.fast = !!s.fast;
@@ -92,7 +100,34 @@
   const now = () => { try { return new Date(X2.now()); } catch (e) { return new Date(); } };
   /** 日本の日付（'2026-12-18'） */
   const today = () => new Date(now().getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+  /** 持っている完凸（3凸）のキャラの数（WAVE CLEAR の回復がふえる） */
+  MB.maxed = () => MB.CHARS.filter((c) => MB.owned(c.id) && MB.awk(c.id) >= 3).length;
+  // ── 毎月のごほうび（★ 2026-12-22 ご提案）──
+  //   月がかわると、はじめてのクリアのごほうびが、もう1回受け取れる。前の月にクリアした中で、いちばん難しいクエストから5つは、もう1回クリアする。
+  //   それより前（やさしい）のクエストは、★3 なら「パス」で受け取れる（★3 でないものは、クリアすると受け取れる）
+  const MON0 = '2027-01', MUST = 5;
+  const month = () => today().slice(0, 7);
+  const prevM = (m) => { const [y, k] = m.split('-').map(Number); return k > 1 ? `${y}-${String(k - 1).padStart(2, '0')}` : `${y - 1}-12`; };
+  function topOf(m) {
+    if (S.mt[m]) return S.mt[m];
+    const now1 = obj(S.mc[m]), p = m === MON0 ? null : S.mc[prevM(m)];
+    const l = MB.RANK.filter((id) => (p ? p[id] : S.first[id + ':c'] && !now1[id]));   // はじめの月と、前の月に遊んでいないときは、これまでの全部から
+    if (l.length) S.mt[m] = l[l.length - 1];
+    return S.mt[m] || '';
+  }
   const uid = () => { try { return (X2.me() || {}).uid || ''; } catch (e) { return ''; } };
+
+  /** ごほうびをわたす。橋の1回の上限にあわせて分ける */
+  function pay(it, why) {
+    const left = { ...it }, CAP = { xeva: 20000, gem: 50, lvup: 50, skup: 10, limsh: 5 };
+    while (Object.values(left).some((n) => n > 0)) {
+      const q = {};
+      Object.keys(left).forEach((k) => { const n = Math.min(left[k], CAP[k] || 5); if (n > 0) { q[k] = n; left[k] -= n; } });
+      try { X2.earn(q, why); } catch (e) { break; }
+    }
+  }
+  /** 毎月の初クリアのごほうび（はじめてのクリアと同じ） */
+  MB.monthOf = (id) => { const d = MB.STAGES[id], f = MB.firstOf(d); return { xeva: d.xeva, gem: f.gem || 0, lvup: f.lvup || 0 }; };
 
   MB.Save = {
     get: () => S,
@@ -122,11 +157,38 @@
     /** スキップ：★3 のステージを、1日3回まで */
     skipLeft: () => (S.skip.d === today() ? Math.max(0, MB.SKIP_MAX - S.skip.n) : MB.SKIP_MAX),
     useSkip() { if (MB.Save.skipLeft() <= 0) return false; S.skip = { d: today(), n: MB.SKIP_MAX - MB.Save.skipLeft() + 1 }; write(); return true; },
-    party() {
-      const p = S.party.filter((id) => MB.owned(id));
-      return p;
-    },
+    /** いまえらんでいる編成（持っている子だけ） */
+    party: () => S.teams[S.tm].m.filter((id) => MB.owned(id)),
     setParty(p) { S.party = p.slice(0, 4); write(); },
+    TEAMS,
+    teams: () => S.teams,
+    team: () => S.tm,
+    setTeam(p) { const t = S.teams[S.tm]; if (t.m.join() === p.join()) return; t.m = p.slice(0, 4); write(); },
+    useTeam(i) { if (!S.teams[i]) return; S.tm = i; write(); },
+    addTeam() { if (S.teams.length >= TEAMS) return false; let k = S.teams.length + 1; while (S.teams.some((t) => t.n === `編成${k}`)) k++; S.teams.push({ n: `編成${k}`, m: [] }); S.tm = S.teams.length - 1; write(); return true; },
+    nameTeam(n) { S.teams[S.tm].n = name(n); write(); },
+    delTeam() { if (S.teams.length < 2) return; S.teams.splice(S.tm, 1); S.tm = Math.max(0, S.tm - 1); write(); },
+    /** 今月のごほうび → { m, n:'1月', must（もう1回クリアする5つ）, pass（パスで受け取れる）, rest（★3 でないので、クリアする）, done, all } か null（始まる前） */
+    month() {
+      const m = month();
+      if (m < MON0) return null;
+      const t0 = S.mt[m], top = topOf(m), c = obj(S.mc[m]), k = MB.RANK.indexOf(top), ever = MB.RANK.filter((id) => S.first[id + ':c'] || c[id]);
+      if (top && !t0) write();
+      const base = ever.filter((id) => MB.RANK.indexOf(id) <= k), must = base.slice(-MUST), low = base.slice(0, -MUST);
+      return { m, n: `${Number(m.slice(5))}月`, top, must, pass: low.filter((id) => !c[id] && (S.stars[id] || 0) >= 3), rest: ever.filter((id) => !c[id] && !must.includes(id) && !(low.includes(id) && (S.stars[id] || 0) >= 3)), done: (id) => !!c[id], all: ever, got: ever.filter((id) => c[id]).length };
+    },
+    /** 今月の初クリアのごほうびが、まだのクエストか（1度もクリアしていないクエストは、ふつうの「はじめてのクリア」） */
+    monthly: (id) => { const q = MB.Save.month(); return !!q && !!S.first[id + ':c'] && !q.done(id) && MB.RANK.includes(id); },
+    /** パスで、まとめて受け取る → { n, it } か null */
+    pass() {
+      const q = MB.Save.month();
+      if (!q || !q.pass.length) return null;
+      const it = { xeva: 0, gem: 0, lvup: 0 }, c = S.mc[q.m] = obj(S.mc[q.m]);
+      q.pass.forEach((id) => { c[id] = 1; const g = MB.monthOf(id); Object.keys(it).forEach((k) => { it[k] += g[k]; }); });
+      write();
+      pay(it, `MagiBurst II ${q.n}のごほうび（パス ${q.pass.length}クエスト）`);
+      return { n: q.pass.length, it };
+    },
     /** ★ 2026-12-21 ご指定「すでにクリアした人にも、ふえた報酬を」：前にクリアしたクエストの宝を、まとめてわたす → { n（クエストの数）, it } か null */
     makeup() {
       const l = Object.keys(MB.STAGES).filter((id) => S.first[id + ':c'] && !S.first[id + ':k'] && MB.treasureOf(MB.STAGES[id]));
@@ -134,13 +196,7 @@
       const it = {};
       l.forEach((id) => { S.first[id + ':k'] = 1; Object.entries(MB.treasureOf(MB.STAGES[id])).forEach(([k, n]) => { it[k] = (it[k] || 0) + n; }); });
       write();
-      // 橋の1回の上限（書 10・かけら 5）にあわせて分けてわたす
-      const left = { ...it }, CAP = { skup: 10, limsh: 5 };
-      while (Object.values(left).some((n) => n > 0)) {
-        const q = {};
-        Object.keys(left).forEach((k) => { const n = Math.min(left[k], CAP[k] || 5); if (n > 0) { q[k] = n; left[k] -= n; } });
-        try { X2.earn(q, 'MagiBurst II クリアずみのクエストの宝'); } catch (e) { break; }
-      }
+      pay(it, 'MagiBurst II クリアずみのクエストの宝');
       return { n: l.length, it };
     },
     /** ★ 2026-12-21 マルチプレイで、まだ開いていないクエストを手伝ったとき：経験値だけ */
@@ -153,6 +209,13 @@
     /** 勝ったときの記録とごほうび（mk＝{ h, f } この回に達成した条件・xm＝経験値の倍率：マルチプレイ 1.5倍）→ { marks, up,  first, s3, xeva, gem, lvup, tr（クエストの宝）, exp:[{ id, from, to }], best } */
     win(st, mk, turn, team, xm = 1) {
       const d = MB.STAGES[st], out = { first: false, s3: false, ex: '', ttl: '', xeva: 0, gem: 0, lvup: 0, tr: null, exp: [], best: false, up: [] };
+      const mo = month(), list = turn && MB.RANK.includes(st);   // スキップは、月のクリアに数えない
+      if (list) {
+        if (mo >= MON0) topOf(mo);
+        const c = S.mc[mo] = obj(S.mc[mo]);
+        if (!c[st]) { c[st] = 1; if (mo >= MON0 && S.first[st + ':c']) { out.mon = `${Number(mo.slice(5))}月`; const g = MB.monthOf(st); out.xeva += g.xeva; out.gem += g.gem; out.lvup += g.lvup; } }
+        Object.keys(S.mc).forEach((k) => { if (k < prevM(mo)) delete S.mc[k]; }); Object.keys(S.mt).forEach((k) => { if (k < mo) delete S.mt[k]; });
+      }
       if (!S.first[st + ':c']) {
         S.first[st + ':c'] = 1;
         out.first = true;

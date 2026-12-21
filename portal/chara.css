@@ -66,6 +66,12 @@
   .el-ic { display: block; flex: none; width: 20px; height: 20px; object-fit: contain; }
   .ch-on .el-ic { width: 18px; height: 18px; }
   .chf-o .el-ic { width: 24px; height: 24px; }
+  /* ★ 2026-12-22 お気に入り：カードは属性のマークの下にハート・詳細は名前の右のボタン */
+  .cc-fv { position: absolute; right: 7px; top: 34px; z-index: 5; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .4); }
+  .cc-fv svg { width: 15px; height: 15px; margin-top: 1px; fill: #ff4f86; stroke: #ff4f86; }
+  .cd-fv { flex: none; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .4); color: #fff; }
+  .cd-fv svg { width: 25px; height: 25px; margin-top: 2px; }
+  .cd-fv.on { background: #fff; box-shadow: 0 0 0 2px #ff8fb4, 0 3px 14px rgba(255, 79, 134, .5); color: #ff4f86; } .cd-fv.on svg { fill: currentColor; }
   .cc-tags { position: absolute; left: 6px; top: 6px; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: calc(100% - 38px); }
   .cc-tags em { padding: 1px 6px; border-radius: 99px; background: var(--grad-btn); color: #fff; font-size: 9.5px; font-weight: 900; font-style: normal; line-height: 1.6; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; }
   .cc-tags em.ic { background: rgba(255, 255, 255, .95); color: #4b3fb8; }

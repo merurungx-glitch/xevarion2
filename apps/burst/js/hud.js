@@ -7,14 +7,14 @@
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n || 0).toLocaleString('ja-JP');
   const DT = 1 / 120;   // しくみの1コマ（いつも同じ長さ＝同じ向きなら同じ結果）
-  let G = null, acc = 0, paused = false, aim = null, arm = false, over = 0, slow = 0, hitN = 0, hitD = 0, snap = false;
+  let G = null, acc = 0, paused = false, aim = null, arm = false, over = 0, slow = 0, hitN = 0, hitD = 0, snap = false, open = 0;
 
   const mp = () => (MB.Multi && MB.Multi.run ? MB.Multi : null);   // マルチプレイのときだけ
   const canAim = () => !!G && G.phase === 'aim' && (!mp() || mp().mine());
 
   Play.state = () => G;
   Play.pause = (on) => { paused = !!on; if (on) { aim = null; } };
-  Play.quit = () => { G = null; aim = null; over = 0; };
+  Play.quit = () => { G = null; aim = null; over = 0; opened(); };
 
   // ── はじまり ──
   Play.start = function (g, resumed) {
@@ -37,9 +37,22 @@
       <span class="ac-fb"><i></i><b></b></span><em class="ac-st"></em>${m ? m.tag(i) : ''}</button>`).join('');
     gauge(true);
     speedBtn();
-    if (resumed) { banner(m ? '戦いにもどりました' : 'つづきから', '', 800); snap = true; music(); turnTo(); }
+    if (resumed) { banner(m ? '戦いにもどりました' : 'つづきから', '', 800); snap = true; music(); turnTo(); } else opening(st);
     refresh();
   };
+  /** ★ 2026-12-22 ご提案「クエスト開始時に、クエスト名と全画面で表示される演出」：ボスの絵とクエスト名を画面いっぱいに（押すと、とばせる）。そのあいだ、戦いは始まらない */
+  const OPEN = 2.3;
+  function opening(st) {
+    const el = $('btOpen'), ks = [...new Set(st.waves.flatMap((w) => w.en).filter((e) => MB.ENEMY[e.k].boss).map((e) => e.k))].slice(-3), W = MB.WORLDS[st.world], un = W.unit(st.no);
+    el.style.setProperty('--el', MB.EL[st.el].col); el.style.setProperty('--lt', MB.EL[st.el].lt);
+    el.dataset.n = ks.length;
+    el.innerHTML = `<div class="op-b">${ks.length ? ks.map((k) => `<i style="background-image:url('img/boss/${MB.ENEMY[k].pic}.webp')"></i>`).join('') : `<i style="background-image:url('${MB.boardUrl(st)}')"></i>`}</div><div class="op-v"></div>
+      <div class="op-t"><small>${W.n}<u></u>${un}</small><b>${st.title}</b><span class="op-l"></span><p><img src="img/icon/el-${st.el}.webp" alt="">${st.tut ? '練習' : `推奨 Lv.${st.rec}`}<u></u>${st.waves.length} WAVE</p><em>QUEST START</em></div>`;
+    el.classList.remove('off'); void el.offsetWidth; el.classList.add('on');
+    open = OPEN;
+    MB.Sound.wave(true);
+  }
+  function opened() { open = 0; const el = $('btOpen'); if (!el.classList.contains('on')) return; el.classList.remove('on'); el.classList.add('off'); setTimeout(() => { if (!el.classList.contains('on')) { el.classList.remove('off'); el.innerHTML = ''; } }, 380); }
   function music() {
     const st = MB.STAGES[G.st], boss = G.en.some((e) => e.boss && (MB.Engine.alive(e) || e.late)) && !G.en.some((e) => e.late);
     MB.BGM.play(st.world + (boss ? 'Boss' : 'B'));
@@ -131,7 +144,9 @@
     fb.disabled = !aiming || me.fb > 0 || !mine;
     fb.classList.toggle('ok', me.fb <= 0 && mine);
     fb.classList.toggle('arm', arm);
-    fb.innerHTML = me.fb <= 0 ? (arm ? '<b>FULL BURST</b><small>はじくと発動・押すと解除</small>' : '<b>FULL BURST</b><small>押してから、はじく</small>') : `<b>FULL BURST</b><small>あと${me.fb}ターン</small>`;
+    $('battle').classList.toggle('arm', arm);   // ★ 2026-12-22 オンのあいだは、盤のわくも金色に光る
+    fb.setAttribute('aria-pressed', arm);
+    fb.innerHTML = `<span class="fb-t"><b>FULL BURST</b><small>${me.fb > 0 ? `あと${me.fb}ターン` : arm ? 'はじくと発動' : '押すと ON'}<kbd>Space</kbd></small></span>${me.fb > 0 ? '' : `<i class="fb-s"><u></u><em>${arm ? 'ON' : 'OFF'}</em></i>`}`;
   }
   /** ★ 2026-12-21 ご指定「PC は左にフィールド、右にステータスとコマンド」：右の板＝いまの子のくわしいこと（横長の画面だけ見える） */
   let sk0 = '';
@@ -169,19 +184,21 @@
   const TIPS = {
     pull: ['はじく', '盤のどこかを押して、飛ばしたい向きと<br><b>反対に引っぱって、はなす</b>'],
     link: ['味方に当てる', '味方に当たると、その子の<b>LINK SKILL</b>が出る<br>味方を通って、敵へ当てよう'],
-    fb: ['FULL BURST', '下の<b>「FULL BURST」を押してから</b>、はじく<br>黄色い<b>「弱」</b>に当てると 2倍'],
+    fb: ['FULL BURST', '光っている<b>ボールか「FULL BURST」を押して ON</b> にしてから、はじく<br>黄色い<b>「弱」</b>に当てると 2倍'],
     warp: ['ワープ', 'ふれると、<b>べつのうず</b>から出てくる。ねらうと、出る先が光る<br>アンチワープの子は、そのまま進める'],
     grav: ['重力バリア', '紫の輪の中では<b>とてもおそくなる</b><br>アンチ重力バリアの子で飛びこもう'],
     dw: ['ダメージウォール', 'とげの壁に当たると、<b>HP がへる</b><br>その向きをさけるか、アンチの子で'],
+    flip: ['ウォールチェンジ', '当たった子に<b>壁の色</b>がつき、そのあと<b>壁の色が変わる</b><br>赤＝じかに当てる力 1.5倍<br>青＝LINK SKILL 3倍'],
     doom: ['大わざ', 'とげの星の印は<b>大わざ</b><br>数字が 0 になる前に、ボスをたおそう'],
   };
   function tip(k) {
     const g = MB.GIM[k] || MB.EXTRA[k], t = $('btTip'), x = TIPS[k] || (g && [g.n, g.text]);
     if (!x) return;
-    t.innerHTML = `<b>${x[0]}</b><p>${x[1]}</p>${k === 'pull' ? '<i class="hand"></i>' : ''}`;
+    t.innerHTML = `<b>${x[0]}</b><p>${x[1]}</p>${k === 'pull' ? '<i class="hand"></i>' : k === 'flip' ? MB.flipPic() : ''}`;
     // 敵と味方に重ならない高さ（上・まん中・下）に出す
     const at = [0.13, 0.36, 0.52, 0.68, 0.87].map((y) => ({ y, n: G.al.reduce((s, a, i) => s + (Math.abs(a.y / 960 - y) < 0.14 ? (i === G.who ? 5 : 2) : 0), 0) + G.en.reduce((s, e) => s + (MB.Engine.alive(e) && Math.abs(e.y / 960 - y) < 0.1 + e.r / 960 ? 2 : 0), 0) }));
-    t.style.top = at.reduce((a, b) => (b.n < a.n ? b : a), at[2]).y * 100 + '%';
+    const h = t.offsetHeight / Math.max(1, $('btFrame').clientHeight) / 2 + 0.015;   // わくからはみ出さない（絵つきの説明は高い）
+    t.style.top = Math.max(h, Math.min(1 - h, at.reduce((a, b) => (b.n < a.n ? b : a), at[2]).y)) * 100 + '%';
     t.classList.add('on');
     t.dataset.k = k;
   }
@@ -254,7 +271,13 @@
       case 'ko': gd = true; S.ko(e.boss); if (e.boss && !G.en.some(MB.Engine.alive)) slow = 0.9; break;
       case 'wall': case 'block': S.wall(); break;
       case 'link': S.link(); break;
-      case 'wheal': gd = true; S.heal(); refresh(); break;
+      case 'wheal': {   // ★ 2026-12-22 ご指摘「回復の演出が速すぎて分かりづらい」：WAVE CLEAR の札と、ゲージの上の数字で、1秒あまり見せる
+        gd = true; S.heal(); refresh();
+        banner('WAVE CLEAR', e.v > 0 ? `HP <b>+${fmt(e.v)}</b> 回復（満タンの ${+(G.wh * 100).toFixed(1)}%）` : 'HP は満タン', 1250, 'heal');
+        const h = $('btHp'), t = h.querySelector('.hp-up'); if (t) t.remove();
+        if (e.v > 0) { h.classList.remove('up'); void h.offsetWidth; h.classList.add('up'); h.insertAdjacentHTML('beforeend', `<em class="hp-up">+${fmt(e.v)}</em>`); setTimeout(() => { h.classList.remove('up'); const q = h.querySelector('.hp-up'); if (q) q.remove(); }, 1700); }
+        break;
+      }
       case 'cb': case 'chain': S.pick(); break;
       case 'weigh': S.wall(); break;
       case 'open': S.ready(); break;
@@ -281,6 +304,7 @@
     if (!G) return;
     const m = mp();
     if (m) { m.tick(G); if (!G) return; }
+    if (open > 0) { open -= dt; if (open <= 0) opened(); if (!paused || open > 0) { MB.Draw.frame(G, dt, { aim: null }); return; } }
     if (!paused) {
       let k = (m ? m.fast() : MB.Save.get().fast) ? 1.8 : 1;   // マルチプレイの速さは、みんなで1つ
       if (slow > 0) { slow -= dt; k = 0.35; }
@@ -291,16 +315,19 @@
       const list = G.ev;
       if (list.length) { G.ev = []; list.forEach(onEv); if (gd) { gd = false; gauge(); } }
       if (over > 0) { over -= dt; if (over <= 0) { over = 0; const g = G; MB.UI.result(g); return; } }
-      MB.Draw.frame(G, dt, { aim: aim && aim.on ? aim : m ? m.ghost(G, dt) : null, snap });
+      MB.Draw.frame(G, dt, { aim: aim && aim.on ? aim : m ? m.ghost(G, dt) : null, snap, arm: canAim() ? arm : null });
       snap = false;
-    } else MB.Draw.frame(G, 0, { aim: null });
+    } else MB.Draw.frame(G, 0, { aim: null, arm: canAim() ? arm : null });
   };
 
   // ── 引っぱる ──
   const MIN = 22;   // これより短いと、はじかない（画面の px）
   function enemyAt(x, y) { let k = -1; G.en.forEach((e, i) => { if (MB.Engine.alive(e) && MB.Engine.sd(e, x, y) < 12) k = i; }); return k; }
+  /** いまの番の子（FB がたまっている）か、足もとの札を押したか */
+  const onMe = (x, y) => { const a = G.al[G.who]; return canAim() && a.fb <= 0 && Math.hypot(a.x - x, a.y - y) < MB.BOARD.BR + 14; };
   Play.bind = function () {
     const f = $('btFrame');
+    $('btOpen').addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (open > 0 && open < OPEN - 0.35) opened(); });
     f.addEventListener('pointerdown', (ev) => {
       if (!G || paused || ev.button > 0 || aim) return;
       ev.preventDefault();
@@ -326,8 +353,9 @@
       if (q.d < 10) {
         if ($('btTip').classList.contains('on') && !MB.STAGES[G.st].tut) { tipOff(); return; }   // 説明は、盤を押しても消える
         const r = f.getBoundingClientRect(), k = MB.BOARD.W / r.width;
-        const i = enemyAt((q.x0 - r.left) * k, (q.y0 - r.top) * k);
-        if (i >= 0) MB.UI.enemySheet(G, i);
+        const px = (q.x0 - r.left) * k, py = (q.y0 - r.top) * k, i = enemyAt(px, py);
+        if (onMe(px, py)) Play.arm();
+        else if (i >= 0) MB.UI.enemySheet(G, i);
       }
     };
     f.addEventListener('pointerup', (ev) => end(ev, false));

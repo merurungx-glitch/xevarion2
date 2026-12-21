@@ -43,11 +43,9 @@ addWords({
   'shop.dtOk': '{k}を1枚買いました',
   'shop.xShort': 'XEVA が足りません',
   'shop.ls': '育成素材',
-  'shop.lv0': '育成素材セット',
-  'shop.lv1': '育成素材 大セット',
-  'shop.lv2': '限界突破セット',
-  'shop.lvNote.d': '今日 {n} / {m}セット',
-  'shop.lvNote.w': '今週 {n} / {m}セット',
+  'shop.lv0': 'クリスタルの小袋', 'shop.lv1': 'クリスタルの木箱', 'shop.lv2': '育成の青い宝箱', 'shop.lv3': '突破の赤い宝箱', 'shop.lv4': '育成の金の宝箱', 'shop.lv5': '虹の大宝箱',   // ★ 2026-12-22 6種類に
+  'shop.lvNote.d': '今日 {n} / {m}', 'shop.lvNote.w': '今週 {n} / {m}', 'shop.lvNote.m': '今月 {n} / {m}',
+  'shop.lvOff': '{n}%<br>お得', 'shop.lvLead': '高いパックほどお得です。「お得」は、クリスタル {a}・書 {b}・かけら {c} XEVA で計算した合計とくらべた数字です。',
   'shop.lvOk': '{n} を受け取りました',
   'shop.lvEnd': 'このセットは、もう買いました',
   'shop.fuT': '限界突破の星',
@@ -108,7 +106,7 @@ export async function mount(el, { params, go }) {
       <div class="sp-col">
         <section class="sp-orb" hidden></section>
         <section><h2 class="sp-h">${t('shop.day')}<small>DAILY</small></h2><div class="sp-dts">${daily.DT_KINDS.map((x) => `<div class="sp-it dt ${x}" data-k="${x}"></div>`).join('')}</div></section>
-        <section><h2 class="sp-h">${t('shop.ls')}<small>TRAINING</small></h2><div class="sp-it lv" data-i="0"></div><div class="sp-it lv big" data-i="1"></div><div class="sp-it lv lim" data-i="2"></div><div class="sp-it fu"></div></section>
+        <section><h2 class="sp-h">${t('shop.ls')}<small>TRAINING</small></h2><div class="sp-pks">${daily.LV_SETS.map((x, i) => `<div class="sp-pk p${i + 1}" data-i="${i}"></div>`).join('')}</div><p class="sp-pkn">${t('shop.lvLead', { a: daily.UNIT.lvup, b: daily.UNIT.skup, c: fmt(daily.UNIT.limsh) })}</p><div class="sp-it fu"></div></section>
         <section><h2 class="sp-h">${t('shop.change')}<small>CHANGE</small></h2><div class="sp-it ch"></div></section>
       </div>
     </div></div>`;
@@ -156,9 +154,11 @@ export async function mount(el, { params, go }) {
       e.innerHTML = `<img src="${wallet.ICON[x].replace('-128', '-360')}" alt=""><div><b>${t('cur.' + x)}</b><small>${t('shop.dtUse.' + x)}</small><small>${t('shop.dtHave', { n: fmt(w[x]) })}</small></div>
       <button type="button" class="x-btn ${dt.bought ? 'secondary' : 'primary'}" data-act="buy" data-k="${x}" ${dt.bought || w.xeva < dt.price ? 'disabled' : ''}>${dt.bought ? `${ico('check')}${t('shop.dtGot')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(dt.price) })}`}</button>`;
     }
-    el.querySelectorAll('.sp-it.lv').forEach((e) => {   // ★ 2026-12-19 育成素材セット（レベルアップボトルのまとめ買い）
+    el.querySelectorAll('.sp-pk').forEach((e) => {   // ★ 2026-12-19 育成素材セット → 12-22 箱の絵つきのカード6つに
       const i = +e.dataset.i, lv = daily.lvSet(i), end = lv.got >= lv.max;
-      e.innerHTML = `<span class="sp-bt"><img src="${wallet.ICON[Object.keys(lv.items).pop()].replace('-128', '-360')}" alt=""></span><div><b>${t('shop.lv' + i)}</b><small class="c">${Object.entries(lv.items).map(([x, n]) => `<span title="${t('cur.' + x)}"><img src="${wallet.ICON[x]}" alt="${t('cur.' + x)}"><b>×${n}</b></span>`).join('')}</small><small>${t('shop.lvNote.' + (lv.wk ? 'w' : 'd'), { n: lv.got, m: lv.max })}</small></div>
+      const off = daily.offOf(lv);
+      e.classList.toggle('end', end);
+      e.innerHTML = `${off >= 5 ? `<em class="of">${t('shop.lvOff', { n: off })}</em>` : ''}<img class="bx" src="assets/ui/pack-${i + 1}.webp" alt="" loading="lazy" decoding="async"><b>${t('shop.lv' + i)}</b><small class="c">${Object.entries(lv.items).map(([x, n]) => `<span title="${t('cur.' + x)}"><img src="${wallet.ICON[x]}" alt="${t('cur.' + x)}"><b>×${n}</b></span>`).join('')}</small><small>${t('shop.lvNote.' + lv.per, { n: lv.got, m: lv.max })}</small>
       <button type="button" class="x-btn ${end ? 'secondary' : 'primary'}" data-act="buyLv" data-i="${i}" ${end || w.xeva < lv.price ? 'disabled' : ''}>${end ? `${ico('check')}${t('shop.dtGot')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(lv.price) })}`}</button>`;
     });
     // ★ 2026-12-21 ご指定「かけらを5つ合成するのはショップだけで」
@@ -256,7 +256,7 @@ export async function mount(el, { params, go }) {
       try {
         const i = +b.dataset.i, items = daily.LV_SETS[i].items, r = await daily.buyLvSet(i);
         if (r === 'ok') {
-          const im = q(`.sp-it.lv[data-i="${i}"] img`).getBoundingClientRect();
+          const im = q(`.sp-pk[data-i="${i}"] img`).getBoundingClientRect();
           import('../ui/earn.js').then((m) => m.earnFly(items, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});
         }
         toast(r === 'ok' ? t('shop.lvOk', { n: Object.entries(items).map(([x, n]) => `${t('cur.' + x)} ×${n}`).join('・') }) : r === 'done' ? t('shop.lvEnd') : t('shop.xShort'));

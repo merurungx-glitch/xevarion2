@@ -4,7 +4,7 @@
 // ・経験値の合計 ＝ MagiCadenza の前の記録（cadenza の lv・もう書きたさない）＋ chExp（counter＝端末ごとの足し引き）
 //   → 移しかえをしないので、2台で別々に使っても、二重に数えたり消えたりしない
 // ・増える道：① レベルアップクリスタル（お財布の lvup・1個＝EXP）をキャラ詳細で使う ② 戦うアプリは出た子に（X2.level.add）
-//   ③ アプリで遊び終えたとき、メインの子に少し（played・1日 DAY_EXP 回まで）。クリスタルももらえる（1日 DAY_BOTTLE 個まで）
+//   ③ アプリで遊び終えたとき、メインの子に少し（played・1日 DAY_EXP 回まで）。クリスタルももらえる（1日 DAY_BOTTLE 回まで・1回 PLAY_BOTTLE 個）
 // ★ キーは同期の最初の読みこみより前に登録する（boot.js が読む）。画面の言葉は portal/chara.js
 import * as store from './store.js';
 import * as wallet from './wallet.js';
@@ -18,11 +18,12 @@ store.define('lvDay', { kind: 'lww', def: null });     // 今日の数え { d, b
 export const LV_MAX = 60;
 /** クリスタル1個の経験値 */
 export const EXP = 500;
-/** アプリで遊び終えるごとに：メインの子の経験値・クリスタルは1個 */
-export const PLAY_EXP = 80;
+/** アプリで遊び終えるごとに：メインの子の経験値・クリスタル（1日 DAY_BOTTLE 回まで） */
+export const PLAY_EXP = 150;    // ★ 2026-12-22 80 → 150
+export const PLAY_BOTTLE = 2;   // ★ 2026-12-22 1回につき 1個 → 2個
 export const DAY_BOTTLE = 10;   // ★ 2026-12-21 ご指定「入手できる数をふやす」5 → 10
 export const DAY_EXP = 10;
-export const DAY_BOOK = 5;      // ★ 2026-12-21 この数だけ遊んだ日に、スキルアップの書 1冊
+export const DAY_BOOK = 5;      // ★ 2026-12-21 この数だけ遊ぶごとに、スキルアップの書 1冊（12-22 1日2冊まで＝5回目と10回目）
 
 /** lv → lv+1 にいる経験値 */
 export const need = (lv) => 60 + 40 * lv;
@@ -114,10 +115,10 @@ export function played() {
   const x = p && s.x < DAY_EXP && level(p.id) < LV_MAX ? PLAY_EXP : 0;
   if (!b && !x) return null;
   store.set('lvDay', { d: s.d, b: s.b + b, x: s.x + (x ? 1 : 0) });
-  if (b) wallet.add('lvup', 1);
-  const k = b && s.b + 1 === DAY_BOOK ? 1 : 0;
+  if (b) wallet.add('lvup', PLAY_BOTTLE);
+  const k = b && (s.b + 1) % DAY_BOOK === 0 ? 1 : 0;
   if (k) wallet.add('skup', 1);
-  return { lvup: b, skup: k, id: p?.id, exp: x, ...(x ? add(p.id, x) : { from: 0, to: 0 }) };
+  return { lvup: b * PLAY_BOTTLE, skup: k, id: p?.id, exp: x, ...(x ? add(p.id, x) : { from: 0, to: 0 }) };
 }
 
 export const onChange = (fn) => {

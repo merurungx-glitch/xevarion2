@@ -130,12 +130,17 @@
     return '<section class="hero ' + surfCls(r) + " s-" + st + '">' +
       '<div class="hero-deco" aria-hidden="true"></div>' +
       '<div class="hero-top"><span class="g1">G1</span><span class="hero-date">' + esc(N.dateStr(r.date)) + " " + esc(r.post || "") + ' 発走</span>' + statusChip(st) + "</div>" +
-      '<h2 class="hero-nm" ' + (r.rid ? 'data-race="' + r.rid + '"' : "") + ">" + esc(inf.alias || r.nm) + "</h2>" +
+      '<h2 class="hero-nm" style="--n:' + String(inf.alias || r.nm).length + '" ' + (r.rid ? 'data-race="' + r.rid + '"' : "") + ">" + esc(inf.alias || r.nm) + "</h2>" +
       '<div class="hero-sub">' + courseStr(r) + (race && race.dir ? "（" + esc(race.dir.replace(/\s*[A-D]$/, "")) + "）" : "") + "・" + esc(r.cond || "") + "・" + esc(r.rule || "") + (race && race.prize ? "・1着 " + esc(prizeStr(race.prize)) : "") + "</div>" +
       (inf.tag ? '<p class="hero-tag">' + esc(inf.tag) + "</p>" : "") +
       cdBlock(r, st) + (liveDay(r, st) ? '<div class="vbtns">' + liveBtn(true) + "</div>" : "") + body +
       (st === "final" ? videoBtns(r, race) : "") +
       '<div class="hero-btns">' + btns + "</div></section>";
+  }
+  /* ★ 2026-12-22 同じ週末の GⅠ は、ぜんぶ大きく（広い画面は横に2つ・せまい画面は上下） */
+  function heroesHTML(races) {
+    const l = N.focusRaces(races, now());
+    return l.length > 1 ? '<div class="heroes">' + l.map(heroHTML).join("") + "</div>" : heroHTML(l[0]);
   }
   /* ★★ 2026-10-21 ご指定「結果で実際のレースの動画にとべるように」：JRA 公式 YouTube のレース映像（自動取得が見つけたもの）
      ★★ 2026-10-26 ご指定「ネット競馬の動画に進むボタンを、そのレースの特集ページに進むに」→ netkeiba の「特集へ」と同じ special/index.html?race_id= */
@@ -259,7 +264,7 @@
     const rdy = B.readyList();
     const rv = rdy.length ? '<button class="rvbar" data-tab="tickets"><span class="rv-ic">🎫</span><span class="rv-tx"><b>結果が出た馬券が ' + rdy.length + " 枚あります</b><small>馬券タブで1枚ずつ押して確認（押したときに払い戻し）</small></span><em>確認する ›</em></button>" : "";
     const all = N.allRaces(U.idx);   /* ★★ 2026-11-30 注目馬のレースも、発売中・結果の札に出す */
-    return rv + resultBar(all) + saleBar(all) + heroHTML(N.focusRace(races, now())) + myMini() + followHTML() + seasonHTML(races) + footHTML();
+    return rv + resultBar(all) + saleBar(all) + heroesHTML(races) + myMini() + followHTML() + seasonHTML(races) + footHTML();
   }
 
   /* ══════════ 馬券タブ ══════════

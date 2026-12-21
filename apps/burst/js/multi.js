@@ -120,7 +120,7 @@
     if (G && (G.phase === 'win' || G.phase === 'lose')) { M.draw(); return; }   // もう終わった戦い
     M.run = { ...run, al: arr(run.al).map(clean), seats: arr(run.seats) };
     M.n = back ? back.n : 0; q = []; auth = back ? { ...back, done: true } : null; phase = 'play'; t0 = performance.now(); ctl = '';
-    await UI.go(G || Eng.create(run.st, M.run.al), !!back);
+    await UI.go(G || Eng.create(run.st, M.run.al, { mx: clamp(run.mx, 0, 99) }), !!back);
     t0 = performance.now();
   }
   /** ほかの人のショットを受け取る */
@@ -337,14 +337,14 @@
   function tell() {
     MB.demoLv = MB.STAGES[stage()].rec;
     const c = picks.map((id) => ({ id, lv: MB.lv(id), awk: MB.awk(id), sk: MB.sk(id) }));
-    RM().set(`state/pk/${M.uid}`, { c, v: VER }).catch(() => {});
+    RM().set(`state/pk/${M.uid}`, { c, v: VER, mx: MB.maxed() }).catch(() => {});
   }
   function auto() { picks = UI.parts.ranked(stage()).slice(0, 2).map((x) => x.c.id); tell(); }
   function drawRoom() {
     const id = stage(), s = MB.STAGES[id], me = isHost(), ms = seats(), sh = SHARE[Math.max(1, Math.min(4, ms.length))], my = sh[ms.indexOf(M.uid)] || 1, playing = M.room.meta.status !== 'lobby', rdy = !!P()[M.uid].ready;
     if (lastQ !== id) { lastQ = id; if (!hand || !picks.length) auto(); else tell(); }
     put('muCode', `<small>部屋の番号</small><b>${M.code.split('').map((x) => `<i>${x}</i>`).join('')}</b><p>${me ? 'いっしょに遊ぶ人は「部屋に入る」で、この番号を入れる' : `${esc(nameOf(host()))} さんの部屋`}</p>`);
-    put('muQ', `<span class="mq-p">${[...new Set(s.waves.flatMap((w) => w.en).filter((e) => MB.ENEMY[e.k].boss).map((e) => e.k))].slice(-1).map((k) => `<img src="img/boss/${MB.ENEMY[k].pic}-face.webp" alt="">`).join('')}</span><span class="mq-t"><small>${MB.fullName(id)}</small><b>${esc(s.title)}</b><span>${elIc(s.el)}<em>推奨 Lv.${s.rec}</em>${s.need ? gimTag(s.need, true) : ''}</span></span><i>${me ? 'かえる' : 'くわしく'}</i>`);
+    put('muQ', `<span class="mq-p">${[...new Set(s.waves.flatMap((w) => w.en).filter((e) => MB.ENEMY[e.k].boss).map((e) => e.k))].slice(-1).map((k) => `<img src="img/boss/${MB.ENEMY[k].pic}-face.webp" alt="">`).join('')}</span><span class="mq-t"><small>${MB.areaName(id)}</small><b>${esc(s.title)}</b><span>${elIc(s.el)}<em>推奨 Lv.${s.rec}</em>${s.need ? gimTag(s.need, true) : ''}</span></span><i>${me ? 'かえる' : 'くわしく'}</i>`);
     put('muMem', [0, 1, 2, 3].map((k) => {
       const u = ms[k];
       if (!u) return '<div class="mm no"><span>＋</span><b>待っています</b></div>';
@@ -375,14 +375,14 @@
     busy = true;
     const names = {};
     ms.forEach((u) => { names[u] = nameOf(u); });
-    try { await RM().update('', { 'state/run': { id: RM().now(), v: VER, st: stage(), al, names, seats: ms }, 'state/last': null, 'state/aim': null, 'state/em': null, 'state/fast': !!MB.Save.get().fast, 'meta/status': 'playing' }); } catch (e) { say(ERR.net); }
+    try { await RM().update('', { 'state/run': { id: RM().now(), v: VER, st: stage(), al, names, seats: ms, mx: Math.max(0, ...ms.map((u) => clamp(((S().pk || {})[u] || {}).mx, 0, 99))) }, 'state/last': null, 'state/aim': null, 'state/em': null, 'state/fast': !!MB.Save.get().fast, 'meta/status': 'playing' }); } catch (e) { say(ERR.net); }
     busy = false;
   }
   function questSheet(w) {
     const tabs = ['garden', 'hourai', 'judge', 'ex'].filter((k) => MB.LIST[k].some((id) => MB.Save.open(id) && !MB.STAGES[id].tut));
     w = w || MB.STAGES[stage()].world;
     UI.sheet(`<h2 class="sh-t">クエストをえらぶ</h2><div class="mq-w">${tabs.map((k) => `<button class="${k === w ? 'on' : ''}" data-a="mWorld" data-w="${k}">${MB.WORLDS[k].n}</button>`).join('')}</div>
-      <div class="mq-l">${MB.LIST[w].filter((id) => !MB.STAGES[id].tut && MB.Save.open(id)).map((id) => { const s = MB.STAGES[id]; return `<button class="${id === stage() ? 'on' : ''}" data-a="mSet" data-id="${id}">${elIc(s.el)}<span><small>${MB.stageName(id)}・推奨 Lv.${s.rec}</small><b>${esc(s.title)}</b></span>${UI.parts.stars(MB.Save.marks(id))}</button>`; }).join('')}</div>
+      <div class="mq-l">${MB.LIST[w].filter((id) => !MB.STAGES[id].tut && MB.Save.open(id)).map((id) => { const s = MB.STAGES[id]; return `<button class="${id === stage() ? 'on' : ''}" data-a="mSet" data-id="${id}">${elIc(s.el)}<span><small>${MB.WORLDS[s.world].unit(s.no)}・推奨 Lv.${s.rec}</small><b>${esc(s.title)}</b></span>${UI.parts.stars(MB.Save.marks(id))}</button>`; }).join('')}</div>
       <div class="sh-b"><button class="bt2" data-a="stInfo" data-id="${stage()}">いまのクエストの情報</button><button class="bt2" data-a="close">とじる</button></div>`);
   }
 

@@ -56,13 +56,16 @@ window.MB.DMath = (function (N) {
   MB.GEO = { PLATE, WARP_R, MINE_R, BALL_R, RING_R, LASER_W, ORB_R, BOX, CORE };
   const GUARD = 0.1;         // 守りのある敵に通るダメージ
   const RUB = 0.988;         // 敵ではね返るたびに、少しだけおそくなる（すきまに入りっぱなしにならないように）
+  // ★ 2026-12-22 ご指定「どの角度から入っても、できるだけ抜けずに挟まれるように」：せまいすきま（敵と敵・敵と壁・敵とブロック）ではね返ったら、
+  //   横へ流れる分をへらして、面にまっすぐな向きへ直す（速さはそのまま）。NIP_W＝向かいの面までの、球が動ける長さがこれより短いとき。NIP_T 秒はさまったら、もとの向きへ抜けていく
+  const NIP_W = 86, NIP_T = 0.45;
   const RUN = 4000;          // 助走ブーストM：この長さ（px）走ると 2倍
   const CD = 0.04;           // 同じ敵に続けて当たるときの、いちばん短い間
   const hyp = Math.hypot;
   const PW = (id, k, i) => MB.byId(id)[k].pw[i || 0][0];   // 威力（攻撃の何倍）＝data.js の pw。画面に出す数字と同じもの
   const has = (a, k) => a.ab.includes(k);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const Eng = MB.Engine = { V, VER: 4 };
+  const Eng = MB.Engine = { V, VER: 5 };
 
   const ev = (G, t, d) => { G.ev.push(Object.assign({ t }, d || {})); };
   const stage = (G) => MB.STAGES[G.st];
@@ -88,7 +91,8 @@ window.MB.DMath = (function (N) {
   Eng.sd = sd;
 
   // ── はじまり ──
-  Eng.create = function (stId, team) {
+  /** o.mx＝持っている完凸のキャラの数（WAVE CLEAR の回復がふえる・★ 2026-12-22） */
+  Eng.create = function (stId, team, o) {
     const al = team.map((m) => {
       const c = MB.byId(m.id), s = MB.stats(m.id, m.lv, m.awk);
       return { id: m.id, el: c.el, ty: c.type, ro: c.role, lv: m.lv, sk: m.sk || 1, hp: s.hp, atk: s.atk, spd: s.spd, ab: c.ab.slice(), x: 0, y: 0, fb: c.fb.turn, fbM: c.fb.turn, bar: 0, mines: 0, eth: 0, chg: 0, sm: 0 };
@@ -96,7 +100,7 @@ window.MB.DMath = (function (N) {
     const hp = al.reduce((n, a) => n + a.hp, 0), sup = al.filter((a) => a.ro === 'sup').length;
     al.forEach((a) => { a.fb = Math.max(0, a.fb - sup); });   // サポーター：みんなの FULL BURST がたまって始まる
     const G = {
-      v: Eng.VER, st: stId, wave: -1, phase: 'intro', t: 0, wait: 0, turn: 0, who: 0, hp, hpMax: hp, al, en: [], gim: {}, sh: null, fx: [], q: [], last: -1,
+      v: Eng.VER, st: stId, wave: -1, phase: 'intro', t: 0, wait: 0, turn: 0, who: 0, hp, hpMax: hp, wh: MB.waveHeal(team.map((m) => m.id), (o && o.mx) || 0), al, en: [], gim: {}, sh: null, fx: [], q: [], last: -1,
       stat: { hurt: {}, by: al.map(() => 0), best: 0, heal: 0 }, ev: [], adv: false,   // adv＝つぎの番の子へ、もう入れかわっている
     };
     placeAllies(G, null);
@@ -123,7 +127,7 @@ window.MB.DMath = (function (N) {
       const E = MB.ENEMY[d.k], s = MB.enemyStat(st, d);
       return {
         k: d.k, el: d.el, x: d.x, y: d.y, r: s.r, q: s.q, hp: s.hp, max: s.hp, atk: s.atk, boss: !!E.boss, race: E.race || '', grav: d.grav || 0,
-        w: d.w == null ? null : rad(d.w), wk: rad(d.wk || 0), core: !!d.core, late: !!d.late, ps: 0, psd: 0, in: false, cd: 0,
+        w: d.w == null ? null : rad(d.w), wk: rad(d.wk || 0), core: !!d.core, late: !!d.late, ps: 0, psd: 0,
         sh: d.shield ? 1 : 0, shM: typeof d.shield === 'number' ? d.shield : 0, shC: 0,   // 光の守り：sh＝いまある・shM＝割れてからもどるまでのターン（0＝もどらない）
         tw: d.tw || 0,                                    // 双子の組の番号：同じショットで両方たおさないと、もどってくる
         bt: d.bt == null ? -1 : d.bt, hid: d.bt === 1,    // 拍子：bt＝0・1 が1ターンごとに入れかわって出る
@@ -168,6 +172,7 @@ window.MB.DMath = (function (N) {
     G.wait = boss ? 1.3 : G.wave ? 0.6 : 0.9;
   }
 
+  let main = null;   // 号令のあいだ：はじいた子のショット（ほかの3人を動かしているあいだだけ入る）
   /** 天秤：ボスが、つぎの重りをのせる */
   function weigh(G) { const c = G.sc, [s, w] = c.plan[c.i % c.plan.length]; c.i++; c.d += s ? -w : w; ev(G, 'weigh', { s, w, by: 'boss', x: c.p[s].x, y: c.p[s].y }); }
   /** 番号の封印：もっと小さい番号の敵が、まだいるか */
@@ -179,7 +184,8 @@ window.MB.DMath = (function (N) {
     if (e.sh || locked(G, e)) return true;
     if (e.only === 'd' && lk) return true;
     if (e.only === 'l' && kind === 'direct') return true;
-    return !!(G.sc && !(G.sh && G.sh.open));
+    const m = main || G.sh;
+    return !!(G.sc && !(m && m.open));
   }
 
   /** 重なりをほどく（味方が敵・ブロック・味方の上で止まったとき） */
@@ -317,11 +323,13 @@ window.MB.DMath = (function (N) {
     if (fb) { a.fb = a.fbM; a.fbU = true; G.phase = 'cut'; G.wait = 1.0; ev(G, 'cut', { i: G.who }); } else launch(G);
     return true;
   };
+  /** 1人ぶんのショット。n0・nt＝はさまり始めた時と、さいごにはさまった時・ins と cds＝敵ごとの「いま通りぬけ中」「続けて当たるまでの間」・sb＝もう出した SUB LINK */
+  const shotOf = (i, ang, fb) => ({ o: i, ang, fb, vx: 0, vy: 0, on: true, walls: 0, hits: 0, dmg: 0, tl: [], lk: [], sb: [], n0: 0, nt: -1, ins: {}, cds: {}, first: -1, cId: -1, cN: 0, dr: 0, dwB: false, grU: false, slU: false, bub: false, mul: 1, tint: '', rays: 0, tc: false, t: 0, wz: -1, dwT: 0, dist: 0, up: 0, cb: 0, cbN: {}, ch: {}, open: false, pl: [false, false], pin: [false, false] });
   function ready(G, ang, fb) {
     const a = G.al[G.who];
-    G.sh = { o: G.who, ang, fb, vx: 0, vy: 0, on: true, walls: 0, hits: 0, dmg: 0, tl: [], lk: [], first: -1, cId: -1, cN: 0, dr: 0, dwB: false, grU: false, slU: false, bub: false, mul: 1, tint: '', rays: 0, tc: false, t: 0, wz: -1, dwT: 0, dist: 0, up: 0, cb: 0, cbN: {}, ch: {}, open: !!(G.sc && G.sc.d === 0), pl: [false, false], pin: [false, false] };
+    G.sh = shotOf(G.who, ang, fb);
+    G.sh.open = !!(G.sc && G.sc.d === 0);
     if (G.sc) G.sc.p.forEach((q, k) => { G.sh.pin[k] = hyp(a.x - q.x, a.y - q.y) < BR * 0.4 + PLATE; });   // はじめから上にいる皿は、いちど出てから
-    G.en.forEach((e) => { e.in = false; e.cd = 0; });
   }
   /** その子の、いまのスピード（アビリティこみ） */
   Eng.speedOf = function (G, i) {
@@ -337,10 +345,10 @@ window.MB.DMath = (function (N) {
     const a = G.al[G.who], s = G.sh;
     let sp = Eng.speedOf(G, G.who);
     if (s.fb && a.id === 'rion') sp *= 1.6;
-    if (s.fb && a.id === 'takina') sp *= 1.4;
     const v = Math.min(V.max, V.base + V.spd * sp);
     s.vx = Math.cos(s.ang) * v;
     s.vy = Math.sin(s.ang) * v;
+    s.co = null;
     G.phase = 'move';
     ev(G, 'launch', { i: G.who, fb: s.fb });
     if (s.fb && FB[a.id].go) FB[a.id].go(G, G.who);
@@ -357,7 +365,7 @@ window.MB.DMath = (function (N) {
     let v = hyp(s.vx, s.vy);
     // 重力バリア
     let inG = false;
-    G.en.forEach((e) => { if (e.grav && alive(e) && sd(e, b.x, b.y) < e.grav + BR * 0.4) inG = true; });
+    if (!s.free) G.en.forEach((e) => { if (e.grav && alive(e) && sd(e, b.x, b.y) < e.grav + BR * 0.4) inG = true; });
     if (inG) {
       if (has(b, 'sgrav')) { if (!s.grU) { s.grU = true; boost(G, 1.5); ev(G, 'up', { i: G.who, w: 'スピードアップ' }); } }
       else if (!has(b, 'agrav')) { const k = Math.exp(-3.6 * dt); s.vx *= k; s.vy *= k; if (!s.gT || s.t - s.gT > 0.4) { s.gT = s.t; ev(G, 'grav', { x: b.x, y: b.y }); } }
@@ -377,10 +385,26 @@ window.MB.DMath = (function (N) {
     s.vx *= nv / v; s.vy *= nv / v;
   }
 
+  /** はさまり：敵 me（壁・ブロックは -1）の面 (nx, ny) ではね返ったあとに呼ぶ */
+  function nip(G, nx, ny, me) {
+    const s = G.sh, b = G.al[G.who], x = b.x + nx * NIP_W, y = b.y + ny * NIP_W;
+    let g = G.en.some((e, i) => { if (i === me || !alive(e) || sd(e, x, y) >= BR) return false; const [ex, ey] = nrm(e, b.x, b.y); return ex * nx + ey * ny < -0.85; });
+    if (!g && me >= 0) g = (nx < -0.9 && x < L + BR) || (nx > 0.9 && x > R - BR) || (ny < -0.9 && y < T + BR) || (ny > 0.9 && y > B - BR) || solids(G).some((q) => { const p = near(q, x, y); return hyp(x - p.x, y - p.y) < BR; });
+    if (!g) return;
+    if (s.nt < 0 || s.t - s.nt > 0.15) { s.n0 = s.t; ev(G, 'nip', { i: G.who, x: b.x, y: b.y }); }
+    s.nt = s.t;
+    const v = hyp(s.vx, s.vy), d = s.vx * nx + s.vy * ny, tx = s.vx - d * nx, ty = s.vy - d * ny, m = hyp(tx, ty), r = m / (v || 1);
+    if (r < 0.001) return;
+    const k = s.t - s.n0 < NIP_T ? (r < 0.03 ? r : Math.max(0.03, Math.min(r * 0.5, 0.4))) : Math.min(0.75, Math.max(r, 0.03) * 1.5), f = Math.sqrt(1 - k * k) * v;
+    s.vx = nx * f + (tx / m) * k * v; s.vy = ny * f + (ty / m) * k * v;
+  }
+
   function wallHit(G, side, pos, x, y) {
     const s = G.sh, b = G.al[G.who];
     s.walls++;
     ev(G, 'wall', { s: side, x, y });
+    nip(G, side === 'L' ? 1 : side === 'R' ? -1 : 0, side === 'T' ? 1 : side === 'B' ? -1 : 0, -1);
+    if (s.free) return;   // 号令で走る3人は、ギミックの壁を受けない
     const on = (l) => l.some((q) => q.s === side && pos >= q.a && pos <= q.b);
     if (on(G.gim.dw)) {
       if (has(b, 'adw') || has(b, 'superadw')) {
@@ -396,19 +420,42 @@ window.MB.DMath = (function (N) {
     }
     const tn = G.gim.tint.find((q) => q.s === side && pos >= q.a && pos <= q.b);
     if (tn && s.tint !== tn.c) { s.tint = tn.c; ev(G, 'tint', { i: G.who, c: tn.c, x, y }); }
-    if (tn && G.gim.flip) tn.c = tn.c === 'red' ? 'blue' : 'red';
+    if (tn && G.gim.flip) { tn.c = tn.c === 'red' ? 'blue' : 'red'; ev(G, 'flip', { c: tn.c, s: side, x, y }); }
     const cb = G.gim.cb.findIndex((q) => q.s === side && pos >= q.a && pos <= q.b);
     if (cb >= 0 && (s.cbN[cb] || 0) < CB_PER) { s.cbN[cb] = (s.cbN[cb] || 0) + 1; s.cb++; ev(G, 'cb', { i: G.who, n: s.cb, x, y }); }
     ray(G);
   }
   /** 追いかける弾（t＝ねらう敵。たおれていたら近くの敵へ） */
   const homing = (G, o, x, y, a, p, kind, n, t, v) => G.fx.push({ k: 'home', x, y, a, v: 620, t: 0, own: o, p, kind, n, e: t, vis: v });
-  /** たきなのフルバースト：敵に当たるたびに、追いかける弾を2つ */
-  function rush(G) {
-    const s = G.sh, b = G.al[G.who];
-    if (!s.fb || b.id !== 'takina') return;
-    const l = living(G);
-    for (let i = 0; i < 2 && l.length && s.rays < 24; i++) { s.rays++; homing(G, G.who, b.x, b.y, s.rays * 2.4, PW('takina', 'fb'), 'fb', s.rays, l[s.rays % l.length], 'bell5'); }
+  /** ★ 2026-12-22 ご指定：たきなのフルバースト＝号令。のこりの3人も、同じ向きへいっせいに走りだす（4人とも攻撃 {m}倍・3人はギミックを受けない・LINK SKILL は1人1回） */
+  function march(G, o) {
+    const s = G.sh;
+    s.mul = MB.fbMul('takina', G.al[o].sk);
+    s.co = [];
+    G.al.forEach((a, i) => {
+      if (i === o) return;
+      const c = shotOf(i, s.ang, false), v = Math.min(V.max, V.base + V.spd * Eng.speedOf(G, i));
+      c.free = true; c.mul = s.mul; c.lk = s.lk; c.sb = s.sb;   // LINK と SUB の「もう出した」は4人で1つ
+      c.vx = Math.cos(s.ang) * v; c.vy = Math.sin(s.ang) * v;
+      s.co.push(c);
+      ev(G, 'march', { i });
+    });
+  }
+  /** いま走っている子か（号令の3人も） */
+  Eng.moving = (G, i) => G.phase === 'move' && !!G.sh && (i === G.sh.o ? G.sh.on : !!(G.sh.co && G.sh.co.some((c) => c.o === i && c.on)));
+  /** 号令の3人を、1人ずつ「その子の番」として1コマ動かす */
+  function moveCo(G, dt, slow) {
+    const s = G.sh, w = G.who;
+    main = s;
+    s.co.forEach((c) => {
+      if (!c.on) return;
+      G.sh = c; G.who = c.o; c.t += dt;
+      moveBall(G, dt);
+      if (c.t > 14) c.on = false;
+      if (slow && c.on) boost(G, 1 - 2.2 * dt);
+      s.hits += c.hits; s.dmg += c.dmg; c.hits = c.dmg = 0;
+    });
+    G.sh = s; G.who = w; main = null;
   }
   /** 愛菜のフルバースト：壁や敵に当たるたびに光の矢 */
   function ray(G) {
@@ -439,25 +486,25 @@ window.MB.DMath = (function (N) {
         if (d > 0.01) { nx = dx / d; ny = dy / d; } else { nx = 0; ny = 1; }
         b.x = p.x + nx * (BR + 0.1); b.y = p.y + ny * (BR + 0.1);
         const dot = s.vx * nx + s.vy * ny;
-        if (dot < 0) { s.vx -= 2 * dot * nx; s.vy -= 2 * dot * ny; ev(G, 'block', { x: p.x, y: p.y }); ray(G); }
+        if (dot < 0) { s.vx -= 2 * dot * nx; s.vy -= 2 * dot * ny; nip(G, nx, ny, -1); ev(G, 'block', { x: p.x, y: p.y }); ray(G); }
       }
     }
 
     for (let i = 0; i < G.en.length; i++) {
       const e = G.en[i];
       if (!alive(e)) continue;
-      if (e.cd > 0) e.cd -= dt;
+      if (s.cds[i] > 0) s.cds[i] -= dt;
       const d = sd(e, b.x, b.y);
-      if (d >= BR) { e.in = false; continue; }
+      if (d >= BR) { if (s.ins[i]) s.ins[i] = false; continue; }
       const [nx, ny] = nrm(e, b.x, b.y);
       if (b.ty === 'bounce') {
         const px = b.x - nx * d, py = b.y - ny * d;   // ふれた所
         b.x += nx * (BR + 0.1 - d); b.y += ny * (BR + 0.1 - d);
         const dot = s.vx * nx + s.vy * ny;
-        if (dot < 0) { s.vx = (s.vx - 2 * dot * nx) * RUB; s.vy = (s.vy - 2 * dot * ny) * RUB; }
-        if (e.cd <= 0) { e.cd = CD; meet(G, i, weakAt(e, nx, ny, px, py), px, py); ray(G); }
-      } else if (!e.in) {
-        e.in = true;
+        if (dot < 0) { s.vx = (s.vx - 2 * dot * nx) * RUB; s.vy = (s.vy - 2 * dot * ny) * RUB; nip(G, nx, ny, i); }
+        if (!(s.cds[i] > 0)) { s.cds[i] = CD; meet(G, i, weakAt(e, nx, ny, px, py), px, py); ray(G); }
+      } else if (!s.ins[i]) {
+        s.ins[i] = true;
         // 通りぬける線が、弱点の近くを通るか
         let wk = false;
         if (e.w != null) {
@@ -477,6 +524,7 @@ window.MB.DMath = (function (N) {
       const c = G.al[j];
       if (hyp(b.x - c.x, b.y - c.y) < BR * 2 - 6) ally(G, j);
     }
+    if (s.free) return;   // 号令で走る3人は、地雷・エーテル・皿・風船・ワープにふれない
 
     for (const q of G.gim.mines) {
       if (!q.on || hyp(b.x - q.x, b.y - q.y) > BR + MINE_R) continue;
@@ -534,7 +582,6 @@ window.MB.DMath = (function (N) {
     if (e.sh && b.eth > 0) { b.eth--; e.sh = 0; e.shC = e.shM; ev(G, 'break', { e: ei, x: e.x, y: e.y }); }
     hitEnemy(G, G.who, ei, b.ty === 'pierce' ? PIERCE : 1, 'direct', weak, x, y);
     if (has(b, 'darkmatch') && alive(e)) { if (e.ps <= 0) ev(G, 'poison', { e: ei, x: e.x, y: e.y, on: true }); e.ps = 2; e.psd = Math.round(b.atk * 0.6); }
-    rush(G);
     if (s.fb && !s.tc) { s.tc = true; const f = FB[b.id]; if (f.touch) f.touch(G, G.who, ei, weak, x, y); }
   }
 
@@ -549,6 +596,8 @@ window.MB.DMath = (function (N) {
     }
     link(G, j, 1);
     const id = c.id;
+    if (s.sb.includes(j)) return;
+    s.sb.push(j);
     ev(G, 'sub', { i: j, x: c.x, y: c.y });
     SUB[id](G, j);
   }
@@ -699,7 +748,7 @@ window.MB.DMath = (function (N) {
     sana: { go(G, o) { G.sh.mul = MB.fbMul('sana', G.al[o].sk); G.en.forEach((e) => { if (alive(e)) e.at.forEach((q) => { q.c += 2; }); }); ev(G, 'delay', {}); } },
     yuduki: { touch(G, o, ei, weak) { for (let i = 0; i < 14; i++) strike(G, o, ei, 0.06 + i * 0.065, PW('yuduki', 'fb'), 'fb', 'blade', weak, Math.cos(i * 1.3) * 40, Math.sin(i * 1.3) * 40); } },
     rion: { go(G, o) { G.sh.mul = MB.fbMul('rion', G.al[o].sk); } },
-    takina: { go(G) { G.sh.rays = 0; } },
+    takina: { go: march },
     chihiro: { go(G, o) {
       const a = G.al[o];
       heal(G, o, MB.num(MB.byId('chihiro').fb.num, a.lv, a.sk), 'First Sunrise');
@@ -769,6 +818,7 @@ window.MB.DMath = (function (N) {
   // ── ショットの終わり → 敵の番 ──
   function endShot(G) {
     const s = G.sh, i = G.who, a = G.al[i];
+    s.co = null;
     if (a.chg > 0) a.chg--;
     if (a.sm > 0) a.sm--;
     G.al.forEach((c) => { c.eth = 0; });   // ★ 12-21 エーテルは、拾ったそのターンだけ
@@ -816,10 +866,10 @@ window.MB.DMath = (function (N) {
     }
     if (G.wave >= stage(G).waves.length - 1) { G.phase = 'win'; ev(G, 'win', {}); return true; }
     ev(G, 'clear', { n: G.wave + 1 });
-    { const n = Math.round(G.hpMax * MB.waveHeal(G.al.map((a) => a.id)) / 10) * 10, v = Math.min(n, G.hpMax - G.hp); G.hp += v; G.stat.heal += v; ev(G, 'wheal', { n }); }   // ★ 2026-12-21 WAVE CLEAR の回復
+    { const n = Math.round(G.hpMax * G.wh / 10) * 10, v = Math.min(n, G.hpMax - G.hp); G.hp += v; G.stat.heal += v; ev(G, 'wheal', { n, v }); }   // ★ 2026-12-21 WAVE CLEAR の回復
     next(G);
     G.phase = 'next';
-    G.wait = 0.4;
+    G.wait = 1.25;   // ★ 2026-12-22 ご指定「回復の演出が速すぎて分かりづらい」（前は 0.4秒）→ WAVE CLEAR と回復の量を読める長さに
     return true;
   }
   function lose(G) { G.phase = 'lose'; ev(G, 'lose', {}); }
@@ -940,15 +990,17 @@ window.MB.DMath = (function (N) {
     G.t += dt;
     if (G.phase === 'aim' || G.phase === 'win' || G.phase === 'lose') return;
     if (G.phase === 'move') {
-      G.sh.t += dt;
-      if (G.sh.on) {
+      const s = G.sh, slow = !remain(G) && !G.fx.length && s.t > 0.4;   // 敵がいなくなったら早めに止まる
+      s.t += dt;
+      if (s.on) {
         moveBall(G, dt);
-        if (G.sh.t > 14) G.sh.on = false;   // 念のため
-        if (!remain(G) && !G.fx.length && G.sh.t > 0.4) boost(G, 1 - 2.2 * dt);   // 敵がいなくなったら早めに止まる
+        if (s.t > 14) s.on = false;   // 念のため
+        if (slow) boost(G, 1 - 2.2 * dt);
       }
+      if (s.co) moveCo(G, dt, slow);
       moveFx(G, dt);
       rout(G);
-      if (!G.sh.on && !G.fx.length) endShot(G);
+      if (!s.on && !G.fx.length && !(s.co && s.co.some((c) => c.on))) endShot(G);
       return;
     }
     if (G.wait > 0) { G.wait -= dt; return; }
