@@ -73,7 +73,8 @@ export function items() {
   const r = remote || store.get('newsRemote') || {};
   for (const [id, x] of Object.entries(r)) { const n = norm(id, x); if (n) map.set(id, n); }
   const now = serverNow();
-  return [...map.values()].filter((x) => !x.until || x.until > now).sort((a, b) => b.at - a.at);
+  return [...map.values()].filter((x) => (!x.until || x.until > now) && x.at <= now + 60e3)   // ★ 2026-12-21 先の時刻（at）のものは、その時刻になってから
+   .sort((a, b) => b.at - a.at);
 }
 /** そのタブのいちばん新しいもの */
 export const latest = (tab = 'news', list = items()) => list.find((x) => x.tab === tab) || null;

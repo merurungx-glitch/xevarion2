@@ -18,10 +18,10 @@ import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 
 const DAY = 86400000;
-const TABS = { users: 'ユーザー', news: 'お知らせ', mail: 'メール', code: 'コード', pass: '合言葉' };
+const TABS = { users: 'ユーザー', news: 'お知らせ', mail: 'メール', code: 'コード', early: '先行入手', pass: '合言葉' };
 const NEWS_TABS = { news: 'お知らせ', update: '更新内容' };   // ★ 2026-12-01 ご指定で「開発メモ」（dev）はやめた（前に書いた 'dev' は画面に出ない＝一覧では「開発メモ（出ません）」・直すとお知らせに）
 const ACTS = { '': 'なし', gacha: 'ガチャへ', missions: 'ミッションを見る', logbo: 'ログインボーナス', veteran: 'はじまり特典' };
-const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: '限定ガチャチケット', ticketS: '恒常ガチャチケット', lvup: 'レベルアップクリスタル' };
+const ITEM_NAMES = { xeva: 'XEVA', gem: 'ジェム', ticket: '限定ガチャチケット', ticketS: '恒常ガチャチケット', lvup: 'レベルアップクリスタル', skup: 'スキルアップの書', limup: '限界突破の星', limsh: '限界突破のかけら' };
 const LIMITS = [[0, 'なし'], [7, '7日'], [14, '14日'], [30, '30日'], [60, '60日']];
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -206,7 +206,7 @@ export async function mount(el, { go }) {
       </div>
       <h3 class="ad-h">お財布</h3>
       <div class="ad-dl ad-dl2">
-        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('限定ガチャチケット', fmt(w.ticket))}${row('恒常ガチャチケット', fmt(w.ticketS))}${row('レベルアップクリスタル', fmt(w.lvup))}${row('ゴールドチケット', fmt(orbit.gold))}${row('シルバーチケット', fmt(orbit.silver))}${orbit.pt > 0 ? row('オービット（引きかえ前）', fmt(orbit.pt)) : ''}
+        ${row('XEVA', fmt(w.xeva))}${row('ジェム', fmt(w.gem))}${row('限定ガチャチケット', fmt(w.ticket))}${row('恒常ガチャチケット', fmt(w.ticketS))}${['lvup', 'skup', 'limup', 'limsh'].map((k) => row(ITEM_NAMES[k], fmt(w[k]))).join('')}${row('ゴールドチケット', fmt(orbit.gold))}${row('シルバーチケット', fmt(orbit.silver))}${orbit.pt > 0 ? row('オービット（引きかえ前）', fmt(orbit.pt)) : ''}
       </div>
       <h3 class="ad-h">キャラ（${S.meet} / ${S.charsAll} 人・完凸 ${S.max} 人）</h3>
       <div class="ad-chs">${charsHTML}</div>
@@ -463,7 +463,15 @@ export async function mount(el, { go }) {
     loadUsers().then(() => passWho(id)).catch(() => passWho(id));
   }
 
-  const VIEWS = { users: usersView, news: newsView, mail: mailView, code: codeView, pass: passView };
+  // ★ 2026-12-21 ご指定「この新キャラは、運営側は先に入手できるように」：これから登場する子を、自分のアカウントに入れる（この画面は運営だけ）
+  async function earlyView() {
+    const l = chara.CHARS.filter((c) => c.from && Date.parse(c.from) > serverNow());
+    return `<p class="ad-note">これから登場するキャラを、このアカウントに先に入れます。ほかの人の図鑑やガチャには、登場の時刻まで出ません。</p>
+      ${l.map((c) => { const n = chara.copies(c.id), mx = chara.isMax(c.id); return `<div class="ad-card ad-ear">${faceImg(c.id, mx ? 'mx' : '')}<div><b>${esc(c.name)}</b><small>${dateOf(Date.parse(c.from))} から・いま ${!n ? '持っていない' : mx ? '完凸' : `${n - 1}凸`}</small></div>
+        <button type="button" class="x-btn ${mx ? 'secondary' : 'primary'} small" data-early="${c.id}" data-n="1"${mx ? ' disabled' : ''}>${n ? '＋1凸' : '入手する'}</button><button type="button" class="x-btn secondary small" data-early="${c.id}" data-n="9"${mx ? ' disabled' : ''}>完凸にする</button></div>`; }).join('') || '<p class="ad-note">いま、これから登場するキャラはいません。</p>'}`;
+  }
+
+  const VIEWS = { users: usersView, news: newsView, mail: mailView, code: codeView, early: earlyView, pass: passView };
 
   root.addEventListener('click', async (e) => {
     const tb = e.target.closest('[data-seg="tab"] button');
@@ -471,6 +479,13 @@ export async function mount(el, { go }) {
     const us = e.target.closest('[data-user]');
     if (us) { openUser(us.dataset.user); return; }
     if (e.target.closest('[data-urefresh]')) { paint(); return; }
+    const er = e.target.closest('[data-early]');
+    if (er) {
+      const id = er.dataset.early, n = Math.min(Number(er.dataset.n) || 1, chara.MAX_COPIES - chara.copies(id));
+      if (n > 0) { store.add('copies', id, n); toast(`${chara.byId(id).name} を入手しました（${chara.isMax(id) ? '完凸' : `${chara.awk(id)}凸`}）`); }
+      paint();
+      return;
+    }
     const nw = e.target.closest('[data-new]');
     if (nw) { ({ news: () => newsForm(null, null), mail: () => mailForm(), fb: fbForm, code: codeForm })[nw.dataset.new](); return; }
     const ed = e.target.closest('[data-edit-news]');

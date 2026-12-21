@@ -136,7 +136,7 @@ export async function mount(el, { go }) {
   function subs(p) {
     const chosen = chara.subsChosen().map((id) => (id ? chara.byId(id) : null));
     const used = new Set([p?.id, ...chosen.map((c) => c?.id)].filter(Boolean));
-    const all = chara.CHARS.filter((c) => !used.has(c.id));
+    const all = chara.list().filter((c) => !used.has(c.id));
     const fresh = freshChars().map(chara.byId).filter((c) => c && all.includes(c));   // ★ 2026-11-29 開いているフェスの子も先に
     const rot = all.filter((c) => !fresh.includes(c));
     const k = rot.length ? Math.floor((Date.now() + 9 * 3600e3) / 864e5) % rot.length : 0;

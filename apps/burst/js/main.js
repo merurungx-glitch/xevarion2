@@ -22,5 +22,5 @@
   X2.onLeave(() => MB.Save.write());
   MB.UI.show('title');
   MB.BGM.stop(0);   // 動画のあいだは、動画の音だけ
-  MB.Intro.play(() => MB.preload(['img/logo.webp']).then(() => X2.ready())).then(() => { if (MB.UI.cur() === 'title') MB.BGM.play('garden'); });
+  MB.Intro.play(() => MB.preload(['img/logo.webp']).then(() => X2.ready())).then(() => { if (MB.UI.cur() === 'title') MB.BGM.play('home'); });
 })(window.MB);

@@ -308,6 +308,25 @@
   .cdl-h span { flex: 1; min-width: 0; }
   .cdl-h b { display: block; font-size: 13.5px; font-weight: 900; }
   .cdl-h small { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+  /* ★ 2026-12-21 スキルレベル・限界突破（portal/grow.js） */
+  .cdg { margin-top: 12px; padding: 16px 18px 18px; } .cdg + .cdl-how { margin-top: 22px; }
+  .cdg-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .cdg-h b { font-size: 16px; font-weight: 900; }
+  .cdg-h strong { display: inline-block; font: italic 900 34px/1 var(--font-en); color: var(--accent); }
+  .cdg-h strong small { margin-left: 2px; font-size: 14px; font-style: normal; color: var(--text-3); }
+  .cdg.lb .cdg-h strong { color: #e0405f; }
+  .cdg-pip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 10px; }
+  .cdg-pip i { position: relative; height: 12px; margin-bottom: 15px; border-radius: 4px; transform: skewX(-18deg); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+  .cdg-pip i.on { background: linear-gradient(90deg, #2f8bff, #35d6e8); box-shadow: 0 2px 7px rgba(50, 150, 255, .4); }
+  .cdg-pip small { position: absolute; left: 0; right: 0; top: 15px; transform: skewX(18deg); text-align: center; font: 800 10.5px/1 var(--font-en); font-style: normal; color: var(--text-3); }
+  .cdg-n { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; font-size: 13.5px; font-weight: 800; color: var(--text-2); }
+  .cdg-n .x-i { width: 14px; height: 14px; } .cdg-n b { font-size: 16px; color: var(--accent); } .cdg.lb .cdg-n b { color: #e0405f; }
+  .cdg-r { display: flex; align-items: center; gap: 11px; margin: 10px 0; }
+  .cdg-r + .cdg-r { margin-top: -2px; }
+  .cdg-r img { flex: none; width: 50px; height: 50px; object-fit: contain; }
+  .cdg-r span { flex: 1; min-width: 0; } .cdg-r span b { display: block; font-size: 14px; font-weight: 900; } .cdg-r span small { font-size: 12px; font-weight: 700; color: var(--text-2); }
+  .cdg-sh { display: flex; gap: 4px; margin-top: 5px; text-decoration: none; } .cdg-sh i { flex: 1; max-width: 34px; height: 8px; border-radius: 3px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); } .cdg-sh i.on { background: linear-gradient(90deg, #ff5470, #ff9a5c); box-shadow: none; }
+  .cdg .ch-note { margin: 8px 0 0; }
   .ch-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .ch-slot { height: 44px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--line); color: var(--text-2); font-size: 14px; font-weight: 900; box-shadow: var(--shadow-s); }
   .ch-slot.on { background: var(--grad-tab); border-color: transparent; color: #fff; }

@@ -58,7 +58,7 @@
     waits = [];
     const allies = partyIds.map((id, i) => {
       const s = MC.statsOf(id);
-      return { id, i, c: MC.byId(id), s, x: 0, y: 0, r: R_ALLY, alive: true, cds: [0, 0, 0], hurtT: 0, healT: 0 };
+      return { id, i, c: MC.skilled(id, MC.sk(id)), s, x: 0, y: 0, r: R_ALLY, alive: true, cds: [0, 0, 0], hurtT: 0, healT: 0 };
     });
     const maxHp = allies.reduce((t, a) => t + a.s.hp, 0);
     st = {
@@ -460,6 +460,11 @@
     if (!n) return;
     if (has(a, 'cloneGuard') && st.guards < 3) { st.guards++; ui('float', x, y - 48, `盾 +1（${st.guards}枚）`, '#ffd76b'); }
     if (has(a, 'cloneNote') && (m.cloneNotes || 0) < 2 && fillNotes(a, 1)) { m.cloneNotes = (m.cloneNotes || 0) + 1; ui('float', x, y - 48, 'ノーツ+1', '#ffe066'); ui('notes'); }
+    if (has(a, 'cloneCheer') && (m.cheers || 0) < 2) {   // ★ 12-21 千尋
+      m.cheers = (m.cheers || 0) + 1;
+      st.teamAtk.push({ pct: 5, until: st.beat + MC.BEATS }); st.teamDef.push({ pct: 5, until: st.beat + MC.BEATS });
+      ui('float', x, y - 48, 'みんなの攻撃・防御 +5%', '#ffd76b');
+    }
     ui('refresh');
   }
   function spawnClone(m, x, y, off, quiet) {
@@ -480,6 +485,14 @@
   /** 分身の1歩（止まったら true） */
   function stepClone(c, dt) {
     const m = c.m, a = m.a, r = c.r;
+    if (has(a, 'cloneHoming') && c.t > 0.12) {   // ★ 12-21 たきな：近くの（まだ中に入っていない）敵のほうへ曲がる
+      const e = st.enemies.filter((q) => q.alive && !c.inside.has(q)).sort((p, q) => dist(c, p) - dist(c, q))[0];
+      if (e) {
+        const sp0 = Math.hypot(c.vx, c.vy), ag = Math.atan2(c.vy, c.vx), want = Math.atan2(e.y - c.y, e.x - c.x);
+        const da = clamp(Math.atan2(Math.sin(want - ag), Math.cos(want - ag)), -5 * dt, 5 * dt);
+        c.vx = Math.cos(ag + da) * sp0; c.vy = Math.sin(ag + da) * sp0;
+      }
+    }
     c.x += c.vx * dt; c.y += c.vy * dt; c.t += dt;
     let sp = Math.hypot(c.vx, c.vy);
     const ns = Math.max(0, sp - DEC * 1.15 * dt);

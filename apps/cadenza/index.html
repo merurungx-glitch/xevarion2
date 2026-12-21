@@ -22,7 +22,7 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
 <!-- ★ 2026-12-15 ご指定「英語だけ変える」：英字（A〜Z・a〜z・!）だけクラシカルな Cinzel（text= で英字だけの字体＝数字と日本語は丸い文字のまま） -->
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz%21&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/cadenza.css?v=17">
+<link rel="stylesheet" href="css/cadenza.css?v=18">
 </head>
 <body>
 <!-- ══════════════════════════════════════════════════════════════
@@ -43,10 +43,21 @@
   <div class="tt-chibi" id="ttChibi" aria-hidden="true"></div>
   <div class="tt-btns">
     <button class="btn-gold big" data-a="play"><span>あそぶ</span></button>
-    <button class="btn-sub" data-a="howto">あそび方</button>
+    <div class="tt-row"><button class="btn-sub" data-a="chars">キャラ</button><button class="btn-sub" data-a="howto">あそび方</button></div>
     <div class="tt-snd"><button id="ttBgm" data-a="bgm">BGM <b>ON</b></button><button id="ttSnd" data-a="snd">効果音 <b>ON</b></button></div>
     <p class="tt-need" id="ttNeed" hidden></p>
   </div>
+</section>
+
+<!-- キャラの一覧（★ 2026-12-21 ご指定「それぞれのアプリで、キャラ一覧から性能を確認できるように」） -->
+<section id="chars" class="scr">
+  <header class="hd">
+    <button class="hd-dia" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M17.5 5l-7 7 7 7"/></svg></button>
+    <h1>キャラ</h1>
+    <span></span>
+  </header>
+  <div class="ch-f" id="chF"></div>
+  <div class="ch-list scroll"><p class="ch-n" id="chN"></p><div class="pt-grid" id="chGrid"></div></div>
 </section>
 
 <!-- ステージ -->
@@ -127,13 +138,13 @@
 <div class="sh" id="sheet" aria-hidden="true"><div class="sh-box scroll" id="shBox"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/data.js?v=17"></script>
-<script src="js/save.js?v=18"></script>
+<script src="js/data.js?v=18"></script>
+<script src="js/save.js?v=19"></script>
 <script src="js/sound.js?v=17"></script>
-<script src="js/battle.js?v=17"></script>
+<script src="js/battle.js?v=18"></script>
 <script src="js/draw.js?v=17"></script>
 <script src="js/hud.js?v=17"></script>
-<script src="js/screens.js?v=18"></script>
+<script src="js/screens.js?v=19"></script>
 <script src="js/main.js?v=17"></script>
 </body>
 </html>

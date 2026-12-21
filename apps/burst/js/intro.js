@@ -2,7 +2,7 @@
 //   MB.Intro.play(ready) … ready()＝絵が動き出したとき（または出さないと決めたとき）に1回だけ呼ぶ → 動画が終わったら解決
 // ・アプリを開くたびに1回。どこを押してもとばせる。省電力・「演出を短く」・動きをへらす設定・再生できない端末では出さない
 // ・動画は切らない（ロゴが左右いっぱい）：あいた上下（横長の画面は左右）は、動画のはしの色をのばした地。作り方は portal/intro.js と同じ
-// ・BGM が ON なら音つきで始め、端末がゆるさないときは音なしで始める
+// ・BGM が ON なら音つきで始め、端末がゆるさないときは音なしで始めて「タップで音が出ます」（1回目のタップ＝音・そのあと＝とばす）。★ 2026-12-21 音は、もとの動画の音そのまま
 // ・丸ごと読んでから出す（fetch → blob）。2.5秒で読めなければ、この回は出さない（次からは保存したものですぐ出る）
 (function (MB) {
   'use strict';
@@ -39,9 +39,12 @@
       v.src = url;
       document.body.appendChild(el);
       let live = true, rv = 0;
-      const ok = (MB.Save.get().bgm && await start(v, true)) || await start(v, false);
+      const bgm = MB.Save.get().bgm;
+      let hush = false, ok = bgm && await start(v, true);
+      if (!ok) { ok = await start(v, false); hush = ok && bgm; }
+      const tp = document.createElement('span');
+      if (hush) { tp.className = 'mv-t'; tp.textContent = 'タップで音が出ます'; el.appendChild(tp); }
       if (ok) {
-        v.volume = 0.8;
         tell();
         const paint = () => {
           if (!live) return;
@@ -55,10 +58,13 @@
         };
         paint();
         await new Promise((res) => {
-          const to = setTimeout(res, ((v.duration || 8) + 2) * 1000), t0 = performance.now();
+          const to = setTimeout(res, ((v.duration || 8) + 5) * 1000), t0 = performance.now();
           const end = () => { clearTimeout(to); res(); };
           v.addEventListener('ended', end, { once: true });
-          el.addEventListener('click', () => { if (performance.now() - t0 > 250) end(); });
+          el.addEventListener('click', (e) => {
+            if (hush && !e.target.closest('button')) { hush = false; tp.remove(); v.muted = false; if (v.currentTime < 3) v.currentTime = 0; return; }
+            if (performance.now() - t0 > 250) end();
+          });
           document.addEventListener('visibilitychange', () => { if (document.hidden) end(); }, { once: true });
         });
       }

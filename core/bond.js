@@ -18,7 +18,7 @@ import * as chara from './chara.js';
 import * as account from './account.js';
 import { serverNow } from './clock.js';
 import { addLocal } from './mail.js';
-import { NICK, GREET, SEASON, BDAY, PBDAY, BOND, PROFILE, LETTER, CHEER } from './lines-data.js';
+import { NICK, GREET, SEASON, BDAY, PBDAY, BOND, PROFILE, LETTER, CHEER, LINES } from './lines-data.js';
 import './bond-keys.js';   // キー（bond・bondDay・bondGot・bday・greetSeen）は bond-keys.js（起動で登録）
 
 // ── 表（第8回の案の数字） ──
@@ -28,7 +28,7 @@ export const MAX_LV = LV_PTS.length;
 export const PTS = { talk: 1, login: 2, app: 3, bday: 10 };
 export const CAP = { talk: 10, app: 3 };
 /** 誕生日 [月, 日]（もとの子の id） */
-export const BIRTHDAY = { miduki: [9, 15], yuzuha: [12, 22], minase: [8, 1], sui: [5, 20], mana: [3, 8], sana: [10, 10], yuduki: [11, 22], rion: [7, 24] };   // ★ 2026-12-02 紗奈 10/10・結月 11/22（ご回答）
+export const BIRTHDAY = { miduki: [9, 15], yuzuha: [12, 22], minase: [8, 1], sui: [5, 20], mana: [3, 8], sana: [10, 10], yuduki: [11, 22], rion: [7, 24], takina: [6, 21], chihiro: [4, 12] };   // ★ 2026-12-02 紗奈 10/10・結月 11/22（ご回答）
 /** 中秋の名月（お月見）の日。表に無い年は 9/15 */
 const TSUKIMI = { 2026: [9, 25], 2027: [9, 15], 2028: [10, 3], 2029: [9, 22], 2030: [9, 12], 2031: [10, 1], 2032: [9, 19] };
 /** 季節の日：id（lines-data.js の SEASON）・ホームの小さな飾り（icon）・名前 */
@@ -208,6 +208,12 @@ export function birthdayNews(t = now()) {
   });
 }
 
+/** いま話せる凸のセリフ（0凸で2つ・1凸ごとに1つ増える・完凸で全部）★ 2026-12-21 core/chara.js から */
+export function lines(id) {
+  const L = LINES[id] || [];
+  return chara.isMax(id) ? L.slice() : L.slice(0, Math.min(L.length, 2 + chara.awk(id)));
+}
+
 // ── あいさつ ──
 export function slotOf(t = now()) {
   const h = parts(t)[3];
@@ -223,7 +229,7 @@ export function nickname(id) {
   const name = String(account.profile()?.name || '').trim();
   const suf = level(b) >= 3 ? n[1] : n[0];
   if (suf.startsWith('@')) return suf.slice(1);   // ★ 2026-12-02 名前の代わりの言葉（結月の Lv.1〜2 は「あんた」）
-  if (!name) return b === 'sui' || b === 'minase' ? 'あなた' : b === 'yuduki' ? 'あんた' : b === 'rion' ? 'キミ' : 'きみ';
+  if (!name) return b === 'takina' ? 'せんぱい' : b === 'sui' || b === 'minase' || b === 'chihiro' ? 'あなた' : b === 'yuduki' ? 'あんた' : b === 'rion' ? 'キミ' : 'きみ';
   return name + suf;
 }
 const fill = (text, id) => String(text || '').replace(/\{name\}/g, nickname(id));
@@ -236,7 +242,7 @@ export function greetLine(id, { main = false } = {}) {
   const s = seasonOf(t);
   if (s && SEASON[s.id] && SEASON[s.id][b]) return fill(SEASON[s.id][b], b);
   const g = GREET[b] && GREET[b][slotOf(t)];
-  return g ? fill(pick(g), b) : chara.randomLine(id);
+  return g ? fill(pick(g), b) : pick(lines(id)) || '';
 }
 /** ホームのあいさつを出すか（この端末で、同じ子・同じ時間帯〔季節の日・誕生日〕には1回だけ）。出すなら印を付けて true */
 export function shouldGreet(id) {
@@ -252,7 +258,7 @@ export function talkLine(id, r) {
   const b = baseId(id), t = now();
   if (r && r.bdayFirst && BDAY[b]) return fill(BDAY[b][1], b);
   if (r && r.pbFirst && PBDAY[b]) return fill(PBDAY[b], b);
-  const pool = [...chara.lines(id), ...bondLines(b)];
+  const pool = [...lines(id), ...bondLines(b)];
   const g = GREET[b] && GREET[b][slotOf(t)];
   if (g) pool.push(pick(g));
   const s = seasonOf(t);
@@ -263,7 +269,7 @@ export function talkLine(id, r) {
 /** なかよし度で聞けるようになったセリフ（Lv.2〜） */
 export const bondLines = (id) => (BOND[baseId(id)] || []).slice(0, Math.max(0, level(id) - 1));
 /** 図鑑の TALK：凸のセリフ＋なかよし度のセリフ（呼び方は入れたもの） */
-export const talkList = (id) => [...chara.lines(id), ...bondLines(id)].map((l) => fill(l, id));
+export const talkList = (id) => [...lines(id), ...bondLines(id)].map((l) => fill(l, id));
 /** プロフィール（Lv.5〜）か null */
 export const profile = (id) => (level(id) >= 5 ? PROFILE[baseId(id)] || null : null);
 /** Lv.10 の手紙（段落の配列）か null */

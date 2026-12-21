@@ -41,7 +41,9 @@ img{display:block;max-width:100%}
 .brand{flex:none;display:flex;align-items:center;height:64px}
 /* ★★ 2026-10-31 上のバーの左上のロゴが横につぶれていた（ご指定）：img{max-width:100%} が、左右の負のマージンでせまくなった
    .brand の幅（93-24=69px）に合わせて縮めていた → max-width をはずす（高さ62px・幅は絵の比のまま 93px） */
-.brand img{height:62px;width:auto;max-width:none;flex:none;margin:0 -12px}
+/* ★ 2026-12-21 新しいロゴ（横長・余白なし・背景は透明）にしたので、余白を打ち消す負の margin をやめた */
+.brand img{height:34px;width:auto;max-width:none;flex:none;margin:0 2px}
+@media (max-width:420px){.brand img{height:30px}}
 .gnav{display:flex;gap:4px;margin:0 auto}
 .gnav a{position:relative;padding:20px 14px;font-size:15px;font-weight:700;color:var(--ink)}
 .gnav a::after{content:"";position:absolute;left:14px;right:14px;bottom:12px;height:2px;border-radius:2px;background:var(--ink);transform:scaleX(0);transition:transform .25s var(--ease)}
@@ -248,7 +250,7 @@ img{display:block;max-width:100%}
 /* ===== フッター（紺） ===== */
 .ft{background:var(--navy);color:#c3cde0;padding:56px 0 30px}
 .ft-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:34px;margin-bottom:34px}
-.ft-brand .lg{display:inline-block;background:#fff;border-radius:14px;overflow:hidden;width:180px;margin-bottom:14px}
+.ft-brand .lg{display:inline-block;background:#fff;border-radius:14px;overflow:hidden;width:210px;padding:16px 18px;margin-bottom:14px}
 .ft-brand .lg img{width:100%}
 .ft-brand p{margin:0;color:#8b97b4;font-size:13.5px;max-width:330px}
 .ft-col h4{margin:0 0 12px;font-size:12px;letter-spacing:.16em;color:#fff;font-weight:800}

@@ -5,17 +5,21 @@ import * as ev from '../core/event.js';
 import * as router from '../core/router.js';
 import { ROUTES } from './routes.js';
 import { ico } from '../ui/icons.js';
+import { t } from '../core/i18n.js';
 import { esc, fmt, loadCSS, bindActs, sleep } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { earn } from '../ui/earn.js';
 import { decoHTML } from './shell.js';
 import * as wallet from '../core/wallet.js';
+import { serverNow } from '../core/clock.js';
 
 const WD = ['日', '月', '火', '水', '木', '金', '土'];
 const endText = (ms) => { const d = new Date(ms + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WD[d.getUTCDay()]}）${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
-const prizeText = (p) => (p.xeva ? `${fmt(p.xeva)} XEVA` : p.gem ? `💎 ${p.gem}` : `🎫 ${p.ticket}`);
-const prizeIcon = (p) => `<i class="x-cur ${p.xeva ? 'xeva' : p.gem ? 'gem' : 'ticket'}"></i>`;
-const rwText = (r, E) => (r.coin ? `${E.coin} ${r.coin}枚` : r.xeva ? `${fmt(r.xeva)} XEVA` : r.gem ? `💎 ${r.gem}` : r.ticket ? `🎫 ${r.ticket}` : r.title ? `称号「${E.title.name}」` : r.frame ? `アイコンのわく` : '');
+const kindOf = (p) => wallet.FIELDS.find((k) => p[k]);
+const prizeText = (p) => { const k = kindOf(p); return k === 'xeva' ? `${fmt(p.xeva)} XEVA` : k === 'gem' ? `💎 ${p.gem}` : `${t('cur.' + k)} ${p[k]}`; };
+const prizeIcon = (p) => `<i class="x-cur ${wallet.cls(kindOf(p))}"></i>`;
+const rwText = (r, E) => (r.coin ? `${E.coin} ${r.coin}枚` : r.title ? `称号「${E.title.name}」` : r.frame ? 'アイコンのわく' : kindOf(r) ? prizeText(r) : '');
+const msOf = (E, k) => E.missions.find((m) => m.rw[k])?.name || '';
 const reduced = () => { const ds = document.documentElement.dataset; return ds.power === 'saver' || ds.motion === 'reduced'; };
 
 export async function mount(el, { go }) {
@@ -23,8 +27,9 @@ export async function mount(el, { go }) {
   el.classList.add('evp');
   const from = router.currentName();
   const back = () => { if (ROUTES[from]?.tab && from !== 'event') history.back(); else go('home', { replace: true }); };
-  const E = ev.active() || ev.EVENTS[ev.EVENTS.length - 1];
+  const E = ev.active() || [...ev.EVENTS].reverse().find((e) => e.start <= serverNow()) || ev.EVENTS[0];   // ひらいていなければ、最後に終わったもの
   const open = !!ev.active();
+  el.classList.toggle('ev-sun', E.theme === 'sun');
   const W = E.wheel;
   const seg = 360 / W.length;
   // ルーレットの円：景品ごとに色の扇（conic-gradient）・景品の字は扇のまん中へ回して置く
@@ -46,7 +51,7 @@ export async function mount(el, { go }) {
         <div class="ev-wheel-w">
           <i class="ev-pin" aria-hidden="true"></i>
           <div class="ev-wheel" style="background:${wheelBg}">
-            ${W.map((p, i) => `<span class="ev-lb" style="transform:rotate(${(i + 0.5) * seg}deg)"><em>${p.xeva ? fmt(p.xeva) : p.gem ? '💎' + p.gem : '🎫' + p.ticket}</em></span>`).join('')}
+            ${W.map((p, i) => `<span class="ev-lb" style="transform:rotate(${(i + 0.5) * seg}deg)"><em>${p.xeva ? fmt(p.xeva) : `${prizeIcon(p)}<b>${p[kindOf(p)]}</b>`}</em></span>`).join('')}
             <i class="ev-hub"><img src="${E.coinImg}" alt=""></i>
           </div>
         </div>
@@ -63,8 +68,8 @@ export async function mount(el, { go }) {
       </section>
       <section class="ev-card ev-lim">
         <h2 class="ev-h">限定のごほうび<small>LIMITED</small></h2>
-        <div class="ev-lim-r"><span class="ev-ttl">${esc(E.title.name)}</span><p>称号<small>ミッション「ルーレットを10回まわす」</small></p></div>
-        <div class="ev-lim-r"><span class="ev-fr"><img src="${E.coinImg}" alt=""></span><p>アイコンのわく「Starlit」<small>ミッション「聖夜ステージを ★3 でクリア」・上のバーのアイコンに付きます</small></p><button type="button" class="x-btn secondary small" data-act="frame" hidden></button></div>
+        <div class="ev-lim-r"><span class="ev-ttl">${esc(E.title.name)}</span><p>称号<small>ミッション「${esc(msOf(E, 'title'))}」</small></p></div>
+        <div class="ev-lim-r"><span class="ev-fr fr-${E.frame.id}"><img src="${E.coinImg}" alt=""></span><p>アイコンのわく「${esc(E.frame.name.replace(/のわく$/, ''))}」<small>ミッション「${esc(msOf(E, 'frame'))}」・上のバーのアイコンに付きます</small></p><button type="button" class="x-btn secondary small" data-act="frame" hidden></button></div>
       </section>
       <section class="ev-card ev-lex">
         <img src="assets/apps/lex-192.webp" alt="">
@@ -76,7 +81,7 @@ export async function mount(el, { go }) {
         <ul>
           <li><b>ログイン</b><span>1日1回 ${E.login}枚</span></li>
           <li><b>アプリで遊ぶ</b><span>1回 ${E.app}枚（1日 ${E.appDay}枚まで）</span></li>
-          <li><b>MagiCadenza 聖夜ステージ</b><span>はじめてのクリア ${E.cad.clear}枚・はじめての★3 ${E.cad.s3}枚</span></li>
+          ${E.cad ? `<li><b>MagiCadenza 聖夜ステージ</b><span>はじめてのクリア ${E.cad.clear}枚・はじめての★3 ${E.cad.s3}枚</span></li>` : ''}${E.burst ? `<li><b>MagiBurst II</b><span>クエストを自分でクリアするごとに ${E.burst}枚（1日 ${E.burstDay}枚まで）</span></li>` : ''}
           <li><b>ミッション</b><span>上のミッションのごほうび</span></li>
         </ul>
         <p class="ev-note">${esc(E.coin)}はこのイベントのあいだだけ使えます（${endText(E.end)} まで）。手に入れた称号とわくは、終わったあとも使えます。</p>
@@ -116,9 +121,8 @@ export async function mount(el, { go }) {
     await sleep(reduced() ? 450 : 3300);
     busy = false;
     paint();
-    const sum = { xeva: 0, gem: 0, ticket: 0 };
-    out.forEach((p) => { for (const f of Object.keys(sum)) sum[f] += p[f] || 0; });
-    const items = Object.fromEntries(Object.entries(sum).filter(([, v]) => v > 0));
+    const items = {};
+    for (const f of wallet.FIELDS) { const n = out.reduce((s, p) => s + (p[f] || 0), 0); if (n) items[f] = n; }
     earn(items, { big: true, sub: n > 1 ? `ルーレット ${n}回：${out.map(prizeText).join('・')}` : 'ルーレット' });
   }
 
@@ -128,7 +132,7 @@ export async function mount(el, { go }) {
     claim(b) {
       const r = ev.claim(b.dataset.id);
       if (!r) return;
-      if (r.xeva || r.gem || r.ticket) earn({ xeva: r.xeva, gem: r.gem, ticket: r.ticket }, { big: true, sub: 'イベントのミッション' });
+      if (kindOf(r)) earn(r, { big: true, sub: 'イベントのミッション' });
       else toast(`${rwText(r, E)} を受け取りました`);
       paint();
     },

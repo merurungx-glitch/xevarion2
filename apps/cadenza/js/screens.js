@@ -11,14 +11,15 @@
 
   UI.cur = () => cur;
   // ★ 12-15 ほかの端末の記録が同期で入った：ステージ・編成の画面なら描きなおす（戦いの最中はそのまま）
-  MC.onSync = () => { if (cur === 'stage') drawStages(); else if (cur === 'party') drawParty(); };
+  MC.onSync = () => { if (cur === 'stage') drawStages(); else if (cur === 'party') drawParty(); else if (cur === 'chars') drawChars(); };
   UI.show = function (id) {
     document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id));
     cur = id;
-    if (id === 'title' || id === 'stage' || id === 'party') MC.BGM.play('title');   // ★ 12-15 BGM（戦いの曲は battle.js がウェーブごとに）
+    if (id === 'title' || id === 'stage' || id === 'party' || id === 'chars') MC.BGM.play('title');   // ★ 12-15 BGM（戦いの曲は battle.js がウェーブごとに）
     if (id === 'title') drawTitle();
     if (id === 'stage') drawStages();
     if (id === 'party') drawParty();
+    if (id === 'chars') drawChars();
     if (MC.onScreen) MC.onScreen(id);
   };
 
@@ -268,10 +269,29 @@
     drawParty();
   }
 
+  // ── キャラの一覧（★ 2026-12-21 ご指定）── 属性と ROLE で絞りこめる。まだいない子も見られる（登場の前の子は出さない）
+  const chF = { el: '', role: '' };
+  const chAll = () => MC.CHARS.filter((c) => !window.X2 || !X2.shown || X2.shown(c.id));
+  const chList = () => chAll().filter((c) => (!chF.el || c.el === chF.el) && (!chF.role || c.role === chF.role))
+    .map((c) => ({ c, o: MC.owned(c.id), p: MC.powerOf(MC.statsOf(c.id)) })).sort((a, b) => b.o - a.o || b.p - a.p).map((x) => x.c);
+  function drawChars() {
+    const chip = (g, k, h, t) => `<button class="vw-c${chF[g] === k ? ' on' : ''}" aria-pressed="${chF[g] === k}" data-a="chf" data-g="${g}" data-v="${k}" aria-label="${t}">${h}</button>`;
+    $('chF').innerHTML = `<div>${EL_ORDER.map((e) => chip('el', e, elIc(e), MC.EL[e].en)).join('')}</div><div>${ROLE_ORDER.map((r) => chip('role', r, `<img src="img/icon/${MC.ROLE[r].icon}.webp" alt=""><span>${MC.ROLE[r].en}</span>`, MC.ROLE[r].en)).join('')}</div>`;
+    const l = chList(), f = [chF.el && MC.EL[chF.el].en, chF.role && MC.ROLE[chF.role].en].filter(Boolean);
+    $('chN').textContent = f.length ? `${f.join('・')}：${l.length}人` : `${chAll().filter((c) => MC.owned(c.id)).length} / ${chAll().length}人が仲間・押すと、必殺技や技が見られます`;
+    $('chGrid').innerHTML = l.map((c) => {
+      const o = MC.owned(c.id);
+      return `<button class="rc${mxC(c.id)}${o ? '' : ' none'}" data-a="info" data-id="${c.id}" style="--el:${MC.EL[c.el].col}">
+        <img class="art" src="${X2.asset(`chara/${c.id}/banner-470.webp`)}" alt="" loading="lazy">${mxC(c.id) ? MXG : ''}
+        ${elIc(c.el)}<img class="rl" src="img/icon/${MC.ROLE[c.role].icon}.webp" alt="${MC.ROLE[c.role].en}">
+        <span class="cnm">${esc(c.name.replace(':Christmas', ' Xmas'))}</span>${o ? `${awkL(MC.awk(c.id))}<b class="lvn"><small>Lv</small>${MC.Save.lv(c.id)}</b>` : '<em class="yet">まだいない</em>'}</button>`;
+    }).join('') || '<p class="pt-none">この条件の子はいません</p>';
+  }
+
   // ── キャラの板 ──
   UI.charSheet = function (id, opts) {
     const o = opts || {};
-    const c = MC.byId(id);
+    const c = MC.skilled(id, MC.sk(id));
     const s = MC.statsOf(id);
     const lv = MC.Save.lv(id), exp = MC.Save.exp(id);
     const k = party.indexOf(id);
@@ -284,7 +304,7 @@
         <div class="cs-head">
           <b>${esc(c.name)}</b>
           <span class="cs-tags"><span>${elIc(c.el)}<em>${MC.EL[c.el].en}</em></span><span><img src="img/icon/${R.icon}.webp" alt=""><em>${R.en}</em></span><span><img src="img/icon/${T.icon}.webp" alt=""><em>${T.en}</em></span></span>
-          <span class="cs-lv"><b>Lv.${lv}</b>${dias(MC.awk(id))}<small>凸 ${MC.awk(id)}（ステータス +${MC.awk(id) * 10}%）</small></span>
+          <span class="cs-lv"><b>Lv.${lv}</b>${dias(MC.awk(id))}<small>凸 ${MC.awk(id)}（ステータス +${MC.awk(id) * 10}%）・スキル ${MC.sk(id)}</small></span>
           ${lv < MC.LV_MAX ? `<span class="cs-exp"><i style="width:${(100 * exp / MC.expNeed(lv)).toFixed(0)}%"></i></span><small class="cs-expn">つぎの Lv まで ${MC.expNeed(lv) - exp}</small>` : ''}
         </div>
       </div>
@@ -308,6 +328,10 @@
         : `<button class="btn-gold" data-a="pick" data-id="${id}" data-close="1" ${party.length >= 4 ? 'disabled' : ''}><span>編成に入れる</span></button>`}
         <button class="btn-sub" data-a="close">とじる</button>
       </div>`}`, o.battle);
+    if (cur === 'chars') {   // 一覧から：前の子・次の子へ
+      const l = chList(), n = l.findIndex((x) => x.id === id), go = (d) => l[(n + d + l.length) % l.length].id, nx = (d, t) => (l.length > 1 ? `<button class="btn-sub" data-a="info" data-id="${go(d)}">${t}</button>` : '');
+      $('shBox').querySelector('.sh-btns').innerHTML = `<div class="cs-mv">${nx(-1, '← 前の子')}<button class="btn-sub" data-a="close">とじる</button>${nx(1, '次の子 →')}</div>`;
+    }
   };
 
   // ── 板 ──
@@ -458,6 +482,8 @@
       case 'exit': X2.exit(); break;
       case 'play': MC.Sound.tap(); UI.show('stage'); break;
       case 'howto': UI.howto(false); break;
+      case 'chars': MC.Sound.tap(); UI.show('chars'); break;
+      case 'chf': chF[t.dataset.g] = chF[t.dataset.g] === t.dataset.v ? '' : t.dataset.v; MC.Sound.tap(); drawChars(); break;
       case 'howtoIn': UI.howto(true); break;
       case 'back': MC.Sound.tap(); UI.show(cur === 'party' ? 'stage' : 'title'); break;
       case 'stageInfo': MC.Sound.tap(); UI.stageInfo(t.dataset.id, cur === 'party'); break;

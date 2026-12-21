@@ -53,10 +53,32 @@ export const HOLY_NIGHT = {
   overGem: 25,
   chars: ['miduki-xmas', 'mana-xmas', 'yuduki-xmas'],   // ★ 2026-12-17 ご指定：新キャラ 結月:Christmas
   newChars: ['yuduki-xmas'],
-  newUntil: '2026-12-26',
+  newUntil: '2026-12-31',
   catch: '美月・愛菜・結月が、クリスマスの衣装で登場！',   // ホームのイベントの札のひとこと
   start: '2026-11-29T00:00:00+09:00',
-  end: '2026-12-26T00:00:00+09:00',   // 12/25 いっぱい（この時刻になったら終わり）
+  end: '2027-01-01T00:00:00+09:00',   // ★ 2026-12-21 ご指定で、正月のガチャに切りかわる時刻まで延長（前は 12/25 いっぱい）。12/31 いっぱい（この時刻になったら終わり）
+};
+
+/** ★ 2026-12-21 ご指定：新春の2人。1/1 0:00 から（いただいたバナー） */
+export const PLUM_BLOSSOM = {
+  id: 'plum-blossom',
+  name: 'Plum Blossom FEST',
+  kind: 'fest',
+  banner: 'assets/gacha/plum-blossom-1200.webp',
+  bannerSmall: 'assets/gacha/plum-blossom-600.webp',
+  logo: ['assets/gacha/logo-plum.webp'],
+  fx: 'petal',
+  price: 5,
+  charRate: 0.06,              // 2人で 6%＝1人 3%（HOLY NIGHT FEST と同じ）
+  tenthRate: 0.2,              // 10回目は 2人で 20%＝1人 10%
+  pity: 100,
+  overGem: 25,
+  chars: ['takina', 'chihiro'],
+  newChars: ['takina', 'chihiro'],
+  newUntil: '2027-01-31',
+  catch: '新しい仲間、たきなと千尋が新春に登場！',
+  start: '2027-01-01T00:00:00+09:00',
+  end: '2027-02-01T00:00:00+09:00',   // 1/31 いっぱい
 };
 
 /** ★ 2026-12-09 期間限定のガチャに入る恒常の子：確率の合計（これから足す期間限定のガチャにも自動で入る。ガチャごとに変えるなら、その表に extra: 0.04 のように書く・0 で入れない） */
@@ -64,9 +86,9 @@ const EXTRA = 0.04;
 export const extraOf = (g) => (g && g.kind === 'fest' ? { rate: g.extra ?? EXTRA, chars: GRAND_DEBUT.chars } : { rate: 0, chars: [] });
 
 /** ガチャの一覧（ガチャの画面の並び＝期間限定を先に） */
-export const GACHAS = [HOLY_NIGHT, GRAND_DEBUT];
+export const GACHAS = [PLUM_BLOSSOM, HOLY_NIGHT, GRAND_DEBUT];
 export const byId = (id) => GACHAS.find((g) => g.id === id) || null;
-const now = () => serverNow();
+export const now = () => serverNow();
 /** いまひけるか（期間のないガチャはいつでも） */
 export function isOpen(g, at = now()) {
   if (!g) return false;

@@ -87,6 +87,8 @@
     if (MC.devAll && n < 1) n = 1;
     return Math.max(0, Math.min(3, n - 1));
   };
+  /** ★ 2026-12-21 スキルレベル（1〜5・アプリで共通） */
+  MC.sk = (id) => { try { return LVL && LVL.skill ? LVL.skill(id) : 1; } catch (e) { return 1; } };
   MC.ownedChars = () => MC.CHARS.filter((c) => MC.owned(c.id));
 
   MC.Save = {

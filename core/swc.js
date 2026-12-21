@@ -1,23 +1,6 @@
-// XEVARION II — オフライン（Service Worker）の窓口
-// ・release/ から配った版（BUILD が 'dev' でない）だけで使う。手元の src（試験用サーバー 8800）では登録しない
-//   ＝直したものがいつもそのまま出る（初代では SW の古い保存で何度も悩んだ）
-// ・新しい版が届いて待っているときは onUpdate(go) を呼ぶ。画面で「更新する」を押したら go() → 入れかわって読みなおす
-// ・画面が見えたとき、前に見に行ってから30分たっていたら、新しい版を見に行く（起動のたびにも自動で見に行く）
-// ★ 2026-11-28 ご指定「自分の端末の更新状況やダウンロード状況を見られるように」（メニューの「更新とダウンロード」＝portal/device.js）
-//   info()（いまの状態）・onState(fn)・checkNow()（新しい版を確かめる）・applyUpdate()（更新する）・latest()（配っている版＝version.json）
-//   ask(msg, onProgress)：動いている SW に聞く（{t:'status'} 入っているもの・{t:'get', groups} ダウンロード）。答えは MessageChannel で
-// ★ 2026-12-02 夜 ご指定「起動時に、オンラインで最新でないときは更新の表示を毎度（古い版だとアプリの進行に不具合が出るかもしれない）」
-//   checkLatest()：配っている版（version.json・SW を通さない）と比べ、ちがえば新しい版の受け取りを始める（起動のたび・裏から戻ったとき）
-//   onResume：1分以上裏にいて戻った＝ひらき直した（iPhone のアプリ表示は読みなおさず裏から戻るだけ）→ boot.js がもう一度聞く
-// ★★ 2026-12-09 ご指定「オンラインのときに、全部ダウンロードする形に」（sw.js を作り直した・くわしくは sw.js の頭）
-//   ・新しい版は、SW が**全部（本体・アプリ・公式サイト・絵）受け取ってから**「待っている」になる＝「更新する」を聞くときには、もう全部入っている。
-//     受け取っているあいだは info().inst に進み（{ done, total, bytes, all }）。途中で止まったら、間をあけて続きから（again）
-//   ・この版のものがまだ全部は入っていないとき（はじめて入れた端末など）は、通信できるときに自動で取る（fill → onFill＝portal/device.js の downloadAll）。
-//     全部入った版は updFull に覚える。前の「全部まとめてダウンロード」のスイッチ（updApps）はなくした＝いつも全部
-//   ・別のタブで「更新する」を押したとき：開いたままの古い画面が、新しい版のファイルを混ぜて読まないように onSwap（boot.js が次の画面の前に読みなおす）
-// ★★ 2026-12-15 ご指摘「更新するを押す前にダウンロードが始まっている」：新しい版は、知らせる（avail）だけ。
-//   「更新する」＝beginUpdate()：箱 x2-go に go を書いて新しい sw.js を取りに行く → SW が全部受け取る（進みは info().inst）→ 終わったらすぐ入れかわって読みなおす。
-//   go が無いあいだに始まった受け取りは、SW が何も取らずにやめる（'install' held）。この画面は start で aware を書く（sw.js の頭）
+// XEVARION II — オフライン（Service Worker）の窓口。いきさつと決まりは docs/architecture.md の「swc.js のいきさつ」（★ 2026-12-21 起動を軽くするため、頭の長い説明を移した）
+// ・release/ から配った版（BUILD が 'dev' でない）だけで使う。info()・onState・checkNow・applyUpdate・latest・ask（SW に聞く）
+// ・新しい版は知らせるだけ。「更新する」＝beginUpdate() のあとに、SW が全部受け取ってから入れかわる
 import { BUILD } from './config.js';
 import * as power from './power.js';
 import * as store from './store.js';

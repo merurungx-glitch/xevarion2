@@ -106,7 +106,7 @@ async function cardData() {
       { app: 'yacht', label: 'MagiYacht 最高', value: S.yacht ? fmt(S.yacht) + '点' : '—' },
       { app: 'derby', label: 'MagiDerby 的中', value: fmt(S.derbyHit) + '枚' },
     ],
-    coll: chara.CHARS.map((c) => ({ id: c.id, own: chara.owned(c.id), max: chara.isMax(c.id) })),
+    coll: chara.list().map((c) => ({ id: c.id, own: chara.owned(c.id), max: chara.isMax(c.id) })),
   };
 }
 
@@ -288,6 +288,7 @@ export async function mount(el, { params, go }) {
   }
   const paintAll = () => { paintRank(); paintPane(); paintCard(); };
   paintAll();
+  A.raise().then(async (r) => { if (r) await (await import('../ui/earn.js')).earnCard(r.items, { sub: '実績のごほうびが増えたぶん（前に受け取った段）' }); }).catch(() => {});   // ★ 2026-12-21
 
   // ── 押したとき ──
   let busy = false;

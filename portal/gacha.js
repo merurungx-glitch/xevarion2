@@ -11,6 +11,7 @@ import * as store from '../core/store.js';
 import * as gacha from '../core/gacha.js';
 import * as wallet from '../core/wallet.js';
 import * as chara from '../core/chara.js';
+import { lines } from '../core/bond.js';
 import * as power from '../core/power.js';
 import { fmt, esc, bindActs, loadCSS } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
@@ -83,6 +84,8 @@ const PROF = {
   sana: 'クールで落ちついた聞き上手。ときどき天然。',   // ★ 2026-12-02
   yuduki: 'すなおになれないツンデレ。本当はさみしがり。',
   rion: 'ノリがよくてポジティブな明るいギャル。ジム通いが日課。',
+  takina: '走るのが大好きな、まっすぐで元気な後輩。負けずぎらい。',   // ★ 2026-12-21
+  chihiro: 'ほめ上手でおおらかな、絵描きのお姉さん。',
 };
 const when = (at) => new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const untilStr = gacha.untilStr;
@@ -95,7 +98,7 @@ const PINK = [['#ffffff', '#ffe1ee'], ['#ffd1e4', '#ff8fbc'], ['#eaf2ff', '#a9c6
 const pus = (g) => [...g.chars].reverse().filter((id) => chara.byId(id));
 /** 期間限定の残り（「16日」「5時間」） */
 function leftOf(g) {
-  const ms = gacha.lastMinute(g) - Date.now();
+  const ms = gacha.lastMinute(g) - gacha.now();
   return ms >= 864e5 ? t('gacha.days', { n: Math.floor(ms / 864e5) }) : t('gacha.hours', { n: Math.max(1, Math.ceil(ms / 36e5)) });
 }
 const stOf = (id) => (chara.isMax(id) ? t('chara.max') : chara.owned(id) ? (chara.awk(id) ? t('chara.awk', { n: chara.awk(id) }) : t('gacha.puHave')) : t('chara.notOwned'));
@@ -237,7 +240,7 @@ export async function mount(el, { params, go }) {
     const fs = pg.querySelectorAll('.gc-fc');
     fs.forEach((b, k) => b.classList.toggle('on', k === i));
     pg.querySelector('.gc-vname').innerHTML = `${esc(cap(c.en))}${c.ver ? `<small>${esc(c.ver)}</small>` : ''}`;
-    pg.querySelector('.gc-qt').innerHTML = `${esc(chara.lines(id)[0] || PROF[id] || '')}<small>${esc(c.en)}${c.ver ? ' · ' + esc(c.ver.toUpperCase()) : ''}</small>`;
+    pg.querySelector('.gc-qt').innerHTML = `${esc(lines(id)[0] || PROF[id] || '')}<small>${esc(c.en)}${c.ver ? ' · ' + esc(c.ver.toUpperCase()) : ''}</small>`;
     if (user) pg.dataset.hold = performance.now();
     // 顔の列：選んだ子が見えるように、その列だけを横に送る（広がる札の幅が決まってから）
     const row = pg.querySelector('.gc-faces'), f = fs[i];

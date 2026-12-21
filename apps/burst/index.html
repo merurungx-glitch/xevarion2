@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/burst.css?v=3">
+<link rel="stylesheet" href="css/burst.css?v=4">
 </head>
 <body>
 <!-- ══════════════════════════════════════════════════════════════
@@ -40,7 +40,8 @@
   <div class="tt-btns">
     <p class="tt-need" id="ttNeed" hidden></p>
     <button class="bt1 big" data-a="play">あそぶ</button>
-    <button class="bt2" data-a="howto">遊び方</button>
+    <button class="bt1 mul" data-a="multi">マルチプレイ</button>
+    <div class="tt-row"><button class="bt2" data-a="chars">キャラ</button><button class="bt2" data-a="howto">遊び方</button></div>
     <div class="tt-snd"><button id="ttBgm" data-a="bgm">BGM <b>ON</b></button><button id="ttSnd" data-a="snd">効果音 <b>ON</b></button></div>
   </div>
 </section>
@@ -52,6 +53,20 @@
     <div class="wd-res" id="wdRes" hidden><span></span><button class="bt1" data-a="resume">つづきから</button><button class="x" data-a="drop" aria-label="つづきを消す">×</button></div>
     <div id="wdList"></div>
   </div>
+</section>
+
+<!-- キャラの一覧（★ 2026-12-21 ご指定「それぞれのアプリで、キャラ一覧から性能を確認できるように」）。押すと、性能の板 -->
+<section id="chars" class="scr">
+  <header class="hd"><button class="hd-r" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>キャラ</h1><button class="hd-q" data-a="howto" aria-label="遊び方">？</button></header>
+  <div class="ch-f" id="chF"></div>
+  <div class="ch-list scroll"><p class="ch-n" id="chN"></p><div class="ch-grid" id="chGrid"></div></div>
+</section>
+
+<!-- マルチプレイ（js/multi.js） -->
+<section id="multi" class="scr">
+  <header class="hd"><button class="hd-r" data-a="back" aria-label="もどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>マルチプレイ</h1><button class="hd-q" data-a="howto" aria-label="遊び方">？</button></header>
+  <div class="mu scroll" id="muBody"></div>
+  <div class="pt-foot mu-f" id="muFoot"></div>
 </section>
 
 <!-- ステージ -->
@@ -67,7 +82,8 @@
   <div class="pt-body scroll">
     <div class="pt-slots" id="ptSlots"></div>
     <div class="pt-info" id="ptInfo"></div>
-    <div class="pt-h"><b>持っているキャラ</b><button data-a="auto">おまかせ</button></div>
+    <div class="pt-h"><b>持っているキャラ</b><span><span id="ptFd"></span><button data-a="auto">おまかせ</button></span></div>
+    <div class="fd-r" id="ptF"></div>
     <p class="pt-lack" id="ptLack" hidden></p>
     <div class="pt-grid" id="ptGrid"></div>
   </div>
@@ -79,6 +95,7 @@
   <header class="bt-top">
     <button class="bt-tl" id="btInfo" data-a="stInfo" aria-label="クエスト情報"><small><i>i</i><span id="btName"></span></small><span class="bt-waves" id="btWaves" aria-label="WAVE"></span></button>
     <div class="bt-turn" id="btTurn"></div>
+    <button class="bt-fast bt-em" data-a="mEmo" aria-label="スタンプ"><svg viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 4v-4H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M8.5 9v1.2M15.5 9v1.2M9 12.7c1.8 1.5 4.2 1.5 6 0"/></svg></button>
     <button class="bt-fast" id="btFast" data-a="fast" aria-label="はやさ">ふつう</button>
     <button class="bt-menu" data-a="menu" aria-label="ひとやすみ"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </header>
@@ -89,10 +106,14 @@
     <div class="bt-tip" id="btTip"></div>
     <div class="bt-banner" id="btBanner"></div>
     <div class="bt-cut" id="btCut"></div>
+    <div class="bt-mp" id="btMp" role="status"></div>
+    <i class="bt-tm" id="btTm"></i>
   </div></div>
   <div class="bt-hp" id="btHp"><i>HP</i><div><b id="btHpBar"></b><span id="btHpNum"></span></div></div>
   <div class="bt-strip"><div class="bt-who" id="btWho"></div><button class="bt-fb" id="btFb" data-a="fb"></button></div>
+  <aside class="bt-side" id="btSide"></aside>
   <footer class="bt-cards" id="btCards"></footer>
+  <div class="bt-emp" id="btEmP"></div>
 </section>
 
 <div class="load" id="load"><span></span></div>
@@ -100,15 +121,17 @@
 <div class="sh" id="sheet" aria-hidden="true"><div class="sh-box scroll" id="shBox"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/data.js?v=2"></script>
-<script src="js/stages.js?v=3"></script>
-<script src="js/save.js?v=2"></script>
-<script src="js/sound.js?v=1"></script>
-<script src="js/engine.js?v=2"></script>
-<script src="js/draw.js?v=2"></script>
-<script src="js/hud.js?v=2"></script>
-<script src="js/screens.js?v=2"></script>
-<script src="js/intro.js?v=1"></script>
-<script src="js/main.js?v=2"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/stages.js?v=4"></script>
+<script src="js/save.js?v=3"></script>
+<script src="js/sound.js?v=2"></script>
+<script src="js/engine.js?v=3"></script>
+<script src="js/draw.js?v=3"></script>
+<script src="js/hud.js?v=3"></script>
+<script src="js/screens.js?v=3"></script>
+<script src="js/find.js?v=1"></script>
+<script src="js/multi.js?v=1"></script>
+<script src="js/intro.js?v=2"></script>
+<script src="js/main.js?v=3"></script>
 </body>
 </html>

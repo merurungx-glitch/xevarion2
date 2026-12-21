@@ -18,7 +18,7 @@
 //   X2.level              ★ 2026-12-18 キャラのレベル（アプリで共通＝core/level.js）：MAX・get(id)→{ lv, exp, need }・add(id, n)→{ from, to }（戦いに出た子へ。遊び終えたことにもなる）・on(fn)
 //   X2.busy(on)           ★ 2026-12-18 集中しているあいだ（問題をといているところ）：true のあいだ、II の知らせとメインの子のひとことをためる → false で出す
 //   X2.asset(path)        src/assets/ の絵の URL（例 'ui/xeva-64.webp'）
-//   X2.wallet() / onWallet(fn)   お財布の中身 { xeva, gem, ticket（限定ガチャチケット）, ticketS（恒常ガチャチケット）, lvup }
+//   X2.wallet() / onWallet(fn)   お財布の中身 { xeva, gem, ticket（限定ガチャチケット）, ticketS（恒常ガチャチケット）, lvup, skup, limup, limsh }
 //   X2.earn({ xeva, gem, ticket }, why)  アプリのごほうびを本人のお財布へ（1回の上限 EARN_CAP。APPS の earnCap で広げられる＝MagiDerby の払い戻し）
 //   X2.spend({ xeva, gem, ticket }, why) アプリでの支払い（MagiDerby の馬券）。足りなければ何も減らさず false
 //   X2.appData            アプリの同期する記録（MagiLex・MagiDerby）：load()→JSON・save(json)・on(fn)・pull()（クラウドの最新を今すぐ）・flush()（今すぐ送る）。無いアプリは null（core/appdata.js）
@@ -54,7 +54,7 @@ import * as ev from '../core/event.js';   // ★ 2026-12-15 月替わりのイ�
 import { toast } from '../ui/toast.js';
 
 /** アプリのごほうび（X2.earn）の1回の上限（まちがいで大きな数を入れないように）。アプリごとに広げるときは routes.js の APPS の earnCap */
-const EARN_CAP = { xeva: 20000, gem: 50, ticket: 20, ticketS: 20, lvup: 50 };
+const EARN_CAP = { xeva: 20000, gem: 50, ticket: 20, ticketS: 20, lvup: 50, skup: 10, limup: 1, limsh: 5 };
 const { FIELDS } = wallet;
 /** X2.level.add の1回の上限（まちがいで大きな数を入れないように） */
 const EXP_CAP = 10000;
@@ -157,10 +157,11 @@ export function makeBridge(app, { exit, ready, go, done, busy }) {
       const m = party.me();
       return m && { ...m, faceSrc: faceSrc(m.face) };
     },
-    faces: () => chara.CHARS.map((c) => ({ id: c.id, name: c.name, src: faceSrc(c.id) })),
+    faces: () => chara.list().map((c) => ({ id: c.id, name: c.name, kana: c.kana, key: c.en + (c.alias || ''), src: faceSrc(c.id) })),
     faceSrc,
     isMax: (id) => !!(chara.byId(id) && chara.isMax(id)),
     owned: (id) => !!(chara.byId(id) && chara.owned(id)),
+    shown: (id) => chara.shown(chara.byId(id)),   // ★ 2026-12-21 もう登場した子か（登場の前は、持っている人だけ true）
     copies: (id) => (chara.byId(id) ? chara.copies(id) : 0),
     level: Object.freeze({
       MAX: level.LV_MAX,
@@ -170,6 +171,9 @@ export function makeBridge(app, { exit, ready, go, done, busy }) {
         if (done && !app.site) done('battle');
         return r;
       },
+      /** ★ 2026-12-21 スキルレベル（1〜5）とその倍率 */
+      skill: (id) => (chara.byId(id) ? level.skill(id) : 1),
+      SK_MUL: Object.freeze([...level.SK_MUL]),
       on(fn) { const off = level.onChange(() => fn()); offs.push(off); return off; },
     }),
     busy: (on) => { if (busy) busy(!!on); },
@@ -207,6 +211,13 @@ export function makeBridge(app, { exit, ready, go, done, busy }) {
       info() { const e = ev.active(); return e ? { id: e.id, name: e.name, coin: e.coin, end: e.end, coinSrc: abs(e.coinImg), banner: abs(e.banner), bannerBig: abs(e.bannerBig) } : null; },
       lexMul: () => (app.id === 'lex' && ev.active()?.lexMul) || 1,
       half: () => ev.halfOpen(),   // ★ 2026-12-21 ハーフアニバーサリーのあいだか
+      /** ★ 2026-12-21 MagiBurst II のクエストを自分でクリアした（イベントの回数とコイン） */
+      count() {
+        if (app.id !== 'burst') return 0;
+        const n = ev.count('burst');
+        if (n) toast(`${ev.active()?.coin || 'コイン'} +${n}`);
+        return n;
+      },
       mark(k) {
         if (app.id !== 'cadenza') return 0;
         const n = ev.mark(String(k || ''));

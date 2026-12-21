@@ -232,9 +232,9 @@ class Live {
     this.jolt.v += (-this.jolt.x * 50 - this.jolt.v * 6.5) * dt; this.jolt.x += this.jolt.v * dt;
     const talk = performance.now() < this.talkUntil ? 1 : 0;
     const o = {
-      breath: breath * 3.6 * amp,
+      breath: breath * 3.6 * amp * (this.def.breathAmp || 1),   // ★ 2026-12-21 breathAmp＝息の深さ（肩から上半身ぜんたい）
       tilt: (0.8 * Math.sin(t * 0.52 + sd) + 0.3 * Math.sin(t * 1.21) + talk * 0.7 * Math.sin(t * 7.3)) * amp,
-      hairX: (7 * Math.sin(t * 0.74 + sd) + 2.8 * Math.sin(t * 1.73 + 1)) * amp,
+      hairX: (7 * Math.sin(t * 0.74 + sd) + 2.8 * Math.sin(t * 1.73 + 1)) * amp * (this.def.hairAmp || 1),   // ★ 2026-12-21 hairAmp＝髪のなびき方（たきなのポニーテール）
       clothX: (3 * Math.sin(t * 0.9 + 2) + 1.2 * Math.sin(t * 2.1)) * amp,
       hipX: 2.2 * Math.sin(t * 0.33 + sd) * amp,
       lean: 0.25 * Math.sin(t * 0.41 + sd) * amp,

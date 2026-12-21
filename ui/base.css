@@ -41,6 +41,11 @@
   html.x2-full body { position: relative; }
   html.x2-full #app { position: absolute; top: 0; left: 0; right: 0; bottom: auto; height: var(--fullh); }
 
+  /* ★ 2026-12-21 スマホの横向き（viewport.js の phone）：案内だけを出す */
+  @media (orientation: landscape) {
+    html.x2-phone body::after { content: 'スマホは縦向きでどうぞ\A端末を縦に持ちなおすと、つづきから遊べます'; white-space: pre; position: fixed; inset: 0; z-index: 3000; display: grid; place-content: center; text-align: center; font-weight: 800; font-size: 15px; line-height: 2.2; color: #3a3560; background: linear-gradient(160deg, #eef4ff, #f6efff 55%, #ffeef7); }
+  }
+
   #screen { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 
   /* スクロールする箱（スクロールバーもデザインする） */

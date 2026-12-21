@@ -75,6 +75,14 @@
   .sp-it.dt.ticketS { background: linear-gradient(100deg, rgba(222, 250, 240, .96), rgba(226, 244, 255, .96) 60%, rgba(240, 240, 255, .96)); } .sp-it.lv.big { background: linear-gradient(100deg, rgba(255, 240, 208, .97), rgba(255, 226, 246, .97)); box-shadow: 0 0 0 2px rgba(255, 190, 80, .75), var(--shadow); }
   .sp-bt { position: relative; flex: none; width: 84px; } .sp-bt img { display: block; width: 100%; height: auto; filter: drop-shadow(0 5px 8px rgba(90, 50, 160, .28)); } .sp-bt i { position: absolute; right: -4px; bottom: 0; padding: 1px 9px; border-radius: 99px; background: linear-gradient(180deg, #ff8ac4, #e0408a); color: #fff; font-style: normal; font-size: 14px; font-weight: 900; line-height: 1.5; box-shadow: 0 0 0 2px #fff; } .big .sp-bt i { background: linear-gradient(180deg, #ffb13a, #e8700c); }
   .sp-it.lv > div > b { white-space: nowrap; } .sp-it small.c { font-size: 12.5px; color: var(--text-2, var(--text)); } .sp-it small.c b { display: inline; font-size: 14px; color: var(--accent); }
+  .sp-it.lv.lim { background: linear-gradient(100deg, rgba(255, 224, 226, .97), rgba(255, 240, 214, .97)); box-shadow: 0 0 0 2px rgba(236, 92, 106, .6), var(--shadow); }   /* ★ 2026-12-21 限界突破セット */
+  .sp-it small.c { display: flex; flex-wrap: wrap; gap: 2px 8px; } .sp-it small.c span { display: inline-flex; align-items: center; gap: 2px; } .sp-it small.c img { width: 22px; height: 22px; object-fit: contain; }
+  /* ★ 2026-12-21 限界突破の星をつくる（かけら5つ → 1つ） */
+  .sp-it.fu { margin-top: 10px; background: linear-gradient(100deg, rgba(255, 236, 216, .97), rgba(255, 246, 220, .97)); box-shadow: 0 0 0 2px rgba(240, 176, 60, .65), var(--shadow); }
+  .sp-it .sw.fu { gap: 0; } .sp-it .sw.fu img { width: 38px; height: 38px; object-fit: contain; } .sp-it .sw.fu .x-i { width: 12px; height: 12px; }
+  .sp-it.fu .pp { display: flex; align-items: center; gap: 7px; margin-top: 4px; } .sp-it.fu .pp u { display: flex; flex: 1; max-width: 120px; gap: 3px; text-decoration: none; } .sp-it.fu .pp u i { flex: 1; height: 8px; border-radius: 3px; background: rgba(120, 90, 60, .16); } .sp-it.fu .pp u i.on { background: linear-gradient(90deg, #ff5470, #ff9a5c); } .sp-it.fu .pp em { font-style: normal; font-size: 12px; font-weight: 900; color: #d0304c; }
+  .sp-it.fu .x-btn { width: 126px; padding: 0 6px; justify-content: center; } .sp-it.fu .x-btn small { display: inline; margin-left: 4px; font-size: 12.5px; color: inherit; }
+  :root[data-theme="dark"] .sp-it.fu { background: var(--glass); }
   :root[data-theme="dark"] .sp-it.lv { background: var(--glass); }
   .sp-it > div { flex: 1; min-width: 0; }
   .sp-it b { display: block; font-size: 15px; font-weight: 900; line-height: 1.4; }
@@ -84,7 +92,7 @@
   .sp-it .sw { flex: none; width: 84px; display: flex; align-items: center; justify-content: center; gap: 3px; }
   .sp-it .sw .x-cur { width: 33px; height: 33px; }
   .sp-it .sw .x-i { width: 15px; height: 15px; color: var(--text-3); }
-  @media (max-width: 400px) { .sp-it { gap: 9px; padding: 12px; } .sp-it > img, .sp-it .sw, .sp-bt { width: 70px; } .sp-it .sw .x-cur { width: 28px; height: 28px; } .sp-it .x-btn { padding: 0 11px; font-size: 12.5px; } .sp-it:is(.dt, .lv) > div > b { font-size: 14px; } .sp-it:is(.dt, .lv) .x-btn { width: 112px; padding: 0 4px; } }
+  @media (max-width: 400px) { .sp-it { gap: 9px; padding: 12px; } .sp-it > img, .sp-it .sw, .sp-bt { width: 70px; } .sp-it .sw .x-cur { width: 28px; height: 28px; } .sp-it .sw.fu img { width: 29px; height: 29px; } .sp-it .x-btn { padding: 0 11px; font-size: 12.5px; } .sp-it:is(.dt, .lv) > div > b { font-size: 14px; } .sp-it:is(.dt, .lv) .x-btn { width: 112px; padding: 0 4px; } }
 
   /* 交換の確かめ */
   .sp-cf { --c: var(--accent); display: flex; gap: 16px; align-items: stretch; padding: 6px 6px 4px; }

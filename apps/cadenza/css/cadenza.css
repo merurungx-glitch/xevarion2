@@ -86,6 +86,12 @@ img { -webkit-user-drag: none; user-select: none; }
 .pill { display: inline-block; padding: 3px 14px; border-radius: 99px; background: rgba(10, 14, 60, .6); border: 1.5px solid var(--gold); color: var(--gold); font-weight: 800; font-size: 12.5px; }
 
 /* ── ステージ ── */
+/* キャラの一覧（★ 2026-12-21） */
+#chars { background: radial-gradient(130% 60% at 50% 0%, #3349b8, var(--navy) 60%); }
+.ch-f { flex: none; padding: 12px calc(var(--sr) + 12px) 8px calc(var(--sl) + 12px); } .ch-f div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .ch-f div + div { margin-top: 7px; } .ch-f .vw-c { padding: 0 7px; gap: 3px; font-size: 11px; } .ch-f div:first-child .vw-c { padding: 0 8px; min-width: 44px; justify-content: center; } .ch-f .vw-c img { width: 22px; height: 22px; margin: 0; }
+.ch-list { flex: 1; padding: 0 calc(var(--sr) + 12px) calc(var(--sb) + 22px) calc(var(--sl) + 12px); } .ch-n { margin: 2px 0 8px; text-align: center; font-size: 12.5px; color: rgba(255, 255, 255, .85); } .ch-list .pt-grid { max-width: 900px; margin: 0 auto; }
+.rc .cnm { position: absolute; left: 3px; right: 3px; bottom: 32px; z-index: 1; text-align: center; font-size: 13px; font-weight: 900; text-shadow: 0 1px 3px #000, 0 0 5px rgba(0, 0, 30, .8); white-space: nowrap; } .rc.none .art { filter: grayscale(.8) brightness(.6); } .rc .yet { position: absolute; left: 0; right: 0; bottom: 9px; z-index: 1; text-align: center; font-size: 12px; font-style: normal; font-weight: 800; }
+.tt-row { display: flex; gap: 10px; } .tt-row .btn-sub { min-width: 115px; }
 #stage { background: radial-gradient(130% 60% at 50% 0%, #3349b8, var(--navy) 60%); }
 .st-list { flex: 1; padding: 16px calc(var(--sr) + 14px) calc(var(--sb) + 24px) calc(var(--sl) + 14px); display: flex; flex-direction: column; gap: 10px; align-items: stretch; max-width: 620px; width: 100%; margin: 0 auto; }
 .st-ch { display: flex; align-items: baseline; gap: 10px; padding: 4px 4px 2px; }

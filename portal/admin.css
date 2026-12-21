@@ -52,6 +52,7 @@
   .ad-ut b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ad-ut small { font-size: 11.5px; font-weight: 700; color: var(--text-3); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .ad-fc { flex: none; width: 40px; height: 40px; border-radius: var(--r-face); object-fit: cover; display: grid; place-items: center; background: var(--surface-2); color: var(--text-3); }
+  .ad-ear { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 10px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); } .ad-ear > div { flex: 1; min-width: 0; } .ad-ear b { display: block; font-size: 15px; font-weight: 900; } .ad-ear small { font-size: 12px; font-weight: 700; color: var(--text-2); } @media (max-width: 480px) { .ad-ear { flex-wrap: wrap; } .ad-ear > div { flex-basis: calc(100% - 60px); } .ad-ear .x-btn { flex: 1 0 40%; } }   /* ★ 2026-12-21 先行入手 */
   .ad-fc svg.x-i { width: 20px; height: 20px; }
   .ad-fc.mx { box-shadow: 0 0 0 2px rgba(240, 192, 64, .9); }
   .ad-u-pass .x-btn { flex: none; }

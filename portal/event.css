@@ -2,6 +2,12 @@
    クラスは ev- で始める。色はバナーに合わせて、夜の紺・ひいらぎの赤・星の金 */
 @layer portal {
   .evp { --ev-red: #c8364f; --ev-gold: #e8b54a; --ev-navy: #1d2457; background: var(--page); color: var(--text); }
+  /* ★ 2026-12-21 First Sunrise（1月）：朝焼けの紅・金・うすい桃 */
+  .evp.ev-sun { --ev-red: #c9283a; --ev-gold: #f0b23c; --ev-navy: #8c1f34; }
+  .ev-sun .ev-coin { background: linear-gradient(120deg, #a3203a, #e2573f 60%, #f2a03c); }
+  .ev-sun .ev-hero img { aspect-ratio: 900 / 483; }
+  .ev-sun .ev-ttl { background: linear-gradient(120deg, #b51f35, #ef6a3a 60%, #f7b733); }
+  .ev-sun .ev-when { background: rgba(110, 20, 40, .8); }
   .ev-top { flex: none; position: relative; z-index: 3; display: flex; align-items: center; gap: 8px; padding: calc(var(--st) + 10px) 14px 8px; }
   .ev-top h1 { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 24px; font-weight: 900; letter-spacing: .04em; line-height: 1.2; }
   .ev-top h1 small { font: 800 16px/1 var(--font-disp); font-stretch: condensed; letter-spacing: .16em; color: var(--ev-red); }
@@ -28,7 +34,7 @@
   .ev-wheel { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 6px var(--ev-gold), 0 0 0 9px #fff, 0 10px 26px rgba(40, 20, 80, .35); will-change: transform; }
   .ev-wheel::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .55) 0 .6deg, transparent .6deg 45deg); pointer-events: none; }
   .ev-lb { position: absolute; left: 50%; top: 0; width: 0; height: 50%; transform-origin: 50% 100%; }
-  .ev-lb em { position: absolute; left: 50%; top: 12%; translate: -50% 0; font-style: normal; font: 900 13px/1 var(--font-en); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); white-space: nowrap; }
+  .ev-lb em { position: absolute; left: 50%; top: 12%; translate: -50% 0; font-style: normal; font: 900 13px/1 var(--font-en); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); white-space: nowrap; display: grid; justify-items: center; gap: 2px; } .ev-lb em b { font: inherit; } .ev-lb em .x-cur { width: 30px; height: 30px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4)); }
   .ev-hub { position: absolute; left: 50%; top: 50%; width: 26%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 4px var(--ev-gold), 0 4px 10px rgba(0, 0, 0, .3); }
   .ev-hub img { width: 82%; height: 82%; }
   .ev-pin { position: absolute; left: 50%; top: -14px; z-index: 2; translate: -50% 0; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--ev-red); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
@@ -60,6 +66,7 @@
   .ev-lim-r p small { font-size: 11.5px; font-weight: 700; color: var(--text-3); }
   .ev-ttl { flex: none; padding: 3px 12px; border-radius: 99px; background: linear-gradient(120deg, #8a1c2f, #d4394f 55%, #e8b54a); color: #fff; font-size: 12.5px; font-weight: 900; }
   .ev-fr { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 12px rgba(255, 215, 107, .75); }
+  .ev-fr.fr-sunrise { box-shadow: 0 0 0 2px #fff7e0, 0 0 0 4px #d8323f, 0 0 0 5.5px #f7b733, 0 0 12px rgba(255, 140, 70, .85); }
   .ev-fr img { width: 30px; height: 30px; }
 
   .ev-lex { display: flex; align-items: center; gap: 12px; }

@@ -27,7 +27,7 @@ import { titles as evTitles } from './event.js';   // ★ 2026-12-15 イベン�
 
 // ── 表 ──
 /** 段ごとのごほうび（1段目・2段目・3段目・4段目） */
-export const REWARD = [{ gem: 3 }, { gem: 10 }, { ticket: 2, ticketS: 2 }, { ticket: 3, ticketS: 3 }];
+export const REWARD = [{ gem: 3 }, { gem: 10 }, { ticket: 2, ticketS: 2, skup: 1 }, { ticket: 3, ticketS: 3, skup: 2, limsh: 1 }];
 /** 段ごとの称号の色（b＝銅・s＝銀・g＝金・r＝虹）。特別な称号：h＝親友（桃）・v＝初代（紺と金） */
 export const RARITY = ['b', 's', 'g', 'r'];
 
@@ -103,7 +103,7 @@ export const stats = () => statsOf(store.get, store.rec);
 /** 記録を渡して数える（★ 2026-12-01 ⑥：運営の管理画面が、ほかの人のクラウドの記録で同じ数を出す＝core/admin.js の rawGetter）
  *  get(名前)＝store.get と同じ形の値・rec(名前)＝記録そのまま { v, t } */
 export function statsOf(get, rec) {
-  const base = chara.CHARS.filter((c) => !c.base);
+  const base = chara.list().filter((c) => !c.base);
   const cp = get('copies') || {}, bp = get('bond') || {};
   const has = (id) => num(cp[id]) > 0;
   const lv = (id) => bond.levelOf(num(bp[id]));   // もとの子の点（美月:Christmas などはもとの子と同じ＝bond.js の baseId）
@@ -117,7 +117,7 @@ export function statsOf(get, rec) {
     login: flagCount(get('logbo'), DAY_RE),
     daily: flagCount(get('mclaim'), /^d:\d{4}-\d{2}-\d{2}:all$/),
     meet: chara.CHARS.filter((c) => has(c.id)).length,
-    charsAll: chara.CHARS.length,
+    charsAll: chara.list().length,
     max: chara.CHARS.filter((c) => num(cp[c.id]) >= chara.MAX_COPIES).length,
     bond: base.filter((c) => ownsAny(c.id)).reduce((s, c) => s + lv(c.id), 0),
     bondTop: base.reduce((s, c) => Math.max(s, ownsAny(c.id) ? lv(c.id) : 0), 0),
@@ -139,6 +139,22 @@ export function statsOf(get, rec) {
 // ── 実績 ──
 const gotFlags = () => store.get('achGot') || {};
 const key = (id, tier) => `a:${id}:${tier}`;
+/** ★ 2026-12-21 ご指定「報酬が増えたら、前に達成した人にも、増えたぶんを」：育成アイテムが増えた段と、そのぶん。
+ *  前に受け取った段につき1回（印は achGot の 'ua:…'）。実績の画面を開いたときにまとめて届く（portal/profile.js） */
+const RAISE = { 3: { skup: 1 }, 4: { skup: 2, limsh: 1 } };
+const raised = () => { const f = gotFlags(); return ACH.flatMap((a) => a.at.map((_, i) => [key(a.id, i + 1), RAISE[i + 1]])).filter(([k, it]) => it && f[k] && !f['u' + k]); };
+export async function raise() {
+  if (!raised().length) return null;
+  await sync.pullQuick().catch(() => false);
+  if (!store.userId()) return null;
+  const items = {};
+  for (const [k, it] of raised()) {
+    store.flag('achGot', 'u' + k);
+    for (const [c, n] of Object.entries(it)) { wallet.add(c, n); items[c] = (items[c] || 0) + n; }
+  }
+  sync.pushNow().catch(() => {});
+  return Object.keys(items).length ? { items } : null;
+}
 /** 実績ごとの今：[{ ...実績, val, tiers:[{ tier, at, title, r, items, got, ready }], done（受け取った段の数）, next（次の段 or null）, ready（受け取れる段の数） }] */
 export function list(S = stats()) {
   const f = gotFlags();
@@ -152,7 +168,7 @@ export function list(S = stats()) {
   });
 }
 /** 受け取れる段の数（メニューの印） */
-export const readyCount = () => list().reduce((s, a) => s + a.ready, 0);
+export const readyCount = () => list().reduce((s, a) => s + a.ready, 0) + (raised().length ? 1 : 0);
 /** 受け取った段の数 */
 export const gotCount = () => flagCount(gotFlags(), /^a:/);
 /** ID カードのランク */
@@ -180,6 +196,7 @@ async function claimWhere(pick) {
     for (const x of a.tiers) {
       if (!x.ready) continue;
       store.flag('achGot', key(a.id, x.tier));
+      if (RAISE[x.tier]) store.flag('achGot', 'u' + key(a.id, x.tier));   // いまの数で受け取った
       for (const [k, n] of Object.entries(x.items)) { wallet.add(k, n); items[k] = (items[k] || 0) + n; }
       titles.push({ id: `${a.id}:${x.tier}`, name: x.title, r: x.r });
     }
@@ -194,8 +211,9 @@ async function claimWhere(pick) {
 }
 
 // ── 称号 ──
-/** ★ 2026-12-19 MagiBurst II の EX をはじめてクリアした人の称号（名前は apps/burst/js/stages.js の ttl と同じ） */
-const BURST_EX = [['ex-shion', '氷牢をとかした人', '月下の氷牢'], ['ex-viola', '運命をはじいた人', '深夜のルーレット'], ['ex-aira', '大楽団の指揮者', '狂騒の大楽団']];
+/** ★ 2026-12-19 MagiBurst II の EX・★ 12-21 天外 五ノ宮と天界の審判をはじめてクリアした人の称号（名前は apps/burst/js/stages.js の ttl と同じ） */
+const BURST_EX = [['ex-shion', '氷牢をとかした人', 'EX「月下の氷牢」'], ['ex-viola', '運命をはじいた人', 'EX「深夜のルーレット」'], ['ex-aira', '大楽団の指揮者', 'EX「狂騒の大楽団」'],
+  ['hourai-15', '天外にとどいた人', '蓬莱の九重「天外の御座」'], ['judge-1', '天秤を読む人', '天界の審判「天秤の間」']];
 function burstFirst() {
   let v = store.get('burst');
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } }
@@ -208,12 +226,12 @@ export function titles() {
   for (const a of ACH) {
     a.at.forEach((at, i) => out.push({ id: `${a.id}:${i + 1}`, name: a.titles[i], r: RARITY[i], cat: a.cat, from: `${a.name}　${a.pre || ''}${at.toLocaleString('ja-JP')}${a.unit}`, got: !!f[key(a.id, i + 1)] }));
   }
-  for (const c of chara.CHARS.filter((x) => !x.base)) {
+  for (const c of chara.list().filter((x) => !x.base)) {
     out.push({ id: 'bond:' + c.id, name: `${c.name}の親友`, r: 'h', cat: 'bond', from: `${c.name}のなかよし度 Lv.10`, got: !!bond.titleOf(c.id) });
   }
   out.push({ id: 'vet', name: '初代からの仲間', r: 'v', cat: 'vet', from: 'はじまり特典（初代 XEVARION のアカウント）を受け取る', got: !!vet.mark() });
   const bf = burstFirst();
-  for (const [id, name, q] of BURST_EX) out.push({ id: 'mb:' + id, name, r: 'r', cat: 'burst', from: `MagiBurst II の EX「${q}」をクリア`, got: !!bf[id + ':c'] });
+  for (const [id, name, q] of BURST_EX) out.push({ id: 'mb:' + id, name, r: 'r', cat: 'burst', from: `MagiBurst II の ${q}をクリア`, got: !!bf[id + ':c'] });
   // ★ 2026-12-15 イベントの限定の称号（core/event.js）
   for (const x of evTitles()) out.push({ id: x.id, name: x.name, r: 'e', cat: 'event', from: x.from, got: x.got });
   return out;

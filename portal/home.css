@@ -57,6 +57,7 @@
   .hm-top .p-ava { width: 42px; height: 42px; box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px var(--gold), 0 4px 12px rgba(0, 10, 60, .4); }
   /* ★ 2026-12-16 ご指摘「ホームの左上のアイコンのフレームなどが線より出ている」：帯の高さ 50px（広い画面は 56px）に、わく（外へ 5.5px）がはみ出していた
      → わくを付けた顔は小さくして、わくまで帯の上下の線の内側に入れる（光も弱く） */
+  .hm-top .p-ava.fr-sunrise { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #fff7e0, 0 0 0 4px #d8323f, 0 0 0 5.5px #f7b733, 0 0 6px rgba(255, 140, 70, .6); }
   .hm-top .p-ava.fr-starlit { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 6px rgba(255, 215, 107, .55); }
   .hm-top .p-ava.fr-half { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #4c6ef5, 0 0 0 5.5px #f2c94c, 0 0 6px rgba(116, 143, 252, .6); }   /* ★ 2026-12-17 HALF ANNIVERSARY のわく */
   .hm-top .p-who b { font-size: 15px; font-weight: 800; letter-spacing: .02em; }
@@ -292,7 +293,7 @@
     .hm-top { top: calc(var(--st) + 20px); height: 56px; }
     .hm-top .p-me { padding-left: 18px; }
     .hm-top .p-ava { width: 46px; height: 46px; }
-    .hm-top .p-ava.fr-starlit, .hm-top .p-ava.fr-half { width: 40px; height: 40px; }
+    .hm-top .p-ava:is(.fr-starlit, .fr-half, .fr-sunrise) { width: 40px; height: 40px; }
     .hm-top .p-who b { font-size: 17px; }
     .hm-top .p-topbar::after { width: 340px; }
     .hm-top .x-pill { padding: 0 14px; font-size: 20px; }

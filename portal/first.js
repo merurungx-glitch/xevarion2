@@ -13,8 +13,8 @@ import { decoHTML } from './shell.js';
 addWords({
   'first.kick': 'WELCOME',
   'first.title': 'ようこそ XEVARION II へ',
-  'first.gift': 'リリース記念として 恒常ガチャチケット10枚 をプレゼント！',
-  'first.lead': '最初の10連では、{name} がかならず出ます。{name} があなたのパートナーになります。',
+  'first.gift': 'リリース記念として<br>恒常ガチャチケット10枚 をプレゼント！',
+  'first.lead': '最初の10連では、{name} がかならず出ます。<br>{name} があなたのパートナーになります。',
   'first.pull': '最初の10連をひく',
   'first.partner': '{name} があなたのパートナーになりました',
   'first.toHome': 'ホームへ',
@@ -40,7 +40,7 @@ export async function mount(el, { go }) {
         <button type="button" class="x-btn white small" data-recv style="margin-top:12px">${t('first.receive')}</button>
       </div>
       <div class="fs-chars one">${[byId(gacha.FIRST_CHAR)].filter(Boolean).map((c) => `<img src="${art(c.id, 'face-256')}" alt="${esc(c.name)}">`).join('')}</div>
-      <p class="fs-lead">${esc(t('first.lead', { name: byId(gacha.FIRST_CHAR)?.name || '' }))}</p>
+      <p class="fs-lead">${t('first.lead', { name: esc(byId(gacha.FIRST_CHAR)?.name || '') })}</p>
       <button type="button" class="x-btn primary fs-go" data-pull disabled>${t('first.pull')}</button>
     </div>`;
 

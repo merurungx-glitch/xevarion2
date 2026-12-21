@@ -12,6 +12,7 @@ import * as chara from './chara.js';
 import { dayKey } from './daily.js';
 
 store.define('chExp', { kind: 'counter' });            // 経験値（キャラの id ごと）
+store.define('skLv', { kind: 'counter' });             // ★ 2026-12-21 スキルレベル（上げた回数・キャラの id ごと）
 store.define('lvDay', { kind: 'lww', def: null });     // 今日の数え { d, b（ボトル）, x（メインの子の経験値） }
 
 export const LV_MAX = 60;
@@ -21,6 +22,7 @@ export const EXP = 500;
 export const PLAY_EXP = 80;
 export const DAY_BOTTLE = 10;   // ★ 2026-12-21 ご指定「入手できる数をふやす」5 → 10
 export const DAY_EXP = 10;
+export const DAY_BOOK = 5;      // ★ 2026-12-21 この数だけ遊んだ日に、スキルアップの書 1冊
 
 /** lv → lv+1 にいる経験値 */
 export const need = (lv) => 60 + 40 * lv;
@@ -62,12 +64,49 @@ export function useBottles(id, n) {
   return { n, ...add(id, n * EXP) };
 }
 
+// ── スキルレベル（★ 2026-12-21 ご指定「レベルが変われば効果の量も変わるはず・最大5」）──
+// ・1〜5。上げられるのは キャラの Lv が SK_AT まで来たとき・スキルアップの書を SK_COST 冊使う
+// ・効き目：アビリティの回復やバリア・LINK SKILL・FULL BURST（MagiBurst II）／技と必殺技（MagiCadenza）の数字が SK_MUL 倍
+export const SK_MAX = 5;
+export const SK_AT = [1, 20, 40, 50, 60];
+export const SK_COST = [0, 1, 3, 6, 10];
+export const SK_MUL = [1, 1.08, 1.16, 1.25, 1.35];
+export const skill = (id) => Math.min(SK_MAX, 1 + Math.max(0, Math.floor(store.get('skLv')[id] || 0)));
+/** つぎのスキルレベル { sk, at（いるキャラの Lv）, cost（書の数）, ok（いま上げられる） }。最大なら null */
+export function skillNext(id) {
+  const s = skill(id);
+  if (s >= SK_MAX) return null;
+  return { sk: s + 1, at: SK_AT[s], cost: SK_COST[s], ok: level(id) >= SK_AT[s] && wallet.get().skup >= SK_COST[s] };
+}
+/** 1つ上げる → 新しいスキルレベル（だめなら 0） */
+export function skillUp(id) {
+  const n = skillNext(id);
+  if (!n || !n.ok || !chara.owned(id) || !wallet.spend('skup', n.cost)) return 0;
+  store.add('skLv', id, 1);
+  return skill(id);
+}
+// ── 限界突破（★ 2026-12-21 ご指定「選んだキャラの凸を1つ上げられるアイテム・かけら5つで1つ」）──
+export const SHARDS = 5;
+/** かけらを星にする（n＝作る星の数）→ 作れた数 */
+export function fuseShards(n = 1) {
+  n = Math.min(Math.floor(n), Math.floor(wallet.get().limsh / SHARDS));
+  if (!(n > 0) || !wallet.spend('limsh', n * SHARDS)) return 0;
+  wallet.add('limup', n);
+  return n;
+}
+/** 持っている子の凸を1つ上げる → 新しい凸（だめなら 0） */
+export function limitUp(id) {
+  if (!chara.owned(id) || chara.isMax(id) || !wallet.spend('limup', 1)) return 0;
+  store.add('copies', id, 1);
+  return chara.awk(id);
+}
+
 /** 今日の数え */
 export function today() {
   const d = dayKey(), v = store.get('lvDay');
   return v && v.d === d ? { d, b: Number(v.b) || 0, x: Number(v.x) || 0 } : { d, b: 0, x: 0 };
 }
-/** アプリで遊び終えた（app-host）→ { lvup（もらったボトル）, id・exp（メインの子）, from, to } か null */
+/** アプリで遊び終えた（app-host）→ { lvup（もらったボトル）, skup（書）, id・exp（メインの子）, from, to } か null */
 export function played() {
   if (!store.userId()) return null;
   const s = today(), p = chara.partner();
@@ -76,10 +115,12 @@ export function played() {
   if (!b && !x) return null;
   store.set('lvDay', { d: s.d, b: s.b + b, x: s.x + (x ? 1 : 0) });
   if (b) wallet.add('lvup', 1);
-  return { lvup: b, id: p?.id, exp: x, ...(x ? add(p.id, x) : { from: 0, to: 0 }) };
+  const k = b && s.b + 1 === DAY_BOOK ? 1 : 0;
+  if (k) wallet.add('skup', 1);
+  return { lvup: b, skup: k, id: p?.id, exp: x, ...(x ? add(p.id, x) : { from: 0, to: 0 }) };
 }
 
 export const onChange = (fn) => {
-  const offs = ['chExp', 'cadenza', 'wallet', 'lvDay'].map((k) => store.on(k, fn));
+  const offs = ['chExp', 'skLv', 'cadenza', 'wallet', 'lvDay'].map((k) => store.on(k, fn));
   return () => offs.forEach((f) => f());
 };

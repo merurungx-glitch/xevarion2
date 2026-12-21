@@ -60,6 +60,7 @@
   .p-ttl.r-e { background: linear-gradient(120deg, #8a1c2f, #d4394f 55%, #e8b54a); color: #fff; }   /* ★ 2026-12-15 イベントの限定の称号 */
   /* ★ 2026-12-15 イベントのアイコンのわく（上のバー・メニューの顔）。ホームの上のバーの決まり（.hm-top .p-ava）と完凸の光（.p-mx の動き）より強く */
   :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-half { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #4c6ef5, 0 0 0 5.5px #f2c94c, 0 0 12px rgba(116, 143, 252, .85); animation: none; }   /* ★ 2026-12-17 HALF ANNIVERSARY のわく（白・青・金） */
+  :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-sunrise { box-shadow: 0 0 0 2px #fff7e0, 0 0 0 4px #d8323f, 0 0 0 5.5px #f7b733, 0 0 12px rgba(255, 140, 70, .85); animation: none; }   /* ★ 2026-12-21 初日の出のわく */
   :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-starlit { box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 12px rgba(255, 215, 107, .75); animation: none; }
   .p-ttl.r-v { background: linear-gradient(120deg, #26305c, #3d4f99); color: #ffd970; }
   /* ★ 2026-12-02 ご指摘「称号が ID の表示をつぶしている・位置が少しずれる」：称号は名前の行の横の小さな札（上下のまん中）・ID は2行目にいつも。
@@ -126,9 +127,11 @@
   .lg-d small { font-size: 10px; color: var(--text-3); }
   .lg-d img { width: 26px; height: 26px; object-fit: contain; margin: 2px 0; }
   .lg-d img.ticket { width: 34px; }
-  .lg-im.two { position: relative; display: block; width: 38px; height: 30px; } .lg-d .lg-im.two img { position: absolute; left: 0; top: 0; margin: 0; width: 29px; height: 20px; } .lg-d .lg-im.two img + img { left: auto; right: 0; top: auto; bottom: 0; }
+  .lg-im.two { position: relative; display: block; width: 38px; } .lg-d .lg-im.two img { position: absolute; left: 0; top: 0; margin: 0; width: 29px; height: 20px; } .lg-d .lg-im.two img + img { left: auto; right: 0; top: auto; bottom: 0; }
   .lg-d b { font-size: 11px; font-variant-numeric: tabular-nums; }
-  .lg-lv { display: inline-flex; align-items: center; gap: 1px; font-size: 10px; font-weight: 800; color: var(--text-2); }
+  /* ★ 2026-12-21 ご指定「レベルアップのアイテムなどの左右の列をそろえる」：絵の列と数の列を、どの日も同じはばに（1段目の絵の高さも同じ） */
+  .lg-im { display: grid; place-items: center; height: 31px; }
+  .lg-lv { display: grid; grid-template-columns: 16px 19px; column-gap: 1px; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: var(--text-2); font-variant-numeric: tabular-nums; text-align: left; } .lg-lv span { display: contents; }
   .lg-d .lg-lv img { width: 16px; height: 16px; margin: 0; }
   .lg-d.d7 .lg-lv { color: #6b4a12; }
   .lg-d.got { opacity: .45; }

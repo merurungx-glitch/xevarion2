@@ -1,4 +1,4 @@
-// XEVARION II — 月替わりのイベント（★ 2026-12-15 ご指定：毎月のイベント。12月＝Starlit Christmas）
+// XEVARION II — 月替わりのイベント（★ 2026-12-15 ご指定：毎月のイベント。12月＝Starlit Christmas・1月＝First Sunrise）
 // ・期間：公開から 12/31 23:59（日本の時刻）まで。コインはイベントごと（終わったら使えない）
 // ・コインの集め方：ログイン（1日1回）・アプリで遊ぶ（1日の上限あり）・イベントのミッション・MagiCadenza の聖夜ステージ（はじめてのクリア・★3）
 // ・コインの使い道：ルーレットだけ（1回 10枚）。景品は XEVA・💎・🎫
@@ -12,7 +12,7 @@ import { serverNow } from './clock.js';
 
 store.define('evCoin', { kind: 'counter' });   // `${ev}`＝コインの残り（足す・使う）・`${ev}:earn`＝もらった合計・`${ev}:app:${日}`＝その日アプリでもらった数・`${ev}:plays`＝遊んだ回数・`${ev}:spin`＝ルーレットの回数
 store.define('evGot', { kind: 'flags' });      // `${ev}:login:${日}`・`${ev}:m:${ミッション}`・`${ev}:mark:${印}`（アプリから＝cad:clear など）
-store.define('iconFr', { kind: 'lww', def: null });   // アイコンのわく（null＝なし・'starlit'・'half'）
+store.define('iconFr', { kind: 'lww', def: null });   // アイコンのわく（null＝なし・'starlit'・'half'・'sunrise'）
 
 const JST = 9 * 3600e3;
 const dayKey = (t = serverNow()) => new Date(t + JST).toISOString().slice(0, 10);
@@ -58,6 +58,50 @@ export const EVENTS = [
       { id: 'spin10', name: 'ルーレットを10回まわす', n: 10, of: 'spin', rw: { title: true } },
     ],
   },
+  // ★ 2026-12-21 ご指定「1月の正月イベント」（1/1 0:00〜）。育成のアイテムが集まるイベント
+  {
+    id: 'sunrise27',
+    name: 'First Sunrise',
+    ja: 'ファースト・サンライズ',
+    start: Date.parse('2027-01-01T00:00:00+09:00'),
+    end: Date.parse('2027-01-31T23:59:59+09:00'),
+    theme: 'sun',               // 画面の色（portal/event.css の .ev-sun）
+    coin: '梅花コイン',
+    coinImg: 'assets/event/first-sunrise/coin-64.webp',
+    coinBig: 'assets/event/first-sunrise/coin-128.webp',
+    banner: 'assets/event/first-sunrise/banner-600.webp',
+    bannerBig: 'assets/event/first-sunrise/banner-1200.webp',
+    lexMul: 2,
+    login: 10,
+    app: 5, appDay: 20,
+    burst: 3,                   // MagiBurst II のクエストを自分でクリアするごとのコイン（1日 burstDay まで）
+    burstDay: 15,
+    spin: 10,
+    wheel: [
+      { k: 'x300', xeva: 300, w: 30, col: '#c8364f' },
+      { k: 'lv3', lvup: 3, w: 20, col: '#e0902a' },
+      { k: 'g1', gem: 1, w: 12, col: '#8f2742' },
+      { k: 'sk1', skup: 1, w: 12, col: '#2f7fc4' },
+      { k: 'x1000', xeva: 1000, w: 12, col: '#c8364f' },
+      { k: 't1', ticket: 1, w: 6, col: '#e0902a' },
+      { k: 'g5', gem: 5, w: 5, col: '#8f2742' },
+      { k: 'ls1', limsh: 1, w: 3, col: '#c99a1a' },
+    ],
+    title: { id: 'ev:sunrise27', name: '初日の出に願う人', from: 'First Sunrise（2027年1月）のミッション「ルーレットを10回まわす」' },
+    frame: { id: 'sunrise', name: '初日の出のわく', from: 'First Sunrise（2027年1月）のミッション「MagiBurst II のクエストを10回クリア」' },
+    missions: [
+      { id: 'login3', name: 'ログインする（3日）', n: 3, of: 'login', rw: { coin: 30 } },
+      { id: 'login7', name: 'ログインする（7日）', n: 7, of: 'login', rw: { skup: 3 } },
+      { id: 'login15', name: 'ログインする（15日）', n: 15, of: 'login', rw: { limsh: 2 } },
+      { id: 'play10', name: 'アプリで遊ぶ（10回）', n: 10, of: 'plays', rw: { lvup: 10 } },
+      { id: 'play30', name: 'アプリで遊ぶ（30回）', n: 30, of: 'plays', rw: { skup: 3 } },
+      { id: 'play60', name: 'アプリで遊ぶ（60回）', n: 60, of: 'plays', rw: { limsh: 2 } },
+      { id: 'bst3', name: 'MagiBurst II のクエストをクリア（3回）', n: 3, of: 'n:burst', rw: { coin: 50 } },
+      { id: 'bst10', name: 'MagiBurst II のクエストをクリア（10回）', n: 10, of: 'n:burst', rw: { frame: true } },
+      { id: 'spin10', name: 'ルーレットを10回まわす', n: 10, of: 'spin', rw: { title: true } },
+      { id: 'spin30', name: 'ルーレットを30回まわす', n: 30, of: 'spin', rw: { limsh: 1 } },
+    ],
+  },
 ];
 
 /** いま開いているイベント（無ければ null） */
@@ -76,6 +120,7 @@ export const onChange = (fn) => {
   return () => offs.forEach((f) => f());
 };
 
+const giveItems = (it) => { for (const f of wallet.FIELDS) if (it && it[f]) wallet.add(f, it[f]); };
 function give(ev, n) {
   n = Math.floor(n);
   if (!ev || n <= 0) return 0;
@@ -115,7 +160,17 @@ export function mark(k) {
   if (G()[key]) return 0;
   store.flag('evGot', key);
   const m = /^cad:(clear|s3)$/.exec(k);
-  return m ? give(ev, ev.cad[m[1]]) : 0;
+  return m && ev.cad ? give(ev, ev.cad[m[1]]) : 0;
+}
+/** ★ 2026-12-21 数えるもの（MagiBurst II のクエストを自分でクリア＝'burst'）。回数を足して、その日の上限までコイン → もらった数 */
+export function count(k) {
+  const ev = active();
+  if (!ev || k !== 'burst' || !ev[k]) return 0;
+  store.add('evCoin', `${ev.id}:n:${k}`, 1);
+  const dk = `${ev.id}:${k}:${dayKey()}`, n = Math.min(ev[k], ev[k + 'Day'] - (C()[dk] || 0));
+  if (n <= 0) return 0;
+  store.add('evCoin', dk, n);
+  return give(ev, n);
 }
 
 // ── ミッション ──
@@ -123,6 +178,7 @@ function progress(ev, M) {
   if (M.of === 'login') return loginDays(ev);
   if (M.of === 'plays') return plays(ev);
   if (M.of === 'spin') return spins(ev);
+  if (M.of.startsWith('n:')) return C()[`${ev.id}:${M.of}`] || 0;
   return marked(ev, M.of) ? 1 : 0;
 }
 /** [{ ...M, have, done（達成）, got（受け取りずみ） }] */
@@ -143,9 +199,7 @@ export function claim(id) {
   store.flag('evGot', `${ev.id}:m:${M.id}`);
   const r = M.rw;
   if (r.coin) give(ev, r.coin);
-  if (r.xeva) wallet.add('xeva', r.xeva);
-  if (r.gem) wallet.add('gem', r.gem);
-  if (r.ticket) wallet.add('ticket', r.ticket);
+  giveItems(r);
   if (r.frame) store.flag('evGot', `${ev.id}:frame`);
   if (r.title) store.flag('evGot', `${ev.id}:title`);
   return r;
@@ -163,7 +217,7 @@ export function spin(n = 1) {
   for (let i = 0; i < n; i++) {
     let r = Math.random() * sum;
     const p = ev.wheel.find((x) => (r -= x.w) < 0) || ev.wheel[0];
-    for (const f of ['xeva', 'gem', 'ticket']) if (p[f]) wallet.add(f, p[f]);
+    giveItems(p);
     out.push(p);
   }
   return out;
@@ -196,7 +250,6 @@ export const HALF = {
   frame: { id: 'half', name: 'HALF ANNIVERSARY のわく', from: 'XEVARION HALF ANNIVERSARY（2026年12月〜2027年1月）のスタンプラリーをコンプリート' },
 };
 const H = HALF.id;
-const giveItems = (it) => { for (const f of ['xeva', 'gem', 'ticket']) if (it && it[f]) wallet.add(f, it[f]); };
 export const halfOpen = (t = serverNow()) => t >= HALF.start && t <= HALF.end;
 /** 記念ログインボーナス：{ idx＝受け取った日数, today＝今日もう受け取った, done＝7日ぜんぶ, can＝いま受け取れる } */
 export function halfLogin() {
@@ -242,7 +295,7 @@ export const halfReady = () => (halfOpen() ? (halfLogin().can ? 1 : 0) + halfSta
 
 // ── 限定の称号・わく（終わったあとも残る） ──
 // ★ 2026-12-17 ハーフアニバーサリー（HALF）の称号・わくも同じ並びに入れる
-const LIM = () => [...EVENTS, HALF];
+const LIM = () => [...EVENTS, HALF].filter((e) => serverNow() >= e.start);   // ★ 2026-12-21 始まる前のイベントのものは出さない
 /** 手に入れたイベントの称号 [{ id, name, from, got }]（core/achieve.js の titles が読む） */
 export function titles() {
   const g = G();

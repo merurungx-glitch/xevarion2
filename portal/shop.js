@@ -11,9 +11,10 @@ import * as gacha from '../core/gacha.js';
 import * as wallet from '../core/wallet.js';
 import * as daily from '../core/daily.js';
 import * as chara from '../core/chara.js';
+import * as level from '../core/level.js';
 import { ico } from '../ui/icons.js';
 import { fmt, esc, bindActs, loadCSS } from '../ui/dom.js';
-import { openSheet } from '../ui/sheet.js';
+import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { decoHTML } from './shell.js';
 import { ROUTES } from './routes.js';
@@ -44,9 +45,17 @@ addWords({
   'shop.ls': '育成素材',
   'shop.lv0': '育成素材セット',
   'shop.lv1': '育成素材 大セット',
-  'shop.lvN': 'クリスタル <b>{n}個</b>入り',
-  'shop.lvNote': '今日 {n} / {m}セット</small><small>持っている数 {h}個',
-  'shop.lvOk': 'レベルアップクリスタルを {n}個 受け取りました',
+  'shop.lv2': '限界突破セット',
+  'shop.lvNote.d': '今日 {n} / {m}セット',
+  'shop.lvNote.w': '今週 {n} / {m}セット',
+  'shop.lvOk': '{n} を受け取りました',
+  'shop.lvEnd': 'このセットは、もう買いました',
+  'shop.fuT': '限界突破の星',
+  'shop.fuA': '限界突破の星をつくりますか？',
+  'shop.fuN': 'かけら {m}つで 1個・持っている星 {h}個',
+  'shop.fuGo': '合成する',
+  'shop.fuOk': '限界突破の星が {n}個 できました！',
+  'shop.fuQ': 'かけら {a}個が、限界突破の星 {n}個になります。',
   'shop.change': '両替',
   'shop.chT': 'XEVA をジェムに',
   'shop.chNote': '{r} XEVA → ジェム 1',
@@ -99,7 +108,7 @@ export async function mount(el, { params, go }) {
       <div class="sp-col">
         <section class="sp-orb" hidden></section>
         <section><h2 class="sp-h">${t('shop.day')}<small>DAILY</small></h2><div class="sp-dts">${daily.DT_KINDS.map((x) => `<div class="sp-it dt ${x}" data-k="${x}"></div>`).join('')}</div></section>
-        <section><h2 class="sp-h">${t('shop.ls')}<small>TRAINING</small></h2><div class="sp-it lv" data-i="0"></div><div class="sp-it lv big" data-i="1"></div></section>
+        <section><h2 class="sp-h">${t('shop.ls')}<small>TRAINING</small></h2><div class="sp-it lv" data-i="0"></div><div class="sp-it lv big" data-i="1"></div><div class="sp-it lv lim" data-i="2"></div><div class="sp-it fu"></div></section>
         <section><h2 class="sp-h">${t('shop.change')}<small>CHANGE</small></h2><div class="sp-it ch"></div></section>
       </div>
     </div></div>`;
@@ -149,9 +158,13 @@ export async function mount(el, { params, go }) {
     }
     el.querySelectorAll('.sp-it.lv').forEach((e) => {   // ★ 2026-12-19 育成素材セット（レベルアップボトルのまとめ買い）
       const i = +e.dataset.i, lv = daily.lvSet(i), end = lv.got >= lv.max;
-      e.innerHTML = `<span class="sp-bt"><img src="assets/ui/lvup-360.webp" alt=""><i>×${lv.n}</i></span><div><b>${t('shop.lv' + i)}</b><small class="c">${t('shop.lvN', { n: lv.n })}</small><small>${t('shop.lvNote', { n: lv.got, m: lv.max, h: fmt(w.lvup) })}</small></div>
+      e.innerHTML = `<span class="sp-bt"><img src="${wallet.ICON[Object.keys(lv.items).pop()].replace('-128', '-360')}" alt=""></span><div><b>${t('shop.lv' + i)}</b><small class="c">${Object.entries(lv.items).map(([x, n]) => `<span title="${t('cur.' + x)}"><img src="${wallet.ICON[x]}" alt="${t('cur.' + x)}"><b>×${n}</b></span>`).join('')}</small><small>${t('shop.lvNote.' + (lv.wk ? 'w' : 'd'), { n: lv.got, m: lv.max })}</small></div>
       <button type="button" class="x-btn ${end ? 'secondary' : 'primary'}" data-act="buyLv" data-i="${i}" ${end || w.xeva < lv.price ? 'disabled' : ''}>${end ? `${ico('check')}${t('shop.dtGot')}` : `<i class="x-cur xeva"></i>${t('shop.dtBuy', { n: fmt(lv.price) })}`}</button>`;
     });
+    // ★ 2026-12-21 ご指定「かけらを5つ合成するのはショップだけで」
+    const fn = Math.floor(w.limsh / level.SHARDS);
+    q('.sp-it.fu').innerHTML = `<span class="sw fu"><img src="${wallet.ICON.limsh}" alt="">${ico('next')}<img src="${wallet.ICON.limup}" alt=""></span><div><b>${t('shop.fuT')}</b><small>${t('shop.fuN', { m: level.SHARDS, h: fmt(w.limup) })}</small><span class="pp"><u>${Array.from({ length: level.SHARDS }, (_, i) => `<i class="${i < w.limsh ? 'on' : ''}"></i>`).join('')}</u><em>${fmt(w.limsh)}個</em></span></div>
+      <button type="button" class="x-btn ${fn ? 'primary' : 'secondary'}" data-act="fuse" ${fn ? '' : 'disabled'}>${t('shop.fuGo')}${fn > 1 ? `<small>×${fn}</small>` : ''}</button>`;
     const gems = Math.floor(w.xeva / wallet.RATE);
     q('.sp-it.ch').innerHTML = `<span class="sw"><i class="x-cur xeva"></i>${ico('next')}<i class="x-cur gem"></i></span><div><b>${t('shop.chT')}</b><small>${t('shop.chNote', { r: wallet.RATE })}</small><small>${gems ? t('shop.chMax', { n: fmt(gems) }) : t('shop.chNone', { n: fmt(wallet.RATE - w.xeva) })}</small></div>
       <button type="button" class="x-btn primary" data-act="wallet" ${gems ? '' : 'disabled'}>${t('shop.chGo')}</button>`;
@@ -162,6 +175,7 @@ export async function mount(el, { params, go }) {
   }
   const paint = () => { paintTickets(); paintSide(); };
   paint();
+  if (params[0] === 'fuse') requestAnimationFrame(() => { const f = q('.sp-it.fu'); f.scrollIntoView({ block: 'center' }); f.animate?.([{ boxShadow: '0 0 0 0 rgba(236,92,106,.9)' }, { boxShadow: '0 0 0 14px rgba(236,92,106,0)' }], { duration: 900, iterations: 2 }); });   // 育成の「ショップで合成」から
   const tick = setInterval(() => { if (!document.hidden) paint(); }, 30e3);   // 期間限定ガチャの終わり・今日のチケットの入れかわり
 
   /** 前のオービット → チケット：どちらにするか・いくつか */
@@ -240,13 +254,28 @@ export async function mount(el, { params, go }) {
       busy = true;
       b.disabled = true;
       try {
-        const i = +b.dataset.i, n = daily.LV_SETS[i].n, r = await daily.buyLvSet(i);
+        const i = +b.dataset.i, items = daily.LV_SETS[i].items, r = await daily.buyLvSet(i);
         if (r === 'ok') {
           const im = q(`.sp-it.lv[data-i="${i}"] img`).getBoundingClientRect();
-          import('../ui/earn.js').then((m) => m.earnFly({ lvup: n }, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});
+          import('../ui/earn.js').then((m) => m.earnFly(items, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});
         }
-        toast(r === 'ok' ? t('shop.lvOk', { n }) : r === 'done' ? t('shop.dtDone') : t('shop.xShort'));
+        toast(r === 'ok' ? t('shop.lvOk', { n: Object.entries(items).map(([x, n]) => `${t('cur.' + x)} ×${n}`).join('・') }) : r === 'done' ? t('shop.lvEnd') : t('shop.xShort'));
       } finally { busy = false; paintSide(); }
+    },
+    async fuse(b) {
+      if (busy || b.disabled) return;
+      busy = true;
+      try {
+        const n = Math.floor(wallet.get().limsh / level.SHARDS);
+        if (!n || !(await ask({ title: t('shop.fuA'), text: t('shop.fuQ', { a: fmt(n * level.SHARDS), n: fmt(n) }), ok: t('shop.fuGo') }))) return;
+        const got = level.fuseShards(n);
+        if (!got) return;
+        const im = q('.sp-it.fu .sw img:last-child').getBoundingClientRect(), x = im.left + im.width / 2, y = im.top + im.height / 2;
+        const m = await import('../ui/earn.js');
+        m.sparkle(x, y, 26);
+        m.earnFly({ limup: got }, { from: { x, y } });
+        toast(t('shop.fuOk', { n: got }));
+      } catch { /* 見た目だけ */ } finally { busy = false; paintSide(); }
     },
     /** 子を選んだ：大きな絵と、凸がどう変わるか・チケットの残りを見せて確かめる → 交換 → 登場の演出 */
     async ex(b) {

@@ -17,6 +17,18 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 /** iPhone・iPad（navigator.standalone は iOS の WebKit にだけある・iPad は Mac のふりをする） */
 const isIOS = () => typeof navigator.standalone === 'boolean' || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+/** スマホ（短いほうの辺が 540 より小さい・指で使う）。★ 2026-12-21 ご指定「横向きスマホは基本なし」：
+ *  横にしたら「縦向きでどうぞ」だけを出す（base.css の html.x2-phone）。ホーム画面から開いた Android は、縦に固定する。
+ *  おりたたみは開くと大きさが変わるので、画面の大きさが変わるたびに見なおす */
+let ph = false;
+function phone() {
+  const p = Math.min(screen.width, screen.height) < 540 && matchMedia('(pointer: coarse)').matches;
+  if (p === ph) return;
+  ph = p;
+  document.documentElement.classList.toggle('x2-phone', p);
+  if (standalone()) { try { p ? screen.orientation.lock('portrait-primary').catch(() => {}) : screen.orientation.unlock(); } catch { /* iPhone など：固定できない */ } }
+}
+
 let last = { t: 0, r: 0, b: 0, l: 0 };
 let fullNow = -1;   // いまの --fullh（0＝付けていない）
 const subs = new Set();
@@ -49,6 +61,7 @@ function fullHeight(envT) {
 }
 
 export function fit() {
+  phone();
   if (!probe.isConnected) document.body.appendChild(probe);
   const cs = getComputedStyle(probe);
   const de = document.documentElement;

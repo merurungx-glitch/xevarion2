@@ -44,6 +44,9 @@ export function balancesHTML() {
     <div><span><i class="x-cur ticket"></i>限定チケット</span><b>${fmt(w.ticket)}</b></div>
     <div><span><i class="x-cur ticket std"></i>恒常チケット</span><b>${fmt(w.ticketS)}</b></div>
     <div><span><i class="x-cur lvup"></i>レベルアップ</span><b>${fmt(w.lvup)}</b></div>
+    <div><span><i class="x-cur skup"></i>スキルアップ</span><b>${fmt(w.skup)}</b></div>
+    <div><span><i class="x-cur limup"></i>限界突破の星</span><b>${fmt(w.limup)}</b></div>
+    <div><span><i class="x-cur limsh"></i>突破のかけら</span><b>${fmt(w.limsh)}</b></div>
   </div>`;
 }
 

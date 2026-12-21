@@ -30,6 +30,7 @@ import * as level from '../core/level.js';
 import * as wallet from '../core/wallet.js';
 import * as bondUI from './bond-ui.js';
 import { emptyHTML } from './empty.js';
+import * as grow from './grow.js';   // ★ 2026-12-21 スキルレベル・限界突破
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
@@ -66,11 +67,11 @@ addWords({
   'chara.lvNote': 'カードの数字は、キャラのレベルです（MagiBurst II・MagiCadenza などで共通）',
   'chara.s.lv': 'レベルの高い順',
   // ★ 2026-12-18 キャラのレベル（core/level.js）
-  'cd.t.level': 'レベル', 'cd.s.lv': 'レベル', 'cd.toLevel': 'レベルを上げる',
+  'cd.t.level': '育成', 'cd.s.lv': 'レベル', 'cd.toLevel': '育成する（レベル・スキル・凸）',
   'lv.next': 'つぎの Lv まで {n}', 'lv.max': 'レベル最大です', 'lv.bottle': 'レベルアップクリスタル', 'lv.have': '持っている数 {n}個・1個で経験値 {e}',
   'lv.use': '使う数', 'lv.go': '{n}個使ってレベルを上げる', 'lv.go1': '{n}個使う', 'lv.go0': 'レベルアップクリスタルがありません', 'lv.gain': '経験値 +{n}', 'lv.done': 'Lv.{a} → Lv.{b} に上がりました！', 'lv.exp': '経験値 +{n}',
-  'lv.how': 'クリスタルの手に入れ方', 'lv.h.play': 'アプリで遊ぶ（MagiLex は10問ごと）', 'lv.h.ms': 'ミッション', 'lv.h.log': 'ログインボーナス', 'lv.h.shop': 'ショップ',
-  'lv.h.playN': '今日 {n} / {m}個', 'lv.h.msN': '今日の3つで {a}個・今週の3つで {b}個', 'lv.h.logN': '毎日 {a}個・7日目は {b}個', 'lv.h.shopN': '育成素材セット（{n}個 {p} XEVA・{m}個 {q} XEVA）',
+  'lv.how': '育成アイテムの手に入れ方', 'lv.h.event': 'イベント・MagiBurst II', 'lv.h.eventN': 'ルーレットやクエストのはじめての宝', 'lv.h.play': 'アプリで遊ぶ（MagiLex は10問ごと）', 'lv.h.ms': 'ミッション', 'lv.h.log': 'ログインボーナス', 'lv.h.shop': 'ショップ',
+  'lv.h.playN': 'クリスタル 今日 {n} / {m}個・{k}回目に書1冊', 'lv.h.msN': '今日の3つ：クリスタル{a}・書{c}<br>今週の3つ：クリスタル{b}・書{d}・かけら{e}', 'lv.h.logN': 'クリスタルは毎日・書は3日目と6日目・かけらは7日目', 'lv.h.shopN': '育成素材セット・限界突破セット',
   'lv.note': 'このレベルは、MagiBurst II・MagiCadenza などのアプリで共通です。クリスタルのほか、バトルに出た子と、アプリで遊んだときのメインの子にも経験値が入ります。',
   // ★ 2026-12-16 詳細のメニューと数字の板
   'cd.t.info': '詳細', 'cd.t.kit': '性能', 'cd.t.bond': 'なかよし', 'cd.t.talk': '会話', 'cd.t.lobby': 'ロビー',
@@ -140,7 +141,7 @@ function list(el, go) {
 
   const pick = () => {
     const q = fold(V.q);
-    let xs = chara.CHARS.filter((c) => {
+    let xs = chara.list().filter((c) => {
       const own = chara.owned(c.id);
       if (V.f === 'own' && !own) return false;
       if (V.f === 'not' && own) return false;
@@ -205,7 +206,7 @@ function list(el, go) {
     const xs = pick();
     const icon = chara.iconChar()?.id;
     const cnt = barEl.querySelector('.ch-cnt');
-    if (cnt) cnt.textContent = t('chara.count', { n: xs.length, all: chara.CHARS.length });
+    if (cnt) cnt.textContent = t('chara.count', { n: xs.length, all: chara.list().length });
     box.innerHTML = xs.length ? xs.map((c) => cardHTML(c, icon)).join('')
       : `<div class="ch-none">${emptyHTML('none', t('chara.none'))}</div>`;   // ★ 2026-12-01 段階5：メインの子のひとこと
   };
@@ -234,13 +235,13 @@ function list(el, go) {
 
 // ★ 2026-12-15 横長の絵（art/chara/<id>/wide.png → assets/chara/<id>/wide-1600・800）がある子。足したらここにも
 //   ★ 2026-12-16 数字＝横長の絵の中の顔の位置（左はし 0〜右はし 1）。PC の詳細で、顔が左のメニューと右の板のあいだに来るように絵を寄せる（chara.css の --fx）
-const WIDE_ART = new Map([['miduki', 0.6], ['yuzuha', 0.5], ['minase', 0.62], ['sui', 0.34], ['mana', 0.57], ['miduki-xmas', 0.4], ['mana-xmas', 0.7], ['sana', 0.36], ['yuduki', 0.62], ['yuduki-xmas', 0.66], ['rion', 0.52]]);
+const WIDE_ART = new Map([['miduki', 0.6], ['yuzuha', 0.5], ['minase', 0.62], ['sui', 0.34], ['mana', 0.57], ['miduki-xmas', 0.4], ['mana-xmas', 0.7], ['sana', 0.36], ['yuduki', 0.62], ['yuduki-xmas', 0.66], ['rion', 0.52], ['takina', 0.63], ['chihiro', 0.68]]);
 
 let artMode = null;   // 詳細ページの絵：null／'wide'＝横長（基本）・'tall'＝ボタンで縦長を選んだ（アプリを開いているあいだ覚える）
 
 // ★ 2026-12-16 詳細のメニュー（ご指定のデザインイメージの「詳細・ランク・スコア…」の列にあたるもの）
 const TABS = ['info', 'level', 'kit', 'bond', 'talk', 'lobby'];   // ★ 2026-12-18 レベル・性能（portal/kit.js）
-const TAB_EN = { info: 'DETAIL', level: 'LEVEL', kit: 'ABILITY', bond: 'FRIENDSHIP', talk: 'TALK', lobby: 'LOBBY' };
+const TAB_EN = { info: 'DETAIL', level: 'GROWTH', kit: 'ABILITY', bond: 'FRIENDSHIP', talk: 'TALK', lobby: 'LOBBY' };
 let cdTab = 'info';   // アプリを開いているあいだ覚える（ほかの子へ切りかえても同じメニュー）
 const wideDet = matchMedia('(min-width: 1000px)');   // 絵を画面いっぱいにして、左右に重ねる幅（chara.css と同じ）
 
@@ -286,7 +287,7 @@ function detail(el, id, go) {
   };
   // 左の顔の列：押すとその子の詳細へ（いまの子は大きく）
   const paintRail = () => {
-    rail.innerHTML = chara.CHARS.map((x) => `<button type="button" class="cd-face ${x.el}${x.id === id ? ' on' : ''}${chara.owned(x.id) ? '' : ' no'}" data-act="other" data-id="${x.id}" aria-label="${esc(x.name)}"${x.id === id ? ' aria-current="true"' : ''}>
+    rail.innerHTML = chara.list().map((x) => `<button type="button" class="cd-face ${x.el}${x.id === id ? ' on' : ''}${chara.owned(x.id) ? '' : ' no'}" data-act="other" data-id="${x.id}" aria-label="${esc(x.name)}"${x.id === id ? ' aria-current="true"' : ''}>
         <span><img src="${chara.art(x.id, 'face-96')}" alt="" loading="lazy" decoding="async"></span></button>`).join('');
     const on = rail.querySelector('.on');
     if (on) requestAnimationFrame(() => { try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* 古いブラウザ */ } });
@@ -296,7 +297,7 @@ function detail(el, id, go) {
   function levelHTML(LV) {
     const have = wallet.get().lvup, top = Math.min(have, level.bottlesToMax(id));
     useN = Math.max(1, Math.min(Math.max(1, top), useN));
-    const A = level.preview(id, top ? useN : 0), d = level.today(), [sa, sb] = daily.LV_SETS;
+    const A = level.preview(id, top ? useN : 0), d = level.today();
     const pct = LV.need ? Math.round((100 * LV.exp) / LV.need) : 100;
     const how = (act, ic, name, sub) => `<button type="button" class="cdl-h" data-act="${act}">${ico(ic)}<span><b>${name}</b><small>${sub}</small></span>${ico('next')}</button>`;
     return `<div class="cd-card cdl">
@@ -308,11 +309,13 @@ function detail(el, id, go) {
           <p class="cdl-pv">Lv.${LV.lv}${ico('next')}<b>Lv.${A.lv}</b><small>${t('lv.gain', { n: fmt(useN * level.EXP) })}</small></p>
           <button type="button" class="x-btn primary block" data-act="lvUse">${t(A.lv > LV.lv ? 'lv.go' : 'lv.go1', { n: useN })}</button>` : LV.need ? `<button type="button" class="x-btn secondary block" disabled>${t('lv.go0')}</button>` : ''}
       </div>
+      ${grow.html(id)}
       <div class="cd-sec cdl-how"><div class="ch-h">${t('lv.how')}</div>
-        ${how('lvApps', 'apps', t('lv.h.play'), t('lv.h.playN', { n: d.b, m: level.DAY_BOTTLE }))}
-        ${how('lvMs', 'mission', t('lv.h.ms'), t('lv.h.msN', { a: daily.DAILY_ALL.lvup, b: daily.WEEKLY_ALL.lvup }))}
-        ${how('lvLog', 'gift', t('lv.h.log'), t('lv.h.logN', { a: daily.LOGBO[0].lvup, b: daily.LOGBO[6].lvup }))}
-        ${how('lvShop', 'shop', t('lv.h.shop'), t('lv.h.shopN', { n: sa.n, p: fmt(sa.price), m: sb.n, q: fmt(sb.price) }))}
+        ${how('lvApps', 'apps', t('lv.h.play'), t('lv.h.playN', { n: d.b, m: level.DAY_BOTTLE, k: level.DAY_BOOK }))}
+        ${how('lvMs', 'mission', t('lv.h.ms'), t('lv.h.msN', { a: daily.DAILY_ALL.lvup, b: daily.WEEKLY_ALL.lvup, c: daily.DAILY_ALL.skup, d: daily.WEEKLY_ALL.skup, e: daily.WEEKLY_ALL.limsh }))}
+        ${how('lvLog', 'gift', t('lv.h.log'), t('lv.h.logN'))}
+        ${how('lvShop', 'shop', t('lv.h.shop'), t('lv.h.shopN'))}
+        ${how('lvEv', 'gift', t('lv.h.event'), t('lv.h.eventN'))}
         <p class="ch-note">${t('lv.note')}</p></div>`;
   }
   const paint = () => {
@@ -404,6 +407,14 @@ function detail(el, id, go) {
       lvMs: () => import('./missions.js').then((m) => m.openMissions()),
       lvLog: () => import('./logbo.js').then((m) => m.openLogbo()),
       lvShop: () => go('shop'),
+      lvEv: () => import('../core/event.js').then((e) => go(e.active() ? 'event' : 'app/burst')),
+      ...grow.acts(id, paint, (sel) => {
+        const b = pane.querySelector(sel);
+        if (!b) return;
+        const R = b.getBoundingClientRect();
+        import('../ui/earn.js').then((m) => m.sparkle(R.left + R.width / 2, R.top + R.height / 2, 20)).catch(() => {});
+        anim(b, [{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], { d: 420 });
+      }, go),
       back: () => go('chara'),
       other(b) { if (b.dataset.id !== id) go('chara/' + b.dataset.id, { replace: true }); },
       tab(b) {

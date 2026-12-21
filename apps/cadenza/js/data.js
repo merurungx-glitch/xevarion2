@@ -97,6 +97,7 @@ window.MC = window.MC || {};
   //   cloneHeal（分身が消えると HP 2% 回復）／cloneBlast（分身が消えると小さく爆発）／cloneGuard（分身が生まれると盾 +1）
   //   cloneStart（はじめから分身を1体つれてはじく）／cloneNote（分身が生まれるとノーツ +1）／cloneDelay（分身が当てた敵を1回おくらせる）
   //   cloneAny（どの色のブロックでも分身）／cloneMore（分身の数 +2）／cloneFull（分身の威力が はじいた子と同じ＝12-17 結月:Christmas）
+  //   ★ 12-21 新春：cloneHoming（分身が近くの敵を追いかける＝たきな）／cloneCheer（分身が生まれると、1小節 全員の攻撃と防御 +5%＝千尋）
   //   ★ 12-17 ご指定「音符ブロック一つで2体出るように（最大6つ）」：ブロック1つで2体・1回はじくあいだに6体まで
   const T = (t, ct, fx, text) => ({ t, ct, fx, text });
   MC.CHARS = [
@@ -168,7 +169,7 @@ window.MC = window.MC || {};
         T('shield', 3, [{ k: 'barrier', n: 1, cut: 40 }], '敵の攻撃を 1回だけ 40% へらす結界'),
         T('phys', 1, [{ k: 'power', mul: 1.2 }], 'この1回の威力 1.2倍'),
       ],
-      skill: { name: 'ひだまりの盾', fx: [{ k: 'barrier', n: 2, cut: 50 }], text: '敵の攻撃を 2回まで半分にする盾' },
+      skill: { name: 'ひだまりの盾', fx: [{ k: 'barrier', n: 2, cut: 50 }], text: '敵の攻撃を 2回まで 50% へらす盾' },
       traits: [
         { k: 'hpPct', n: 20, text: 'HP +20%' },
         { k: 'firstTeamDef', pct: 10, text: '1番にいると、全員の防御が 10% 上がる' },
@@ -266,8 +267,55 @@ window.MC = window.MC || {};
         { k: 'cloneFull', uniq: true, text: '固有：分身の威力が、はじいた子と同じになる（ほかの子は 0.6倍）' },
       ],
     },
+    // ★ 2026-12-21 新春の2人（1/1 0:00 から）
+    {
+      id: 'takina', name: 'たきな', el: 'tide', role: 'atk', type: 'pie', spd: 108, crit: 8,
+      need: { r: 3, g: 2 },
+      techs: [
+        T('phys', 1, [{ k: 'power', mul: 1.35 }], 'この1回の威力 1.35倍'),
+        T('combo', 2, [{ k: 'echo', mul: 0.4 }], 'この1回、敵に当たるたびに追撃（攻撃×0.4）'),
+        T('buff', 2, [{ k: 'teamAtk', pct: 15, beats: 4 }], '1小節のあいだ、全員の攻撃 +15%'),
+      ],
+      skill: { name: 'スプラッシュ・アレグロ', fx: [{ k: 'power', mul: 2 }, { k: 'volley', n: 6, mul: 0.9 }], text: 'この1回の威力 2倍・追いかける水の音符を 6つ放つ（敵に 攻撃×0.9）' },
+      traits: [
+        { k: 'spdPct', n: 10, text: '速さ +10%（遠くまで飛ぶ）' },
+        { k: 'chain', after: 'heal', pct: 20, text: '連携：ヒーラーの次にはじくと、攻撃 +20%' },
+        { k: 'cloneHoming', uniq: true, text: '固有：分身が、近くの敵を追いかける' },
+      ],
+    },
+    {
+      id: 'chihiro', name: '千尋', el: 'terra', role: 'heal', type: 'ref', spd: 98, crit: 5,
+      need: { b: 1, g: 3 },
+      techs: [
+        T('heal', 1, [{ k: 'heal', pct: 10 }], '全員の HP を 10% 回復'),
+        T('guard', 2, [{ k: 'teamDef', pct: 20, beats: 4 }], '1小節のあいだ、全員の防御 +20%'),
+        T('phys', 1, [{ k: 'power', mul: 1.25 }], 'この1回の威力 1.25倍'),
+      ],
+      skill: { name: 'ご来光のコラール', fx: [{ k: 'heal', pct: 22 }, { k: 'teamAtk', pct: 15, beats: 4 }], text: 'HP を 22% 回復し、1小節のあいだ全員の攻撃 +15%' },
+      traits: [
+        { k: 'regenTurn', pct: 3, text: '自分の番のはじめに、HP を 3% 回復' },
+        { k: 'chain', after: 'atk', pct: 15, text: '連携：アタッカーの次にはじくと、攻撃 +15%' },
+        { k: 'cloneCheer', uniq: true, text: '固有：ブロックから分身が生まれるたびに、1小節のあいだ全員の攻撃と防御 +5%（1回に2度まで）' },
+      ],
+    },
   ];
   MC.byId = (id) => MC.CHARS.find((c) => c.id === id) || null;
+  // ★ 2026-12-21 スキルレベル（1〜5・core/level.js と同じ数）：技と必殺技の数字が上がる（威力・追撃・爆発・弾・回復・強化・結界）。
+  //   文の数字も同じ式で書きかえる（「威力 1.35倍」「攻撃×0.4」「15%」）。速さ・回数・ノーツ・おくらせる長さは変わらない
+  MC.SK = [1, 1.08, 1.16, 1.25, 1.35];
+  const skCache = new Map();
+  MC.skilled = function (id, sk) {
+    const c = MC.byId(id), k = MC.SK[Math.max(1, Math.min(5, sk || 1)) - 1];
+    if (!c || k === 1) return c;
+    const key = id + k;
+    if (skCache.has(key)) return skCache.get(key);
+    const r2 = (n) => +n.toFixed(2), up = (n) => r2(1 + (n - 1) * k), pc = (n) => Math.round(n * k);
+    const fx = (f) => ({ ...f, ...(f.k === 'power' ? { mul: up(f.mul) } : f.mul ? { mul: r2(f.mul * k) } : {}), ...(f.pct ? { pct: pc(f.pct) } : {}), ...(f.cut ? { cut: Math.min(75, pc(f.cut)) } : {}) });
+    const tx = (s) => s.replace(/威力 ([\d.]+)( ?倍)/g, (_, n, u) => `威力 ${up(+n)}${u}`).replace(/攻撃×([\d.]+)/g, (_, n) => `攻撃×${r2(n * k)}`).replace(/(\d+)%/g, (_, n) => `${pc(+n)}%`);
+    const o = { ...c, techs: c.techs.map((t) => ({ ...t, fx: t.fx.map(fx), text: tx(t.text) })), skill: { ...c.skill, fx: c.skill.fx.map(fx), text: tx(c.skill.text) } };
+    skCache.set(key, o);
+    return o;
+  };
   /** 必殺技に要るノーツの数（全部） */
   MC.needTotal = (c) => MC.NOTE_ORDER.reduce((s, k) => s + (c.need[k] || 0), 0);
   /** 必要なノーツを並べた色の列（顔の下の表示の順） */

@@ -76,6 +76,11 @@ addWords({
   'dv.allDone': 'すべて入っています',
   'dv.fail': 'ダウンロードできなかったものがあります。電波のよいところでもう一度ためしてください',
   'dv.use': '保存に使っている大きさ {u}（この端末で使える {q}）',
+  'dv.tidyNote': '前の版のファイルや使わなくなったフォントは、自動で片づけます（遊んだ記録は消えません）。',
+  'dv.tidy': 'いらないデータを片づける',
+  'dv.tidyOk': '{s} 片づけました',
+  'dv.tidyNo': 'いらないデータはありませんでした',
+  'dv.tidyBusy': '新しい版の用意が終わってから、自動で片づけます',
   'dv.devNote': '手元の試験モードでは、オフラインの保存を使いません（公開版で見られます）。',
   'dv.noCtl': 'もう一度ひらくと、この端末に入っているものを見られます（更新のしくみが動き始めたところです）',
 });
@@ -334,7 +339,7 @@ export async function openDevice() {
       ? `<button type="button" class="x-btn primary block" data-dv="all" ${anyBusy ? 'disabled' : ''}>${ico('install')}${t('dv.all', { mb: size(restB) })}</button>`
       : `<p class="dv-st ok">${ico('check')}<span>${t('dv.allDone')}</span></p>`;
     const use = est && est.quota ? `<p class="mn-note">${t('dv.use', { u: size(est.usage || 0), q: size(est.quota) })}</p>` : '';
-    return `<div class="dv-sec">${head}${list}${all}${use}</div>`;
+    return `<div class="dv-sec">${head}${list}${all}${use}<button type="button" class="x-btn secondary block small" data-dv="tidy" ${anyBusy ? 'disabled' : ''}>${t('dv.tidy')}</button><p class="mn-note">${t('dv.tidyNote')}</p></div>`;
   }
 
   const body = () => `<div class="dv">${verPart()}${appPart()}${dlPart()}</div>`;
@@ -374,6 +379,12 @@ export async function openDevice() {
     if (k === 'apply') go();
     if (k === 'check') { await swc.checkNow(); await loadLatest(); }
     if (k === 'install') import('./install.js').then((m) => m.openInstall());
+    if (k === 'tidy') {   // ★ 2026-12-21
+      x.disabled = true;
+      const r = await swc.ask({ t: 'tidy' });
+      toast(!r || r.t === 'error' ? t('dv.noCtl') : r.busy ? t('dv.tidyBusy') : r.n ? t('dv.tidyOk', { s: size(r.bytes) }) : t('dv.tidyNo'), 2600);
+      await loadStatus();
+    }
     if (k === 'get' && busy[x.dataset.g] === undefined) get([x.dataset.g]);
     if (k === 'all' && state) get(rowsOf(state.groups).map((r) => r.g).filter((g) => state.groups[g].have < state.groups[g].n && busy[g] === undefined));
   });

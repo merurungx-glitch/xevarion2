@@ -1,5 +1,6 @@
 // MagiBurst II — 戦いの画面（引っぱる操作・時間を進める・まわりの札）
 //   Play.start(G) ／ Play.pause(bool) ／ Play.state() ／ Play.quit()
+//   ★ 2026-12-21 マルチプレイ（multi.js）：mp() が中身を返すあいだは、自分の番だけはじける・回が落ちつくたびに、はじいた人の端末の結果（settle）に合わせる
 (function (MB) {
   'use strict';
   const Play = MB.Play = {};
@@ -8,13 +9,16 @@
   const DT = 1 / 120;   // しくみの1コマ（いつも同じ長さ＝同じ向きなら同じ結果）
   let G = null, acc = 0, paused = false, aim = null, arm = false, over = 0, slow = 0, hitN = 0, hitD = 0, snap = false;
 
+  const mp = () => (MB.Multi && MB.Multi.run ? MB.Multi : null);   // マルチプレイのときだけ
+  const canAim = () => !!G && G.phase === 'aim' && (!mp() || mp().mine());
+
   Play.state = () => G;
   Play.pause = (on) => { paused = !!on; if (on) { aim = null; } };
   Play.quit = () => { G = null; aim = null; over = 0; };
 
   // ── はじまり ──
   Play.start = function (g, resumed) {
-    G = g; acc = 0; paused = false; aim = null; arm = false; over = 0; slow = 0; hitN = hitD = 0;
+    G = g; sk0 = ''; acc = 0; paused = false; aim = null; arm = false; over = 0; slow = 0; hitN = hitD = 0;
     MB.Draw.clear();
     MB.Draw.enter(G);
     const st = MB.STAGES[G.st];
@@ -24,13 +28,16 @@
     $('btInfo').dataset.id = G.st;
     $('btWaves').innerHTML = st.waves.map(() => '<i></i>').join('');
     $('btTip').classList.remove('on');
+    const m = mp();
+    $('battle').classList.toggle('mp', !!m);
+    $('battle').classList.remove('my'); $('btTm').style.opacity = 0;
     $('btCards').innerHTML = G.al.map((a, i) => `<button class="ac" data-a="ally" data-i="${i}" style="--el:${MB.EL[a.el].col};--lt:${MB.EL[a.el].lt}">
       <span class="ac-f"><img src="${MB.faceUrl(a.id)}" alt="${MB.byId(a.id).name}"><img class="el" src="img/icon/el-${a.el}.webp" alt=""></span>
-      <span class="ac-n">${MB.byId(a.id).name.replace(':Christmas', '<i>Xmas</i>')}</span>
-      <span class="ac-fb"><i></i><b></b></span><em class="ac-st"></em></button>`).join('');
+      <span class="ac-n${MB.byId(a.id).name.length === 3 ? ' l3' : ''}">${MB.byId(a.id).name.replace(':Christmas', '<i>Xmas</i>')}</span>
+      <span class="ac-fb"><i></i><b></b></span><em class="ac-st"></em>${m ? m.tag(i) : ''}</button>`).join('');
     gauge(true);
     speedBtn();
-    if (resumed) { banner('つづきから', '', 800); snap = true; music(); turnTo(); }
+    if (resumed) { banner(m ? '戦いにもどりました' : 'つづきから', '', 800); snap = true; music(); turnTo(); }
     refresh();
   };
   function music() {
@@ -53,6 +60,7 @@
 
   // ── まわりの札 ──
   let bnT = 0;
+  Play.banner = (...a) => banner(...a);
   function banner(big, small, ms, cls) {
     const b = $('btBanner');
     b.className = 'bt-banner ' + (cls || '');
@@ -85,8 +93,9 @@
       q.classList.toggle('half', r <= 0.5); q.classList.toggle('ko', e.hp <= 0); q.classList.toggle('grd', !!e.sh);   // ★ 12-21 直し：印の名前が板（.sh）と同じで、守りのあいだゲージが消えていた
      
       // 大わざ・終の一撃まで（ボスが2体・3体のときは短く書く）
-      const d = e.hp > 0 ? e.at.filter((a) => a.k === 'end' || (a.k === 'doom' && a.c <= 3)).sort((a, b) => a.c - b.c)[0] : null, nb = bs.length;
-      const m = q.querySelector('em'); m.className = d ? d.k : e.sh && e.hp > 0 ? 'grd' : ''; m.textContent = !d ? (e.sh && e.hp > 0 ? (nb > 1 ? '守' : '光の守り') : '') : (nb > 2 ? `${d.k === 'end' ? '終' : '大'} ${d.c}` : `${d.k === 'end' ? '終の一撃' : '大わざ'}${nb > 1 ? '' : 'まで'} ${d.c}`);
+      const BIG = { end: ['終の一撃', '終'], doom: ['大わざ', '大'], crush: ['クラッシュ', '割'], judge: ['判決', '判'] };
+      const d = e.hp > 0 ? e.at.filter((a) => a.k === 'end' || (BIG[a.k] && a.c <= 3)).sort((a, b) => a.c - b.c)[0] : null, nb = bs.length;
+      const m = q.querySelector('em'); m.className = d ? d.k : e.sh && e.hp > 0 ? 'grd' : ''; m.textContent = !d ? (e.sh && e.hp > 0 ? (nb > 1 ? '守' : '光の守り') : '') : (nb > 2 ? `${BIG[d.k][1]} ${d.c}` : `${BIG[d.k][0]}${nb > 1 ? '' : 'まで'} ${d.c}`);
       q.querySelector('span').innerHTML = e.hp > 0 ? `${nb < 2 || (nb < 3 && !d) ? `<small>${fmt(e.hp)}</small>` : ''}<b>${Math.ceil(r * 100)}</b>%` : w.en[i].tw && bs.some((x) => x.e.hp > 0) ? 'もどる' : 'KO';
     });
   }
@@ -113,13 +122,29 @@
       el.querySelector('.ac-st').textContent = a.bar > 0 ? `盾 ${fmt(a.bar)}` : a.chg > 0 ? '攻撃 1.5倍' : '';
     });
     const c = MB.byId(me.id), T = MB.TYPE[me.ty];
-    $('btWho').innerHTML = `<b>${c.name.replace(':Christmas', '<i>Xmas</i>')}</b><span class="ty ${me.ty}">${T.en}</span><small>${arm ? `<em>${c.fb.n}</em>${MB.skText(c.fb, me.lv)}` : `時速 ${MB.kmh(MB.Engine.speedOf(G, G.who))}km・${T.text}`}</small>`;
+    // ★ 2026-12-21 ご報告「左下の名前や詳細が、下のキャラにかかる」：1行ずつの決まった高さ（長いぶんは … ）に。くわしくはカードを押す
+    const m = mp(), mine = !m || m.mine();
+    $('btWho').innerHTML = !mine ? m.who(c) : arm ? `<p class="fbn">${c.fb.n}</p><small>${MB.skText(c.fb, me.lv, me.sk)}</small>` : `<p><b>${c.name.replace(':Christmas', '<i>Xmas</i>')}</b><span class="ty ${me.ty}">${T.en}</span></p><small>時速 ${MB.kmh(MB.Engine.speedOf(G, G.who))}km・${MB.ROLE[c.role].en}</small>`;
+    side(me, c, T);
     $('btWho').classList.toggle('arm', arm);
     const fb = $('btFb');
-    fb.disabled = !aiming || me.fb > 0;
-    fb.classList.toggle('ok', me.fb <= 0);
+    fb.disabled = !aiming || me.fb > 0 || !mine;
+    fb.classList.toggle('ok', me.fb <= 0 && mine);
     fb.classList.toggle('arm', arm);
-    fb.innerHTML = me.fb <= 0 ? (arm ? '<b>FULL BURST</b><small>はじくと発動・押すと取り消し</small>' : '<b>FULL BURST</b><small>押してから、はじく</small>') : `<b>FULL BURST</b><small>あと${me.fb}ターン</small>`;
+    fb.innerHTML = me.fb <= 0 ? (arm ? '<b>FULL BURST</b><small>はじくと発動・押すと解除</small>' : '<b>FULL BURST</b><small>押してから、はじく</small>') : `<b>FULL BURST</b><small>あと${me.fb}ターン</small>`;
+  }
+  /** ★ 2026-12-21 ご指定「PC は左にフィールド、右にステータスとコマンド」：右の板＝いまの子のくわしいこと（横長の画面だけ見える） */
+  let sk0 = '';
+  function side(me, c, T) {
+    const k = `${G.who}:${me.id}:${arm}`;
+    if (k === sk0) return;
+    sk0 = k;
+    const el = MB.EL[me.el], R = MB.ROLE[c.role], W = MB.WORLDS[MB.STAGES[G.st].world], one = (cls, h, x, s, pw) => { const q = s.el == null ? null : MB.linkEl(me.id, s); return `<div class="sd ${cls}"><small>${h}${q ? `<i style="background:${q.col}">${q.t}</i>` : ''}</small><b>${s.n}</b>${pw ? `<p class="pw">威力 ${MB.powText(s, me.atk, pw)}</p>` : ''}<p>${MB.skText(s, me.lv, me.sk)}</p></div>`; };
+    const sm = MB.skMul(me.sk || 1), lp = W.link * sm * MB.linkUp(me.id);
+    $('btSide').style.setProperty('--el', el.col);
+    $('btSide').innerHTML = `<div class="sd-h"><img src="${X2.asset(`chara/${me.id}/banner-470.webp`)}" alt=""><div><b>${c.name.replace(':Christmas', '<i>Xmas</i>')}</b><p><span class="ty ${me.ty}">${T.en}</span>${MB.roleTag(me.id)}</p><small>Lv.${me.lv}　攻撃 ${fmt(me.atk)}</small><small>${T.text}</small></div></div>
+      ${one('fb' + (arm ? ' on' : ''), `FULL BURST（${c.fb.turn}ターン）`, '', c.fb, c.fb.pw && sm)}${one('ln', 'LINK SKILL', '', c.link, c.link.pw && lp)}${one('ln', 'SUB LINK', '', c.sub, c.sub.pw && lp)}
+      <div class="sd-ab">${c.ab.map((q) => `<span class="${MB.AB[q].k}">${MB.AB[q].n}</span>`).join('')}</div>`;
   }
   Play.refresh = refresh;
   function combo() {
@@ -131,7 +156,11 @@
   function cutIn(i) {
     const a = G.al[i], c = MB.byId(a.id), el = $('btCut');
     el.style.setProperty('--el', MB.EL[a.el].col);
-    el.innerHTML = `<div class="ct-bg"></div><img src="${X2.asset(`chara/${a.id}/banner-940.webp`)}" alt=""><div class="ct-t"><small>FULL BURST</small><b>${c.fb.n}</b></div>`;
+    // ★ 2026-12-21 ご報告「FB の絵が出ないことがある」：その場で読みこむと、1秒の演出に間にあわない → はじめに読んで開いておいた絵を、そのまま置く（まだなら小さい絵・顔）
+    el.innerHTML = `<div class="ct-bg"></div><div class="ct-t"><small>FULL BURST</small><b>${c.fb.n}</b></div>`;
+    const im = MB.img(MB.cutUrl(a.id)) || MB.img(MB.cutUrl(a.id, 470)) || MB.img(MB.faceUrl(a.id)).cloneNode();
+    im.alt = ''; el.insertBefore(im, el.lastChild);
+    if (!MB.img(MB.cutUrl(a.id))) MB.preload([MB.cutUrl(a.id)]);
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     setTimeout(() => el.classList.remove('on'), 1050);
   }
@@ -163,7 +192,8 @@
     if (w.en.some((e) => e.grav)) gim.push('grav');
     gim.push(...MB.extrasOf(w));
     if (w.en.some((e) => (e.at || MB.ENEMY[e.k].at).some((a) => a[0] === 'doom'))) gim.push('doom');
-    const k = gim.find((q) => !seen[q]);
+    ['crush', 'fbd', 'judge'].forEach((q) => { if (w.en.some((e) => (e.at || MB.ENEMY[e.k].at).some((a) => a[0] === q))) gim.push(q); });
+    const k = ['scale', 'chain', 'only', 'order', 'flip', 'cb', ...gim].find((q) => gim.includes(q) && !seen[q]);   // 考え方が変わるしかけを先に
     if (k) { seen[k] = 1; MB.Save.write(); tip(k); }
   }
   const tipOff = () => $('btTip').classList.remove('on');
@@ -172,9 +202,32 @@
     arm = false;
     hitN = hitD = 0;
     setTimeout(() => { if (G && G.phase === 'aim') combo(); }, 500);
-    MB.Save.keep(G);
+    const m = mp();
+    if (m) { if (swap(m.settle(G))) return; } else MB.Save.keep(G);
     refresh();
+    if (m) m.turn(G);
     if (!$('btTip').classList.contains('on')) tipFor();
+  }
+
+  /** マルチプレイ：はじいた人の端末の結果（g）に入れかえる → 勝ち負けまで進んだら true（ちがいがなければ、何もしない） */
+  function swap(g, jump) {
+    if (!g || g === G) return false;
+    G = g; snap = true; sk0 = ''; arm = false;
+    if (jump) { hitN = hitD = 0; combo(); MB.Draw.clear(); MB.Draw.enter(G); music(); }
+    gauge(true); refresh();
+    if (G.phase === 'win' || G.phase === 'lose') { fin(); return true; }
+    return false;
+  }
+  Play.swap = (g) => { if (!swap(g, true)) turnTo(); };
+  /** はじく（自分・ほかの人） */
+  Play.fire = function (a, fb) { hitN = hitD = 0; combo(); MB.Engine.shoot(G, a, fb); arm = false; tipOff(); refresh(); };
+  /** はじかないで1ターン（マルチプレイの時間切れ） */
+  Play.pass = function () { hitN = hitD = 0; combo(); aim = null; arm = false; MB.Engine.pass(G); tipOff(); refresh(); };
+  /** 勝ち・負け */
+  function fin() {
+    const m = mp();
+    if (m) { if (swap(m.settle(G))) return; if (G.phase === 'aim') { turnTo(); return; } m.end(G); } else MB.Save.drop();
+    if (G.phase === 'win') { MB.Sound.win(); banner('CLEAR!', '', 1600, 'clear'); over = 1.5; } else { MB.Sound.lose(); over = 1.1; }
   }
 
   // ── できごと ──
@@ -190,6 +243,7 @@
       case 'turn': turnTo(); break;
       case 'cut': cutIn(e.i); S.cut(); break;
       case 'launch': S.launch(e.fb); tipOff(); break;
+      case 'pass': if (mp()) mp().passed(e.i); break;
       case 'hit': hitN++; hitD += e.n; gd = true; combo(); S.hit(e.kind, e.weak); break;
       case 'ptick': case 'back': case 'call': case 'beat': case 'flee': gd = true; break;
       case 'break': gd = true; S.barrier(); break;
@@ -200,9 +254,15 @@
       case 'ko': gd = true; S.ko(e.boss); if (e.boss && !G.en.some(MB.Engine.alive)) slow = 0.9; break;
       case 'wall': case 'block': S.wall(); break;
       case 'link': S.link(); break;
+      case 'wheal': gd = true; S.heal(); refresh(); break;
+      case 'cb': case 'chain': S.pick(); break;
+      case 'weigh': S.wall(); break;
+      case 'open': S.ready(); break;
+      case 'refl': gd = true; S.ko(true); break;
+      case 'fbdown': S.barrier(); refresh(); break;
       case 'heal': if (e.n > 0) S.heal(); refresh(); break;
       case 'barrier': S.barrier(); refresh(); break;
-      case 'hurt': S.hurt(e.kind === 'doom' || e.kind === 'end' || e.kind === 'blow'); refresh(); $('btHp').classList.remove('bad'); void $('btHp').offsetWidth; $('btHp').classList.add('bad'); break;
+      case 'hurt': S.hurt(['doom', 'end', 'blow', 'crush', 'judge'].includes(e.kind)); refresh(); $('btHp').classList.remove('bad'); void $('btHp').offsetWidth; $('btHp').classList.add('bad'); break;
       case 'beam': S.beam(); break;
       case 'eatk': if (e.k === 'laser' || e.k === 'cross') S.beam(); break;
       case 'warp': S.warp(); break;
@@ -211,8 +271,7 @@
       case 'fbup': S.pick(); refresh(); break;
       case 'fbready': S.ready(); refresh(); break;
       case 'shotend': refresh(); break;
-      case 'win': MB.Sound.win(); banner('CLEAR!', '', 1600, 'clear'); over = 1.5; MB.Save.drop(); break;
-      case 'lose': MB.Sound.lose(); over = 1.1; MB.Save.drop(); break;
+      case 'win': case 'lose': fin(); break;
       default: break;
     }
   }
@@ -220,8 +279,10 @@
   /** 画面の1コマ */
   Play.update = function (dt) {
     if (!G) return;
+    const m = mp();
+    if (m) { m.tick(G); if (!G) return; }
     if (!paused) {
-      let k = MB.Save.get().fast ? 1.8 : 1;
+      let k = (m ? m.fast() : MB.Save.get().fast) ? 1.8 : 1;   // マルチプレイの速さは、みんなで1つ
       if (slow > 0) { slow -= dt; k = 0.35; }
       acc += Math.min(0.05, dt) * k;
       let n = 0;
@@ -230,7 +291,7 @@
       const list = G.ev;
       if (list.length) { G.ev = []; list.forEach(onEv); if (gd) { gd = false; gauge(); } }
       if (over > 0) { over -= dt; if (over <= 0) { over = 0; const g = G; MB.UI.result(g); return; } }
-      MB.Draw.frame(G, dt, { aim: aim && aim.on ? aim : null, snap });
+      MB.Draw.frame(G, dt, { aim: aim && aim.on ? aim : m ? m.ghost(G, dt) : null, snap });
       snap = false;
     } else MB.Draw.frame(G, 0, { aim: null });
   };
@@ -250,17 +311,18 @@
       if (!aim || ev.pointerId !== aim.id) return;
       const dx = aim.x0 - ev.clientX, dy = aim.y0 - ev.clientY, d = Math.hypot(dx, dy);
       const was = aim.on;
-      aim.d = d; aim.on = d >= MIN && G && G.phase === 'aim';
+      aim.d = d; aim.on = d >= MIN && canAim();
       if (aim.on !== was) $('btTip').classList.toggle('dim', aim.on);
       if (d > 2) aim.a = Math.atan2(dy, dx);
       if (aim.on && !was) MB.Sound.pull();
+      if (mp() && canAim()) mp().aimOut(aim.on ? aim : null, arm);
     });
     const end = (ev, cancel) => {
       if (!aim || ev.pointerId !== aim.id) return;
       const q = aim; aim = null;
       $('btTip').classList.remove('dim');
       if (cancel || !G || paused) return;
-      if (q.on && G.phase === 'aim') { hitN = hitD = 0; combo(); MB.Engine.shoot(G, q.a, arm); arm = false; tipOff(); refresh(); return; }
+      if (q.on && canAim()) { if (mp()) mp().shoot(G, q.a, arm); else Play.fire(q.a, arm); return; }
       if (q.d < 10) {
         if ($('btTip').classList.contains('on') && !MB.STAGES[G.st].tut) { tipOff(); return; }   // 説明は、盤を押しても消える
         const r = f.getBoundingClientRect(), k = MB.BOARD.W / r.width;
@@ -273,14 +335,15 @@
     f.addEventListener('contextmenu', (ev) => ev.preventDefault());
   };
   Play.arm = function () {
-    if (!G || G.phase !== 'aim' || G.al[G.who].fb > 0) return;
+    if (!canAim() || G.al[G.who].fb > 0) return;
     arm = !arm;
     if (arm) MB.Sound.ready(); else MB.Sound.back();
     refresh();
   };
   /** いま、この子の番で、FULL BURST を使えるか（詳細の板のボタン） */
-  Play.canFb = (i) => !!G && G.phase === 'aim' && i === G.who && G.al[i].fb <= 0;
+  Play.canFb = (i) => canAim() && i === G.who && G.al[i].fb <= 0;
   Play.isArmed = () => arm;
-  function speedBtn() { const on = MB.Save.get().fast; $('btFast').classList.toggle('on', on); $('btFast').textContent = on ? '速い' : 'ふつう'; }
-  Play.fast = function () { const s = MB.Save.get(); s.fast = !s.fast; MB.Save.write(); speedBtn(); MB.Sound.tap(); };
+  function speedBtn() { const on = mp() ? mp().fast() : MB.Save.get().fast; $('btFast').classList.toggle('on', on); $('btFast').textContent = on ? '速い' : 'ふつう'; }
+  Play.speedBtn = speedBtn;
+  Play.fast = function () { if (mp()) { mp().setFast(); MB.Sound.tap(); return; } const s = MB.Save.get(); s.fast = !s.fast; MB.Save.write(); speedBtn(); MB.Sound.tap(); };
 })(window.MB);
