@@ -465,25 +465,67 @@ function surfacePoint(x,y,kind,m,out,i){
 }
 const clothX=T?407:593,clothY=T?433:470,clothRadius=T?94:67;
 const breathLift=T?1.42:1.656;
-// ★ XEVARION II：押したときのゆれ（元の tapResponse のかわり）。押すと上半身ぜんたいが小さく沈んでもどり、髪と手が少しおくれる。すそを押すと、すそもゆれる
 function tapResponse(){
-  let age=10,x=0,v=0,pull=0;
+  let age=10;
+  const front=T?[[302,417],[339,368],[403,351],[459,381],[467,416],[431,453],[406,511],[344,508]]:
+    [[518,461],[538,431],[577,412],[605,420],[626,451],[643,490],[630,511],[589,525],[549,510],[528,490]];
   const p=[0,0];
-  function hit(m,px,py){
-    if(!m||!Number.isFinite(px+py))return false;
+  function inside(points,kind,m,x,y){
+    let odd=false;
+    surfacePoint(...points[points.length-1],kind,m,p,0);
+    for(const [u,v] of points){
+      const ax=p[0],ay=p[1];
+      surfacePoint(u,v,kind,m,p,0);
+      if((ay>y)!==(p[1]>y)&&x<ax+(p[0]-ax)*(y-ay)/(p[1]-ay))odd=!odd
+    }
+    return odd
+  }
+  // A short, bounded pull starts at rest. Solve both sides of its release
+  // exactly, including frames that straddle it. Re-taps preserve velocity.
+  function spring(frequency,loss){
+    let x=0,v=0,target=0,remaining=0;
+    function integrate(dt,goal){
+      const e=exp(-loss*dt),co=cos(frequency*dt),si=sin(frequency*dt);
+      const d=x-goal;
+      x=goal+e*(d*co+(v+loss*d)*si/frequency);
+      v=e*(v*co-(loss*v+(frequency*frequency+loss*loss)*d)*si/frequency)
+    }
+    return {
+      reset(){x=v=target=remaining=0},
+      push(goal){target=goal;remaining=.20},
+      step(dt){
+        if(!remaining&&!x&&!v)return 0;
+        const held=min(remaining,dt);
+        if(held>0){integrate(held,target);remaining-=held}
+        if(dt>held)integrate(dt-held,0);
+        if(!remaining&&abs(x)<.025&&abs(v)<.2)x=v=0;
+        return x
+      }
+    }
+  }
+  const fabric=spring(7.2,2.12),tilt=spring(7.65,2.38);
+  const trim=spring(6.2,2.35);
+  function push(side=0){
+    fabric.push(16.7);tilt.push(2.45*side);trim.push(8.2)
+  }
+  function hit(m,x,y){
+    if(!m||!Number.isFinite(x+y))return false;
+    if(inside(front,'body',m,x,y)){
+      surfacePoint(clothX,clothY,'body',m,p,0);
+      push(clamp((x-p[0])/clothRadius,-1,1));return true
+    }
     surfacePoint(T?310:640,T?677:692,'body',m,p,0);
-    if(abs(px-p[0])<=78&&abs(py-p[1])<=35)age=0;
-    pull=.15;return true
+    if(abs(x-p[0])>78||abs(y-p[1])>35)return false;
+    age=0;return true
   }
   function apply(m,dt){
-    const n=max(1,Math.ceil(dt*120)),h=min(.00834,dt/n);
-    for(let i=0;i<n;i++){v+=h*(56*((pull>0?10:0)-x)-5.2*v);x+=h*v;pull-=h}
-    m.rise+=x;m.handsY+=.5*x;m.lagY=clamp(m.lagY-.28*x,-6,6);
-    m.fabric=m.fabricLean=m.trim=0;
+    m.fabric=clamp(fabric.step(dt),-19,22);
+    m.fabricLean=clamp(tilt.step(dt),-4,4);
+    m.trim=clamp(trim.step(dt),-7,9);
     age+=dt;m.flutter=6*sin(10*age)*exp(-3.7*age);
     return m
   }
-  return {hit,apply}
+  return {push,hit,apply}
 }
 function initSkin(image,extensions={}){
   const c=document.createElement('canvas');
