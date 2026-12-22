@@ -30,4 +30,17 @@
   .wl-sum b { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; }
   .wl-sum svg { width: 20px; height: 20px; fill: none; stroke: var(--text-3); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .wl-left { margin: -6px 2px 0; min-height: 1.5em; text-align: center; font-size: 12px; font-weight: 700; color: var(--text-3); }
+
+  /* ★ 2026-12-22 「これを購入しますか？」の板（buy-ask.js） */
+  .wl-buy { display: flex; align-items: center; gap: 14px; }
+  .wl-buy > img { flex: none; width: 88px; height: 88px; object-fit: contain; }
+  .wl-buy > span { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .wl-buy b { font-size: 16.5px; line-height: 1.4; }
+  .wl-buy small { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+  .wl-buy small img { width: 22px; height: 22px; object-fit: contain; }
+  .wl-buy2 { display: grid; justify-items: center; gap: 3px; margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+  .wl-buy2 > b { display: flex; align-items: center; gap: 7px; font-size: 19px; }
+  .wl-buy2 small { font-size: 11.5px; font-weight: 700; color: var(--text-3); }
+  .wl-buy2 span { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .wl-buy2 svg { width: 16px; height: 16px; fill: none; stroke: var(--text-3); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 }

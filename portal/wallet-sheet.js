@@ -141,7 +141,10 @@ export async function openWallet(o = {}) {
       busy = true;
       dt.disabled = true;
       try {
-        const x = dt.dataset.dt, r = await daily.buyDailyTicket(x);
+        const x = dt.dataset.dt;
+        const { buyAsk } = await import('./buy-ask.js');
+        if (!(await buyAsk({ img: wallet.ICON[x].replace('-128', '-360'), name: t('cur.' + x), items: { [x]: 1 }, price: daily.dailyTicket(x).price }))) return;   // ★ 2026-12-22 ご指定
+        const r = await daily.buyDailyTicket(x);
         toast(r === 'ok' ? t('shop.dtOk', { k: t('cur.' + x) }) : r === 'done' ? t('shop.dtDone') : t('wallet.exShort'));
       } finally { busy = false; $('[data-top]').innerHTML = top(); }
       return;

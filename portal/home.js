@@ -358,8 +358,11 @@ export async function mount(el, { go }) {
 
   // ひとこと（ふきだし）
   let hideT = 0;
+  // ★ 2026-12-22 ご指摘「吹き出しが上半身にかぶっていることがある」→ 名前のすぐ上に出す（前は画面の高さの44%）。名前の高さは子によって変わるので、出すたびに測る
   const speak = (text, ms) => {
     say.textContent = text;
+    const n = nmEl.firstElementChild?.getBoundingClientRect();
+    if (n?.height) say.style.bottom = Math.round(el.getBoundingClientRect().bottom - n.top + 10) + 'px';
     say.classList.add('on');
     clearTimeout(hideT);
     hideT = setTimeout(() => say.classList.remove('on'), ms);

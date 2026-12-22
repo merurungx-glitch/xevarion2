@@ -78,7 +78,7 @@
   // ── 世界 ──
   MB.WORLDS = {
     garden: { n: '幽冥の庭園', en: 'GARDEN', sub: '月の夜の花園・やさしい', lead: '味方に当ててつなぐ。LINK SKILL が 1.5倍', direct: 1, link: 1.5, unit: (i) => (i ? `第${i}ノ園` : '練習') },
-    hourai: { n: '蓬莱の九重', en: 'HOURAI', sub: '金の雲の都・難しい', lead: 'どこへはじくか。じかに当てるダメージが 2倍・LINK SKILL は半分', direct: 2, link: 0.5, unit: (i) => (i > 10 ? `天外 ${'一二三四五'[i - 11]}ノ宮` : i === 10 ? '蓬莱天宮' : `第${'一二三四五六七八九'[i - 1]}重`) },
+    hourai: { n: '蓬莱の九重', en: 'HOURAI', sub: '金の雲の都・難しい', lead: 'どこへはじくか。じかに当てるダメージが 2倍・LINK SKILL は半分', direct: 2, link: 0.5, unit: (i) => (i > 10 ? ['蓬莱仙苑', '蓬莱月宮', '蓬莱神域', '蓬莱天界', '蓬莱神天'][i - 11] : i === 10 ? '蓬莱天宮' : `第${'一二三四五六七八九'[i - 1]}重`) },
     judge: { n: '天界の審判', en: 'JUDGMENT', sub: '1つだけの、考えて解くクエスト', lead: '天秤がつりあった回だけ、ダメージが通る。じかに当てるダメージが 1.5倍', direct: 1.5, link: 1, unit: () => '最後の審判' },
     ex: { n: 'EXTRA', en: 'EXTRA', sub: '庭園と蓬莱の最後のクエストのあとに現れる', lead: 'Lv60 でも難しい強敵。じかに当てるダメージが 1.5倍', direct: 1.5, link: 1, unit: () => 'EX' },
   };
@@ -284,36 +284,37 @@
 
   // ── 天外の五宮 ──（★ 2026-12-21 ご指定「蓬莱をあと5つ・超難しく」。蓬莱天宮のあと。1つずつ、ちがう考え方で）
   // ★ 2026-12-22 ご提案：5つの名前は、初代の蓬莱と同じ属性のものに（火＝蓬莱仙苑・水＝蓬莱月宮・木＝蓬莱神域・光＝蓬莱天界・闇＝蓬莱神天）
+  //   ★ 同日ご指定：四文字の名前は「天外 一ノ宮」と出ていた所（蓬莱天宮と同じ、宮の名前＝WORLDS の unit）に。題は 12-21 の5つにもどした
   // 一＝金の壁で力をためる／二＝色をえらんで残す・じかと LINK を使いわける／三＝すきまにはさまる／四＝番号の順と、FB・HP を取られる前に使う／五＝ぜんぶ
-  add('hourai-11', { title: '蓬莱仙苑', rec: 60, el: 'flare', need: 'dw', hpB: 950000, hpM: 39000, dmg: 1400, dm: 0.714, par: 23, exp: 4200, xeva: 5000, first: { gem: 20, lvup: 8 }, back: 0.6 }, [
+  add('hourai-11', { title: '打ち鳴らす金の壁', rec: 60, el: 'flare', need: 'dw', hpB: 950000, hpM: 39000, dmg: 1400, dm: 0.714, par: 23, exp: 4200, xeva: 5000, first: { gem: 20, lvup: 8 }, back: 0.6 }, [
     ['lamp 180 220, lamp 540 220, golem 360 300 s, bell 360 150, cloud 150 420, cloud 570 420', { cb: 'L100-520 R100-520', dw: 'L580-900 R580-900' }],
     ['golem 266 790 s t1, golem 454 790 s t1, lamp 130 220, lamp 590 220, bell 360 440, cloud 130 440, cloud 590 440', { cb: 'T80-640 L540-880', dw: 'R200-860' }],
     ['golem 168 290 s, golem 360 290 s C, golem 552 290 s, lamp 264 140, lamp 456 140, bell 250 460, bell 470 460', { cb: 'L80-560 R80-560', dw: 'T60-660' }],
     ['shien 218 270 w90 k90, youka 502 270 w90 k-90, lamp 360 470, bell 130 500, bell 590 500', { cb: 'L80-560 R80-560', dw: 'L620-900 R620-900' }, { shien: 's3', youka: 'y1' }],
     ['youka 360 218 w90 k90, shien 360 500 w0 k90, golem 118 340 s t1, golem 602 340 s t1, bell 150 130, bell 570 130', { cb: 'T60-660 L500-900', dw: 'R440-900 L60-300' }, { youka: 'y4', shien: 's5' }],
   ]);
-  add('hourai-12', { title: '蓬莱月宮', rec: 60, el: 'tide', need: 'warp', hpB: 240000, hpM: 14000, dmg: 1700, dm: 0.588, par: 25, exp: 4500, xeva: 5200, first: { gem: 20, lvup: 8 }, back: 0.6 }, [
+  add('hourai-12', { title: '色うつしの回廊', rec: 60, el: 'tide', need: 'warp', hpB: 240000, hpM: 14000, dmg: 1700, dm: 0.588, par: 25, exp: 4500, xeva: 5200, first: { gem: 20, lvup: 8 }, back: 0.6 }, [
     ['lamp 180 230 D, lamp 540 230 K, cloud 360 300, bell 360 150, cloud 180 430, cloud 540 430', { tint: 'Lr80-700 Rb80-700', flip: true, warps: '360 560, 360 690' }],
     ['golem 266 760 s D t1, golem 454 760 s K t1, bell 130 240, bell 590 240, lamp 360 430, cloud 360 200', { tint: 'Tr80-640 Lb300-880 Rb300-880', flip: true, warps: '150 440, 570 440' }],
     ['golem 168 290 s K, golem 360 290 s D, golem 552 290 s K, lamp 264 140, lamp 456 140, cloud 264 460, cloud 456 460', { tint: 'Lr80-600 Rr80-600 Tb80-640', flip: true, warps: '110 540, 610 540' }],
     ['gyoku 218 270 w0 k90 D, shien 502 270 w180 k-90 K, lamp 360 470, bell 130 500, bell 590 500', { tint: 'Lr80-600 Rb80-600', flip: true, warps: '360 130, 360 660' }, { gyoku: 'g4', shien: 's3' }],
     ['shien 218 330 w90 k90 D, gyoku 502 240 w90 k-90 K, lamp 130 98 t1, lamp 610 480 t1, bell 360 530, cloud 360 110', { tint: 'Lb80-880 Rr80-880 Tr80-640', flip: true, warps: '110 560, 620 620' }, { shien: 's4', gyoku: 'g5' }],
   ]);
-  add('hourai-13', { title: '蓬莱神域', rec: 60, el: 'terra', need: 'grav', hpB: 690000, hpM: 15000, dmg: 760, dm: 1.184, par: 30, exp: 4800, xeva: 5400, first: { gem: 20, lvup: 8 }, back: 0.6 }, [
+  add('hourai-13', { title: '共鳴のすきま', rec: 60, el: 'terra', need: 'grav', hpB: 690000, hpM: 15000, dmg: 760, dm: 1.184, par: 30, exp: 4800, xeva: 5400, first: { gem: 20, lvup: 8 }, back: 0.6 }, [
     ['golem 266 260 s C, golem 454 260 s C, lamp 130 170, lamp 590 170, cloud 360 420 g60, bell 200 440, bell 520 440'],
     ['golem 168 300 s C, golem 360 300 s C g44, golem 552 300 s C, lamp 264 140, lamp 456 140, bell 250 470, bell 470 470'],
     ['golem 266 190 s C t1, golem 454 190 s C t1, golem 266 740 s C t2, golem 454 740 s C t2, lamp 110 380 g50, lamp 610 380 g50, bell 360 450'],
     ['youka 218 270 w0 k180 C, gyoku 502 270 w180 k180 C, golem 218 470 s g46, golem 502 470 s g46, cloud 360 110', null, { youka: 'y1', gyoku: 'g4' }],
     ['gyoku 218 230 g50 w0 k90 C, shien 502 230 g50 w180 k-90 C, golem 218 428 s t1, golem 502 428 s t1, bell 110 540, bell 610 540', null, { gyoku: 'g5', shien: 's4' }],
   ]);
-  add('hourai-14', { title: '蓬莱天界', rec: 60, el: 'nova', need: 'slow', hpB: 480000, hpM: 13000, dmg: 1850, dm: 0.541, par: 25, exp: 5100, xeva: 5600, first: { gem: 20, lvup: 8 }, back: 0.6 }, [
+  add('hourai-14', { title: '時をぬう楼', rec: 60, el: 'nova', need: 'slow', hpB: 480000, hpM: 13000, dmg: 1850, dm: 0.541, par: 25, exp: 5100, xeva: 5600, first: { gem: 20, lvup: 8 }, back: 0.6 }, [
     ['lamp 180 230 o1, lamp 540 230 o2, golem 360 300 s o3, bell 360 150, cloud 150 430, cloud 570 430', { slow: 'L440-880 R440-880' }],
     ['golem 168 290 s o3, golem 360 290 s o1, golem 552 290 s o2, lamp 264 140, lamp 456 140, bell 264 460, bell 456 460', { slow: 'T80-640', blocks: '60 470 110 36, 550 470 110 36' }],
     ['golem 266 200 s o1, golem 454 200 s o2, golem 266 750 s o3, golem 454 750 s o4, cloud 120 340, cloud 600 340, bell 360 450', { slow: 'L60-600 R60-600' }, { bell: 'j9' }],
     ['shien 218 270 w90 k90 o2, gyoku 502 270 w90 k-90 o1, lamp 360 470, bell 130 500, bell 590 500', { slow: 'T60-660 L620-900' }, { shien: 's5', gyoku: 'g5' }],
     ['gyoku 218 220 w0 k90 o1, shien 502 220 w180 k-90 o2, youka 360 500 w90 k90 o3, lamp 130 480, lamp 590 480', { slow: 'L60-420 R60-420' }, { gyoku: 'g4', shien: 's4', youka: 'y6' }],
   ]);
-  add('hourai-15', { title: '蓬莱神天', rec: 60, el: 'void', need: 'mine', hpB: 920000, hpM: 23000, dmg: 1200, dm: 0.833, par: 27, exp: 6000, xeva: 8000, first: { gem: 40, lvup: 12 }, back: 0.6, ttl: '天外にとどいた人' }, [
+  add('hourai-15', { title: '天外の御座', rec: 60, el: 'void', need: 'mine', hpB: 920000, hpM: 23000, dmg: 1200, dm: 0.833, par: 27, exp: 6000, xeva: 8000, first: { gem: 40, lvup: 12 }, back: 0.6, ttl: '天外にとどいた人' }, [
     ['golem 266 270 s C, golem 454 270 s C, lamp 130 180, lamp 590 180, bell 360 430, cloud 170 420, cloud 550 420', { cb: 'L80-600 R80-600', mines: '200 560, 520 560, 360 640' }],
     ['golem 168 290 s o1, golem 360 290 s o2, golem 552 290 s o3, lamp 264 140 D, lamp 456 140 K, bell 250 460, bell 470 460', { tint: 'Tr80-640 Lb300-880 Rb300-880', flip: true, mines: '130 440, 590 440, 360 600' }],
     ['youka 218 240 w180 k90 o1, gyoku 502 240 w0 k-90 o2, shien 360 744 w90 k90 o3, bell 130 480, bell 590 480', { cb: 'L300-900 R300-900', mines: '360 130, 200 620, 520 620' }, { youka: 'y1', gyoku: 'g4', shien: 's5' }],
@@ -367,8 +368,8 @@
   };
   /** 「幽冥の庭園　第4ノ園」。EX は「EX　月下の氷牢」 */
   MB.fullName = (id) => { const s = ST[id]; return s.world === 'judge' ? `天界の審判　${s.title}` : s.world === 'ex' ? `EX　${s.title}` : `${MB.WORLDS[s.world].n}　${MB.stageName(id)}`; };
-  MB.stageName = (id) => { const s = ST[id]; return s.world === 'hourai' && s.no > 10 ? s.title : MB.WORLDS[s.world].unit(s.no); };
-  /** 題の上に小さく出す名前（「蓬莱の九重　天外 一ノ宮」） */
+  MB.stageName = (id) => { const s = ST[id]; return MB.WORLDS[s.world].unit(s.no); };
+  /** 題の上に小さく出す名前（「蓬莱の九重　蓬莱仙苑」） */
   MB.areaName = (id) => { const s = ST[id], w = MB.WORLDS[s.world]; return s.world === 'judge' ? w.n : s.world === 'ex' ? 'EX クエスト' : `${w.n}　${w.unit(s.no)}`; };
   /** やさしい順（毎月のごほうび＝save.js の month が使う） */
   MB.RANK = [...MB.LIST.garden.slice(1), ...MB.LIST.hourai.slice(0, 10), ...MB.LIST.ex, ...MB.LIST.hourai.slice(10), ...MB.LIST.judge];

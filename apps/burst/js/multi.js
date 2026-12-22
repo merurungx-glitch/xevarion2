@@ -342,7 +342,7 @@
   function auto() { picks = UI.parts.ranked(stage()).slice(0, 2).map((x) => x.c.id); tell(); }
   function drawRoom() {
     const id = stage(), s = MB.STAGES[id], me = isHost(), ms = seats(), sh = SHARE[Math.max(1, Math.min(4, ms.length))], my = sh[ms.indexOf(M.uid)] || 1, playing = M.room.meta.status !== 'lobby', rdy = !!P()[M.uid].ready;
-    if (lastQ !== id) { lastQ = id; if (!hand || !picks.length) auto(); else tell(); }
+    if (lastQ !== id) { lastQ = id; MB.warmOpen(id); if (!hand || !picks.length) auto(); else tell(); }
     put('muCode', `<small>部屋の番号</small><b>${M.code.split('').map((x) => `<i>${x}</i>`).join('')}</b><p>${me ? 'いっしょに遊ぶ人は「部屋に入る」で、この番号を入れる' : `${esc(nameOf(host()))} さんの部屋`}</p>`);
     put('muQ', `<span class="mq-p">${[...new Set(s.waves.flatMap((w) => w.en).filter((e) => MB.ENEMY[e.k].boss).map((e) => e.k))].slice(-1).map((k) => `<img src="img/boss/${MB.ENEMY[k].pic}-face.webp" alt="">`).join('')}</span><span class="mq-t"><small>${MB.areaName(id)}</small><b>${esc(s.title)}</b><span>${elIc(s.el)}<em>推奨 Lv.${s.rec}</em>${s.need ? gimTag(s.need, true) : ''}</span></span><i>${me ? 'かえる' : 'くわしく'}</i>`);
     put('muMem', [0, 1, 2, 3].map((k) => {

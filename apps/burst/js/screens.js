@@ -328,6 +328,7 @@
     if (!mp()) { wld = st.world; stId = G.st; party = ids; }
     $('load').classList.add('on');
     await MB.preload(MB.urlsOf(st, ids));
+    if (!resumed) await Promise.race([MB.warmOpen(G.st), new Promise((r) => setTimeout(r, 1200))]);   // 始まりの演出の大きい絵（読めなければ小さい絵で始める）
     MB.preCut(ids);   // FULL BURST の絵は、裏で
     try { await Promise.race([document.fonts.load('900 30px "Noto Serif JP"', 'はじく弱0123456789'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* 字がなくても動く */ }
     closeSheet(); closeResult();
@@ -411,7 +412,7 @@
     howto: () => UI.howto(),
     back: () => { MB.Sound.back(); UI.show({ world: 'title', stage: 'world', party: 'stage', chars: chFrom }[cur] || 'title'); },
     world: (d) => { if (d.w === 'hourai' && !MB.Save.hourai()) { UI.toast(`庭園の ${MB.stageName(MB.HOURAI_KEY)} をクリアすると開きます`); MB.Sound.ng(); return; } if (d.w === 'judge' && !MB.Save.judge()) { UI.toast('蓬莱天宮 をクリアすると開きます'); MB.Sound.ng(); return; } if (d.w === 'ex' && !MB.LIST.ex.some((id) => MB.Save.ex(id))) { UI.toast(`庭園と蓬莱の最後のクエストをクリアすると、${pct()}で現れます`); MB.Sound.ng(); return; } wld = d.w; MB.Sound.ok(); UI.show('stage'); },
-    stage: (d) => { if (!MB.Save.open(d.id)) { UI.toast(d.id.startsWith('ex-') ? 'この EX は、まだ現れていません' : '1つ前をクリアすると開きます'); MB.Sound.ng(); return; } stId = d.id; wld = MB.STAGES[d.id].world; party = MB.Save.party(); if (!party.length) { auto(); keep(); } MB.Sound.ok(); UI.show('party'); },
+    stage: (d) => { if (!MB.Save.open(d.id)) { UI.toast(d.id.startsWith('ex-') ? 'この EX は、まだ現れていません' : '1つ前をクリアすると開きます'); MB.Sound.ng(); return; } if (MB.warmOpen) MB.warmOpen(d.id); stId = d.id; wld = MB.STAGES[d.id].world; party = MB.Save.party(); if (!party.length) { auto(); keep(); } MB.Sound.ok(); UI.show('party'); },
     stInfo: (d) => { MB.Sound.tap(); UI.stageSheet(d.id, cur === 'party'); },
     skip: (d) => skip(d.id),
     team: (d) => { const i = Number(d.i); if (i === MB.Save.team()) { teamSheet(); MB.Sound.tap(); return; } MB.Save.useTeam(i); party = MB.Save.party(); MB.Sound.tap(); drawParty(); },

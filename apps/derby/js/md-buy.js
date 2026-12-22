@@ -161,7 +161,7 @@
     UI.openSheet('<div class="bp" id="bp"><header class="bp-hd" id="bpHd"></header><nav class="bp-st" id="bpSt" aria-label="買う手順"></nav><div class="bp-main"><div class="bp-l" id="bpL"><section id="bp1"></section><section id="bp2"></section></div><div class="bp-r" id="bpR"><section id="bp3"></section></div></div><footer class="bp-ft" id="bpFt"></footer><div class="bp-cf" id="bpCf" hidden></div></div>', "buy");
     $("#bp").addEventListener("click", onClick);
     paint();
-    if (!race.pre) N.odds(rid).then((ex) => { if (S && S.rid === rid) { S.ex = ex; paint(); } }).catch(() => {});
+    if (!race.pre) N.odds(rid).then((ex) => { if (S && S.rid === rid) { S.ex = ex; UI.auto("buy", repaint); } }).catch(() => {});
   }
   function closed() { if (S) { save(); S = null; } }
   /* 端末の「もどる」：確認 → ③ → ② → ① の順にもどる。もどれたら true */
@@ -172,10 +172,15 @@
     if (!wide.matches && S.step > 1) { go(S.step - 1); return true; }
     return false;
   }
-  function go(n) { S.step = n; const l = $("#bpL"), r = $("#bpR"); paint(); if (l) l.scrollTop = 0; if (r) r.scrollTop = 0; }
+  /* 段をうつる。スマホは1段ずつの画面なので上から。★ 2026-12-22 PC・iPad 横（ぜんぶ並ぶ）では、かってに上へ飛ばさない（上の段の札を押したときだけ、その段へ） */
+  function go(n, jump) {
+    S.step = n; const l = $("#bpL"), r = $("#bpR"); paint();
+    if (!wide.matches) { if (l) l.scrollTop = 0; if (r) r.scrollTop = 0; }
+    else if (jump && n < 3 && l) l.scrollTo({ top: n === 1 ? 0 : l.scrollTop + $("#bp2").getBoundingClientRect().top - l.getBoundingClientRect().top - 6, behavior: "smooth" });
+  }
 
   /* ══════════ 描く ══════════ */
-  function paint() {
+  function paint(au) {
     const box = $("#bp"); if (!S || !box) return;
     const r = UI.raceOf(S.rid), t = now(), st = N.status(r, t), T = T0();
     if (!T && !S.cart.length) S.step = 1; else if (!T && S.step === 2) S.step = 1;
@@ -186,7 +191,8 @@
     const L = linesNow(), n = pts(L);
     const step = (i, nm, v, on) => '<button data-b="step" data-n="' + i + '" class="' + (S.step === i ? "on" : "") + (v ? " ok" : "") + '"' + (on ? "" : " disabled") + "><em>" + i + "</em><span><small>" + nm + "</small><b>" + (v || "―") + "</b></span></button>";
     $("#bpSt").innerHTML = step(1, "券種", T ? esc(T.nm) : "", true) + step(2, T && T.frame ? "枠" : "馬", n ? n + "点" : "", !!T) + step(3, "金額・購入", S.cart.length ? S.cart.length + "件" + (n && S.u ? "＋" + fmt(cost(L)) : "") : n && S.u ? fmt(cost(L)) : "", !!(n || S.cart.length));
-    paint1(T); paint2(T, L); paint3(T, L, r, st); paintFt(T, L, r, st);
+    const lp = $("#bpL"), rp = $("#bpR");
+    UI.keep(lp, lp, () => { paint1(T); paint2(T, L); }, au === true); UI.keep(rp, rp, () => paint3(T, L, r, st), au === true); paintFt(T, L, r, st);
     save();
   }
 
@@ -387,7 +393,7 @@
     if (k === "cfBack") { const el = $("#bpCf"); if (S.busy) return; el.hidden = true; el.innerHTML = ""; return; }
     if (k === "confirm") { confirmBox(); return; }
     if (k === "buy") { buy(); return; }
-    if (k === "step") { go(Number(d.n)); return; }
+    if (k === "step") { go(Number(d.n), true); return; }
     if (k === "type") { setType(d.k); return; }
     if (k === "view") { S.view = d.v; S.more = 40; }
     else if (k === "how") { if (S.how !== d.v) { const p = Array.from(new Set([].concat.apply([], S.cols))); S.how = d.v; clearSel(); if (d.v === "one") S.cols[0] = p; } }
@@ -419,14 +425,14 @@
     paint();
   }
   /* 発売・締切が変わったとき（md-ui の tick から）・PC とスマホの幅が変わったとき */
-  function repaint() { if (S && !S.busy) paint(); }
+  function repaint() { if (S && !S.busy) paint(true); }
   wide.addEventListener("change", repaint);
   /* 1分ごとに出馬表とオッズを読みなおす（枠順が出て番号が変わったときは、いま作っている買い目を守るため、開きなおすまで差しかえない） */
   setInterval(() => {
     if (!S || document.hidden || S.busy) return;
     const me = S;
-    N.race(S.rid, false, true).then((x) => { if (S !== me) return; const y = N.betRace(x); if (sig(y) === sig(S.race)) { S.race = y; paint(); } }).catch(() => {});
-    if (!S.race.pre) N.odds(S.rid, true).then((ex) => { if (S === me) { S.ex = ex; paint(); } }).catch(() => {});
+    N.race(S.rid, false, true).then((x) => { if (S !== me) return; const y = N.betRace(x); if (sig(y) === sig(S.race)) { S.race = y; UI.auto("buy", repaint); } }).catch(() => {});
+    if (!S.race.pre) N.odds(S.rid, true).then((ex) => { if (S === me) { S.ex = ex; UI.auto("buy", repaint); } }).catch(() => {});
   }, 60000);
 
   window.MD_BUY = { open: open, closed: closed, back: back, repaint: repaint, state: () => S };

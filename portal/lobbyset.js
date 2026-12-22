@@ -50,7 +50,15 @@ export async function openLobbySet() {
   open = openSheet({ title: t('ls.title'), body: html() });
   const sheet = open;
   const b = sheet.el.querySelector('.x-sheet-b');
-  const paint = () => { const y = b.scrollTop; b.innerHTML = html(); b.scrollTop = y; };
+  // ★ 2026-12-22 ご報告「キャラを選ぶと、選ぶ列がいちばん左にもどる」：描きなおすときに、3つの列の横の位置と、押したボタンも引きつぐ
+  const paint = () => {
+    const y = b.scrollTop, xs = [...b.querySelectorAll('.ls-row')].map((r) => r.scrollLeft);
+    const f = b.contains(document.activeElement) ? document.activeElement.dataset : null;
+    b.innerHTML = html();
+    b.querySelectorAll('.ls-row').forEach((r, i) => { r.scrollLeft = xs[i] || 0; });
+    b.scrollTop = y;
+    if (f) [...b.querySelectorAll('button')].find((e) => JSON.stringify(e.dataset) === JSON.stringify(f))?.focus({ preventScroll: true });
+  };
   sheet.el.addEventListener('click', (e) => {
     const m = e.target.closest('[data-ls-main]');
     if (m) { chara.setPartner(m.dataset.id); return; }

@@ -7,6 +7,7 @@ import { toast } from '../ui/toast.js';
 import { esc, loadCSS } from '../ui/dom.js';
 import { earnCard } from '../ui/earn.js';
 import { showResult } from './gacha-result.js';
+import * as g3 from './gacha3d.js';
 import { decoHTML } from './shell.js';
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
@@ -56,6 +57,7 @@ export async function mount(el, { go }) {
 
   pullBtn.addEventListener('click', async () => {
     pullBtn.disabled = true;
+    g3.unlock();   // ★ 2026-12-22 演出の音
     const res = gacha.pull(10);
     if (!res) {
       toast(t('gacha.short', { n: gacha.shortBy(10) }));
@@ -76,4 +78,5 @@ export async function mount(el, { go }) {
       </div>`;
     el.querySelector('[data-home]').addEventListener('click', () => go('home'));
   });
+  return g3.use();   // ★ 2026-12-22 3Dの演出を、裏で用意しておく（画面を出たら手ばなす）
 }

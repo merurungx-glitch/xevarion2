@@ -67,6 +67,7 @@ export function onChange(fn) { listeners.add(fn); return () => listeners.delete(
 
 // ---- 1本で回す描画のループ ----
 const loops = new Set();
+let held = 0;           // ★ 2026-12-22 全画面の演出（ガチャの3D）の数。1以上のあいだは止める
 let raf = 0;
 let last = 0;
 let frames = 0;
@@ -81,8 +82,14 @@ export function loop(fn, opt) {
   kick();
   return () => loops.delete(L);
 }
+/** 自分で毎コマ描く全画面の演出のあいだ、下で動くものを止める（重さと電池のため・コマ落ちの判定にもかけない）。返ってきた関数でもどす */
+export function hold() {
+  held++;
+  let on = true;
+  return () => { if (on) { on = false; held--; kick(); } };
+}
 function kick() {
-  if (!raf && loops.size && !document.hidden) {
+  if (!raf && loops.size && !document.hidden && !held) {
     last = fpsT = performance.now();
     frames = 0;
     slow = 0;   // ★ 2026-11-30 回ごとに数え直す（前はガチャを何回もひくと、別々の演出の遅いところが積み上がった）
@@ -91,7 +98,7 @@ function kick() {
 }
 function tick(now) {
   raf = 0;
-  if (document.hidden || !loops.size) return;
+  if (document.hidden || !loops.size || held) return;
   const cap = profile().fps;
   const dt = now - last;
   if (dt >= 1000 / cap - 2) {

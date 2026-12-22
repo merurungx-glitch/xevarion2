@@ -115,7 +115,7 @@
     if (!r) return "";
     const t = now(), st = N.status(r, t);
     const race = r.rid ? N.peekRace(r.rid) : null;
-    if (r.rid && !race) N.race(r.rid, r.st === "result").then(() => render()).catch(() => {});
+    if (r.rid && !race) N.race(r.rid, r.st === "result").then(autoRender).catch(() => {});
     const inf = D.info(r.nm);
     let body = "";
     if (st === "final" && race && race.result) {
@@ -200,7 +200,7 @@
       (a.races || []).forEach((r) => { r.arch = 1; });
       U.arch[y] = a; delete U.archErr[y];
     } catch (e) { U.archErr[y] = e.code === "nodata" ? "まだ " + y + " 年のデータがありません（自動取得が少しずつ集めています）" : String(e.message || e); }
-    if (U.tab === "home" && U.year === y) render();
+    if (U.tab === "home" && U.year === y) autoRender();
   }
   function archHTML() {
     const y = U.year, a = U.arch[y];
@@ -444,7 +444,7 @@
       "<h4>レース</h4><div class=\"tkcs\">" + chip("tkr", "", U.tkr, "すべて", all.length) + rl.map((o) => chip("tkr", o.rid, U.tkr, esc(D.shortName(o.nm)) + " <i>" + esc(N.dateStr(o.date, false)) + "</i>", o.n)).join("") + "</div>" +
       "<h4>券種</h4><div class=\"tkcs\">" + chip("tkt", "", U.tkt, "すべて", all.length) + B.TYPES.filter((T) => tyN[T.k]).map((T) => chip("tkt", T.k, U.tkt, T.nm, tyN[T.k])).join("") + "</div>" +
       '<div class="tkfs-btns"><button class="btn" data-a="tkClear">条件をリセット</button><button class="btn pri" data-a="closeSheet">この条件で見る</button></div></div>';
-    if (U.sheetOpen && $("#sheet .sh-pane.tkfs-pane")) $("#sheet .sh-pane").innerHTML = html; else openSheet(html, "tkfs-pane");
+    if (U.sheetOpen && $("#sheet .sh-pane.tkfs-pane")) { const p = $("#sheet .sh-pane"); keep(p, p, () => { p.innerHTML = html; }); } else openSheet(html, "tkfs-pane");
   }
   function openTkSort() {
     const html = '<div class="sh-hd"><b>並び替え</b><button class="sh-x" data-a="closeSheet" aria-label="閉じる">✕</button></div><div class="sh-body tkfs"><div class="tkcs col">' +
@@ -461,7 +461,7 @@
     Object.keys(want).forEach((rid) => {
       asked[rid] = 1;
       const r = raceOf(rid);
-      N.race(rid, !!(r && r.st === "result")).then(() => { if (U.tab === "tickets") render(); }).catch(() => {});
+      N.race(rid, !!(r && r.st === "result")).then(() => { if (U.tab === "tickets") autoRender(); }).catch(() => {});
     });
   }
   /* ★★ 2026-10-24 ご指定「馬券タブの上の成績はマイページボタンを上部に置き、そこから見る」 */
@@ -562,7 +562,7 @@
     const races = ((U.idx && U.idx.races) || []).filter((r) => r.st === "result" && r.rid);
     const out = [];
     for (const r of races) { try { const x = await N.race(r.rid, true); if (x && x.result) out.push({ r: r, race: x }); } catch (e) {} }
-    U.data = out; render();
+    U.data = out; autoRender();
   }
   function dataHTML() {
     if (!U.idx) return loadingHTML(U.err);
@@ -595,14 +595,56 @@
   }
 
   /* ══════════ 描画 ══════════ */
-  function render() {
+  /* ★★ 2026-12-22 ご報告「自動でスクロールしてしまいます」
+     真因＝1分ごとの更新などで画面を描きなおすとき、中の横の列（馬柱の近走・オッズの券種…）やシートの中の位置が最初にもどり、
+     読みこみで上の高さが変わると見ていた所もずれていた。
+     → keep()＝描きなおす前の位置を、中の列まで全部もとにもどす。自動の描きなおし（au）では、いちばん上に見えていた行が同じ高さに来るように合わせる。
+     → 自動の描きなおしは、指でさわっている・スクロールしているあいだは待つ（auto()）。 */
+  try { history.scrollRestoration = "manual"; } catch (e) {}
+  const MARK = "button,tr,h2,h3,h4,p,dl,[data-race],[data-horse],[data-tk]";
+  const spotsOf = (root) => { const m = new Map(); root.querySelectorAll(MARK).forEach((e) => { const k = mkey(e); if (!k.endsWith("|")) m.set(k, m.has(k) ? null : e); }); return m; };   /* 同じ中身が2つあるものは目印にしない */
+  const mkey = (e) => e.tagName + "|" + (e.getAttribute("data-race") || e.getAttribute("data-horse") || e.getAttribute("data-tk") || (e.textContent || "").slice(0, 40));
+  function keep(sc, root, paint, au) {
+    const win = sc === window, top = () => (win ? window.scrollY : sc.scrollTop), y = top(), nth = {}, inner = [], an = [];
+    root.querySelectorAll("*").forEach((e) => {
+      const c = e.classList[0]; if (e === sc || !c) return;
+      const i = nth[c] = (nth[c] == null ? -1 : nth[c]) + 1;
+      if (e.scrollLeft || e.scrollTop) inner.push([c, i, e.scrollLeft, e.scrollTop]);
+    });
+    if (au && y > 4) {
+      const t0 = win ? 0 : sc.getBoundingClientRect().top;
+      for (const [k, e] of spotsOf(root)) {
+        if (!e) continue;
+        const r = e.getBoundingClientRect();
+        if (r.height && r.top >= t0 + 60 && !e.closest("header,nav")) { an.push([k, r.top]); if (an.length > 7) break; }
+      }
+    }
+    paint();
+    inner.forEach((x) => { const e = root.getElementsByClassName(x[0])[x[1]]; if (e) { if (x[2]) e.scrollLeft = x[2]; if (x[3]) e.scrollTop = x[3]; } });
+    const to = (v) => { if (Math.abs(top() - v) > 1) { if (win) window.scrollTo(0, v); else sc.scrollTop = v; } };
+    to(y);
+    if (an.length) {
+      const all = spotsOf(root);
+      for (const a of an) { const e = all.get(a[0]); if (e) { const d = e.getBoundingClientRect().top - a[1]; if (Math.abs(d) > 1) to(top() + d); break; } }
+    }
+  }
+  let touching = false, movedAt = 0; const waits = {};
+  document.addEventListener("scroll", () => { movedAt = Date.now(); }, { capture: true, passive: true });
+  document.addEventListener("touchstart", () => { touching = true; }, { capture: true, passive: true });
+  ["touchend", "touchcancel"].forEach((k) => document.addEventListener(k, (ev) => { touching = !!(ev.touches && ev.touches.length); movedAt = Date.now(); }, { capture: true, passive: true }));
+  function auto(id, fn) {
+    if (waits[id]) return;
+    if (!touching && Date.now() - movedAt > 400) { fn(); return; }
+    waits[id] = setTimeout(() => { waits[id] = 0; auto(id, fn); }, 250);
+  }
+  const autoRender = () => auto("main", () => render(true)), autoRace = () => auto("race", () => { if (U.rid) renderRace(true); });
+
+  function render(au) {
     const m = $("#main"); if (!m) return;
-    const y = window.scrollY;
-    m.innerHTML = U.tab === "tickets" ? ticketsHTML() : U.tab === "data" ? dataHTML() : homeHTML();
+    keep(window, m, () => { m.innerHTML = U.tab === "tickets" ? ticketsHTML() : U.tab === "data" ? dataHTML() : homeHTML(); }, au === true);
     $$(".tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.getAttribute("data-tab") === U.tab));
     /* ★★ 2026-10-24 結果が出て、まだ確かめていない馬券の数を「馬券」タブに */
     const tb = $('.tabs [data-tab="tickets"]'); if (tb) { const n = B.readyList().length; let i = tb.querySelector("i.tb-n"); if (n) { if (!i) { i = document.createElement("i"); i.className = "tb-n"; tb.appendChild(i); } i.textContent = n; } else if (i) i.remove(); }
-    window.scrollTo(0, y);
     paintHead();
     fitSoon(m);
   }
@@ -616,7 +658,7 @@
     try { history.pushState({ md: "race" }, ""); } catch (e) {}
     renderRace();
     try { U.race = await N.race(rid, r.st === "result"); } catch (e) { if (!U.race) U.race = null; }
-    if (U.rid === rid) renderRace();
+    if (U.rid === rid) autoRace();
     loadEx();
   }
   async function loadEx() {
@@ -624,7 +666,7 @@
     /* ★★ 2026-10-27 前は「レースの2日前から・確定の前だけ」読んでいた → 確定したレースの最後のオッズも見られるよう、いつも読む
        （まだ無ければ 404。そのときは単勝オッズからの試算＝md-bet の B.est を出す） */
     const r = raceOf(U.rid); if (!r || !r.rid) return;
-    try { const ex = await N.odds(r.rid); if (U.rid === r.rid) { U.ex = ex; if (U.rtab === "odds") renderRace(); } } catch (e) {}
+    try { const ex = await N.odds(r.rid); if (U.rid === r.rid) { U.ex = ex; if (U.rtab === "odds") autoRace(); } } catch (e) {}
   }
   let ignorePop = 0;
   function closeRace(fromPop) {
@@ -650,7 +692,7 @@
       (race && race.weather ? "・天候 " + esc(race.weather) : "") + (race && race.going ? "・馬場 " + esc(N.going(race.going)) : "") + "</div>" + cdBlock(r, st) + "</div>" +
       '<nav class="rc-tabs">' + tabs.map((x) => '<button data-rt="' + x[0] + '" class="' + (U.rtab === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + "</nav>";
   }
-  function renderRace() {
+  function renderRace(au) {
     const el = $("#race"); if (!el || el.hidden) return;
     const r = raceOf(U.rid); if (!r) return;
     const race = U.race;
@@ -664,9 +706,9 @@
     else if (U.rtab === "course") body = courseHTML(r, race);
     else if (U.rtab === "result") body = resultHTML(r, race);
     else body = cardHTML(r, race);
-    el.innerHTML = raceHead(r, race) + '<div class="rc-body">' + body + "</div>" +
+    keep(el, el, () => { el.innerHTML = raceHead(r, race) + '<div class="rc-body">' + body + "</div>" +
       (liveDay(r, st) ? '<div class="rc-live">' + liveBtn(false) + "</div>" : "") +
-      (st === "sale" ? '<div class="rc-buy"><button class="btn pri big buy-go" data-bet="' + r.rid + '">馬券を買う（発売中）<small>締切 ' + esc(N.hm(N.closeAt(r))) + "（発走の2分前）</small></button></div>" : prepOk(r, st) ? '<div class="rc-buy"><button class="btn pri big" data-bet="' + r.rid + '">買い目を作っておく<small>発売は ' + esc(N.dtStr(N.nextSaleAt(r, t) || N.saleAt(r))) + " から</small></button></div>" : "");
+      (st === "sale" ? '<div class="rc-buy"><button class="btn pri big buy-go" data-bet="' + r.rid + '">馬券を買う（発売中）<small>締切 ' + esc(N.hm(N.closeAt(r))) + "（発走の2分前）</small></button></div>" : prepOk(r, st) ? '<div class="rc-buy"><button class="btn pri big" data-bet="' + r.rid + '">買い目を作っておく<small>発売は ' + esc(N.dtStr(N.nextSaleAt(r, now()) || N.saleAt(r))) + " から</small></button></div>" : ""); }, au === true);
     if (U.rtab === "course" && race) { const cv = $("#courseCv"); if (cv) requestAnimationFrame(() => RC.drawCourse(cv, Object.assign({}, r, race))); }
     fitSoon(el);   /* ★★ 2026-10-26 結果のタブの「このレースのあなたの馬券」も詰め字にする（前は測っていなかった） */
   }
@@ -879,7 +921,7 @@
   async function settle() {
     const done = await B.settle();
     if (!done.length) return;
-    paintHead(); render(); if (U.rid) renderRace();
+    paintHead(); autoRender(); if (U.rid) autoRace();
     toast("🎫 結果が出ました：" + done.length + "枚の馬券を「馬券」タブで押して確認できます", "ok");
   }
 
@@ -889,9 +931,9 @@
       const idx = await N.index(force);
       const changed = !U.idx || U.idx.at !== idx.at;
       U.idx = idx; U.err = "";
-      if (changed) { U.data = null; render(); if (U.rid) { const r = raceOf(U.rid); try { U.race = await N.race(U.rid, r && r.st === "result", true); } catch (e) {} renderRace(); } }
+      if (changed) { U.data = null; autoRender(); if (U.rid) { const r = raceOf(U.rid); try { U.race = await N.race(U.rid, r && r.st === "result", true); } catch (e) {} autoRace(); } }
       /* ★★ 2026-10-24 枠順の発表前に買った券：枠順が出ていたら本当の馬番へ差し替え */
-      B.fixPending(idx).then((k) => { if (k) { render(); toast("🎫 枠順が発表されました。馬券に馬番を入れました（" + k + "件）", "ok"); } }).catch(() => {});
+      B.fixPending(idx).then((k) => { if (k) { autoRender(); toast("🎫 枠順が発表されました。馬券に馬番を入れました（" + k + "件）", "ok"); } }).catch(() => {});
       settle();
     } catch (e) {
       if (!U.idx) { U.err = e && e.code === "nodata" ? "まだデータがありません（自動取得の初回を待っています）" : "通信できませんでした"; render(); }
@@ -910,7 +952,7 @@
     /* 状態が変わったら描きなおす（締切・発走） */
     if (U.idx) {
       const sig = (U.idx.races || []).map((r) => N.status(r, t)).join("");
-      if (sig !== U.lastSt) { const first = !U.lastSt; U.lastSt = sig; if (!first) { render(); if (U.rid && U.rtab !== "replay") renderRace(); if (window.MD_BUY) window.MD_BUY.repaint(); } }
+      if (sig !== U.lastSt) { const first = !U.lastSt; U.lastSt = sig; if (!first) { autoRender(); if (U.rid && U.rtab !== "replay") autoRace(); if (window.MD_BUY) auto("buy", window.MD_BUY.repaint); } }
     }
   }
 
@@ -963,7 +1005,7 @@
     if (d.tks) { U.tks = d.tks; closeSheet(); render(); return; }
   });
   if (X2) X2.onWallet(paintHead);   /* お財布が変わったら上の XEVA を描きなおす（初代は xeva:change） */
-  window.addEventListener("md:save", () => { if (U.tab === "tickets" || B.readyList().length) render(); });
+  window.addEventListener("md:save", () => { if (U.tab === "tickets" || B.readyList().length) autoRender(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadIndex(true); settle(); } });
 
   /* ══════════ はじめ ══════════ */
@@ -977,10 +1019,10 @@
     setInterval(() => {
       if (document.hidden || !U.rid) return;
       const r = raceOf(U.rid); if (!r || r.st === "result") return;
-      N.race(U.rid, false, true).then((x) => { U.race = x; if (U.rtab !== "replay") renderRace(); }).catch(() => {});
+      N.race(U.rid, false, true).then((x) => { U.race = x; if (U.rtab !== "replay") autoRace(); }).catch(() => {});
       loadEx();
     }, 60000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
-  window.MD_UI = { render: render, openRace: openRace, openSlip: openSlip, U: U, raceOf: raceOf, noChip: noChip, wakuChip: wakuChip, toast: toast, openSheet: openSheet, closeSheet: closeSheet, paintHead: paintHead, renderRace: renderRace, jtHTML: jtHTML, fitSoon: fitSoon };   /* md-buy.js が使う */
+  window.MD_UI = { keep: keep, auto: auto, render: render, openRace: openRace, openSlip: openSlip, U: U, raceOf: raceOf, noChip: noChip, wakuChip: wakuChip, toast: toast, openSheet: openSheet, closeSheet: closeSheet, paintHead: paintHead, renderRace: renderRace, jtHTML: jtHTML, fitSoon: fitSoon };   /* md-buy.js が使う */
 })();

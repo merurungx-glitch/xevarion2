@@ -2,12 +2,16 @@
 //   MB.Intro.play(ready) … ready()＝絵が動き出したとき（または出さないと決めたとき）に1回だけ呼ぶ → 動画が終わったら解決
 // ・アプリを開くたびに1回。どこを押してもとばせる。省電力・「演出を短く」・動きをへらす設定・再生できない端末では出さない
 // ・動画は切らない（ロゴが左右いっぱい）：あいた上下（横長の画面は左右）は、動画のはしの色をのばした地。作り方は portal/intro.js と同じ
-// ・BGM が ON なら音つきで始め、端末がゆるさないときは音なしで始めて「タップで音が出ます」（1回目のタップ＝音・そのあと＝とばす）。★ 2026-12-21 音は、もとの動画の音そのまま
+// ・★ 2026-12-22 ご提案：右上に音量マーク（XEVARION II のタイトル動画と同じ）。押した向きはこの端末に覚える（x2a.burst.titleSnd）。まだ押していなければ BGM の設定にしたがう
+// ・音が ON なら音つきで始め、端末がゆるさないときは音なしで始めて「タップで音が出ます」（1回目のタップ＝音・そのあと＝とばす）。★ 2026-12-21 音は、もとの動画の音そのまま
 // ・丸ごと読んでから出す（fetch → blob）。2.5秒で読めなければ、この回は出さない（次からは保存したものですぐ出る）
 (function (MB) {
   'use strict';
   const SRC = 'img/title-720.mp4', WIDE = matchMedia('(min-aspect-ratio: 9/16)');
   const off = () => { try { return X2.power.short() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
+  const KEY = 'x2a.burst.titleSnd';
+  const SND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z"/><path class="w" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+  const want = () => { let k = null; try { k = localStorage.getItem(KEY); } catch (e) { /* 使えない端末 */ } return k == null ? MB.Save.get().bgm : k === '1'; };
   const later = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
 
   /** 再生を始める。絵が動き出したら true */
@@ -33,16 +37,20 @@
       if (!blob || blob.size < 1000 || document.hidden) { ac.abort(); tell(); return; }
       const el = document.createElement('div'), url = URL.createObjectURL(blob);
       el.className = 'mv';
-      el.innerHTML = '<canvas width="9" height="16" aria-hidden="true"></canvas><video playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-label="MagiBurst II"></video><button type="button" aria-label="とばす">SKIP</button>';
+      el.innerHTML = '<canvas width="9" height="16" aria-hidden="true"></canvas><video playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-label="MagiBurst II"></video><button type="button" class="mv-skip" aria-label="とばす">SKIP</button><button type="button" class="mv-snd" aria-label="動画の音">' + SND + '</button>';
       const v = el.querySelector('video'), g = el.querySelector('canvas').getContext('2d');
       v.playsInline = true;
       v.src = url;
       document.body.appendChild(el);
       let live = true, rv = 0;
-      const bgm = MB.Save.get().bgm;
-      let hush = false, ok = bgm && await start(v, true);
-      if (!ok) { ok = await start(v, false); hush = ok && bgm; }
-      const tp = document.createElement('span');
+      const on = want(), sb = el.querySelector('.mv-snd');
+      let hush = false, ok = on && await start(v, true);
+      if (!ok) { ok = await start(v, false); hush = ok && on; }
+      const tp = document.createElement('span'), look = () => { sb.classList.toggle('off', v.muted); sb.setAttribute('aria-pressed', String(!v.muted)); if (!hush) tp.remove(); };
+      /** 音を出す（始まってすぐなら、はじめから） */
+      const unmute = () => { hush = false; v.muted = false; if (v.currentTime < 3) v.currentTime = 0; look(); };
+      sb.addEventListener('click', (e) => { e.stopPropagation(); if (v.muted) unmute(); else { v.muted = true; look(); } try { localStorage.setItem(KEY, v.muted ? '0' : '1'); } catch (x) { /* 使えない端末 */ } });
+      look();
       if (hush) { tp.className = 'mv-t'; tp.textContent = 'タップで音が出ます'; el.appendChild(tp); }
       if (ok) {
         tell();
@@ -62,7 +70,7 @@
           const end = () => { clearTimeout(to); res(); };
           v.addEventListener('ended', end, { once: true });
           el.addEventListener('click', (e) => {
-            if (hush && !e.target.closest('button')) { hush = false; tp.remove(); v.muted = false; if (v.currentTime < 3) v.currentTime = 0; return; }
+            if (hush && !e.target.closest('button')) { unmute(); return; }
             if (performance.now() - t0 > 250) end();
           });
           document.addEventListener('visibilitychange', () => { if (document.hidden) end(); }, { once: true });

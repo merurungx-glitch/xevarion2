@@ -6,12 +6,15 @@
 //   ★ 2026-11-25 ご指定：キャラの絵は LD なしの絵（banner-940）
 // ・「スキップ」で結果まで。省電力・「演出を短く」では演出も登場もとばして結果へ
 // ・動きは Web Animations だけ（毎コマ描くループは使わない＝電池にやさしく、動作モードのコマ落ちの判定にもかからない）
+// ★ 2026-12-22 ご指示：ふだんは3Dの演出「星と音楽の大劇場」（portal/gacha3d.js → src/gacha3d/・音つき）。
+//   ここの演出（C グランド・カード）は、3Dを使えない端末のとき・途中で3Dが止まったとき・天井の交換で使う
 import { t, addWords } from '../core/i18n.js';
 import * as power from '../core/power.js';
 import * as gacha from '../core/gacha.js';
 import { byId, art, ELEMENTS } from '../core/chara.js';
 import { fmt, esc, loadCSS } from '../ui/dom.js';
 import { anim, runner, preloadAll, short, SKIP, STOP } from '../ui/fx.js';
+import * as g3 from './gacha3d.js';
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
@@ -56,9 +59,16 @@ export async function showResult(results, { okLabel } = {}) {
   await loadCSS('portal/gacha.css');   // ★ 2026-12-01 段階5：演出の見た目（最初の10連から開くときも）
   const host = add(document.body, 'gx', '<div class="p-stars"></div>');
   const chars = results.filter((r) => r.type === 'char');
+  let broke = false;
+  if (!short() && !results.every((r) => r.pity)) {   // ★ 2026-12-22 3Dの演出
+    const cards = results.map(cardOf);
+    const how = await g3.show(host, cards, { foot: sumOf(results), ok: okLabel || t('btn.ok'), say: cards.map((c) => (c.type === 'char' ? `${c.name.join(' ')}（${c.tag}）` : `${c.name.join('')} ×${c.n}`)).join('、') });
+    if (how === 'done') { host.remove(); return; }
+    broke = how === 'grid';   // 途中で止まった：もう一度はじめからは見せないで、結果の一覧へ
+  }
   await preloadAll([...new Set(results.filter((r) => r.type === 'item').map((r) => itImg(r.k))), 'assets/brand/mark-256.webp', ...chars.flatMap((r) => [art(r.id, 'face-256'), art(r.id, 'banner-940')])], 1500);
   let played = false;
-  if (!short()) {
+  if (!short() && !broke) {
     const R = runner();
     const skip = document.createElement('button');
     skip.type = 'button';
@@ -91,6 +101,16 @@ export async function showResult(results, { okLabel } = {}) {
   host.querySelector('.gx-skip')?.remove();
   await grid(host, results, okLabel, played, fit);
   host.remove();
+}
+
+/** 3Dの演出に渡す、カード1枚の中身（形は gacha3d/stage.js のはじめに書いてある） */
+function cardOf(r) {
+  if (r.type === 'char') {
+    const c = byId(r.id);
+    return { type: 'char', name: c.name.split(':'), en: c.en, el: c.el, elName: ELEMENTS[c.el].en, tag: tagOf(r), max: !!r.max, art: art(c.id, 'banner-940') };
+  }
+  if (r.type === 'item') return { type: 'item', k: r.k, name: t('gacha.it.' + r.k).split('<br>'), n: r.n, art: itImg(r.k) };
+  return { type: 'item', k: 'gem', name: [t('cur.gem')], n: r.n, art: GEM };
 }
 
 /** 演出の台のカードの並び（.gx の中の位置・幅・すき間）。結果のカードを同じ所に置くため。測れなければ null */
@@ -236,16 +256,20 @@ function card(r) {
   return `<div class="gx-card xeva"><i class="x-cur xeva"></i><b>${fmt(r.n)}</b></div>`;
 }
 
-/** 結果の一覧。played＝カードの演出を最後まで見たとき（もうめくったので、ふわっと出すだけ） */
-async function grid(host, results, okLabel, played, fit) {
+/** 結果のまとめ（天井のチケット・ジェム・育成のアイテム・交換まであと何枚） */
+function sumOf(results) {
   const tks = results.filter((r) => !r.pity);   // 天井のチケットは1回ひくごとに +1（キャラが出た回も・core/gacha.js の pull）。ショップの交換（pity）ではふえない
   const K = tks.length ? tkOf(tks[0]) : null;
   const left = K ? gacha.GRAND_DEBUT.pity - gacha.tickets(K.id) : 0;   // 交換に要る枚数は、どのガチャも同じ
   const gems = results.reduce((s, r) => s + (r.type === 'gem' ? r.n : 0), 0);   // ★ 2026-12-02 ジェムのまとめ
   const its = gacha.ITEMS.map((x) => x.k).filter((k, i, a) => a.indexOf(k) === i).map((k) => [k, results.reduce((s, r) => s + (r.k === k ? r.n : 0), 0)]).filter((x) => x[1]);   // アイテムのまとめ
-  const sum = K ? `<p class="gx-sum"><img class="tk" src="${K.img}" alt=""><b>${esc(t('gacha.sumTk', { name: K.name, n: tks.length }))}</b>${gems ? `<img src="${GEM}" alt=""><b>${t('gacha.sumGem', { n: gems })}</b>` : ''}${its.length ? `<span class="its">${its.map(([k, n]) => `<img src="${itImg(k, 128)}" alt="${t('cur.' + k)}"><b>+${n}</b>`).join('')}</span>` : ''}<small>${left <= 0 ? t('gacha.pityReady') : t('gacha.toPity', { n: left })}</small></p>` : '';
+  return K ? `<p class="gx-sum"><img class="tk" src="${K.img}" alt=""><b>${esc(t('gacha.sumTk', { name: K.name, n: tks.length }))}</b>${gems ? `<img src="${GEM}" alt=""><b>${t('gacha.sumGem', { n: gems })}</b>` : ''}${its.length ? `<span class="its">${its.map(([k, n]) => `<img src="${itImg(k, 128)}" alt="${t('cur.' + k)}"><b>+${n}</b>`).join('')}</span>` : ''}<small>${left <= 0 ? t('gacha.pityReady') : t('gacha.toPity', { n: left })}</small></p>` : '';
+}
+
+/** 結果の一覧。played＝カードの演出を最後まで見たとき（もうめくったので、ふわっと出すだけ） */
+async function grid(host, results, okLabel, played, fit) {
   const box = add(host, 'gx-res', `<h2>${t('gacha.result')}</h2>
-    <div class="gx-grid ${results.length === 1 ? 'one' : ''}">${results.map(card).join('')}</div>${sum}
+    <div class="gx-grid ${results.length === 1 ? 'one' : ''}">${results.map(card).join('')}</div>${sumOf(results)}
     <div class="gx-foot"><button type="button" class="x-btn primary" data-ok>${esc(okLabel || t('btn.ok'))}</button></div>`);
   const olds = [...host.children].filter((c) => c !== box && !c.classList.contains('p-stars'));   // 演出の台など（結果と入れかわりに消す）
   if (fit) {

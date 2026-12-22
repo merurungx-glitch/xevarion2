@@ -17,6 +17,7 @@ import { fmt, esc, bindActs, loadCSS } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { decoHTML } from './shell.js';
+import { buyAsk } from './buy-ask.js';
 import { ROUTES } from './routes.js';
 
 addWords({
@@ -241,7 +242,9 @@ export async function mount(el, { params, go }) {
       busy = true;
       b.disabled = true;
       try {
-        const x = b.dataset.k, r = await daily.buyDailyTicket(x);
+        const x = b.dataset.k;
+        if (!(await buyAsk({ img: wallet.ICON[x].replace('-128', '-360'), name: t('shop.dt'), items: { [x]: 1 }, price: daily.dailyTicket(x).price }))) return;
+        const r = await daily.buyDailyTicket(x);
         toast(r === 'ok' ? t('shop.dtOk', { k: t('cur.' + x) }) : r === 'done' ? t('shop.dtDone') : t('shop.xShort'));
         if (r === 'ok') {
           const im = q(`.sp-it.dt.${x} img`).getBoundingClientRect();
@@ -254,7 +257,9 @@ export async function mount(el, { params, go }) {
       busy = true;
       b.disabled = true;
       try {
-        const i = +b.dataset.i, items = daily.LV_SETS[i].items, r = await daily.buyLvSet(i);
+        const i = +b.dataset.i, items = daily.LV_SETS[i].items;
+        if (!(await buyAsk({ img: `assets/ui/pack-${i + 1}.webp`, name: t('shop.lv' + i), items, price: daily.lvSet(i).price }))) return;   // ★ 2026-12-22 ご指定
+        const r = await daily.buyLvSet(i);
         if (r === 'ok') {
           const im = q(`.sp-pk[data-i="${i}"] img`).getBoundingClientRect();
           import('../ui/earn.js').then((m) => m.earnFly(items, { from: { x: im.left + im.width / 2, y: im.top + im.height / 2 } })).catch(() => {});

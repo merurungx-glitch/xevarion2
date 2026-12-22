@@ -331,4 +331,52 @@
   .gx-foot { display: flex; gap: 10px; width: 100%; max-width: 420px; padding-top: 14px; }
   .gx-foot .x-btn { flex: 1; }
 
+  /* ===== ★ 2026-12-22 3Dの演出（portal/gacha3d.js → src/gacha3d/）：劇場とカードは canvas。名札・音のボタン・結果のまとめだけが DOM ===== */
+  .g3-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .gx.g3 { background: #05061a; container-type: size; }
+  .gx.g3 > .p-stars { display: none; }
+  .g3-snd { position: absolute; z-index: 60; top: calc(var(--st) + 10px); left: calc(env(safe-area-inset-left, 0px) + 14px); width: 42px; height: 36px; padding: 0; display: grid; place-items: center; color: #fff; background: rgba(10, 10, 36, .46); border: 1px solid rgba(255, 255, 255, .32); border-radius: 99px; cursor: pointer; }
+  .gx.g3 .gx-skip { background: rgba(10, 10, 36, .46); border-color: rgba(255, 255, 255, .32); }   /* 明るい絵の上でも読めるように */
+  .g3-snd::after { content: ""; position: absolute; inset: -6px -4px; }
+  .g3-snd svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .g3-snd .x, .g3-snd.off .w { display: none; }
+  .g3-snd.off .x { display: inline; }
+  .g3-snd.off { color: #aab0d8; }
+  /* キャラの名札：縦の画面は下のまん中・横の画面は左 */
+  .g3-plate { --c: var(--g3); --c2: #dccbff; position: absolute; z-index: 26; left: 0; right: 0; bottom: max(2.4cqh, calc(var(--sb) * .5 + 1.4cqh)); padding: 0 16px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s; text-shadow: 0 2px 14px rgba(4, 4, 24, .95), 0 0 3px rgba(4, 4, 24, .9); font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "BIZ UDPGothic", var(--font); }
+  .g3-plate.on { opacity: 1; }
+  .g3-plate.flare { --c: #ff5b4a; --c2: #ffc3a0; } .g3-plate.tide { --c: #2e9bff; --c2: #b6e8ff; } .g3-plate.terra { --c: #25b871; --c2: #d4f7b0; } .g3-plate.nova { --c: #f0a91c; --c2: #ffeaa8; } .g3-plate.void { --c: #8e5cff; --c2: #dccbff; }
+  .g3-plate small { display: block; font-size: clamp(13px, 1.8cqw, 19px); font-weight: 800; letter-spacing: .34em; margin-right: -.34em; color: var(--c2); }
+  .g3-plate b { display: block; font-size: clamp(34px, 9cqw, 60px); font-weight: 900; line-height: 1.15; }
+  .g3-plate b span { font-size: .56em; margin-left: .3em; white-space: nowrap; }
+  .g3-plate p { display: flex; gap: 8px; justify-content: center; margin: 8px 0 0; }
+  .g3-plate p > * { font-size: clamp(13px, 1.6cqw, 17px); font-weight: 900; font-style: normal; line-height: 1.5; border-radius: 99px; padding: 3px 14px; text-shadow: none; background: #fff; color: #2a2350; }
+  .g3-plate p > i { background: var(--c); color: #fff; }
+  .g3-plate p > .mx { background: linear-gradient(90deg, #ff9ec0, #ffe08a, #9af3ff, #c3a8ff); }
+  .g3-plate em { display: block; font-size: clamp(12px, 1.4cqw, 15px); font-style: normal; font-weight: 700; margin-top: 12px; opacity: .8; }
+  /* 結果：まとめ（チケット・アイテム）と OK。カードは canvas のまま動かない */
+  .g3-res { position: absolute; z-index: 50; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: 26px 14px calc(var(--sb) + 18px); background: linear-gradient(180deg, rgba(5, 6, 26, 0), rgba(5, 6, 26, .78) 44%); }
+  .g3-res .gx-sum { margin: 0; }
+  @container (min-aspect-ratio: 1/1) {
+    .g3-plate { right: auto; left: max(5cqw, calc(env(safe-area-inset-left, 0px) + 20px)); bottom: 14cqh; max-width: 32cqw; padding: 0; text-align: left; }
+    .g3-plate p { justify-content: flex-start; }
+    .g3-plate b { font-size: clamp(30px, 5.4cqw, 76px); }
+    .g3-plate b span { display: block; margin-left: 0; }
+  }
+  /* 背の低いスマホ（縦）：名札を小さくして、額に重ならないようにする */
+  @container (max-aspect-ratio: 1/1) and (max-height: 720px) {
+    .g3-plate { bottom: calc(var(--sb) * .5 + 1cqh); }
+    .g3-plate small { font-size: 11px; }
+    .g3-plate b { font-size: 29px; }
+    .g3-plate p { margin-top: 4px; }
+    .g3-plate p > * { font-size: 12px; padding: 2px 12px; }
+    .g3-plate em { font-size: 11px; margin-top: 6px; }
+  }
+  /* 横向きのスマホ：まとめと OK を1列に */
+  @container (min-aspect-ratio: 1/1) and (max-height: 500px) {
+    .g3-res { flex-direction: row; justify-content: center; gap: 6px 22px; padding: 18px calc(env(safe-area-inset-right, 0px) + 14px) calc(var(--sb) + 10px) calc(env(safe-area-inset-left, 0px) + 14px); }
+    .g3-res .gx-sum .its { flex-basis: auto; }
+    .g3-res .gx-foot { width: 180px; padding: 0; }
+  }
+
 }

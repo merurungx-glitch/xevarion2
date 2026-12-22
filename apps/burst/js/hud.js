@@ -42,11 +42,15 @@
   };
   /** ★ 2026-12-22 ご提案「クエスト開始時に、クエスト名と全画面で表示される演出」：ボスの絵とクエスト名を画面いっぱいに（押すと、とばせる）。そのあいだ、戦いは始まらない */
   const OPEN = 2.3;
+  /** ★ 2026-12-22 ご報告「始まりの演出の絵が荒い」：盤のコマ用（560px）を画面いっぱいにのばしていた → 大きい絵（1254px の -l）を重ねる（読めるまでは下の 560px）。編成の画面で先に読んでおく */
+  const bossesOf = (st) => [...new Set(st.waves.flatMap((w) => w.en).filter((e) => MB.ENEMY[e.k].boss).map((e) => e.k))].slice(-3);
+  const warm = {};
+  MB.warmOpen = (id) => { const st = MB.STAGES[id]; return Promise.all(!st ? [] : bossesOf(st).map((k) => { const p = MB.ENEMY[k].pic; if (!warm[p]) { warm[p] = new Image(); warm[p].src = `img/boss/${p}-l.webp`; } return warm[p].decode().catch(() => { delete warm[p]; }); })); };
   function opening(st) {
-    const el = $('btOpen'), ks = [...new Set(st.waves.flatMap((w) => w.en).filter((e) => MB.ENEMY[e.k].boss).map((e) => e.k))].slice(-3), W = MB.WORLDS[st.world], un = W.unit(st.no);
+    const el = $('btOpen'), ks = bossesOf(st), W = MB.WORLDS[st.world], un = W.unit(st.no);
     el.style.setProperty('--el', MB.EL[st.el].col); el.style.setProperty('--lt', MB.EL[st.el].lt);
     el.dataset.n = ks.length;
-    el.innerHTML = `<div class="op-b">${ks.length ? ks.map((k) => `<i style="background-image:url('img/boss/${MB.ENEMY[k].pic}.webp')"></i>`).join('') : `<i style="background-image:url('${MB.boardUrl(st)}')"></i>`}</div><div class="op-v"></div>
+    el.innerHTML = `<div class="op-b">${ks.length ? ks.map((k) => `<i style="background-image:url('img/boss/${MB.ENEMY[k].pic}-l.webp'),url('img/boss/${MB.ENEMY[k].pic}.webp')"></i>`).join('') : `<i style="background-image:url('${MB.boardUrl(st)}')"></i>`}</div><div class="op-v"></div>
       <div class="op-t"><small>${W.n}<u></u>${un}</small><b>${st.title}</b><span class="op-l"></span><p><img src="img/icon/el-${st.el}.webp" alt="">${st.tut ? '練習' : `推奨 Lv.${st.rec}`}<u></u>${st.waves.length} WAVE</p><em>QUEST START</em></div>`;
     el.classList.remove('off'); void el.offsetWidth; el.classList.add('on');
     open = OPEN;

@@ -17,6 +17,7 @@ import { fmt, esc, bindActs, loadCSS } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { showResult } from './gacha-result.js';
+import * as g3 from './gacha3d.js';
 import { emptyHTML } from './empty.js';
 import { drift } from './drift.js';
 
@@ -434,6 +435,7 @@ export async function mount(el, { params, go }) {
         if (await ask({ title: t('gacha.short', { n: short }), text: t('wallet.exchangeLead'), ok: t('gacha.toExchange') })) acts.wallet(short);
         return;
       }
+      g3.unlock();   // ★ 2026-12-22 演出の音（押したその場でないと、音を出せるようにならない）
       const c = gacha.cost(n, g);
       const pay = [...Object.entries(c.tk).map(([k, m]) => t('gacha.payTicket', { k: t('cur.' + k), n: m })), c.gems ? t('gacha.payGem', { n: c.gems }) : ''].filter(Boolean).join(' ＋ ');
       busy = true;   // 確かめの板のあいだも、面を動かさない
@@ -445,6 +447,7 @@ export async function mount(el, { params, go }) {
         await showResult(res);
       } finally {
         busy = false;
+        g3.rest();
         relist();
       }
     },
@@ -498,6 +501,7 @@ export async function mount(el, { params, go }) {
   };
 
   const offs = [
+    g3.use(),   // ★ 2026-12-22 3Dの演出を、裏で用意しておく
     wallet.on(paintBtns),
     chara.onChange(paintFaces),
     gacha.onTickets(paintPages),
