@@ -467,8 +467,8 @@ const clothX=T?407:593,clothY=T?433:470,clothRadius=T?94:67;
 const breathLift=T?1.42:1.656;
 function tapResponse(){
   let age=10;
-  const front=T?[[302,417],[339,368],[403,351],[459,381],[467,416],[431,453],[406,511],[344,508]]:
-    [[518,461],[538,431],[577,412],[605,420],[626,451],[643,490],[630,511],[589,525],[549,510],[528,490]];
+  // 結月（クリスマス）は呼吸と裾の反応のみ。胸元のタップ判定は愛菜だけ。
+  const front=T?[[302,417],[339,368],[403,351],[459,381],[467,416],[431,453],[406,511],[344,508]]:null;
   const p=[0,0];
   function inside(points,kind,m,x,y){
     let odd=false;
@@ -506,11 +506,12 @@ function tapResponse(){
   const fabric=spring(7.2,2.12),tilt=spring(7.65,2.38);
   const trim=spring(6.2,2.35);
   function push(side=0){
+    if(!front)return;
     fabric.push(16.7);tilt.push(2.45*side);trim.push(8.2)
   }
   function hit(m,x,y){
     if(!m||!Number.isFinite(x+y))return false;
-    if(inside(front,'body',m,x,y)){
+    if(front&&inside(front,'body',m,x,y)){
       surfacePoint(clothX,clothY,'body',m,p,0);
       push(clamp((x-p[0])/clothRadius,-1,1));return true
     }
