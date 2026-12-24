@@ -2,7 +2,10 @@
 // ・曲は、端末から端末へ直接送る（WebRTC）。Firebase には置かない
 // ・つなぐための短い合図（数KB・曲は入らない）だけ、自分の置き場 users/<uid>/data/mmLink で交換して、つながったら消す（ご指定）。
 //   読み書きできるのは本人だけ（いまのルールのまま）。store に登録しないので、同期は mmLink を見ない
-// ・外の中継や案内（STUN・TURN）は使わない＝同じ Wi-Fi（同じ家の中の回線）の端末どうしでつながる
+// ・★ 2026-12-25 実機で iPhone と PC がつながらなかった：ブラウザは家の中の住所を「○○.local」という仮の名前でしか出さず、相手がその名前を
+//   読めないと、同じ Wi-Fi でもつながらない → 自分の住所を教えてくれるだけのサーバー（STUN・Firebase と同じ Google のもの）に聞いて、数字の住所も渡す。
+//   曲はここを通らない。中継（TURN）は使わないので、端末どうしの通信を止めている Wi-Fi ではつながらない
+// ・それでもだめなとき：マイクを許可すると、ブラウザは家の中の住所をそのまま出す（音は使わない・つながったらすぐ切る）＝mic()
 // ・形：mmLink = { t, d: { <端末>: { n: 名前, at } }, s: { <受け手>: { f: 送り手, id, o, at } }, a: { <id>: { o } | { no } } }
 // ・中身は控えと同じ zip を小分けにしたもの（songs.backup / restore）。相手がもう持っている曲は送らない。
 //   1つしまい終わるまで、つぎを送らない（とちゅうで切れても、届いた分は残り、もう一度送ると続きから）
@@ -10,7 +13,9 @@ import * as songs from './songs.js';
 import * as account from '../../../core/account.js';
 import { backend } from '../../../core/backend/index.js';
 import { serverNow } from '../../../core/clock.js';
+import { VERSION } from '../../../core/config.js';
 
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
 const CHUNK = 16384, HIGH = 1 << 20, PACK = 24e6, FRESH = 150000;
 const fail = (code) => Object.assign(new Error(code), { code });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,9 +42,10 @@ function mine() {
  *  'peers' [{ id, name }]・'link' { name, out }・'move' { out, n, all, bytes, total }・'done' { out, n, had }・'bad' { code } */
 export function open(cb) {
   const me = mine(), name = nameOf(), seen = new Set();
-  let rt = null, off = null, beat = 0, base = '', dead = false, tree = {}, job = null, shown = '', lock = null;
+  let rt = null, off = null, beat = 0, base = '', dead = false, tree = {}, job = null, shown = '', lock = null, mic = null, beat2 = 0;
   const put = (o) => rt.update(base, { t: Date.now(), ...o });
-  const hello = () => put({ [`d/${me}`]: { n: name, at: serverNow() } });
+  const hello = () => put({ [`d/${me}`]: { n: name, at: rt.now() } });   // 端末の時計がずれていても出るように、サーバーの時刻を書く
+  const back = () => { if (!dead && base && document.visibilityState === 'visible') hello().catch(() => {}); };   // ほかのアプリからもどったとき
 
   function peers() {
     const now = serverNow(), l = Object.entries(tree.d || {}).filter(([k, v]) => k !== me && v?.n && Math.abs(now - v.at) < FRESH).map(([id, v]) => ({ id, name: String(v.n).slice(0, 24) }));
@@ -55,7 +61,7 @@ export function open(cb) {
     rt = (await backend()).rt;
     if (dead) return;
     base = `users/${u.uid}/data/mmLink`;
-    await hello();
+    await Promise.race([hello(), wait(12000).then(() => { throw fail('net'); })]);
     if (dead) { put({ [`d/${me}`]: null }).catch(() => {}); return; }
     rt.onDisconnectSet(`${base}/d/${me}`, null);
     off = rt.on(base, (v) => {
@@ -64,21 +70,28 @@ export function open(cb) {
       if (!tree.d?.[me]) { hello().then(() => rt.onDisconnectSet(`${base}/d/${me}`, null)).catch(() => {}); }   // 電波が切れて消えた
       peers();
       const s = tree.s?.[me];
-      if (s?.o && s.id && !seen.has(s.id)) { seen.add(s.id); if (Math.abs(serverNow() - s.at) < 60000) answer(s).catch((e) => end(e)); }
+      if (s?.o && s.id && !seen.has(s.id)) { seen.add(s.id); if (Math.abs(serverNow() - s.at) < 90000) answer(s).catch((e) => end(e)); }
       job?.sig?.(tree);
     }, () => cb('bad', { code: 'net' }));
-    beat = setInterval(() => { hello().catch(() => {}); peers(); }, 60000);
+    beat = setInterval(() => hello().catch(() => {}), 45000);
+    beat2 = setInterval(peers, 4000);
+    document.addEventListener('visibilitychange', back);
+    cb('ready', { id: u.id });
   })();
-  ready.catch((e) => { if (!dead) cb('bad', { code: e.code || 'net' }); });
+  ready.catch((e) => { console.warn('MagiMusic beam', e); if (!dead) cb('bad', { code: ['auth', 'nortc'].includes(e.code) ? e.code : 'net', why: String(e.code || e.message || '').slice(0, 40), first: true }); });
 
   // ---------- つなぐ ----------
   function begin(out, to) {
-    const pc = new RTCPeerConnection({ iceServers: [] }), j = { out, to, pc, dc: null, over: false, sig: null, n: 0, all: 0, bytes: 0, total: 0 };
+    const pc = new RTCPeerConnection({ iceServers: STUN }), j = { out, to, pc, dc: null, over: false, sig: null, n: 0, all: 0, bytes: 0, total: 0 };
     job = j;
     pc.addEventListener('connectionstatechange', () => { if (job === j && pc.connectionState === 'failed') end(fail(j.dc?.readyState === 'open' || j.up ? 'cut' : 'nolink')); });
     navigator.wakeLock?.request('screen').then((l) => { if (job === j) lock = l; else l.release(); }).catch(() => {});
     cb('link', { out, name: nm(to) });
     return j;
+  }
+  /** 使い終わった合図を消す。呼びかけ（s）を消すのは、書いた側だけ（受けとる側も消すと、すぐあとに来たつぎの呼びかけまで消えることがある） */
+  function wipe(j) {
+    if (j.id) put({ [`a/${j.id}`]: null, ...(j.out && (tree.s?.[j.to]?.f || me) === me ? { [`s/${j.to}`]: null } : {}) }).catch(() => {});
   }
   /** 終わり。e なし＝うまくいった */
   function end(e) {
@@ -86,23 +99,35 @@ export function open(cb) {
     if (!j || j.over) return;
     j.over = true;
     job = null;
+    j.why = why(j.pc);
+    micOff();
     j.no?.(e || fail('stop'));
     j.bye?.();
     try { j.dc?.close(); } catch { /* もう閉じている */ }
     j.pc.close();
     lock?.release().catch(() => {});
     lock = null;
-    if (j.id) put({ [`s/${j.out ? j.to : me}`]: null, [`a/${j.id}`]: null }).catch(() => {});
+    wipe(j);
     if (dead) return;
-    if (e) { console.warn('MagiMusic beam', e); cb('bad', { code: e.code || 'cut', out: j.out, n: j.n }); } else cb('done', { out: j.out, n: j.n, had: j.had || 0 });
+    if (e) { console.warn('MagiMusic beam', e, j.why); cb('bad', { code: e.code || 'cut', out: j.out, n: j.n, why: j.why }); } else cb('done', { out: j.out, n: j.n, had: j.had || 0 });
   }
+  /** つながらないわけを調べる印：自分と相手が出した住所の種類（L＝.local の名前・4・6＝家の中・G＝外から見える・その数）と、線の様子 */
+  function why(pc) {
+    const f = (d) => {
+      const o = {};
+      for (const m of String(d?.sdp || '').matchAll(/^a=candidate:\S+ \d+ (\S+) \d+ (\S+) \d+ typ (\S+)/gm)) { if (m[1].toLowerCase() !== 'udp') continue; const k = /\.local$/.test(m[2]) ? 'L' : (m[3] === 'host' ? '' : 'G') + (m[2].includes(':') ? 6 : 4); o[k] = (o[k] || 0) + 1; }
+      return Object.entries(o).map(([k, n]) => k + 'x' + n).join('+') || '0';
+    };
+    try { return `${f(pc.localDescription)}/${f(pc.remoteDescription)}/${pc.iceConnectionState}`; } catch { return ''; }
+  }
+  const micOff = () => { mic?.getTracks().forEach((t) => t.stop()); mic = null; };
   /** 自分の行き方（candidate）が出そろうまで待つ */
-  const gather = (pc) => new Promise((r) => { if (pc.iceGatheringState === 'complete') { r(); return; } const t = setTimeout(r, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
+  const gather = (pc) => new Promise((r) => { if (pc.iceGatheringState === 'complete') { r(); return; } const t = setTimeout(r, 3000); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
   /** 線がつながるまで（つながらなければ code） */
   const live = (j, code, ms) => new Promise((r, no) => {
     const t = setTimeout(() => no(fail(code)), ms);
     j.no = (e) => { clearTimeout(t); no(e); };
-    j.dc.addEventListener('open', () => { clearTimeout(t); j.up = true; r(); }, { once: true });
+    j.dc.addEventListener('open', () => { clearTimeout(t); j.up = true; micOff(); r(); }, { once: true });
   });
 
   /** 送る：to＝相手の端末・ids＝曲・lists＝いっしょに送るプレイリスト・eqs＝自分のイコライザも */
@@ -125,10 +150,14 @@ export function open(cb) {
         got = true;
         if (a.no) end(fail('busy')); else j.pc.setRemoteDescription({ type: 'answer', sdp: a.o }).catch(() => end(fail('nolink')));
       };
-      await put({ [`s/${to}`]: { f: me, id: j.id, o: j.pc.localDescription.sdp, at: serverNow() } });
+      await put({ [`s/${to}`]: { f: me, id: j.id, o: j.pc.localDescription.sdp, at: rt.now() } });
       await Promise.race([up, wait(12000).then(() => { if (!got) throw fail('noans'); return up; })]);
-      put({ [`s/${to}`]: null, [`a/${j.id}`]: null }).catch(() => {});
-      const have = new Set(JSON.parse(await (await io.take('have')).text()));
+      wipe(j);
+      // ★ つながった直後に送った最初の一言は、まれに消える（Chrome・25回に1回ほど）→ 送る側が「もしもし」を返事が来るまでくり返し、受けとる側はそれを聞いてから話しはじめる
+      io.say({ k: 'hi' });
+      const hi = setInterval(() => (j.over ? clearInterval(hi) : io.say({ k: 'hi' })), 400);
+      let have;
+      try { have = new Set(JSON.parse(await (await io.take('have')).text())); } finally { clearInterval(hi); }
       ids = ids.filter(songs.get);
       const old = ids.filter((i) => have.has(i)), todo = ids.filter((i) => !have.has(i));
       j.all = todo.length;
@@ -159,6 +188,7 @@ export function open(cb) {
   /** 受けとる：送り手の合図が来た */
   async function answer(s) {
     const id = s.id;
+    if (job && !job.out && job.to === s.f && (job.fin || !job.up)) end(job.fin ? undefined : fail('stop'));   // 同じ相手の、つぎの合図・やり直し
     if (job) { await put({ [`a/${id}`]: { no: 1 } }); return; }
     const j = begin(false, s.f);
     j.id = id;
@@ -173,6 +203,8 @@ export function open(cb) {
       const io = wire(j);
       if (j.dc.readyState !== 'open') await live(j, 'nolink', 15000);
       j.up = true;
+      micOff();
+      await Promise.race([io.hear('hi'), wait(1500)]);   // 1.23.0 の相手は「もしもし」を言わない
       await io.give('have', new Blob([JSON.stringify(songs.all().map((x) => x.id))]));
       const pl = await io.hear('plan');
       Object.assign(j, { all: Number(pl.all) || 0, total: Number(pl.total) || 0, had: Number(pl.had) || 0 });
@@ -195,7 +227,8 @@ export function open(cb) {
   // ---------- 線の上のことば：短い合図は字（JSON）・中身は 16KB ずつ ----------
   function wire(j) {
     const dc = j.dc, q = [], asks = [];
-    let cur = null, on = null;
+    let cur = null, on = null, last = Date.now();
+    const dog = setInterval(() => { if (j.over) clearInterval(dog); else if (dc.readyState === 'open' && Date.now() - last > 45000) end(fail('cut')); }, 5000);   // 何も動かないまま待ちつづけない
     dc.binaryType = 'arraybuffer';
     dc.bufferedAmountLowThreshold = HIGH / 4;
     const pump = () => {
@@ -207,6 +240,7 @@ export function open(cb) {
     const next = (ok) => new Promise((r, no) => { asks.push({ ok, r, no }); pump(); });
     dc.addEventListener('message', (e) => {
       if (j.over) return;
+      last = Date.now();
       if (typeof e.data === 'string') {
         let m;
         try { m = JSON.parse(e.data); } catch { return; }
@@ -239,6 +273,7 @@ export function open(cb) {
             if (dc.bufferedAmount > HIGH) await low();
             if (dc.readyState !== 'open') throw fail('cut');
             dc.send(a.slice(i, i + CHUNK));
+            last = Date.now();
           }
           prog?.(Math.min(1, (p + a.byteLength) / blob.size));
         }
@@ -247,7 +282,9 @@ export function open(cb) {
   }
 
   return {
-    name, send, busy: () => !!job,
+    name, ver: VERSION, user: account.current()?.id || '', send, busy: () => !!job,
+    /** 家の中の住所を出せるように、マイクを許可してもらう（音は使わない・つながるか、やめたら切る） */
+    async mic() { micOff(); if (!navigator.mediaDevices?.getUserMedia) throw fail('nomic'); const m = await navigator.mediaDevices.getUserMedia({ audio: true }); if (dead) m.getTracks().forEach((t) => t.stop()); else mic = m; },
     /** 送る・受けとるのをやめる */
     stop() { end(fail('stop')); },
     close() {
@@ -255,6 +292,9 @@ export function open(cb) {
       dead = true;
       end(fail('stop'));
       clearInterval(beat);
+      clearInterval(beat2);
+      document.removeEventListener('visibilitychange', back);
+      micOff();
       off?.();
       if (base) { rt.cancelDisconnect(`${base}/d/${me}`); put({ [`d/${me}`]: null, [`s/${me}`]: null }).catch(() => {}); }
     },
