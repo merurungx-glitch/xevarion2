@@ -42,7 +42,7 @@ async function save(f) {
 
 export async function make(params) {
   await start();
-  const offs = [], held = new Map();
+  const offs = [() => player.show(false)], held = new Map();
   let n = 0;
   const sub = (f) => { offs.push(f); return f; };
   const hold = (src, name) => {
@@ -64,7 +64,9 @@ export async function make(params) {
     // 鳴らす
     now: player.song, at: player.at, wake: player.wake, play: player.play, pause: player.pause, toggle: player.toggle, next: player.next, prev: player.prev, seek: player.seek, jump: player.jump,
     playList: player.playList, shuffle: player.shuffle, queueAdd: player.add, move: player.move, cutOut: player.cutOut, clearNext: player.clearNext, setAB: player.setAB, sleep: player.sleep,
-    eqState: player.eqState, clearBad: player.clearBad, gentle: player.gentle, gentleOk: player.gentleOk,
+    eqState: player.eqState, clearBad: player.clearBad, gentle: player.gentle, gentleOk: player.gentleOk, levNow: player.levNow, levels: player.levels,
+    /** ライブモード：光を音に合わせる（入る・出る／いまの音） */
+    show: player.show, spectrum: player.spectrum,
     // 取りこむ
     /** ファイルをひらく → { id, name, url, video, dur, tag, … }。だめなら例外（code） */
     async open(f) {

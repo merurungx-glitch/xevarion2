@@ -1,13 +1,18 @@
 // MagiMusic — 曲の情報：新しくしまうとき・1曲を直す・何曲かまとめて直す（★ 2026-12-24）
-import { M, $, $$, esc, ic, img, mss, sheet, oops, sw } from './ui.js';
+import { M, S, $, $$, esc, ic, img, mss, sheet, oops, sw } from './ui.js';
 import { page, wait } from './add.js';
 import { setTab } from './app.js';
 
 const F = [['title', '曲名', 120], ['kana', 'ふりがな（並べ替え用）', 120], ['artist', 'アーティスト', 120], ['album', 'アルバム', 120], ['genre', 'ジャンル', 60], ['year', '年', 4]];
-/** ファイルの名前から曲名の案を作る（カメラの番号だけの名前は使わない） */
-export function titleOf(f) {
+/** ファイルに入っている情報（スイッチがオフなら、ないものとして扱う） */
+export const tagOf = (f) => (S.set.tags && f.tag) || {};
+const HAS = [['title', '曲名'], ['artist', 'アーティスト'], ['album', 'アルバム'], ['genre', 'ジャンル'], ['year', '年'], ['art', '絵'], ['lyrics', '歌詞']];
+/** 入っているものの名前（「曲名・アルバム・絵」）。なければ '' */
+export const tagList = (f) => HAS.filter(([k]) => f.tag?.[k]).map((x) => x[1]).join('・');
+/** 曲名の案：ファイルの情報 → ファイルの名前（カメラの番号だけの名前は使わない） */
+export function titleOf(f, tag = tagOf(f)) {
   const n = String(f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_/g, ' ').trim();
-  return f.tag?.title || (!n || /^(img|vid|mvi|dsc|pxl|mov|trim|video|rpreplay|screen ?recording|image|full)?[\s\-.]*[\da-f\-.() ]*$/i.test(n) ? '新しい曲' : n.slice(0, 120));
+  return tag.title || (!n || /^(img|vid|mvi|dsc|pxl|mov|trim|video|rpreplay|screen ?recording|image|full)?[\s\-.]*[\da-f\-.() ]*$/i.test(n) ? '新しい曲' : n.slice(0, 120));
 }
 /** 動画の t 秒の場面を絵にする（暗すぎる・うつせないときは null） */
 export async function scene(v, t, keepDark = false) {
@@ -60,10 +65,10 @@ const read = (root) => Object.fromEntries($$('[data-f]', root).map((i) => [i.dat
 /** 切り抜きのあと：情報を入れてしまう */
 export function newPage(f, set, med, done) {
   dls.innerHTML = lists();
-  const n = set.rg.length, tag = f.tag || {}, base = titleOf(f), video = f.video && med.videoWidth > 0;
-  let busy = false;
-  const pg = page(n > 1 ? `${n}曲の情報` : '曲の情報', f.name, `<div class="ed">${artHTML(video)}
-      ${n > 1 ? `<p class="tip">上でえらぶと、みんな同じ絵になります。曲ごとに変えるときは、下の小さな絵を押してください。${video && !tag.art ? 'えらばなければ、その曲の場面が絵になります。' : ''}</p>` : ''}
+  const n = set.rg.length, video = f.video && med.videoWidth > 0, inside = tagList(f);
+  let busy = false, tag = tagOf(f), base = titleOf(f);
+  const pg = page(n > 1 ? `${n}曲の情報` : '曲の情報', f.name, `<div class="ed">${inside ? `<div class="ls">${sw(S.set.tags, '', 'ファイルの情報を自動で入れる', `このファイルには、${inside}が入っています`, 'note', 'data-tags')}</div>` : ''}${artHTML(video)}
+      ${n > 1 ? `<p class="tip">上でえらぶと、みんな同じ絵になります。曲ごとに変えるときは、下の小さな絵を押してください。${video ? '<span class="scn">えらばなければ、その曲の場面が絵になります。</span>' : ''}</p>` : ''}
       ${n > 1 ? `<div class="mt5">${set.rg.map((r, i) => `<div class="mt1"><button type="button" class="th" data-th="${i}" aria-label="${i + 1}曲目の絵を変える"><img alt=""><i>${ic('photo')}</i></button><label class="fld"><small>${i + 1}曲目（${mss(r.b - r.a)}）</small><input type="text" data-tt="${i}" maxlength="120" value="${esc(`${base} ${i + 1}`)}" autocomplete="off"></label></div>`).join('')}</div><div class="hd"><h3>みんな同じ情報</h3></div>` : ''}
       <div class="fs">${fields({ ...tag, title: base }, n > 1 ? ['title', 'kana'] : [])}</div>${memo(tag.memo)}
       ${n > 1 ? '' : `<label class="fld"><small>歌詞（貼り付け・あとでも入れられます）</small><textarea data-ly rows="3">${esc(tag.lyrics || '')}</textarea></label>`}
@@ -72,7 +77,7 @@ export function newPage(f, set, med, done) {
   const st = { pic: null, ak: '', own: false }, auto = M.ART_KEYS[Math.floor(Math.random() * M.ART_KEYS.length)];
   const at = (r) => r.a + Math.min((r.b - r.a) * 0.15, 20);
   // 曲ごとの絵（★ 2026-12-25 ご要望）：曲だけの絵 ps[i] → 上でえらんだ、みんなの絵 → ファイルの絵 → その曲の場面 scn[i]
-  const ps = [], scn = [], us = [], each = n > 1 && video && !tag.art;
+  const ps = [], scn = [], us = [], each = () => n > 1 && video && !tag.art;
   const picOf = (i) => ps[i] || (st.own || tag.art ? st : { pic: scn[i] || null, ak: '' });
   const thumbs = () => $$('[data-th]', pg.el).forEach((b, i) => { const c = picOf(i); if (us[i]) URL.revokeObjectURL(us[i]); us[i] = c.pic ? URL.createObjectURL(c.pic.blob) : ''; $('img', b).src = us[i] || M.artKey(c.ak || auto); });
   if (n > 1) st.after = thumbs;
@@ -87,8 +92,28 @@ export function newPage(f, set, med, done) {
     $('[data-back]', w.body)?.addEventListener('click', () => { ps[i] = null; w.close(); thumbs(); });
   }
   $('.mt5', pg.el)?.addEventListener('click', (e) => { const b = e.target.closest('[data-th]'); if (b) onePic(+b.dataset.th); });
-  if (each) (async () => { for (let i = 0; i < n && pg.open && !busy; i++) { const p = await scene(f.url, at(set.rg[i])); scn[i] ??= p; if (pg.open) thumbs(); } })();
-  (async () => { const p = tag.art ? await M.shrink(tag.art).catch(() => null) : video ? await scene(med, at(set.rg[0])) : null; if (p && pg.open && !st.own) { st.pic = p; st.show(); } })();
+  let my = 0, shot = false;
+  /** はじめの絵：ファイルの絵 → 動画の場面 → 自動のデザイン */
+  async function first() {
+    const k = ++my, t = $('.scn', pg.el);
+    if (t) t.hidden = !each();
+    if (each() && !shot) { shot = true; (async () => { for (let i = 0; i < n && pg.open && !busy; i++) { const p = await scene(f.url, at(set.rg[i])); scn[i] ??= p; if (pg.open) thumbs(); } })(); }
+    const p = tag.art ? await M.shrink(tag.art).catch(() => null) : video ? await scene(med, at(set.rg[0])) : null;
+    if (k === my && pg.open && !st.own) { st.pic = p; st.show(); }
+  }
+  first();
+  /** 自動で入れる・入れない：自分で書きかえた所は、そのままにする */
+  $('[data-tags]', pg.el)?.addEventListener('click', (e) => {
+    const v = (x) => String(x || '').replace(/\r\n?/g, '\n').trim(), a = { ...tag, title: base }, put = (i, x, y) => { if (i && v(i.value) === v(x)) i.value = y || ''; };
+    M.set({ tags: !S.set.tags });
+    e.currentTarget.setAttribute('aria-checked', S.set.tags);
+    tag = tagOf(f); base = titleOf(f);
+    const b = { ...tag, title: base };
+    for (const i of $$('[data-f]', pg.el)) put(i, a[i.dataset.f], b[i.dataset.f]);
+    put($('[data-ly]', pg.el), a.lyrics, b.lyrics);
+    $$('[data-tt]', pg.el).forEach((i, k) => put(i, `${a.title} ${k + 1}`, `${base} ${k + 1}`));
+    if (!st.own) first();
+  });
   const ti = $('[data-f="title"]', pg.el);
   if (ti && base === '新しい曲') ti.addEventListener('focus', () => ti.select(), { once: true });
   $('[data-go]', pg.el).addEventListener('click', async () => {
@@ -98,7 +123,7 @@ export function newPage(f, set, med, done) {
     try {
       for (let i = 0; i < n; i++) {
         const r = set.rg[i], x = await M.take(f.id, { t0: r.a, t1: r.b, fi: set.fi, fo: set.fo, aac: set.aac }, (p) => w.set(`しまっています… ${Math.round(((i + p) / n) * 100)}%`));
-        if (each && !ps[i] && !st.own && scn[i] === undefined) scn[i] = await scene(f.url, at(r));   // 絵をえらんでいなければ、曲ごとの場面
+        if (each() && !ps[i] && !st.own && scn[i] === undefined) scn[i] = await scene(f.url, at(r));   // 絵をえらんでいなければ、曲ごとの場面
         const { pic, ak } = n > 1 ? picOf(i) : st;
         await M.add(x, { ...v, ...(n > 1 ? { title: $(`[data-tt="${i}"]`, pg.el).value.trim() || `${base} ${i + 1}` } : {}), ak: ak || (pic ? '' : n > 1 ? '' : auto), ly: ly ? M.lyParse(ly) : null }, pic);
       }

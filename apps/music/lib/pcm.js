@@ -69,6 +69,23 @@ async function* pcm(src, t0, t1, signal) {
   for (let p = a; p < b; p += 48000) { if (signal?.aborted) throw fail('stop'); yield { ch: Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c).subarray(p, Math.min(b, p + 48000))), rate: 48000 }; await tick(); }
 }
 
+/** 曲の音を、はじめから順に出す（音量を測る用・loud.js）。8分より長い曲は、まんべんなく12か所だけ */
+export async function* hear(src, signal) {
+  const web = await canDecode(src.trk), SEG = 40;
+  if (!src.trk && !src.wav) { yield* pcm(src, 0, Infinity, signal); return; }
+  const long = src.dur > 480, n = long ? 12 : web ? 1 : Math.ceil(src.dur / SEG);
+  for (let i = 0; i < n; i++) {
+    const a = long ? ((src.dur - SEG) * i) / 11 : i * SEG, b = web && !long ? Infinity : Math.min(src.dur, a + SEG);
+    if (signal?.aborted) throw fail('stop');
+    if (web) { yield* pcm(src, a, b, signal); continue; }
+    const c = await cut(src, a, b);
+    if (!c) continue;
+    let x;
+    try { x = await decode(await c.blob.arrayBuffer(), 48000); } catch (e) { throw fail('decode', e); }
+    yield { ch: Array.from({ length: x.numberOfChannels }, (_, k) => x.getChannelData(k)), rate: x.sampleRate };
+  }
+}
+
 // ---------- 波の絵 ----------
 function peaks(ch, rate, to, at) {
   const st = rate / PPS, n = Math.ceil(ch[0].length / st);

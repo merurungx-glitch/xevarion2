@@ -5,6 +5,8 @@
 // open(file) → { file, kind, video, dur, tag, trk } trk＝{ codec, ch, rate, scale, entry, desc, cs, O, N, D, off }
 //   O・N・D＝こまの場所・大きさ・長さ（scale 分の1秒）・off＝「画面の時刻 ＋ off ＝ 音の時刻」（秒）
 
+import { id3, other, neat, genre } from './tags.js';
+
 const lat = new TextDecoder('latin1');
 const u32 = (b, p) => ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) >>> 0;
 const u16 = (b, p) => (b[p] << 8) | b[p + 1];
@@ -226,7 +228,7 @@ async function openWav(file) {
     if (t === 'data' && fmt) {
       const v = new DataView(fmt.buffer), rate = v.getUint32(4, true), ba = v.getUint16(12, true), len = Math.min(n || Infinity, file.size - p - 8);
       if (!rate || !ba) return null;
-      return { file, kind: 'wav', video: false, dur: len / ba / rate, tag: {}, trk: null, wav: { fmt, at: p + 8, len, ba, rate } };
+      return { file, kind: 'wav', video: false, dur: len / ba / rate, tag: await other(file), trk: null, wav: { fmt, at: p + 8, len, ba, rate } };
     }
     p += 8 + n + (n & 1);
   }
@@ -242,7 +244,7 @@ export async function open(file) {
   if (['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(t4)) r = await openMp4(file);
   else if (t0 === 'RIFF' && cc(h, 8) === 'WAVE') r = await openWav(file);
   else if (t0.startsWith('ID3') || (h[0] === 0xff && (h[1] & 0xe0) === 0xe0)) r = (h[0] === 0xff && (h[1] & 0xf6) === 0xf0 ? null : await openMp3(file, h)) || (await openAdts(file));
-  return r || { file, kind: 'other', video, dur: 0, tag: {}, trk: null };
+  return r || { file, kind: 'other', video, dur: 0, tag: await other(file), trk: null };
 }
 
 // ---------- .m4a を作る ----------
@@ -359,41 +361,13 @@ function ilst(b, meta) {
   if (!meta) return {};
   const m = cc(b, meta.s + 4) === 'hdlr' ? meta : { s: meta.s + 4, e: meta.e }, il = kid(b, m, 'ilst'), t = {};
   if (!il) return t;
-  const K = { '\xa9nam': 'title', '\xa9ART': 'artist', '\xa9alb': 'album', '\xa9gen': 'genre', '\xa9day': 'year', '\xa9cmt': 'memo', '\xa9lyr': 'lyrics' };
+  const K = { '\xa9nam': 'title', '\xa9ART': 'artist', '\xa9alb': 'album', '\xa9gen': 'genre', '\xa9day': 'year', '\xa9cmt': 'memo', '\xa9lyr': 'lyrics', aART: 'band', sonm: 'kana' };
   for (const x of boxes(b, il.s, il.e)) {
     const d = kid(b, x, 'data');
     if (!d) continue;
     if (K[x.t]) t[K[x.t]] = u8t(b.subarray(d.s + 8, d.e)).trim();
-    if (x.t === 'covr') t.art = new Blob([b.slice(d.s + 8, d.e)], { type: u32(b, d.s) === 14 ? 'image/png' : 'image/jpeg' });
+    if (x.t === 'gnre') t.genre ||= genre(u16(b, d.s + 8) - 1);
+    if (x.t === 'covr') t.art ||= new Blob([b.slice(d.s + 8, d.e)], { type: u32(b, d.s) === 14 ? 'image/png' : 'image/jpeg' });
   }
-  if (t.year) t.year = (/\d{4}/.exec(t.year) || [''])[0];
-  return t;
+  return neat(t);
 }
-function id3(b) {
-  const t = {};
-  if (lat.decode(b.subarray(0, 3)) !== 'ID3' || b[3] < 3) return t;
-  const v4 = b[3] === 4, sy = (p) => (b[p] << 21) | (b[p + 1] << 14) | (b[p + 2] << 7) | b[p + 3], end = Math.min(b.length, 10 + sy(6));
-  const text = (x) => { const e = x[0], y = x.subarray(1); return (e === 0 ? sjis(y) : e === 3 ? u8t(y) : new TextDecoder(e === 2 ? 'utf-16be' : y[0] === 0xfe ? 'utf-16be' : 'utf-16le').decode(y)).replace(/^\ufeff/, ''); };
-  const K = { TIT2: 'title', TPE1: 'artist', TALB: 'album', TCON: 'genre', TYER: 'year', TDRC: 'year' };
-  for (let p = 10 + (b[5] & 64 ? 4 + u32(b, 10) : 0); p + 10 < end;) {
-    const k = cc(b, p), n = v4 ? sy(p + 4) : u32(b, p + 4);
-    if (!/^[A-Z0-9]{4}$/.test(k) || !n || p + 10 + n > end) break;
-    const x = b.subarray(p + 10, p + 10 + n);
-    if (K[k]) t[K[k]] ||= text(x).replace(/\0[\s\S]*$/, '').trim();
-    if (k === 'USLT') { const wide = x[0] === 1 || x[0] === 2; let q = 4; if (wide) { while (q + 1 < n && (x[q] || x[q + 1])) q += 2; q += 2; } else { while (q < n && x[q]) q++; q++; } t.lyrics = text(cat(x.slice(0, 1), x.slice(q))).replace(/\0+$/, '').trim(); }
-    if (k === 'APIC') {
-      let q = 1;
-      while (q < n && x[q]) q++;
-      const mime = lat.decode(x.subarray(1, q)) || 'image/jpeg';
-      q += 2;
-      if (x[0] === 1 || x[0] === 2) { while (q + 1 < n && (x[q] || x[q + 1])) q += 2; q += 2; } else { while (q < n && x[q]) q++; q++; }
-      t.art = new Blob([x.slice(q)], { type: mime.includes('/') ? mime : 'image/' + mime.toLowerCase() });
-    }
-    p += 10 + n;
-  }
-  if (t.year) t.year = (/\d{4}/.exec(t.year) || [''])[0];
-  if (/^\(\d+\)$/.test(t.genre || '')) t.genre = '';
-  return t;
-}
-/** 日本の古い MP3 は、決まりとちがって Shift_JIS で書かれていることが多い */
-function sjis(b) { if (b.every((c) => c < 128)) return lat.decode(b); try { return new TextDecoder('shift_jis', { fatal: true }).decode(b); } catch { return lat.decode(b); } }

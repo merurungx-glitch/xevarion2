@@ -21,7 +21,8 @@ export function paint(pane, force) {
       <div class="b2"><button type="button" class="bt s" data-a="eqSave">${ic('plus')}この形をしまう</button><button type="button" class="bt s" data-a="eqFlat">${ic('undo')}<span>そのままに</span></button></div></section>
       <section class="cd"><h3>${ic('speed')}速さ</h3><div class="chips scr sp">${SPEEDS.map((r) => `<button type="button" data-a="rate" data-k="${r}">${rateT(r)}</button>`).join('')}</div><p class="tip">音の高さは変わりません。</p></section>
       ${P.volOk ? `<section class="cd"><h3>${ic('vol')}音量</h3><input type="range" class="rg" data-v min="0" max="100" aria-label="音量"></section>` : ''}
-      <section class="cd"><div class="ls">${sw(false, 'soft', 'なめらかに止める・始める', '止めるときは、すっと小さく。つづきは、止めた所のほんの少し前から、だんだん大きく', 'soft')}</div><p class="tip sf"></p></section>
+      <section class="cd"><div class="ls">${sw(false, 'soft', 'なめらかに止める・始める', '止めるときは、すっと小さく。つづきは、止めた所のほんの少し前から、すっと元の大きさに', 'soft')}</div><p class="tip sf"></p></section>
+      <section class="cd"><div class="ls">${sw(false, 'lev', '曲ごとの音量をそろえる', '音が大きすぎる曲・小さすぎる曲だけを、ほかの曲に近づけます。わずかな差と、曲の中の強弱はそのままです', 'lev')}</div><p class="tip lv" aria-live="off"></p></section>
       <section class="cd"><div class="ls"><button type="button" data-a="sleep">${ic('moon')}<span>スリープタイマー<small>時間がたったら、自動で止めます</small></span><em class="slv"></em></button></div></section>
       <section class="cd"><div class="ls">${sw(M.popOn(), 'pop', 'ほかのアプリの中でもプレーヤーを出す', '右下にうかびます。引いて動かしたり、小さくしたりできます', 'note')}</div></section>
       <section class="cd"><h3>${ic('eq')}画面を閉じたときのイコライザ</h3><div class="ls"><button type="button" role="radio" data-a="mode" data-k="auto"><i class="rd"></i><span>おまかせ<small>ふだんはその場で効かせます。閉じると止まる端末では、曲にかけてから鳴らします</small></span></button><button type="button" role="radio" data-a="mode" data-k="bake"><i class="rd"></i><span>いつも曲にかけてから鳴らす<small>はじめだけ数秒かかります。閉じると音が止まるときは、こちらに</small></span></button></div><p class="tip st"></p></section></div>`;
@@ -56,7 +57,8 @@ function sync() {
   $('.slv', box).textContent = sleepT();
   const sf = $('[data-a="soft"]', box), can = M.gentleOk();
   sf.disabled = !can; sf.setAttribute('aria-checked', can && M.gentle());
-  $('.sf', box).innerHTML = !can ? (st.bad ? 'この端末では、画面を閉じると音が止まったので、いまは休んでいます。<button type="button" class="lk" data-a="again">もう一度使ってみる</button>' : S.set.eqMode === 'bake' && st.enc ? 'イコライザを「曲にかけてから鳴らす」のあいだは、この端末では使えません。' : 'この端末では使えません（iPhone・iPad の OS が古いとき）。') : !P.volOk ? '画面を閉じると音が止まるときは、オフにしてください。' : '';
+  $('.sf', box).innerHTML = !can ? (st.bad ? 'この端末では、画面を閉じると音が止まったので、いまは休んでいます。<button type="button" class="lk" data-a="again">もう一度使ってみる</button>' : S.set.eqMode === 'bake' && st.enc ? 'イコライザを「曲にかけてから鳴らす」のあいだは、この端末では使えません。' : 'この端末では使えません（iPhone・iPad の OS が古いとき）。') : !P.volOk ? '画面を閉じると音が止まるときは、これと「曲ごとの音量をそろえる」をオフにしてください。' : '';
+  loud();
   $$('[data-a="mode"]', box).forEach((b) => { b.setAttribute('aria-checked', b.dataset.k === S.set.eqMode); if (b.dataset.k === 'bake') b.disabled = !st.enc; });
   $('.st', box).innerHTML = !st.enc ? 'この端末では「曲にかけてから」は使えません（iPhone・iPad は iOS 26 から）。' : st.bad && S.set.eqMode === 'auto' ? 'この端末では、画面を閉じるとその場のイコライザが止まったので、曲にかけてから鳴らしています。<button type="button" class="lk" data-a="again">もう一度、その場で効かせてみる</button>' : '';
   bake();
@@ -97,7 +99,21 @@ function bind() {
 export function changed(x) { if (drag || ('g' in x && Object.keys(x).length === 1) || 'vol' in x) return; sync(); }
 export function bake() { const e = box?.isConnected && $('.st', box); if (e && P.bake) e.textContent = `イコライザを曲にかけています ${Math.round(P.bake.p * 100)}%`; else if (e && /かけています \d/.test(e.textContent)) e.textContent = ''; }
 
+/** 曲ごとの音量：いまの様子を1行で */
+export function loud() {
+  if (!box?.isConnected) return;
+  const b = $('[data-a="lev"]', box), can = M.gentleOk(), on = can && S.set.lev, i = on && M.levels(), s = M.now(), d = on && s ? M.levNow() : 0;
+  b.disabled = !can;
+  b.setAttribute('aria-checked', on);
+  const t = !can ? 'いまは使えません（上の「なめらかに止める・始める」と同じ理由です）。' : !on || !i.all ? '' : i.done < i.all ? `曲の大きさを調べています（${i.done}／${i.all}曲）。鳴らしながらでも進みます。` : i.all < 2 ? '2曲目を入れると、くらべられるようになります。' : i.hit ? `${i.all}曲のうち ${i.hit}曲を、ほかの曲に近づけています。` : `${i.all}曲とも近い大きさなので、どれもそのまま鳴らします。`;
+  const n = on && s && i.all > 1 ? `いまの曲：${d ? `${d > 0 ? '大きく' : '小さく'}しています（${db(d)}dB）` : 'そのまま'}` : '';
+  const h = [t, n].filter(Boolean).join('\n');
+  const e = $('.tip.lv', box);
+  if (e.textContent !== h) e.textContent = h;
+}
+
 export const ACT = {
+  lev() { M.set({ lev: !S.set.lev }); if (P.on) M.wake(); sync(); },
   pop() { M.setPop(!M.popOn()); sync(); },
   eqOn: () => { turn(!S.set.eqOn); sync(); }, tgt: (b) => { tgt = b.dataset.k; sync(); },
   eqPick: (b) => { const p = M.presets().find((x) => x.id === b.dataset.k); if (p) put(p.g.slice(), true); },

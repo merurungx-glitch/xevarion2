@@ -1,6 +1,6 @@
 // MagiMusic — 取りこむ・切り抜く（★ 2026-12-24）
 import { M, S, $, $$, esc, ic, FINE, mss, long, mb, layer, shut, backTop, sheet, pick, repeat, oops, why, sw } from './ui.js';
-import { newPage, scene, titleOf } from './info.js';
+import { newPage, scene, titleOf, tagOf, tagList } from './info.js';
 import { setTab } from './app.js';
 
 const LOGO = '<img class="lg" src="../../assets/apps/music-192.webp" alt="">';
@@ -8,7 +8,7 @@ export function tabHTML() {
   return `<div class="ad"><button type="button" class="drop" data-a="pickFile">${LOGO}<b>動画・音楽ファイルをえらぶ</b><small>まとめて何本でも。MP4・MOV・M4A・MP3・WAV など</small></button>
     <ol class="st3"><li><i>1</i><span><b>えらぶ</b>写真アプリかファイルから</span></li><li><i>2</i><span><b>切り抜く</b>波の絵を見て、使うところを決める</span></li><li><i>3</i><span><b>しまう</b>名前と絵を付ければ、画面を閉じても聴けます</span></li></ol>
     <p class="tip">曲は、この端末の中だけにしまいます（ネットには置きません）。ほかの端末へは、右上の「…」から直接送れます。音だけを取り出すので、もとの動画を消しても聴けます。コピーガードのある動画は取りこめません。</p>
-    <div class="ls"><button type="button" data-a="restore">${ic('open')}<span>控えからもどす<small>書き出しておいた控えのファイル（.zip）から</small></span></button></div></div>`;
+    <div class="ls">${sw(S.set.tags, 'tags', 'ファイルの情報を自動で入れる', 'もとから入っている曲名・アルバム・絵・歌詞などを使います', 'note')}<button type="button" data-a="restore">${ic('open')}<span>控えからもどす<small>書き出しておいた控えのファイル（.zip）から</small></span></button></div></div>`;
 }
 
 const inp = document.createElement('input');
@@ -252,22 +252,26 @@ async function batch(files) {
   const rows = files.map((f) => ({ file: f, name: f.name, st: 'wait', f: null, set: null, err: '' }));
   let saving = false, mute = false;
   const pg = page('まとめて取りこむ', `${files.length}本`, `<div class="ed"><div class="ls bl"></div>
-      <div class="ls">${sw(false, '', '前後の無音を切る', '波を読むので、少し時間がかかります', '', 'data-b="mute"')}</div>
+      <div class="ls">${sw(S.set.tags, '', 'ファイルの情報を自動で入れる', '曲名・アーティスト・アルバム・絵・歌詞など', '', 'data-b="tags"')}${sw(false, '', '前後の無音を切る', '波を読むので、少し時間がかかります', '', 'data-b="mute"')}</div>
       <label class="fld"><small>アーティスト（みんな同じなら）</small><input type="text" data-f="artist" maxlength="120" autocomplete="off" list="dl-artist"></label>
       <label class="fld"><small>アルバム（みんな同じなら）</small><input type="text" data-f="album" maxlength="120" autocomplete="off" list="dl-album"></label>
-      <p class="tip">曲名はファイルの名前になります。あとで直せます（何曲かまとめても直せます）。</p></div>`,
+      <p class="tip">曲名は、ファイルの情報があればその曲名、なければファイルの名前になります。アーティストとアルバムは、ここに書くと、ファイルの情報より先に使います。あとで直せます（何曲かまとめても直せます）。</p></div>`,
   '<button type="button" class="bt p w" data-b="save" disabled>読んでいます…</button>',
   { ok: async () => !saving || M.ask({ title: 'とちゅうでやめますか？', text: 'しまい終わった曲は、のこります。', ok: 'やめる', cancel: 'つづける', danger: true }), onClose: () => rows.forEach((r) => { if (r.f) M.close(r.f.id); }) });
   const btn = $('[data-b="save"]', pg.el), good = () => rows.filter((r) => r.f && r.st !== 'done'), songs = () => good().reduce((a, r) => a + (r.set?.rg.length || 1), 0);
   const draw = () => {
     if (!pg.open) return;
-    $('.bl', pg.el).innerHTML = rows.map((r, i) => `<div class="bi ${r.st}"><i>${r.st === 'done' ? ic('check') : r.st === 'bad' ? '!' : i + 1}</i><span><b>${esc(r.name)}</b><small>${r.st === 'wait' ? '読んでいます…' : r.err ? esc(r.err) : r.st === 'now' ? `しまっています… ${r.p || 0}%` : r.st === 'done' ? 'しまいました' : `${r.f.dur ? mss(r.f.dur) : '長さは、しまうときに分かります'}${r.set ? ` → 切り抜きずみ（${r.set.rg.length > 1 ? r.set.rg.length + '曲' : mss(r.set.rg[0].b - r.set.rg[0].a)}）` : ''}`}</small></span>${r.f && r.st === 'ok' && !saving ? `<button type="button" class="bt s m" data-c="${i}">切り抜く</button>` : ''}</div>`).join('');
+    const who = (r) => { const t = r.f ? tagOf(r.f) : {}; r.t = r.f ? t.title || r.name : r.t || r.name; const l = [t.artist, t.album].filter(Boolean).map(esc).join('／'); return l ? l + ' ・ ' : ''; };   // 自動で入る名前（しまったあとも、同じ名前で出す）
+    const some = rows.filter((r) => r.f && tagList(r.f)).length, sm = $('[data-b="tags"] small', pg.el);
+    if (some) sm.textContent = `曲名・アーティスト・アルバム・絵・歌詞など（${some}本に入っています）`;
+    $('.bl', pg.el).innerHTML = rows.map((r, i) => [who(r), r, i]).map(([w, r, i]) => `<div class="bi ${r.st}"><i>${r.st === 'done' ? ic('check') : r.st === 'bad' ? '!' : i + 1}</i><span><b>${esc(r.t)}</b><small>${r.st === 'wait' ? '読んでいます…' : r.err ? esc(r.err) : r.st === 'now' ? `しまっています… ${r.p || 0}%` : r.st === 'done' ? 'しまいました' : `${w}${r.f.dur ? mss(r.f.dur) : '長さは、しまうときに分かります'}${r.set ? ` → 切り抜きずみ（${r.set.rg.length > 1 ? r.set.rg.length + '曲' : mss(r.set.rg[0].b - r.set.rg[0].a)}）` : ''}`}</small></span>${r.f && r.st === 'ok' && !saving ? `<button type="button" class="bt s m" data-c="${i}">切り抜く</button>` : ''}</div>`).join('');
     if (!saving) { const n = songs(), w = rows.some((r) => r.st === 'wait'); btn.disabled = !n || w; btn.textContent = w ? '読んでいます…' : n ? `${n}曲をしまう` : 'しまえる曲がありません'; }
   };
   draw();
   pg.el.addEventListener('click', (e) => {
     const c = e.target.closest('[data-c]'), b = e.target.closest('[data-b]');
     if (c) { const r = rows[+c.dataset.c]; editor(r.f, { was: r.set, done: (set) => { r.set = set; draw(); } }); }
+    if (b?.dataset.b === 'tags' && !saving) { M.set({ tags: !S.set.tags }); b.setAttribute('aria-checked', S.set.tags); draw(); }
     if (b?.dataset.b === 'mute') { mute = !mute; b.setAttribute('aria-checked', mute); }
     if (b?.dataset.b === 'save') save();
   });
@@ -285,7 +289,7 @@ async function batch(files) {
         const w = mute && !r.set ? await M.wave(r.f.id) : null;
         const set = r.set || { rg: [{ a: 0, b: M.durOf(r.f.id) || Infinity }] };
         if (w) { const x = M.sound(w, 0, M.durOf(r.f.id)); if (x) set.rg[0] = { a: x[0], b: x[1] }; }
-        const base = titleOf(r.f), tag = r.f.tag;
+        const base = titleOf(r.f), tag = tagOf(r.f);
         for (let i = 0; i < set.rg.length; i++) {
           const g = set.rg[i], x = await M.take(r.f.id, { t0: g.a, t1: g.b, fi: set.fi, fo: set.fo, aac: set.aac }, (p) => { r.p = Math.round(((i + p) / set.rg.length) * 100); draw(); });
           if (!pg.open) return;
@@ -307,4 +311,4 @@ async function batch(files) {
     if (rows.every((r) => r.st === 'done')) { pg.close(); setTab('lib'); }
   }
 }
-export const ACT = { pickFile: () => inp.click(), restore: pickBackup };
+export const ACT = { tags: () => M.set({ tags: !S.set.tags }), pickFile: () => inp.click(), restore: pickBackup };

@@ -302,6 +302,7 @@ input.rg::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; back
 .cd > .chips { margin-left: -14px; margin-right: -14px; }
 .cd > .tip { margin-top: 6px; }
 .cd > .tip:empty { display: none; }
+.tip.lv { white-space: pre-line; }
 .cd h3 + .ls { margin-top: 10px; }
 .cd .ls > button { box-shadow: none; padding-left: 4px; padding-right: 4px; background: none; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 8px 0 0; padding: 4px; border-radius: 15px; background: #e6ecfb; }
@@ -348,7 +349,9 @@ input.rg::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; back
 #now.on { transform: none; visibility: visible; transition: transform .3s var(--ease); }
 :root[data-power="saver"] #now { transition: none; }
 #now .rb { color: inherit; }
-.nw-t { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font-size: 13px; line-height: 1.3; }
+.nw-t { flex: none; display: grid; grid-template-columns: 88px minmax(0, 1fr) 88px; align-items: center; text-align: center; font-size: 13px; line-height: 1.3; }
+.nw-t > div { display: flex; }
+.nw-t > div:last-child { justify-content: flex-end; }
 .nw-t span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nw-t small { display: block; font-size: 11px; opacity: .72; font-variant-numeric: tabular-nums; }
 .nw-m { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 0; }
@@ -483,8 +486,11 @@ input.rg::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; back
 .fc #now::before { content: ''; position: absolute; inset: -80px; background: var(--cv) center / cover; filter: blur(56px) saturate(1.2); opacity: .42; }
 :root[data-power="saver"] .fc #now::before { display: none; }
 .fc #now > * { position: relative; }
-.fc #now .dn, .fc .nw-t [data-a="nowMenu"], .fc .ft, .fc .nw-t span { display: none; }
-.fc #now .fcb { display: grid; grid-column: 3; background: rgba(255, 255, 255, .16); }
+.fc .ft { display: none; }
+.fc .nw-t { grid-template-columns: auto 1fr auto; }
+.fcx { gap: 9px; }
+.fc #now .nw-t .rb { display: grid; background: rgba(255, 255, 255, .16); }
+.fc #now .nw-t .rb[aria-pressed="true"] { color: #1a2a72; background: rgba(255, 255, 255, .92); }
 .fc .cov { width: min(100cqw, 100cqh, 680px); height: min(100cqw, 100cqh, 680px); }
 .fc .nw-m { padding: 4px 0 18px; }
 .fc .nw-b { max-width: 640px; }
@@ -493,9 +499,6 @@ input.rg::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; back
 .fc .ct { justify-content: center; gap: clamp(8px, 3vw, 30px); margin-bottom: 0; }
 .fc .nw-t { transition: opacity .3s; }
 /* 歌詞も出す（★ 2026-12-25 ご要望）：横長は絵のとなり・縦長は小さくした絵の下 */
-.fc #now .fcl { grid-column: 1; grid-row: 1; background: rgba(255, 255, 255, .16); }
-.fc #now .fcl[aria-pressed="true"] { color: #1a2a72; background: rgba(255, 255, 255, .92); }
-.fc #now .fcb { grid-row: 1; }
 .fc #now.ly .nw-m { gap: 14px; width: 100%; max-width: 640px; margin: 0 auto; }
 .fc #now.ly .nw-a { display: grid; flex: 0 0 32%; }
 .fc #now.ly .nw-l { flex: 1; }
@@ -512,6 +515,18 @@ input.rg::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; back
 .fc.idle, .fc.idle * { cursor: none; }
 .fc.idle .nw-t { opacity: 0; }
 @media (max-height: 500px) { .fc .nw-n .tt { font-size: 18px; } .fc #now { padding-bottom: calc(var(--sb) + 10px); } }
+
+/* ---------- ライブモード（仮の名前・★ 2026-12-25 ご要望）：集中モードに、音の高さのバーと、まわりの光 ---------- */
+.fc #now > .stg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.stg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lv #now::before { display: none; }
+.lv .nw-m { padding-bottom: clamp(70px, 15vh, 170px); }
+.lv .cov { width: min(76cqw, 100cqh, 560px); height: min(76cqw, 100cqh, 560px); box-shadow: 0 0 0 2px rgba(255, 255, 255, .22), 0 20px 60px rgba(0, 0, 10, .6), 0 0 calc(24px + var(--bp, 0) * 60px) rgba(150, 170, 255, calc(.28 + var(--bp, 0) * .5)); }
+.lv #now.play .cov { scale: calc(1 + var(--bp, 0) * .045); }
+.lv .nw-n, .lv .tm, .lv .ln { text-shadow: 0 1px 10px rgba(0, 0, 20, .7); }
+.lv .pp { box-shadow: 0 0 calc(16px + var(--bp, 0) * 40px) rgba(255, 255, 255, .5); }
+.lv #now.ly .nw-m { padding-bottom: clamp(40px, 9vh, 110px); }
+@media (max-height: 500px) { .lv .nw-m { padding-bottom: 8px; } .lv #now.ly .nw-m { padding-bottom: 17vh; } }
 
 /* ---------- 端末へ送る・受けとる（★ 2026-12-25） ---------- */
 .bm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }

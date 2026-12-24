@@ -146,7 +146,7 @@ export async function out(id) {
 function songMenu(at, s, playing) {
   const li = view?.type === 'list' ? M.list(view.key) : null;
   menu(at, [
-    playing && { t: '集中モード', i: 'big', f: now.focus },
+    playing && { t: '集中モード', i: 'big', f: () => now.focus() }, playing && { t: 'ライブモード', i: 'stage', f: now.live },
     { t: 'つぎに流す', i: 'soon', f: () => { M.queueAdd([s.id], true); M.toast('つぎに流します'); } }, { t: '最後に足す', i: 'last', f: () => { M.queueAdd([s.id]); M.toast('流す曲の最後に足しました'); } },
     { t: s.fav ? 'お気に入りから外す' : 'お気に入り', i: 'heart', f: () => M.edit([s.id], { fav: !s.fav }).catch(oops) }, { t: 'プレイリストに入れる', i: 'list', f: () => toList([s.id]).catch(oops) },
     li && !li.auto && { t: 'このリストから外す', i: 'close', f: () => M.listEdit(li.id, { songs: li.songs.filter((x) => x !== s.id) }).catch(oops) },
@@ -218,7 +218,7 @@ document.addEventListener('contextmenu', (e) => { const r = e.target.closest('.r
 // キーボード（PC）
 addEventListener('keydown', (e) => {
   if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea,select,[role="slider"]')) return;
-  if (e.key === ' ' && !e.target.closest('button,[role="switch"]')) { e.preventDefault(); if (!add.space()) M.toggle(); } else if (e.key.toLowerCase() === 'f' && !add.busy()) now.focus(); else if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && $('#root').classList.contains('fc')) now.ACT.lyric(); else if (e.key === 'ArrowRight' && e.shiftKey) M.next(); else if (e.key === 'ArrowLeft' && e.shiftKey) M.prev(); else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !add.busy()) M.seek(P.pos + (e.key === 'ArrowRight' ? 5 : -5));
+  if (e.key === ' ' && !e.target.closest('button,[role="switch"]')) { e.preventDefault(); if (!add.space()) M.toggle(); } else if (e.key.toLowerCase() === 'f' && !add.busy()) now.focus(); else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !add.busy()) now.live(); else if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && $('#root').classList.contains('fc')) now.ACT.lyric(); else if (e.key === 'ArrowRight' && e.shiftKey) M.next(); else if (e.key === 'ArrowLeft' && e.shiftKey) M.prev(); else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !add.busy()) M.seek(P.pos + (e.key === 'ArrowRight' ? 5 : -5));
 });
 
 // ---------- はじめる ----------
@@ -233,7 +233,7 @@ function beat() {
   w.classList.add('on');
   for (const u of w.children) u.style.transform = `scaleY(${(0.25 + Math.random() * 0.75).toFixed(2)})`;
 }
-M.onPlay((what) => { if (what === 'time') { now.time(); beat(); return; } if (what === 'bake') { snd.bake(); now.bake(); return; } if (what === 'say') return; if (what === 'track' || what === 'state') later(); if (what === 'queue') now.queue(); });
+M.onPlay((what) => { if (what === 'time') { now.time(); beat(); return; } if (what === 'bake') { snd.bake(); now.bake(); return; } if (what === 'loud') { snd.loud(); return; } if (what === 'say') return; if (what === 'track' || what === 'state') later(); if (what === 'queue') now.queue(); });
 M.onView((v) => {
   const s = document.documentElement.style, set = v.kb ? { '--vt': v.top, '--vh': v.height, '--vb': Math.max(0, innerHeight - v.top - v.height), '--sbk': 0 } : { '--vt': null, '--vh': null, '--vb': null, '--sbk': null };
   for (const k in set) { if (set[k] === null) s.removeProperty(k); else s.setProperty(k, set[k] + 'px'); }

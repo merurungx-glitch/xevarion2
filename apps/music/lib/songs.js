@@ -7,7 +7,7 @@ import * as zip from './zip.js';
 import { open, cut } from './media.js';
 import { PRESETS, clean as cleanG, isFlat } from './eq.js';
 
-const DEF = { eqOn: false, eq: 'flat', g: PRESETS[0].g, eqMode: 'auto', rate: 1, vol: 1, rep: 'off', shuf: false, sort: 'new', lyBig: false, fcLy: false, soft: null, nap: null };
+const DEF = { eqOn: false, eq: 'flat', g: PRESETS[0].g, eqMode: 'auto', rate: 1, vol: 1, rep: 'off', shuf: false, sort: 'new', lyBig: false, fcLy: false, lvC: 'rain', soft: null, lev: true, tags: true, nap: null };
 export const S = { uid: '', ready: false, songs: new Map(), lists: [], eqs: [], set: { ...DEF } };
 const subs = new Set();
 export function on(fn) { subs.add(fn); return () => subs.delete(fn); }

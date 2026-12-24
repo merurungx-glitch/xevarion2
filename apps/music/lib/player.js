@@ -6,9 +6,12 @@
 //   閉じたときに w だけが止まった端末では（d に切りかえると鳴る＝電話などのせいではない）、つぎからイコライザを曲にかけてから d で鳴らす（liveBad）
 // ・つぎの曲は、いまの曲のあいだに端末から読んでおく（nx）→ 終わった瞬間に、同じ <audio> の中身だけ入れかえる（画面が閉じていても進める）
 // ・iPhone は <audio> の音量を画面から変えられない → だんだん小さく（スリープタイマー）は、w の道か iPhone のほかだけ
-// ・なめらかに止める・始める（★ 2026-12-25 ご要望）：止めるときは 0.45秒で小さくしてから止め、止めた所の 0.5秒前から、だんだん大きく始める。はじめからオン（ご指定）。iPhone では、そのために w の道を通る（閉じると止まった端末では d にもどし、フェードは休む）
+// ・なめらかに止める・始める（★ 2026-12-25 ご要望）：止めるときは 0.45秒で小さくしてから止め、つづきは**押した所の 0.2秒前**から 0.2秒で元の大きさへ＝押した所では、もうフル（前は 0.5秒前から＝「戻りすぎ」・押した所からちょうど＝「そこだけ小さい音しか聞いていない」とのご指摘で、この形にした）。はじめからオン（ご指定）。iPhone では、そのために w の道を通る（閉じると止まった端末では d にもどし、フェードは休む）
+// ・iPhone のロック画面のバー（★ 2026-12-25 ご報告「つぎの曲は効くのに、バーで進められない」）：バーを動かせるかは、WebKit が「いちばん最後に鳴らしはじめたもの」で決める（MediaSessionManagerInterface::computeSupportsSeeking）。
+//   Web Audio は「動かせない」扱い（AudioContext::supportsSeeking = false）→ w の道では、**Web Audio を先に動かしてから <audio> を鳴らす**（wake・run・front）
 import * as lib from './songs.js';
 import * as db from './db.js';
+import * as loud from './loud.js';
 import * as store from '../../../core/store.js';
 import { BANDS, HALL, Q, pre, soft, sig } from './eq.js';
 import { ir } from './hall.js';
@@ -32,13 +35,17 @@ const liveBad = () => !!store.get('musicBad');
 const setBad = (v) => store.set('musicBad', v);
 let enc = false;
 canEncode().then((v) => { enc = v; });
+let shows = false;   // ライブモード（光を音に合わせる）のあいだ
+const canShow = () => !!AC() && (P.volOk || !!navigator.audioSession);
 /** その場で効かせるか（false＝曲にかけてから鳴らす） */
-export const live = () => !!AC() && !(enc && (S.set.eqMode === 'bake' || liveBad()));
+export const live = () => !!AC() && ((shows && canShow()) || !(enc && (S.set.eqMode === 'bake' || liveBad())));
 /** なめらかに止める・始める：はじめからオン（★ 2026-12-25 ご指定） */
 export const gentle = () => S.set.soft ?? true;
 /** この端末で、いま効かせられるか */
 export const gentleOk = () => P.volOk || (live() && !liveBad() && !!navigator.audioSession);   // audioSession のない古い iPhone は、w の道だと消音スイッチで消え、閉じると止まる
-const viaW = () => !P.volOk && gentle() && gentleOk();
+/** w の道を通すか。up＝元より大きくする曲（<audio> の音量は、下げることしかできない） */
+const viaW = (up = false) => (shows && canShow()) || (!P.volOk && (gentle() || S.set.lev) && gentleOk()) || (up && live());
+const boost = (s) => live() && loud.gain(s) > 0;
 export const eqState = () => ({ live: live(), bad: liveBad(), enc, web: !!AC() });
 const session = (t) => { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch { /* 古い端末 */ } };
 /** ごく短い無音（はじめて押したときに、この <audio> を使えるようにするため） */
@@ -60,7 +67,7 @@ function mk() {
   a.addEventListener('durationchange', () => { if (mine()) dur(a); });
   a.addEventListener('playing', () => { if (!mine()) return; errs = 0; P.wait = false; if (out) return; if (!P.on) P.on = true; rise(); session('playback'); state(); });
   a.addEventListener('waiting', () => { if (mine() && P.on) { P.wait = true; emit('state'); } });
-  a.addEventListener('pause', () => { if (!mine() || a.ended || a.still || !a.paused) return; if (P.on) stopped(); });
+  a.addEventListener('pause', () => { if (!mine() || a.ended || a.still || a.hold || !a.paused) return; if (P.on) stopped(); });
   a.addEventListener('ended', () => { if (!mine()) return; if (out) settle(); else ended(); });
   a.addEventListener('error', () => { if (mine() && a.error) broken(); });
   return a;
@@ -70,7 +77,7 @@ export function wake() {
   const prime = (a) => { if (a.ok) return; a.ok = true; if (!a.k) { a.src = hush(); a.play().catch(() => {}); } };
   D ||= mk();
   prime(D);
-  if ((S.set.eqOn || viaW()) && live()) { web(); prime(W.el); if (W.ctx.state !== 'running') W.ctx.resume().catch(() => {}); }
+  if ((S.set.eqOn || viaW(loud.ups())) && live()) { web(); if (W.ctx.state !== 'running') W.ctx.resume().catch(() => {}); prime(W.el); }
 }
 function web() {
   if (W && W.ctx.state !== 'closed') return W;
@@ -80,10 +87,39 @@ function web() {
   sh.curve = Float32Array.from({ length: 2049 }, (_, i) => soft((i / 1024 - 1) * 4));   // −4〜4 を、−1〜1 におさめる
   const half = ctx.createGain();
   half.gain.value = 0.25;
+  vol.gain.value = P.volOk ? S.set.vol : 1;
   [ctx.createMediaElementSource(el), ...fil, g, half, sh, vol, fd, ctx.destination].reduce((a, b) => (a.connect(b), b));
-  W = { ctx, el, fil, g, vol, fd };
-  ctx.addEventListener('statechange', () => { if (cur?.el === el && P.on && ctx.state !== 'running') setTimeout(lost, 250); });
+  W = { ctx, el, fil, g, vol, fd, sh, an: null, tap: false };
+  ctx.addEventListener('statechange', () => {
+    if (cur?.el !== el || !P.on) return;
+    if (ctx.state !== 'running') setTimeout(lost, 250); else if (!P.volOk && !el.paused && !out && performance.now() - goAt > 400) front(el);
+  });
+  if (shows) tap(true);
   return W;
+}
+/** Web Audio だけがあとから動きだした（電話のあとなど）→ <audio> を鳴らしなおして、ロック画面のバーを動かせるようにもどす */
+function front(el) { if (document.hidden) return; el.still = true; el.pause(); el.play().catch(() => {}); el.still = false; }
+/** Web Audio が動きだすまで待つ（長くて 0.7秒） */
+const up = (ctx) => Promise.race([ctx.resume().catch(() => {}), new Promise((r) => { setTimeout(r, 700); })]);
+/** ライブモード：音の高さごとの大きさを読む口。使うときだけつなぐ（電池）。イコライザのあと・音量の前 */
+function tap(on) {
+  if (!W || on === W.tap) return;
+  if (!W.an) { const a = W.ctx.createAnalyser(); a.fftSize = 4096; a.smoothingTimeConstant = 0.6; a.minDecibels = -84; a.maxDecibels = -18; W.an = a; W.bins = new Uint8Array(a.frequencyBinCount); }
+  if (on) W.sh.connect(W.an); else W.sh.disconnect(W.an);
+  W.tap = on;
+}
+/** ライブモードに入る・出る（押したときに呼ぶ）。入ると w の道にかわる。出たあとも、いまの曲はそのまま */
+export async function show(on) {
+  if (!on && !shows) return;
+  shows = on;
+  if (on && canShow()) { wake(); await up(W.ctx); if (!shows) return; tap(true); } else tap(false);
+  eqMoved();
+}
+/** いまの音の、高さごとの大きさ（0〜255）と、1つぶんの幅（Hz）。読めないときは null */
+export function spectrum() {
+  if (!shows || !W?.tap || cur?.path !== 'w' || W.ctx.state !== 'running') return null;
+  W.an.getByteFrequencyData(W.bins);
+  return { f: W.bins, hz: W.ctx.sampleRate / W.an.fftSize };
 }
 /** 会場の響き：使うときだけつなぐ（電池）。左右をまぜて ConvolverNode へ → もとの音に足す */
 function room(on, set) {
@@ -107,20 +143,41 @@ function tune(g, now) {
   if (!W) return;
   const t = W.ctx.currentTime, set = (p, v) => { if (now) p.value = v; else p.setTargetAtTime(v, t, 0.03); };
   W.fil.forEach((f, i) => set(f.gain, g ? g[i] : 0));
-  set(W.g.gain, g ? pre(g) : 1);
+  set(W.g.gain, (g ? pre(g) : 1) * lin());
   room(!!g?.[HALL], set);
 }
 
+// ---------- 曲ごとの音量をそろえる（どれだけ動かすかは loud.js が決める） ----------
+const lin = () => 10 ** ((cur?.lv || 0) / 20);
+let lk = 1, lt = 0;   // <audio> にかける数（下げるだけ）
+/** いまの曲の大きさを、鳴らしながら ms かけて変える */
+function lift(ms) {
+  clearInterval(lt);
+  const a = lk, b = lin(), t = performance.now();
+  if (cur?.path === 'w') W.g.gain.setTargetAtTime((cur.g ? pre(cur.g) : 1) * b, W.ctx.currentTime, ms / 4000);
+  lt = setInterval(() => { const p = Math.min(1, (performance.now() - t) / ms); lk = a + (b - a) * p; volD(); if (p === 1) clearInterval(lt); }, 30);
+}
+/** いまの曲を何 dB 動かしているか */
+export const levNow = () => (cur && cur.k === P.q[P.i]?.k ? (cur.path === 'w' ? cur.lv : P.volOk ? Math.min(0, cur.lv) : 0) : loud.gain(song()));
+export const levels = () => loud.info();
+loud.first(() => P.q.slice(Math.max(0, P.i)).map((x) => x.id));
+loud.on(() => {
+  const g = loud.gain(song());
+  if (cur && cur.k === P.q[P.i]?.k && Math.abs(g - cur.lv) >= 1.5 && (g <= 0 || cur.path === 'w')) { cur.lv = g; lift(1500); }   // 測りおわった。鳴らす道は、曲の途中では変えない（音がとぎれるので）
+  if (nx) ready();
+  emit('loud');
+});
+
 // ---------- 曲を用意する ----------
-const ver = (s) => `${s.rev}|${S.set.eqOn ? sig(lib.eqFor(s) || []) : '-'}|${live() ? 'l' : 'b'}${viaW() ? 's' : ''}`;
+const ver = (s, up = boost(s)) => `${s.rev}|${S.set.eqOn ? sig(lib.eqFor(s) || []) : '-'}|${live() ? 'l' : 'b'}${viaW(up) ? 's' : ''}`;
 const bkey = (s, g) => `${s.id}|${s.rev}|${sig(g)}`;
 async function prep(e, s) {
-  const v = ver(s), g = lib.eqFor(s);
+  const up = boost(s), v = ver(s, up), g = lib.eqFor(s);
   let blob = null, path = 'd', need = null;
   if (g && !live()) { const b = await db.get('bake', bkey(s, g)); if (b) blob = b.blob; else if (enc) need = g; }
-  if (!blob) { blob = await db.get('audio', s.id); if ((g || viaW()) && live()) path = 'w'; }
+  if (!blob) { blob = await db.get('audio', s.id); if ((g || viaW(up)) && live()) path = 'w'; }
   if (!blob) throw Object.assign(new Error('gone'), { code: 'gone' });
-  return { k: e.k, id: s.id, v, path, need, g, blob, url: URL.createObjectURL(blob) };
+  return { k: e.k, id: s.id, v, up, path, need, g, blob, url: URL.createObjectURL(blob) };
 }
 const drop = (x) => { if (x) setTimeout(() => URL.revokeObjectURL(x.url), 4000); };
 const nextIndex = (auto) => (auto && S.set.rep === 'one' ? P.i : P.i + 1 < P.q.length ? P.i + 1 : S.set.rep === 'all' ? 0 : -1);
@@ -191,8 +248,11 @@ function put(x, go, at, soft) {
   settle();
   const el = x.path === 'w' ? web().el : (D ||= mk()), old = cur;
   if (old && old.el !== el) { old.el.still = true; old.el.pause(); old.el.k = ''; }
-  cur = { ...x, el };
+  cur = { ...x, el, lv: loud.gain(lib.get(x.id)) };
+  clearInterval(lt);
+  lk = lin();
   el.still = true;
+  if (!el.k && !el.paused && !document.hidden) { el.hold = true; el.pause(); }   // はじめの無音の途中：止めてから鳴らしなおすと、ロック画面で「動かせる音」になる
   el.k = x.k;
   el.loop = false;
   el.src = x.url;
@@ -224,20 +284,30 @@ async function again() {
   if (!x || my !== tok) { drop(x); return; }
   put(x, P.on, at());
 }
+let runs = 0, goAt = 0;
 /** soft＝とちゅうから始めるときは、だんだん大きく */
 function run(soft) {
-  const el = cur.el, x = cur, t = seekTo > 0 ? seekTo : el.currentTime;
+  const el = cur.el, x = cur, my = ++runs, t = seekTo > 0 ? seekTo : el.currentTime;
   P.on = true;
-  if (out) { out = null; began = t; glide(1, IN); } else { began = t; glide(soft && el.paused && gentle() && t > 0.3 && (x.path === 'w' || P.volOk) ? 0 : 1, 0); }
+  began = t;
+  if (out) { out = null; glide(1, IN); } else glide(soft && el.paused && gentle() && t > 0.3 && (x.path === 'w' || P.volOk) ? 0 : 1, 0);
   session('playback');
   lib.tell('play');
-  if (x.path === 'w' && W.ctx.state !== 'running') W.ctx.resume().catch(() => {});
-  const p = el.play();
-  p?.then(() => { if (cur === x) rise(); }, () => {});
-  p?.catch((e) => {
-    if (cur !== x || e.name === 'AbortError') return;
-    if (e.name === 'NotAllowedError') { stopped(); if (!document.hidden) emit('say', '▶ を押すと鳴ります'); }   // 押さずに鳴らそうとした
-  });
+  const go = () => {
+    if (my !== runs) return;
+    el.hold = false;
+    if (cur !== x || !P.on) return;
+    goAt = performance.now();
+    const p = el.play();
+    p?.then(() => { if (cur === x) rise(); }, () => {});
+    p?.catch((e) => {
+      if (cur !== x || e.name === 'AbortError') return;
+      if (e.name === 'NotAllowedError') { stopped(); if (!document.hidden) emit('say', '▶ を押すと鳴ります'); }   // 押さずに鳴らそうとした
+    });
+  };
+  if (x.path !== 'w' || W.ctx.state === 'running') go();
+  else if (document.hidden) { W.ctx.resume().catch(() => {}); go(); }   // 閉じているあいだは、待つと鳴らす機会をのがす
+  else { el.hold = true; up(W.ctx).then(go); }
   state();
 }
 function stopped() { P.on = false; P.wait = false; state(); save(); }
@@ -264,7 +334,8 @@ export function pause() {
   if (out) return;
   const el = cur?.el, t = el ? el.currentTime : 0;
   if (!el || !P.on || el.paused || seekTo > 0 || !gentle() || !(cur.path === 'w' ? W.ctx.state === 'running' : P.volOk)) { halt(); return; }
-  out = { el, at: Math.max(0, t - Math.min(BACK, Math.max(0, t - began))) };   // 始めてすぐ止めたときは、始めた所まで（押すたびに前へもどっていかないように）
+  const b = t - BACK * S.set.rate;   // 小さくなりながら鳴った所を、つぎはフルで聴けるように、ほんの少し前から
+  out = { el, at: Math.max(began <= t ? began : 0, b, 0) };   // 始めた所より前へは行かない（続けて押しても、ずれていかない）
   P.pos = lastT = out.at;
   stopped();
   emit('time');
@@ -278,7 +349,7 @@ function halt() {
 }
 
 // ---------- なめらかに止める・始める ----------
-const OUT = 450, IN = 600, BACK = 0.5;
+const OUT = 450, IN = 200, BACK = 0.2;
 let out = null, began = 0, gt = 0, gl = { a: 1, b: 1, t: 0, ms: 0 };
 const curve = (x) => x * x * (3 - 2 * x);
 /** いまの大きさ（0〜1） */
@@ -299,7 +370,7 @@ function glide(b, ms, done) {
 }
 /** 音が出はじめたら、だんだん大きく */
 const rise = () => { if (gl.b === 0 && !out) glide(1, IN); };
-/** 小さくしている途中なら、そこで止めきる（つぎは少し前から） */
+/** 小さくしている途中なら、そこで止めきる（つぎは、押した所のほんの少し前から） */
 function settle() {
   if (!out) return;
   const { el, at: t } = out;
@@ -366,7 +437,7 @@ export function setAB(x) {
 
 // ---------- 音量・速さ・イコライザ ----------
 const fade = () => (P.sleep?.at ? Math.max(0, Math.min(1, (P.sleep.at - Date.now()) / 10000)) : 1);
-function volD(v = (P.volOk ? S.set.vol : 1) * fade()) { if (D && P.volOk) D.volume = Math.max(0, Math.min(1, v * level())); }
+function volD(v = (P.volOk ? S.set.vol : 1) * fade()) { if (D && P.volOk) D.volume = Math.max(0, Math.min(1, v * level() * Math.min(1, lk))); }
 function vol() {
   const v = (P.volOk ? S.set.vol : 1) * fade();
   volD(v);
@@ -378,7 +449,7 @@ lib.on((what, x) => {
     if ('vol' in x) vol();
     if ('rate' in x && cur) { cur.el.defaultPlaybackRate = cur.el.playbackRate = S.set.rate; place(); }
     if ('rep' in x || 'shuf' in x) ready();
-    if (['eqOn', 'eq', 'g', 'eqMode', 'soft'].some((k) => k in x)) eqMoved();
+    if (['eqOn', 'eq', 'g', 'eqMode', 'soft', 'lev'].some((k) => k in x)) { if ('lev' in x && cur && song()) { cur.up = boost(song()); if (!cur.up || cur.path === 'w') { cur.lv = loud.gain(song()); lift(500); } } eqMoved(); }
   }
   if (what === 'lib' && Array.isArray(x) && x.includes(song()?.id)) { meta(); eqMoved(); emit('track'); }
   if (what === 'swap' && x === song()?.id && cur) { P.pos = 0; cur.el.still = true; cur.el.pause(); cur.el.still = false; load(P.i, { play: false }); }
@@ -390,9 +461,9 @@ function eqMoved() {
   clearTimeout(eqT);
   if (!cur || !s) return;
   const g = lib.eqFor(s);
-  if (cur.path === 'w' && live()) { cur.g = g; cur.v = ver(s); tune(g); ready(); return; }   // もう通っている：その場で変える
-  if (cur.path === 'd' && !g && !cur.g && !(viaW() && live())) { cur.v = ver(s); ready(); return; }
-  if (cur.v === ver(s)) return;
+  if (cur.path === 'w' && live()) { cur.g = g; cur.v = ver(s, cur.up); tune(g); ready(); return; }   // もう通っている：その場で変える
+  if (cur.path === 'd' && !g && !cur.g && !(viaW(cur.up) && live())) { cur.v = ver(s, cur.up); ready(); return; }
+  if (cur.v === ver(s, cur.up)) return;
   eqT = setTimeout(() => { if (cur && song() === s) again(); }, live() ? 60 : 900);   // 曲にかけるときは、つまみが止まってから
 }
 
