@@ -20,3 +20,42 @@
   .mm-mini { position: absolute; right: 20px; bottom: 16px; z-index: 60; width: 340px; padding: 0; background: none; box-shadow: none; }
   .mm-c { box-shadow: 0 12px 34px rgba(10, 20, 90, .3), inset 0 0 0 1.5px rgba(80, 120, 255, .25); }
 }
+
+/* ほかのアプリの中：右下にうかべる（lib/pop.js・★ 2026-12-25）。上下の場所は --y（0＝上・1＝下）で、画面の大きさが変わってもはみ出さない */
+.mm-pop { position: absolute; z-index: 800; right: calc(env(safe-area-inset-right, 0px) + 10px); top: calc(var(--st) + 10px + (100% - var(--st) - var(--sb) - 20px) * var(--y, 1)); transform: translateY(calc(var(--y, 1) * -100%)); width: 256px; padding: 8px; border-radius: 20px; overflow: hidden; color: #15204a; background: linear-gradient(120deg, rgba(232, 245, 255, .97), rgba(238, 238, 255, .97) 55%, rgba(244, 234, 255, .97)); box-shadow: 0 10px 30px rgba(10, 20, 90, .34), inset 0 0 0 1.5px rgba(80, 120, 255, .28); touch-action: none; user-select: none; -webkit-user-select: none; }
+.mm-pop[hidden] { display: none; }
+.mm-pop.lt { right: auto; left: calc(env(safe-area-inset-left, 0px) + 10px); }
+.mm-pop.dg { opacity: .92; cursor: grabbing; }
+.mp-t { display: flex; align-items: center; gap: 9px; cursor: grab; }
+.mp-t img { flex: none; width: 38px; height: 38px; border-radius: 11px; object-fit: cover; pointer-events: none; }
+.mp-t span { flex: 1; min-width: 0; line-height: 1.3; }
+.mp-t b, .mp-t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-t b { font-size: 13px; font-weight: 900; }
+.mp-t small { font-size: 11px; font-weight: 700; color: #57639a; }
+.mp-b { position: relative; flex: none; width: 44px; height: 42px; display: grid; place-items: center; border-radius: 14px; color: #1b49d8; transition: transform .12s; }
+.mp-b:active { transform: scale(.88); }
+.mp-b svg { width: 22px; height: 22px; fill: currentColor; }
+.mp-b svg.l { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.mp-b.s { width: 34px; height: 38px; color: #57639a; }
+.mp-b.s + .mp-b.s { margin-left: -9px; }
+.mp-b.p { width: 44px; height: 44px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #0b8bfc, #6a3cff); }
+.mp-c { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.mp-c .mp-b[data-m="shuf"]:not(.on), .mp-c .mp-b[data-m="rep"]:not(.on) { color: #8b95bd; }
+.mp-c .on::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.mp-b i { position: absolute; right: 5px; top: 4px; min-width: 14px; height: 14px; border-radius: 7px; font: 900 10px/14px var(--font); text-align: center; color: #fff; background: #1b49d8; }
+.mp-g { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; transform: scaleX(var(--p, 0)); transform-origin: 0 50%; background: linear-gradient(90deg, #00b9f5, #0b63fc 45%, #7832fe); }
+.mm-pop.mn { width: 54px; height: 54px; padding: 0; border-radius: 50%; background: conic-gradient(#0b63fc calc(var(--p, 0) * 1turn), rgba(214, 224, 255, .95) 0); box-shadow: 0 6px 20px rgba(10, 20, 90, .36); }
+.mp-m { display: block; width: 100%; height: 100%; padding: 4px; border-radius: 50%; }
+.mp-m img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+:root[data-theme="dark"] .mm-pop:not(.mn) { color: #eef2ff; background: linear-gradient(120deg, rgba(27, 42, 99, .97), rgba(35, 42, 110, .97) 55%, rgba(53, 36, 108, .97)); }
+:root[data-theme="dark"] :is(.mp-t small, .mp-b.s) { color: #b3bfec; }
+:root[data-theme="dark"] .mp-b:not(.p, .s) { color: #8ec9ff; }
+:root[data-theme="dark"] .mp-c .mp-b:is([data-m="shuf"], [data-m="rep"]):not(.on) { color: #7d8abf; }
+/* 外へしまった形：端に矢印だけ（★ 2026-12-25）。見た目は細く、押せる幅は広め */
+.mm-pop.tk { right: 0; width: 42px; height: 66px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.mm-pop.tk.lt { left: 0; right: auto; }
+.mp-k { display: flex; justify-content: flex-end; align-items: center; width: 100%; height: 100%; padding: 0; }
+.lt > .mp-k { justify-content: flex-start; }
+.mp-k svg { box-sizing: border-box; width: 27px; height: 58px; padding: 0 3px 0 4px; border-radius: 15px 0 0 15px; color: #fff; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; background: linear-gradient(160deg, rgba(11, 139, 252, .92), rgba(106, 60, 255, .92)); box-shadow: 0 4px 16px rgba(10, 20, 90, .38); }
+.lt > .mp-k svg { padding: 0 4px 0 3px; border-radius: 0 15px 15px 0; }
+.mp-k:active svg { filter: brightness(1.12); }

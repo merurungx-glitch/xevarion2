@@ -1,5 +1,5 @@
 // MagiMusic — 曲の情報：新しくしまうとき・1曲を直す・何曲かまとめて直す（★ 2026-12-24）
-import { M, $, $$, esc, ic, img, mss, sheet, oops } from './ui.js';
+import { M, $, $$, esc, ic, img, mss, sheet, oops, sw } from './ui.js';
 import { page, wait } from './add.js';
 import { setTab } from './app.js';
 
@@ -30,12 +30,14 @@ const fields = (v, skip = [], many = false) => F.filter(([k]) => !skip.includes(
 const memo = (v, many) => `<label class="fld"><small>メモ</small><textarea data-f="memo" rows="2" maxlength="1000" ${many ? 'placeholder="そのまま"' : ''}>${esc(v || '')}</textarea></label>`;
 /** 絵をえらぶ所。st＝{ pic: { blob, col } | null, ak }・video＝場面をえらべる動画 */
 function artBox(root, st, video, src) {
-  const im = $('.abx img', root), show = () => { if (st.u) URL.revokeObjectURL(st.u); st.u = st.pic ? URL.createObjectURL(st.pic.blob) : ''; im.src = st.u || (st.ak ? M.artKey(st.ak, true) : src || M.artKey('0-0', true)); };
+  const im = $('.abx img', root), show = () => { if (st.u) URL.revokeObjectURL(st.u); st.u = st.pic ? URL.createObjectURL(st.pic.blob) : ''; im.src = st.u || (st.ak ? M.artKey(st.ak, true) : st.s ? M.art(st.s, true) : src || M.artKey('0-0', true)); st.after?.(); };
   $('.abx', root).addEventListener('click', async (e) => {
     const k = e.target.closest('[data-p]')?.dataset.p;
-    if (k === 'photo') { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { if (!i.files[0]) return; try { st.pic = await M.shrink(i.files[0]); st.ak = ''; st.own = true; show(); } catch { M.toast('この画像はひらけませんでした'); } }; i.click(); }
+    if (k === 'photo') { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { if (!i.files[0]) return; try { st.pic = await M.shrink(i.files[0]); st.ak = ''; st.s = null; st.own = true; show(); } catch { M.toast('この画像はひらけませんでした'); } }; i.click(); }
     if (k === 'film') filmSheet(video, (p) => { st.pic = p; st.ak = ''; st.own = true; show(); });
-    if (k === 'dice') { const s = sheet('自動のデザイン', `<div class="arts">${M.ART_KEYS.map((a) => `<button type="button" data-k="${a}" aria-label="デザイン"><img src="${M.artKey(a)}" alt=""></button>`).join('')}</div>`, { cls: 'tall' }); s.body.addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (b) { st.pic = null; st.ak = b.dataset.k; st.own = true; show(); s.close(); } }); }
+    if (k === 'dice') { const s = sheet('自動のデザイン', `<div class="arts">${M.ART_KEYS.map((a) => `<button type="button" data-k="${a}" aria-label="デザイン"><img src="${M.artKey(a)}" alt=""></button>`).join('')}</div>`, { cls: 'tall' }); s.body.addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (b) { st.pic = null; st.ak = b.dataset.k; st.s = null; st.own = true; show(); s.close(); } }); }
+    if (k === 'song') { const u = new Map(st.songs.map((y) => [M.art(y), y])), s = sheet('曲の絵から', `<div class="arts">${[...u].map(([a, y]) => `<button type="button" data-k="${y.id}" aria-label="${esc(y.title)}"><img src="${esc(a)}" alt="" loading="lazy"></button>`).join('')}</div>`, { cls: 'tall' }); s.body.addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (b) { st.pic = null; st.ak = ''; st.s = M.song(b.dataset.k); st.own = true; show(); s.close(); } }); }
+    if (k === 'first') { st.pic = null; st.ak = ''; st.s = null; st.own = true; src = st.first; show(); }
   });
   st.show = show;
   show();
@@ -61,15 +63,31 @@ export function newPage(f, set, med, done) {
   const n = set.rg.length, tag = f.tag || {}, base = titleOf(f), video = f.video && med.videoWidth > 0;
   let busy = false;
   const pg = page(n > 1 ? `${n}曲の情報` : '曲の情報', f.name, `<div class="ed">${artHTML(video)}
-      ${n > 1 && video && !tag.art ? '<p class="tip">絵をえらばなければ、曲ごとに、その曲の場面が絵になります。</p>' : ''}
-      ${n > 1 ? `<div class="mt5">${set.rg.map((r, i) => `<label class="fld"><small>${i + 1}曲目（${mss(r.b - r.a)}）</small><input type="text" data-tt="${i}" maxlength="120" value="${esc(`${base} ${i + 1}`)}" autocomplete="off"></label>`).join('')}</div><div class="hd"><h3>みんな同じ情報</h3></div>` : ''}
+      ${n > 1 ? `<p class="tip">上でえらぶと、みんな同じ絵になります。曲ごとに変えるときは、下の小さな絵を押してください。${video && !tag.art ? 'えらばなければ、その曲の場面が絵になります。' : ''}</p>` : ''}
+      ${n > 1 ? `<div class="mt5">${set.rg.map((r, i) => `<div class="mt1"><button type="button" class="th" data-th="${i}" aria-label="${i + 1}曲目の絵を変える"><img alt=""><i>${ic('photo')}</i></button><label class="fld"><small>${i + 1}曲目（${mss(r.b - r.a)}）</small><input type="text" data-tt="${i}" maxlength="120" value="${esc(`${base} ${i + 1}`)}" autocomplete="off"></label></div>`).join('')}</div><div class="hd"><h3>みんな同じ情報</h3></div>` : ''}
       <div class="fs">${fields({ ...tag, title: base }, n > 1 ? ['title', 'kana'] : [])}</div>${memo(tag.memo)}
       ${n > 1 ? '' : `<label class="fld"><small>歌詞（貼り付け・あとでも入れられます）</small><textarea data-ly rows="3">${esc(tag.lyrics || '')}</textarea></label>`}
       <p class="tip">ここで入れた曲名・アーティスト・絵が、ロック画面にも出ます。</p></div>`,
   `<button type="button" class="bt p w" data-go>${n > 1 ? `${n}曲をしまう` : 'この曲をしまう'}</button>`, { ok: async () => !busy });
   const st = { pic: null, ak: '', own: false }, auto = M.ART_KEYS[Math.floor(Math.random() * M.ART_KEYS.length)];
-  artBox(pg.el, st, med, M.artKey(auto, true));
   const at = (r) => r.a + Math.min((r.b - r.a) * 0.15, 20);
+  // 曲ごとの絵（★ 2026-12-25 ご要望）：曲だけの絵 ps[i] → 上でえらんだ、みんなの絵 → ファイルの絵 → その曲の場面 scn[i]
+  const ps = [], scn = [], us = [], each = n > 1 && video && !tag.art;
+  const picOf = (i) => ps[i] || (st.own || tag.art ? st : { pic: scn[i] || null, ak: '' });
+  const thumbs = () => $$('[data-th]', pg.el).forEach((b, i) => { const c = picOf(i); if (us[i]) URL.revokeObjectURL(us[i]); us[i] = c.pic ? URL.createObjectURL(c.pic.blob) : ''; $('img', b).src = us[i] || M.artKey(c.ak || auto); });
+  if (n > 1) st.after = thumbs;
+  artBox(pg.el, st, med, M.artKey(auto, true));
+  /** この曲だけの絵をえらぶ */
+  function onePic(i) {
+    const c = picOf(i), s2 = { pic: c.pic, ak: c.ak || (c.pic ? '' : auto), own: false };
+    const w = sheet(`${i + 1}曲目の絵`, `<div class="ed">${artHTML(video)}${ps[i] ? `<button type="button" class="bt s w" data-back>${ic('undo')}この曲だけの絵をやめる</button>` : ''}<button type="button" class="bt p w" data-go>この絵にする</button></div>`);
+    if (video) med.currentTime = at(set.rg[i]);
+    artBox(w.body, s2, med, '');
+    $('[data-go]', w.body).addEventListener('click', () => { if (s2.own) ps[i] = { pic: s2.pic, ak: s2.ak }; w.close(); thumbs(); });
+    $('[data-back]', w.body)?.addEventListener('click', () => { ps[i] = null; w.close(); thumbs(); });
+  }
+  $('.mt5', pg.el)?.addEventListener('click', (e) => { const b = e.target.closest('[data-th]'); if (b) onePic(+b.dataset.th); });
+  if (each) (async () => { for (let i = 0; i < n && pg.open && !busy; i++) { const p = await scene(f.url, at(set.rg[i])); scn[i] ??= p; if (pg.open) thumbs(); } })();
   (async () => { const p = tag.art ? await M.shrink(tag.art).catch(() => null) : video ? await scene(med, at(set.rg[0])) : null; if (p && pg.open && !st.own) { st.pic = p; st.show(); } })();
   const ti = $('[data-f="title"]', pg.el);
   if (ti && base === '新しい曲') ti.addEventListener('focus', () => ti.select(), { once: true });
@@ -80,14 +98,31 @@ export function newPage(f, set, med, done) {
     try {
       for (let i = 0; i < n; i++) {
         const r = set.rg[i], x = await M.take(f.id, { t0: r.a, t1: r.b, fi: set.fi, fo: set.fo, aac: set.aac }, (p) => w.set(`しまっています… ${Math.round(((i + p) / n) * 100)}%`));
-        const pic = st.pic && !st.own && !tag.art && video && i ? await scene(med, at(r)) : st.pic;   // 絵をえらんでいなければ、曲ごとの場面
-        await M.add(x, { ...v, ...(n > 1 ? { title: $(`[data-tt="${i}"]`, pg.el).value.trim() || `${base} ${i + 1}` } : {}), ak: st.ak || (pic ? '' : n > 1 ? '' : auto), ly: ly ? M.lyParse(ly) : null }, pic);
+        if (each && !ps[i] && !st.own && scn[i] === undefined) scn[i] = await scene(f.url, at(r));   // 絵をえらんでいなければ、曲ごとの場面
+        const { pic, ak } = n > 1 ? picOf(i) : st;
+        await M.add(x, { ...v, ...(n > 1 ? { title: $(`[data-tt="${i}"]`, pg.el).value.trim() || `${base} ${i + 1}` } : {}), ak: ak || (pic ? '' : n > 1 ? '' : auto), ly: ly ? M.lyParse(ly) : null }, pic);
       }
       w.close(); busy = false;
       pg.close(); done();
       setTab('lib');
       M.toast(n > 1 ? `${n}曲をしまいました` : 'しまいました');
     } catch (e) { w.close(); busy = false; oops(e); }
+  });
+}
+/** プレイリストの絵を決める（★ 2026-12-25 ご要望） */
+export function listPicSheet(id) {
+  const x = M.list(id), l = (x?.songs || []).map(M.song).filter(Boolean);
+  if (!x || x.auto) return;
+  const first = l[0] ? M.art(l[0], true) : '', all = l.length ? l : M.all();
+  const w = sheet('プレイリストの絵', `<div class="ed"><div class="abx"><img alt="プレイリストの絵"><div><button type="button" class="bt s m" data-p="photo">${ic('photo')}写真から</button>${all.length ? `<button type="button" class="bt s m" data-p="song">${ic('note')}曲の絵から</button>` : ''}<button type="button" class="bt s m" data-p="dice">${ic('dice')}自動のデザイン</button>${l[0] ? `<button type="button" class="bt s m" data-p="first">${ic('undo')}はじめの曲の絵</button>` : ''}</div></div><p class="tip">「はじめの曲の絵」にすると、いちばん上の曲に合わせて変わります。</p>${l.length ? `<div class="ls">${sw(false, 'listAll', `中の${l.length}曲にも同じ絵を付ける`, 'オフなら、プレイリストの絵だけが変わります', 'note')}</div>` : ''}<button type="button" class="bt p w" data-go>この絵にする</button></div>`);
+  const st = { pic: null, ak: '', own: false, songs: all, first };
+  artBox(w.body, st, null, M.listArt(x, true) || first);
+  let all2 = false;
+  $('[role="switch"]', w.body)?.addEventListener('click', (e) => { all2 = !all2; e.currentTarget.setAttribute('aria-checked', all2); });
+  $('[data-go]', w.body).addEventListener('click', async () => {
+    if (!st.own && !all2) { w.close(); return; }
+    if (all2 && !(await M.ask({ title: `${l.length}曲の絵も変えますか？`, text: 'いま曲に付いている絵は、この絵に入れかわります。', ok: '変える' }))) return;
+    try { await M.listPic(id, { ...(!st.own ? { keep: true } : st.pic ? { pic: st.pic } : st.ak ? { ak: st.ak } : st.s ? { song: st.s.id } : {}), all: all2 }); w.close(); M.toast(all2 ? `プレイリストと${l.length}曲の絵を変えました` : 'プレイリストの絵を変えました'); } catch (e) { oops(e); }
   });
 }
 /** しまってある曲を直す（ids が2つ以上なら、入れたところだけ、まとめて直す） */

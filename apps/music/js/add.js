@@ -7,7 +7,7 @@ const LOGO = '<img class="lg" src="../../assets/apps/music-192.webp" alt="">';
 export function tabHTML() {
   return `<div class="ad"><button type="button" class="drop" data-a="pickFile">${LOGO}<b>動画・音楽ファイルをえらぶ</b><small>まとめて何本でも。MP4・MOV・M4A・MP3・WAV など</small></button>
     <ol class="st3"><li><i>1</i><span><b>えらぶ</b>写真アプリかファイルから</span></li><li><i>2</i><span><b>切り抜く</b>波の絵を見て、使うところを決める</span></li><li><i>3</i><span><b>しまう</b>名前と絵を付ければ、画面を閉じても聴けます</span></li></ol>
-    <p class="tip">曲は、この端末の中だけにしまいます（ネットには送りません）。音だけを取り出すので、もとの動画を消しても聴けます。コピーガードのある動画は取りこめません。</p>
+    <p class="tip">曲は、この端末の中だけにしまいます（ネットには置きません）。ほかの端末へは、右上の「…」から直接送れます。音だけを取り出すので、もとの動画を消しても聴けます。コピーガードのある動画は取りこめません。</p>
     <div class="ls"><button type="button" data-a="restore">${ic('open')}<span>控えからもどす<small>書き出しておいた控えのファイル（.zip）から</small></span></button></div></div>`;
 }
 

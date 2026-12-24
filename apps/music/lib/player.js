@@ -53,7 +53,7 @@ function mk() {
   a.addEventListener('durationchange', () => { if (mine()) dur(a); });
   a.addEventListener('playing', () => { if (!mine()) return; errs = 0; P.wait = false; if (!P.on) P.on = true; session('playback'); state(); });
   a.addEventListener('waiting', () => { if (mine() && P.on) { P.wait = true; emit('state'); } });
-  a.addEventListener('pause', () => { if (!mine() || a.ended || a.still) return; if (P.on) stopped(); });
+  a.addEventListener('pause', () => { if (!mine() || a.ended || a.still || !a.paused) return; if (P.on) stopped(); });
   a.addEventListener('ended', () => { if (mine()) ended(); });
   a.addEventListener('error', () => { if (mine() && a.error) broken(); });
   return a;

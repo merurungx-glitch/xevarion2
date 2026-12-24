@@ -11,6 +11,8 @@ import * as account from '../../../core/account.js';
 import { ask, openSheet } from '../../../ui/sheet.js';
 import { toast } from '../../../ui/toast.js';
 import { init as mini } from './mini.js';
+import * as pop from './pop.js';
+import * as beam from './beam.js';
 
 let ready = null;
 /** はじめて MagiMusic をひらいたときに1回だけ：台帳を読む・サインアウトで止める・小さなプレーヤーを出せるようにする */
@@ -18,6 +20,7 @@ export const start = () => (ready ||= (async () => {
   player.on((w, x) => { if (w === 'say') toast(x, 3200); });
   account.onChange((u) => player.user(u?.uid || ''));
   mini();
+  pop.init();
   await player.user(account.current()?.uid || '');
 })().catch((e) => { ready = null; throw e; }));
 
@@ -55,7 +58,7 @@ export async function make(params) {
     onPlay(fn) { return sub(player.on(fn)); },
     song: songs.get, all: songs.all, art: songs.artOf, col: songs.colOf, artKey: art.url, ART_KEYS: art.KEYS,
     edit: songs.edit, remove: songs.remove, set: songs.set,
-    lists: songs.lists, list: songs.listOf, listNew: songs.listNew, listEdit: songs.listEdit, listAdd: songs.listAdd, listDel: songs.listDel,
+    lists: songs.lists, list: songs.listOf, listNew: songs.listNew, listEdit: songs.listEdit, listAdd: songs.listAdd, listDel: songs.listDel, listArt: songs.listArt, listPic: songs.listPic,
     presets: songs.presets, eqFor: songs.eqFor, eqSave: songs.eqSave, eqDel: songs.eqDel,
     lyParse: songs.lyParse, lyText: songs.lyText,
     // 鳴らす
@@ -85,9 +88,16 @@ export async function make(params) {
     file: songs.file, save, touch: touch(),
     plan: songs.backupPlan, backup: songs.backup,
     restore: (f, cb) => songs.restore(new Blob([f]), cb),
+    /** ほかの端末へ直接送る・受けとる（beam.js）。アプリの窓を閉じたら、やめる */
+    beam(cb) { const b = beam.open(cb); offs.push(() => b.close()); return b; },
     space: db.space, keep: db.keep, orphans: songs.orphans, dropBakes: songs.dropBakes,
     /** 画面のいちばん下の帯（iPhone）の色を、いまの画面に合わせる */
     tint: (c) => document.documentElement.style.setProperty('--app-bg', c),
+    /** ほかのアプリの中にも、小さなプレーヤーを出すか */
+    popOn: pop.shown, setPop: pop.show,
+    /** 画面いっぱいにする・もどす（親の窓ごと＝知らせや質問も、その上に出る）。使えない端末（iPhone）では何もしない */
+    full(on) { const d = document; try { (on ? !d.fullscreenElement && d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) : d.fullscreenElement && d.exitFullscreen?.())?.catch?.(() => {}); } catch { /* 使えない端末 */ } },
+    onFull(fn) { const f = () => fn(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); offs.push(() => document.removeEventListener('fullscreenchange', f)); },
     // 知らせ・質問
     toast,
     ask: (o) => ask(o),

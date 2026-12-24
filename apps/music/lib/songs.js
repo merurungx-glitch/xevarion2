@@ -30,7 +30,7 @@ export async function load(uid) {
   S.lists = lists || [];
   S.eqs = eqs || [];
   S.set = { ...DEF, ...(set || {}) };
-  for (const a of new Set(l.map((s) => s.art).filter(Boolean))) if (!urls.has(a)) { const b = await db.get('art', a); if (b) urls.set(a, URL.createObjectURL(b)); }
+  for (const a of new Set([...l, ...S.lists].map((s) => s.art).filter(Boolean))) if (!urls.has(a)) { const b = await db.get('art', a); if (b) urls.set(a, URL.createObjectURL(b)); }
   if (S.uid !== uid) return;
   S.ready = true;
   emit('lib');
@@ -52,7 +52,9 @@ export function tidy(m) {
 async function putSongs(l) { await db.tx('songs', 'readwrite', (o) => { l.forEach((s) => o.put(s)); }); l.forEach((s) => S.songs.set(s.id, s)); }
 async function putArt(a) { const id = uidNew(); await db.put('art', a.blob, id); urls.set(id, URL.createObjectURL(a.blob)); return id; }
 async function sweepArt() {
-  const used = new Set((await db.allSongs()).map((s) => s.art).filter(Boolean)), ks = await db.tx('art', 'readonly', (o) => o.getAllKeys());
+  const used = new Set([...(await db.allSongs()), ...S.lists].map((s) => s.art).filter(Boolean));
+  for (const k of await db.tx('kv', 'readonly', (o) => o.getAllKeys())) if (/:lists$/.test(k)) for (const x of (await db.get('kv', k)) || []) if (x.art) used.add(x.art);   // プレイリストの絵（ほかのアカウントの分も残す）
+  const ks = await db.tx('art', 'readonly', (o) => o.getAllKeys());
   const old = ks.filter((k) => !used.has(k));
   if (old.length) await db.del('art', old);
   old.forEach((k) => { const u = urls.get(k); if (u) { urls.delete(k); setTimeout(() => URL.revokeObjectURL(u), 3000); } });
@@ -141,7 +143,22 @@ async function saveLists(l) { S.lists = l; await db.put('kv', l, kv('lists')); t
 export async function listNew(name, songs = []) { const x = { id: 'p' + uidNew(), name: String(name).trim().slice(0, 60) || 'プレイリスト', songs: [...new Set(songs)], sleep: 0, at: Date.now() }; await saveLists([...S.lists, x]); return x; }
 export const listEdit = (id, p) => saveLists(S.lists.map((x) => (x.id === id ? { ...x, ...p } : x)));
 export async function listAdd(id, ids) { const x = S.lists.find((y) => y.id === id), add = ids.filter((i) => !x.songs.includes(i)); if (add.length) await listEdit(id, { songs: [...x.songs, ...add] }); return add.length; }
-export const listDel = (id) => saveLists(S.lists.filter((x) => x.id !== id));
+export async function listDel(id) { await saveLists(S.lists.filter((x) => x.id !== id)); sweepArt().catch(() => {}); }
+/** プレイリストに付けた絵の URL（付けていなければ ''＝はじめの曲の絵を出す） */
+export const listArt = (x, big = false) => (x?.art && urls.get(x.art)) || (x?.ak ? art.url(x.ak, big) : '');
+/** プレイリストの絵を決める：{ pic: { blob, col } }・{ ak: 自動のデザイン }・{ song: 曲の id }・{}＝はじめの曲の絵にもどす・{ keep }＝いまの絵のまま。
+ *  all＝中の曲にも同じ絵を付ける（★ 2026-12-25 ご要望） */
+export async function listPic(id, { pic, ak = '', song = '', keep = false, all = false } = {}) {
+  const s = song && get(song);
+  if (!keep) await listEdit(id, pic ? { art: await putArt(pic), col: pic.col, ak: '' } : s ? { art: s.art || '', col: s.col, ak: s.art ? '' : s.ak } : { art: '', col: null, ak });
+  if (all) {
+    const x = S.lists.find((y) => y.id === id), l = x.songs.map(get).filter(Boolean), w = x.art || x.ak ? x : l[0];
+    await putSongs(l.map((t) => ({ ...t, art: w.art || '', col: w.art ? w.col || null : null, ak: w.art ? t.ak : w.ak })));
+    tell('lib');
+    emit('lib', l.map((t) => t.id));
+  }
+  sweepArt().catch(() => {});
+}
 
 // ---------- イコライザ ----------
 export const presets = () => [...PRESETS, ...S.eqs];
@@ -226,7 +243,8 @@ export function backupPlan(limit) {
   for (const s of all().sort((a, b) => a.at - b.at)) { if (!c || (c.bytes + s.size > limit && c.ids.length)) out.push((c = { ids: [], bytes: 0 })); c.ids.push(s.id); c.bytes += s.size; }
   return out;
 }
-export async function backup(ids, no, all, onProg) {
+/** lists・eqs＝入れるもの（なければ全部）・held＝相手がもう持っている曲（音は入れず、プレイリストの並びのために番号だけ）＝beam.js 用 */
+export async function backup(ids, no, all, onProg, { lists: which = null, eqs = true, held = [] } = {}) {
   const ent = [], songs = [], arts = new Map(), used = new Set(), total = ids.reduce((a, i) => a + (get(i)?.size || 0), 0) || 1;
   for (const id of ids) {
     const s = get(id), b = s && (await db.get('audio', id));
@@ -239,7 +257,13 @@ export async function backup(ids, no, all, onProg) {
     const { uid, art: a, ...m } = s;
     songs.push({ ...m, file: `${n}.${s.ext}`, type: b.type, artFile: arts.get(a) || '' });
   }
-  const meta = { app: 'MagiMusic', v: 1, at: Date.now(), part: [no, all], songs, lists: S.lists, eqs: S.eqs };
+  for (const id of held) songs.push({ id, file: '' });
+  const lists = [];
+  for (const { art: a, ...x } of S.lists.filter((y) => !which || which.includes(y.id))) {
+    if (a && !arts.has(a)) { const b = await db.get('art', a); if (b) { arts.set(a, `art/${a}.jpg`); ent.push({ name: `art/${a}.jpg`, blob: b }); } }
+    lists.push({ ...x, artFile: arts.get(a) || '' });
+  }
+  const meta = { app: 'MagiMusic', v: 1, at: Date.now(), part: [no, all], songs, lists, eqs: eqs ? S.eqs : [] };
   ent.unshift({ name: 'magimusic.json', blob: new Blob([JSON.stringify(meta)], { type: 'application/json' }) });
   let done = 0;
   const d = new Date(), p = (x) => String(x).padStart(2, '0');
@@ -255,16 +279,16 @@ export async function restore(f, onProg) {
   if (d?.app !== 'MagiMusic' || !Array.isArray(d.songs)) throw Object.assign(new Error('zip'), { code: 'nozip' });
   const num = (x, a, b) => Math.max(a, Math.min(b, Number(x) || 0)), OK = /^[a-z0-9]{6,24}$/;
   const mine = new Map((await db.allSongs()).map((s) => [s.id, s.uid])), arts = new Map(), as = new Map();
+  const picOf = async (f) => { if (!f || !z.has(f)) return ''; if (!arts.has(f)) arts.set(f, await putArt({ blob: new Blob([await (await z.get(f).blob()).arrayBuffer()], { type: 'image/jpeg' }) })); return arts.get(f); };
   let add = 0, skip = 0, n = 0;
   for (const x of d.songs) {
     onProg?.(n++ / d.songs.length);
     const e = z.get(x?.file);
+    if (OK.test(x?.id || '') && mine.get(x.id) === S.uid) { skip++; as.set(x.id, x.id); continue; }
     if (!e || !OK.test(x.id || '')) { skip++; continue; }
-    if (mine.get(x.id) === S.uid) { skip++; as.set(x.id, x.id); continue; }
     const id = mine.has(x.id) ? uidNew() : x.id;   // 同じ端末の、ほかのアカウントにある曲
     const b = new Blob([await (await e.blob()).arrayBuffer()], { type: /^audio\/[\w.+-]+$/.test(x.type) ? x.type : 'audio/mp4' });
-    let a = '';
-    if (x.artFile && z.has(x.artFile)) { if (!arts.has(x.artFile)) arts.set(x.artFile, await putArt({ blob: new Blob([await (await z.get(x.artFile).blob()).arrayBuffer()], { type: 'image/jpeg' }) })); a = arts.get(x.artFile); }
+    const a = await picOf(x.artFile);
     const s = { id, uid: S.uid, title: '', kana: '', artist: '', album: '', genre: '', year: '', memo: '', ...tidy(x), ak: /^[0-5]-[0-7]$/.test(x.ak) ? x.ak : '0-0', art: a, col: Array.isArray(x.col) && x.col.every((c) => /^#[0-9a-f]{6}$/.test(c)) ? x.col.slice(0, 2) : null, dur: num(x.dur, 0, 1e6), size: b.size, ext: /^[a-z0-9]{2,4}$/.test(x.ext) ? x.ext : 'm4a', rev: 1, at: num(x.at, 0, Date.now()), n: num(x.n, 0, 1e9), last: num(x.last, 0, Date.now()), fav: !!x.fav, eq: Array.isArray(x.eq) ? cleanG(x.eq) : null, ly: Array.isArray(x.ly?.l) ? { l: x.ly.l.slice(0, 2000).map((r) => [Number.isFinite(r?.[0]) ? r[0] : null, String(r?.[1] ?? '').slice(0, 300)]) } : null };
     s.title ||= '名前のない曲';
     try { await db.tx(['songs', 'audio'], 'readwrite', (o, au) => { au.put(b, id); o.put(s); }); } catch (er) { await load(S.uid); throw db.isFull(er) ? Object.assign(er, { code: 'full' }) : er; }
@@ -277,6 +301,8 @@ export async function restore(f, onProg) {
     if (!/^p[a-z0-9]{6,24}$/.test(x?.id || '')) continue;
     const ids = (x.songs || []).map((i) => as.get(i)).filter(Boolean), k = l.findIndex((y) => y.id === x.id);
     if (k >= 0) { const have = new Set([...l[k].songs, ...ids]), od = x.songs.map((i) => as.get(i) || i).filter((i) => have.has(i)); l[k] = { ...l[k], songs: [...new Set([...od, ...l[k].songs])] }; } else l.push({ id: x.id, name: String(x.name || 'プレイリスト').slice(0, 60), songs: ids, sleep: num(x.sleep, 0, 600), at: num(x.at, 0, Date.now()) });
+    const y = l.findIndex((t) => t.id === x.id);
+    if (!l[y].art && !l[y].ak) l[y] = { ...l[y], art: await picOf(x.artFile), ak: !x.artFile && /^[0-5]-[0-7]$/.test(x.ak) ? x.ak : '' };
   }
   const eqs = S.eqs.slice();
   for (const x of Array.isArray(d.eqs) ? d.eqs : []) if (/^u[a-z0-9]{6,24}$/.test(x?.id || '') && !eqs.some((y) => y.id === x.id)) eqs.push({ id: x.id, name: String(x.name || '').slice(0, 16), g: cleanG(x.g), own: true });

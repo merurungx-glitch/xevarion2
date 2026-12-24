@@ -19,6 +19,7 @@ import { headHTML, decoHTML } from './shell.js';
 import * as bond from '../core/bond.js';
 import { openBirthday, birthdayText } from './bond-ui.js';
 import * as chara from '../core/chara.js';
+import { auto as iconAuto, openIconPick } from './icon-pick.js';
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
@@ -159,6 +160,7 @@ export async function mount(el, { go }) {
           <span class="mn-me-go">${t('pf.idRow')}${ico('next')}</span>
         </button>
         <div class="x-row">${ico('star')}<div><b>${t('pf.achRow')}</b><small>${achN ? `<em class="mn-upd">${esc(t('pf.achRowReady', { n: achN }))}</em>` : t('pf.achRowNote')}</small></div>${achN ? `<em class="p-new">${achN}</em>` : ''}<button type="button" class="x-btn ${achN ? 'primary' : 'secondary'} small" data-act="profile">${t('menu.open')}</button></div>
+        ${ic ? `<div class="x-row">${ico('chara')}<div><b>アイコン</b><small>${esc(ic.name)}${iconAuto() ? '（メインの子に合わせています）' : ''}</small></div><button type="button" class="x-btn secondary small" data-act="icon">変える</button></div>` : ''}
         <div class="x-row">${ico('user')}<div><b>${t('auth.name')}</b><small>${esc(account.profile().name)}</small></div><button type="button" class="x-btn secondary small" data-act="rename">変える</button></div>
         <div class="x-row">${ico('gift')}<div><b>${t('bond.myBd')}</b><small>${birthdayText() ? esc(t('bond.myBdIs', { d: birthdayText() })) : t('bond.myBdNote')}</small></div><button type="button" class="x-btn secondary small" data-act="birthday">${birthdayText() ? '変える' : t('bond.myBdGo')}</button></div>
         <div class="x-row">${ico('lock')}<div><b>${t('menu.pass')}</b><small>${t('menu.passNote')}</small></div><button type="button" class="x-btn secondary small" data-act="pass">${t('menu.passGo')}</button></div>
@@ -228,6 +230,7 @@ export async function mount(el, { go }) {
   let stopFps = null;
   const acts = {
     birthday() { openBirthday(); },   // ★ 2026-11-30 段階3：あなたの誕生日（月と日だけ）
+    icon() { openIconPick(); },       // ★ 2026-12-25 アイコンの子をえらぶ
     profile() { go('profile'); },     // ★ 2026-12-01 段階4：ID カード・称号と実績
     rename() {
       const s = openSheet({

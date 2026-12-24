@@ -2,6 +2,7 @@
 import { M, S, P, $, $$, esc, ic, img, mb, sheet, menu, oops, sw } from './ui.js';
 import { SPEEDS, rateT, sleepT, sleepPick } from './now.js';
 import { pickBackup } from './add.js';
+import { beamSheet } from './beam.js';
 
 const E = M.eq, hz = (f) => (f >= 1000 ? f / 1000 + 'k' : String(f));
 let box = null, tgt = 'all', drag = null, sendT = 0;
@@ -20,6 +21,7 @@ export function paint(pane, force) {
       <section class="cd"><h3>${ic('speed')}速さ</h3><div class="chips scr sp">${SPEEDS.map((r) => `<button type="button" data-a="rate" data-k="${r}">${rateT(r)}</button>`).join('')}</div><p class="tip">音の高さは変わりません。</p></section>
       ${P.volOk ? `<section class="cd"><h3>${ic('vol')}音量</h3><input type="range" class="rg" data-v min="0" max="100" aria-label="音量"></section>` : ''}
       <section class="cd"><div class="ls"><button type="button" data-a="sleep">${ic('moon')}<span>スリープタイマー<small>時間がたったら、自動で止めます</small></span><em class="slv"></em></button></div></section>
+      <section class="cd"><div class="ls">${sw(M.popOn(), 'pop', 'ほかのアプリの中でもプレーヤーを出す', '右下にうかびます。引いて動かしたり、小さくしたりできます', 'note')}</div></section>
       <section class="cd"><h3>${ic('eq')}画面を閉じたときのイコライザ</h3><div class="ls"><button type="button" role="radio" data-a="mode" data-k="auto"><i class="rd"></i><span>おまかせ<small>ふだんはその場で効かせます。閉じると止まる端末では、曲にかけてから鳴らします</small></span></button><button type="button" role="radio" data-a="mode" data-k="bake"><i class="rd"></i><span>いつも曲にかけてから鳴らす<small>はじめだけ数秒かかります。閉じると音が止まるときは、こちらに</small></span></button></div><p class="tip st"></p></section></div>`;
     box = $('.sd', pane);
     bind();
@@ -38,6 +40,7 @@ function sync() {
   $$('.seg button', box).forEach((b) => { b.classList.toggle('on', b.dataset.k === tgt); b.setAttribute('aria-pressed', b.dataset.k === tgt); });
   $('.seg [data-k="song"]', box).disabled = !s;
   $('.who', box).innerHTML = tgt === 'song' ? `<div class="mh">${img(s)}<span><b>${esc(s.title)}</b><small>${s.eq ? 'この曲だけの形で鳴らします' : 'いまは「みんなの曲」と同じ。動かすと、この曲だけの形になります'}</small></span></div>` : s?.eq ? `<p class="tip">いまの曲「${esc(s.title)}」には、この曲だけの形が付いています。直すときは「この曲だけ」へ。</p>` : '';
+  $('[data-a="pop"]', box).setAttribute('aria-checked', M.popOn());
   const g = G(), k = E.sig(g);
   const ch = M.presets().map((p) => `<button type="button" data-a="eqPick" data-k="${p.id}" class="${E.sig(p.g) === k ? 'on' : ''}" aria-pressed="${E.sig(p.g) === k}">${esc(p.name)}</button>`).join('') + (S.eqs.length ? `<button type="button" class="ed1" data-a="eqMine" aria-label="自分の形を消す">${ic('bin')}</button>` : '');
   const c = $('.eqp', box);
@@ -89,6 +92,7 @@ export function changed(x) { if (drag || ('g' in x && Object.keys(x).length === 
 export function bake() { const e = box?.isConnected && $('.st', box); if (e && P.bake) e.textContent = `イコライザを曲にかけています ${Math.round(P.bake.p * 100)}%`; else if (e && /かけています \d/.test(e.textContent)) e.textContent = ''; }
 
 export const ACT = {
+  pop() { M.setPop(!M.popOn()); sync(); },
   eqOn: () => { turn(!S.set.eqOn); sync(); }, tgt: (b) => { tgt = b.dataset.k; sync(); },
   eqPick: (b) => { const p = M.presets().find((x) => x.id === b.dataset.k); if (p) put(p.g.slice(), true); },
   async eqSave() { const n = await M.prompt({ title: 'この形をしまう', hint: '名前（16文字まで）', max: 16, ok: 'しまう' }); if (!n) return; try { const g = G().slice(), was = S.set.g; await M.eqSave(n, g); if (tgt === 'song') M.set({ g: was }); sync(); M.toast(`「${n}」をしまいました`); } catch (e) { oops(e); } },
@@ -102,6 +106,7 @@ export const ACT = {
 export async function moreSheet() {
   const all = M.all(), size = all.reduce((a, s) => a + s.size, 0);
   const w = sheet('設定と控え', `<div class="ls">${sw(S.set.lyBig, '', '歌詞の字を大きく', '', 'lyric', 'data-m="big"')}</div>
+    <div class="hd"><h3>ほかの端末</h3></div><div class="ls"><button type="button" data-m="beam">${ic('beam')}<span>端末へ送る・受けとる<small>同じアカウントの PC・スマホ・タブレットへ、曲を直接送ります</small></span></button></div>
     <div class="hd"><h3>控え</h3></div><div class="ls"><button type="button" data-m="out" ${all.length ? '' : 'disabled'}>${ic('save')}<span>控えを書き出す<small>曲・絵・歌詞・プレイリストを、1つのファイルに（${all.length}曲・${mb(size)}）</small></span></button><button type="button" data-m="in">${ic('open')}<span>控えからもどす<small>機種変更のときや、曲が消えたとき</small></span></button></div>
     <div class="hd"><h3>置き場</h3></div><div class="sp1"><div class="br"><i></i></div><p></p></div><div class="ls"><button type="button" data-m="bk">${ic('bin')}<span>かけおわった音を空にする<small>イコライザをかけた音の写し。また鳴らすときに作り直します</small></span></button><span class="orp"></span></div>
     <p class="tip">曲は、この端末の中だけにあります。XEVARION II を端末から消したり、ブラウザのデータを消したりすると、曲も消えます。大切な曲は、控えを書き出しておいてください。</p>`, { cls: 'tall' });
@@ -117,6 +122,7 @@ export async function moreSheet() {
     const b = e.target.closest('[data-m]'), k = b?.dataset.m;
     try {
       if (k === 'big') { M.set({ lyBig: !S.set.lyBig }); b.setAttribute('aria-checked', S.set.lyBig); }
+      if (k === 'beam') { w.close(); setTimeout(beamSheet, 60); }
       if (k === 'out') { w.close(); setTimeout(backupSheet, 60); }
       if (k === 'in') pickBackup();
       if (k === 'bk') { await M.dropBakes(); M.toast('空にしました'); info(); }

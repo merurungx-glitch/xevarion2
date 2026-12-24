@@ -4,7 +4,7 @@ import { lyricSheet } from './lyric.js';
 import { songMenu } from './app.js';
 
 const el = $('#now'), mi = $('#mini');
-let lay = null, sig = '', ly = false, lyAt = -2, hand = 0, drag = false, qs = null;
+let lay = null, fc = null, idleT = 0, sig = '', ly = false, lyAt = -2, hand = 0, drag = false, qs = null;
 const REP = { off: 'くり返しなし', all: '全部くり返す', one: '1曲をくり返す' };
 export const SPEEDS = [0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 export const rateT = (r) => `${r.toFixed(2).replace(/0$/, '')}×`;
@@ -14,13 +14,31 @@ export const sleepT = () => { const s = P.sleep; return !s ? 'オフ' : s.end ? 
 export function open() { if (!M.now() || WIDE.matches || lay) return; el.classList.add('on'); lay = layer(close); paint(); tint(); }
 function close() { el.classList.remove('on'); lay = null; tint(); }
 export function wide() { if (WIDE.matches && lay) { shut(lay); close(); } sig = ''; paint(); }
+// ---------- 集中モード（★ 2026-12-25 ご要望）：絵と操作だけを、画面いっぱいに ----------
+const root = $('#root');
+export function focus() {
+  if (fc) { shut(fc); unfocus(); return; }
+  if (!M.now()) return;
+  open();
+  ly = false;
+  root.classList.add('fc');
+  fc = layer(unfocus);
+  M.full(true);
+  sig = ''; paint(); awake();
+}
+function unfocus() { fc = null; clearTimeout(idleT); root.classList.remove('fc', 'idle'); M.full(false); sig = ''; paint(); tint(); }
+/** しばらく動かさなければ、マウスの矢印と上のボタンをかくす */
+function awake() { if (!fc) return; root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (fc && P.on) root.classList.add('idle'); }, 3000); }
+for (const k of ['pointermove', 'pointerdown', 'keydown']) addEventListener(k, awake, { passive: true });
+M.onFull((on) => { if (!on && fc) { shut(fc); unfocus(); } });   // Esc で、全画面をやめたとき
+
 const vis = () => WIDE.matches || !!lay;
-const tint = () => M.tint(lay && M.now() ? M.col(M.now())[1] : '#fff');
+const tint = () => M.tint((lay || fc) && M.now() ? M.col(M.now())[1] : '#fff');
 
 // ---------- 画面 ----------
 function html(s) {
   const n = P.q.length;
-  return `<div class="nw-t"><button type="button" class="rb dn" data-a="nowClose" aria-label="とじる">${ic('down')}</button><span>${esc(P.from || 'MagiMusic')}<small>${P.i + 1} / ${n}</small></span><button type="button" class="rb" data-a="nowMenu" aria-label="この曲のメニュー">${ic('more')}</button></div>
+  return `<div class="nw-t"><button type="button" class="rb dn" data-a="nowClose" aria-label="とじる">${ic('down')}</button><button type="button" class="rb fcb" data-a="focus" aria-label="${fc ? '集中モードをやめる' : '集中モード（絵と操作だけを画面いっぱいに）'}" title="${fc ? '集中モードをやめる（Esc）' : '集中モード（F）'}">${ic(fc ? 'small' : 'big')}</button><span>${esc(P.from || 'MagiMusic')}<small>${P.i + 1} / ${n}</small></span><button type="button" class="rb" data-a="nowMenu" aria-label="この曲のメニュー">${ic('more')}</button></div>
     <div class="nw-m"><div class="nw-a">${img(s, 'cov', true)}</div><div class="nw-l scr" tabindex="-1"></div></div>
     <div class="nw-b"><div class="nw-n"><div><b class="tt">${esc(s.title)}</b><small>${esc([s.artist, s.album].filter(Boolean).join(' ・ ')) || '&nbsp;'}</small></div><button type="button" class="rb ht${s.fav ? ' on' : ''}" data-a="fav" aria-pressed="${s.fav}" aria-label="お気に入り">${ic(s.fav ? 'heartOn' : 'heart')}</button></div>
     <div class="sk" role="slider" tabindex="0" aria-label="曲の位置" aria-valuemin="0"><i class="ab"></i><i class="fl"></i><i class="kn"></i></div><div class="tm"><span></span><em class="bk"></em><span></span></div>
@@ -30,7 +48,7 @@ function html(s) {
 export function paint() {
   const s = M.now();
   mini();
-  if (!s) { if (lay) { shut(lay); close(); } sig = ''; el.classList.add('no'); el.style.background = ''; el.innerHTML = WIDE.matches ? `<div class="nil"><img class="lg" src="../../assets/apps/music-192.webp" alt=""><p>曲をえらぶと、ここで流れます。</p></div>` : ''; return; }
+  if (!s) { if (fc) { shut(fc); unfocus(); return; } if (lay) { shut(lay); close(); } sig = ''; el.classList.add('no'); el.style.background = ''; el.innerHTML = WIDE.matches ? `<div class="nil"><img class="lg" src="../../assets/apps/music-192.webp" alt=""><p>曲をえらぶと、ここで流れます。</p></div>` : ''; return; }
   if (!vis()) { sig = ''; return; }
   const k = [s.id, s.title, s.artist, s.album, s.art, s.ak, s.fav, s.rev, P.q.length, P.i, P.from, s.ly ? s.ly.l.length : 0].join('|');
   if (k !== sig) {
@@ -40,6 +58,7 @@ export function paint() {
     el.innerHTML = html(s);
     const [a, b] = M.col(s);
     el.style.background = `linear-gradient(180deg, ${a}, ${b} 78%)`;
+    el.style.setProperty('--cv', fc ? `url("${M.art(s)}")` : 'none');
     seekBar($('.sk', el));
     swipe($('.nw-a', el));
     lyrics(s, same);
@@ -162,7 +181,7 @@ export async function sleepPick() {
   if (v) M.toast(v === 'end' ? 'この曲が終わったら止めます' : `${v}分たったら止めます${P.volOk || S.set.eqOn ? '（最後の10秒で小さく）' : ''}`);
 }
 export const ACT = {
-  nowOpen: open, nowClose: () => { if (lay) { shut(lay); close(); } }, nowMenu: (b) => songMenu(b, M.now()),
+  nowOpen: open, nowClose: () => { if (lay) { shut(lay); close(); } }, nowMenu: (b) => songMenu(b, M.now(), true), focus,
   toggle: () => M.toggle(), next: () => M.next(), prev: () => M.prev(),
   fav() { const s = M.now(); M.edit([s.id], { fav: !s.fav }).catch(oops); }, shuf() { M.shuffle(!S.set.shuf); M.toast(S.set.shuf ? 'シャッフルします' : '元の順にもどしました'); },
   rep() { const v = { off: 'all', all: 'one', one: 'off' }[S.set.rep]; M.set({ rep: v }); M.toast(REP[v]); }, speed, sleep: sleepPick,

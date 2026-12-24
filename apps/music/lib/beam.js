@@ -1,0 +1,262 @@
+// MagiMusic — 同じアカウントの、ほかの端末へ曲を送る（★ 2026-12-25 ご要望）
+// ・曲は、端末から端末へ直接送る（WebRTC）。Firebase には置かない
+// ・つなぐための短い合図（数KB・曲は入らない）だけ、自分の置き場 users/<uid>/data/mmLink で交換して、つながったら消す（ご指定）。
+//   読み書きできるのは本人だけ（いまのルールのまま）。store に登録しないので、同期は mmLink を見ない
+// ・外の中継や案内（STUN・TURN）は使わない＝同じ Wi-Fi（同じ家の中の回線）の端末どうしでつながる
+// ・形：mmLink = { t, d: { <端末>: { n: 名前, at } }, s: { <受け手>: { f: 送り手, id, o, at } }, a: { <id>: { o } | { no } } }
+// ・中身は控えと同じ zip を小分けにしたもの（songs.backup / restore）。相手がもう持っている曲は送らない。
+//   1つしまい終わるまで、つぎを送らない（とちゅうで切れても、届いた分は残り、もう一度送ると続きから）
+import * as songs from './songs.js';
+import * as account from '../../../core/account.js';
+import { backend } from '../../../core/backend/index.js';
+import { serverNow } from '../../../core/clock.js';
+
+const CHUNK = 16384, HIGH = 1 << 20, PACK = 24e6, FRESH = 150000;
+const fail = (code) => Object.assign(new Error(code), { code });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export const can = () => typeof RTCPeerConnection === 'function';
+
+/** この端末の呼び名 */
+function nameOf() {
+  const u = navigator.userAgent;
+  if (/iPhone/.test(u)) return 'iPhone';
+  if (/iPad/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPad';
+  if (/Android/.test(u)) return /Mobile/.test(u) ? 'Android のスマホ' : 'Android のタブレット';
+  return /Windows/.test(u) ? 'Windows の PC' : /Mac/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'Chromebook' : 'PC';
+}
+
+/** この窓の番号。読みなおしても同じ（前の自分が、相手の一覧に残らないように） */
+function mine() {
+  let k = '';
+  try { k = sessionStorage.getItem('mmBeam') || ''; } catch { /* 使えない端末 */ }
+  if (!/^[a-z0-9]{8}$/.test(k)) k = Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+  try { sessionStorage.setItem('mmBeam', k); } catch { /* 使えない端末 */ }
+  return k;
+}
+/** 「端末へ送る・受けとる」をひらいているあいだ。cb(何, 中身)：
+ *  'peers' [{ id, name }]・'link' { name, out }・'move' { out, n, all, bytes, total }・'done' { out, n, had }・'bad' { code } */
+export function open(cb) {
+  const me = mine(), name = nameOf(), seen = new Set();
+  let rt = null, off = null, beat = 0, base = '', dead = false, tree = {}, job = null, shown = '', lock = null;
+  const put = (o) => rt.update(base, { t: Date.now(), ...o });
+  const hello = () => put({ [`d/${me}`]: { n: name, at: serverNow() } });
+
+  function peers() {
+    const now = serverNow(), l = Object.entries(tree.d || {}).filter(([k, v]) => k !== me && v?.n && Math.abs(now - v.at) < FRESH).map(([id, v]) => ({ id, name: String(v.n).slice(0, 24) }));
+    const k = JSON.stringify(l);
+    if (k !== shown) { shown = k; cb('peers', l); }
+  }
+  const nm = (id) => String(tree.d?.[id]?.n || 'ほかの端末').slice(0, 24);
+
+  const ready = (async () => {
+    const u = account.current();
+    if (!u) throw fail('auth');
+    if (!can()) throw fail('nortc');
+    rt = (await backend()).rt;
+    if (dead) return;
+    base = `users/${u.uid}/data/mmLink`;
+    await hello();
+    if (dead) { put({ [`d/${me}`]: null }).catch(() => {}); return; }
+    rt.onDisconnectSet(`${base}/d/${me}`, null);
+    off = rt.on(base, (v) => {
+      if (dead) return;
+      tree = v || {};
+      if (!tree.d?.[me]) { hello().then(() => rt.onDisconnectSet(`${base}/d/${me}`, null)).catch(() => {}); }   // 電波が切れて消えた
+      peers();
+      const s = tree.s?.[me];
+      if (s?.o && s.id && !seen.has(s.id)) { seen.add(s.id); if (Math.abs(serverNow() - s.at) < 60000) answer(s).catch((e) => end(e)); }
+      job?.sig?.(tree);
+    }, () => cb('bad', { code: 'net' }));
+    beat = setInterval(() => { hello().catch(() => {}); peers(); }, 60000);
+  })();
+  ready.catch((e) => { if (!dead) cb('bad', { code: e.code || 'net' }); });
+
+  // ---------- つなぐ ----------
+  function begin(out, to) {
+    const pc = new RTCPeerConnection({ iceServers: [] }), j = { out, to, pc, dc: null, over: false, sig: null, n: 0, all: 0, bytes: 0, total: 0 };
+    job = j;
+    pc.addEventListener('connectionstatechange', () => { if (job === j && pc.connectionState === 'failed') end(fail(j.dc?.readyState === 'open' || j.up ? 'cut' : 'nolink')); });
+    navigator.wakeLock?.request('screen').then((l) => { if (job === j) lock = l; else l.release(); }).catch(() => {});
+    cb('link', { out, name: nm(to) });
+    return j;
+  }
+  /** 終わり。e なし＝うまくいった */
+  function end(e) {
+    const j = job;
+    if (!j || j.over) return;
+    j.over = true;
+    job = null;
+    j.no?.(e || fail('stop'));
+    j.bye?.();
+    try { j.dc?.close(); } catch { /* もう閉じている */ }
+    j.pc.close();
+    lock?.release().catch(() => {});
+    lock = null;
+    if (j.id) put({ [`s/${j.out ? j.to : me}`]: null, [`a/${j.id}`]: null }).catch(() => {});
+    if (dead) return;
+    if (e) { console.warn('MagiMusic beam', e); cb('bad', { code: e.code || 'cut', out: j.out, n: j.n }); } else cb('done', { out: j.out, n: j.n, had: j.had || 0 });
+  }
+  /** 自分の行き方（candidate）が出そろうまで待つ */
+  const gather = (pc) => new Promise((r) => { if (pc.iceGatheringState === 'complete') { r(); return; } const t = setTimeout(r, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
+  /** 線がつながるまで（つながらなければ code） */
+  const live = (j, code, ms) => new Promise((r, no) => {
+    const t = setTimeout(() => no(fail(code)), ms);
+    j.no = (e) => { clearTimeout(t); no(e); };
+    j.dc.addEventListener('open', () => { clearTimeout(t); j.up = true; r(); }, { once: true });
+  });
+
+  /** 送る：to＝相手の端末・ids＝曲・lists＝いっしょに送るプレイリスト・eqs＝自分のイコライザも */
+  async function send(to, { ids, lists = [], eqs = false }) {
+    if (job || dead) return;
+    const j = begin(true, to);
+    try {
+      j.id = Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+      j.dc = j.pc.createDataChannel('mm');
+      const io = wire(j);
+      await j.pc.setLocalDescription(await j.pc.createOffer());
+      await gather(j.pc);
+      if (j.over) return;
+      const up = live(j, 'nolink', 25000);
+      up.catch(() => {});
+      let got = false;
+      j.sig = (t) => {
+        const a = t.a?.[j.id];
+        if (!a || got) return;
+        got = true;
+        if (a.no) end(fail('busy')); else j.pc.setRemoteDescription({ type: 'answer', sdp: a.o }).catch(() => end(fail('nolink')));
+      };
+      await put({ [`s/${to}`]: { f: me, id: j.id, o: j.pc.localDescription.sdp, at: serverNow() } });
+      await Promise.race([up, wait(12000).then(() => { if (!got) throw fail('noans'); return up; })]);
+      put({ [`s/${to}`]: null, [`a/${j.id}`]: null }).catch(() => {});
+      const have = new Set(JSON.parse(await (await io.take('have')).text()));
+      ids = ids.filter(songs.get);
+      const old = ids.filter((i) => have.has(i)), todo = ids.filter((i) => !have.has(i));
+      j.all = todo.length;
+      j.total = todo.reduce((a, i) => a + songs.get(i).size, 0);
+      j.had = old.length;
+      io.say({ k: 'plan', all: j.all, total: j.total, had: j.had });
+      const packs = [];
+      let p = null;
+      for (const i of todo) { const n = songs.get(i).size; if (!p || p.b + n > PACK) packs.push((p = { l: [], b: 0 })); p.l.push(i); p.b += n; }
+      if (!packs.length && (lists.length || eqs)) packs.push({ l: [], b: 0 });   // 曲はそろっていて、プレイリストだけ送るとき
+      tick(j);
+      for (const [n, x] of packs.entries()) {
+        const f = await songs.backup(x.l, 1, 1, null, { lists, eqs, held: n ? [] : old });
+        if (j.over) return;
+        const b0 = j.bytes;
+        await io.give('pack', f, (v) => { j.bytes = b0 + x.b * v; tick(j); });
+        await io.hear('ok');
+        j.n += x.l.length;
+        j.bytes = b0 + x.b;
+        tick(j);
+      }
+      io.say({ k: 'end' });
+      await Promise.race([io.hear('bye'), wait(4000)]);
+      end();
+    } catch (e) { if (!j.over) end(e); }
+  }
+
+  /** 受けとる：送り手の合図が来た */
+  async function answer(s) {
+    const id = s.id;
+    if (job) { await put({ [`a/${id}`]: { no: 1 } }); return; }
+    const j = begin(false, s.f);
+    j.id = id;
+    try {
+      const chan = new Promise((r) => { j.pc.addEventListener('datachannel', (e) => r(e.channel), { once: true }); });
+      await j.pc.setRemoteDescription({ type: 'offer', sdp: s.o });
+      await j.pc.setLocalDescription(await j.pc.createAnswer());
+      await gather(j.pc);
+      if (j.over) return;
+      await put({ [`a/${id}`]: { o: j.pc.localDescription.sdp } });
+      j.dc = await Promise.race([chan, wait(25000).then(() => { throw fail('nolink'); }), new Promise((_, no) => { j.no = no; })]);
+      const io = wire(j);
+      if (j.dc.readyState !== 'open') await live(j, 'nolink', 15000);
+      j.up = true;
+      await io.give('have', new Blob([JSON.stringify(songs.all().map((x) => x.id))]));
+      const pl = await io.hear('plan');
+      Object.assign(j, { all: Number(pl.all) || 0, total: Number(pl.total) || 0, had: Number(pl.had) || 0 });
+      tick(j);
+      for (;;) {
+        const b0 = j.bytes, x = await io.take('pack', (v) => { j.bytes = Math.min(j.total, b0 + v); tick(j); });
+        if (!x) break;   // end
+        try { j.n += (await songs.restore(x)).add; } catch (e) { io.say({ k: 'err', code: e.code || 'broken' }); await wait(300); throw e; }
+        tick(j);
+        io.say({ k: 'ok' });
+      }
+      j.fin = true;   // ここから先は、送り手が先に線を閉じてもよい
+      io.say({ k: 'bye' });
+      await wait(400);
+      end();
+    } catch (e) { if (!j.over) end(e); }
+  }
+  const tick = (j) => { if (job === j) cb('move', { out: j.out, n: j.n, all: j.all, bytes: Math.min(j.bytes, j.total), total: j.total }); };
+
+  // ---------- 線の上のことば：短い合図は字（JSON）・中身は 16KB ずつ ----------
+  function wire(j) {
+    const dc = j.dc, q = [], asks = [];
+    let cur = null, on = null;
+    dc.binaryType = 'arraybuffer';
+    dc.bufferedAmountLowThreshold = HIGH / 4;
+    const pump = () => {
+      for (let i = 0; i < asks.length; i++) {
+        const k = q.findIndex((m) => asks[i].ok(m));
+        if (k >= 0) { const [a] = asks.splice(i--, 1); a.r(q.splice(k, 1)[0]); }
+      }
+    };
+    const next = (ok) => new Promise((r, no) => { asks.push({ ok, r, no }); pump(); });
+    dc.addEventListener('message', (e) => {
+      if (j.over) return;
+      if (typeof e.data === 'string') {
+        let m;
+        try { m = JSON.parse(e.data); } catch { return; }
+        if (m.k === 'err') { end(fail(m.code === 'full' ? 'pfull' : 'cut')); return; }
+        if (m.k === 'b') { cur = { w: m.w, n: Number(m.n) || 0, got: 0, l: [], big: [], sz: 0 }; if (cur.n) return; q.push({ k: 'blob', w: m.w, b: new Blob([]) }); cur = null; } else q.push(m);
+        pump();
+        return;
+      }
+      if (!cur) return;
+      cur.l.push(e.data);
+      cur.got += e.data.byteLength;
+      cur.sz += e.data.byteLength;
+      if (cur.sz > 4e6) { cur.big.push(new Blob(cur.l)); cur.l = []; cur.sz = 0; }   // こまめに Blob にして、メモリをためない
+      on?.(cur.got);
+      if (cur.got >= cur.n) { q.push({ k: 'blob', w: cur.w, b: new Blob([...cur.big, ...cur.l]) }); cur = null; pump(); }
+    });
+    dc.addEventListener('close', () => { if (!j.over) end(j.fin ? undefined : fail('cut')); });
+    j.bye = () => { for (const a of asks.splice(0)) a.no(fail('stop')); };
+    const low = () => new Promise((r) => { const f = () => { dc.removeEventListener('bufferedamountlow', f); dc.removeEventListener('close', f); r(); }; dc.addEventListener('bufferedamountlow', f); dc.addEventListener('close', f); });
+    return {
+      say: (m) => { if (dc.readyState === 'open') dc.send(JSON.stringify(m)); },
+      hear: (k) => next((m) => m.k === k),
+      /** 中身を受けとる（「終わり」が来たら null） */
+      async take(w, prog) { on = prog || null; const m = await next((x) => (x.k === 'blob' && x.w === w) || x.k === 'end'); on = null; return m.k === 'end' ? null : m.b; },
+      async give(w, blob, prog) {
+        dc.send(JSON.stringify({ k: 'b', w, n: blob.size }));
+        for (let p = 0; p < blob.size; p += 1 << 20) {
+          const a = await blob.slice(p, p + (1 << 20)).arrayBuffer();
+          for (let i = 0; i < a.byteLength; i += CHUNK) {
+            if (dc.bufferedAmount > HIGH) await low();
+            if (dc.readyState !== 'open') throw fail('cut');
+            dc.send(a.slice(i, i + CHUNK));
+          }
+          prog?.(Math.min(1, (p + a.byteLength) / blob.size));
+        }
+      },
+    };
+  }
+
+  return {
+    name, send, busy: () => !!job,
+    /** 送る・受けとるのをやめる */
+    stop() { end(fail('stop')); },
+    close() {
+      if (dead) return;
+      dead = true;
+      end(fail('stop'));
+      clearInterval(beat);
+      off?.();
+      if (base) { rt.cancelDisconnect(`${base}/d/${me}`); put({ [`d/${me}`]: null, [`s/${me}`]: null }).catch(() => {}); }
+    },
+  };
+}

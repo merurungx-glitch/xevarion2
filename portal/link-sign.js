@@ -35,7 +35,20 @@ const subs = new Set();
 /** 未読が変わるたび fn({ n, fans })。すぐ1回呼ぶ */
 export function onCount(fn) { subs.add(fn); fn(count()); return () => subs.delete(fn); }
 export const count = () => ({ n: link.unread(), fans: link.newFans().length });
-let shown = '';
+/** 読み終わったトークの、端末に残っている通知を消す（★ 2026-12-25 Android のアイコンの数字は、残っている通知の数） */
+async function tidyNotes() {
+  try {
+    if (document.hidden || link.state() !== 'ok') return;
+    const reg = await nav.serviceWorker?.getRegistration?.();
+    const l = (await reg?.getNotifications?.()) || [];
+    if (!l.length) return;
+    const left = new Set(link.talks().filter((t) => t.n > 0).map((t) => t.peer));
+    for (const x of l) if (String(x.tag).startsWith('x2link-') && x.data?.u && !left.has(x.data.u)) x.close();
+  } catch { /* 使えない端末 */ }
+}
+let shown = '', seenAt = document.hidden ? 0 : Date.now(), againT = 0;
+/** 数字を数え直して、出し直す（通知の係が、あとから書きかえているかもしれないとき） */
+function again(ms = 0) { clearTimeout(againT); againT = setTimeout(() => { shown = ''; paint(); }, ms); }
 function paint() {
   const c = count();
   const key = c.n + '/' + c.fans;
@@ -44,6 +57,7 @@ function paint() {
   document.title = c.n ? `(${c.n > 99 ? '99+' : c.n}) ${TITLE}` : TITLE;
   try { if (c.n) nav.setAppBadge?.(c.n)?.catch?.(() => {}); else nav.clearAppBadge?.()?.catch?.(() => {}); } catch { /* 使えない端末 */ }
   try { nav.serviceWorker?.controller?.postMessage({ t: 'badge', n: c.n }); } catch { /* なし */ }
+  tidyNotes();
   const tab = document.querySelector('.x-tab[data-tab="apps"]');
   if (tab) {
     let d = tab.querySelector('.lk-n');
@@ -151,9 +165,12 @@ export function init() {
     if (what === 'pref') push.refresh(mutes()).catch(() => {});
   });
   link.onNews(arrive);
-  nav.serviceWorker?.addEventListener?.('message', (e) => { const d = e.data || {}; if (d.t === 'link-open') openTalk(/^[A-Za-z0-9_-]{4,64}$/.test(d.u) ? d.u : ''); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { shown = ''; paint(); } });
-  const who = (u) => { if (u) { link.start(u); setTimeout(() => { if (account.current()?.uid === u.uid) ready().catch(() => {}); }, 12000); } else { link.stop(); paint(); } };
+  nav.serviceWorker?.addEventListener?.('message', (e) => { const d = e.data || {}; if (d.t === 'link-open') openTalk(/^[A-Za-z0-9_-]{4,64}$/.test(d.u) ? d.u : ''); if (d.t === 'link-pushed') again(2500); });
+  // 見えたとき＝つながり直して新しい数が届くのを少し待つ（古い 0 で、まだ読んでいない印を消さない）。かくれるとき＝いまの数を置いていく
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { seenAt = Date.now(); again(1500); } else if (seenAt && Date.now() - seenAt > 4000 && link.state() === 'ok') { clearTimeout(againT); shown = ''; paint(); }
+  });
+  const who = (u) => { if (u) { link.start(u); setTimeout(() => { if (account.current()?.uid === u.uid) ready().catch(() => {}); }, 12000); } else { link.stop(); shown = ''; paint(); } };
   account.onChange(who);
   if (account.current()) who(account.current());
 }

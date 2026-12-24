@@ -10,6 +10,8 @@ const F = {   // 塗りの絵
   more: '<circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/>', heartOn: '<path d="M12 20.3S3.5 15.4 3.5 9.3A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.5 2.6c0 6.1-8.5 11-8.5 11Z"/>',
 };
 const I = {   // 線の絵
+  beam: '<rect x="3" y="5" width="10" height="8" rx="1.8"/><path d="M6 16.5h5M8.5 13v3.5"/><rect x="16" y="9" width="5.5" height="10.5" rx="1.6"/><path d="M15.5 5.2h3.2M17.3 3.6l1.6 1.6-1.6 1.6"/>',
+  big: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>', small: '<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>',
   heart: F.heartOn, back: '<path d="M15 5 8 12l7 7"/>', down: '<path d="m5 9 7 7 7-7"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
   shuf: '<path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.7 0 2.9-1.2 3.9-2.7M13.6 9.5C14.6 8 15.8 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/>', rep: '<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16.5 3.5 19 6l-2.5 2.5M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M7.5 20.5 5 18l2.5-2.5"/>',
   moon: '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10Z"/>', cut: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="m8 8 12 9M8 16l12-9"/>', list: '<path d="M4 6h11M4 12h11M4 18h7M18 11v7"/><circle cx="16" cy="18" r="2"/>', note: '<path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>',

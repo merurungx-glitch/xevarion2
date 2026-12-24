@@ -35,7 +35,7 @@ export const PAGE = 40;
 export const TEXT_MAX = 1000;
 const PIC_T = '画像を送りました', PIC_KEEP = 30 * 86400000;
 const pics = () => import('./link-img.js');
-const PF_TTL = 10 * 60000;
+const PF_TTL = 10 * 60000, LIVE_MAX = 80;
 const KEEP_TALK = 20, KEEP_MSG = 30;
 
 let S = null;        // { uid, id, box, fol, fan, block, pf, msg, offs, err, ready, t0 }
@@ -133,11 +133,12 @@ export function stop() {
   S.offs.splice(0).forEach((f) => { try { f(); } catch { /* もう止まっている */ } });
   idx.clear();
   clearTimeout(saveT);
+  if (live) livePeople(true);
   S = null;
   emit('state');
   setTimeout(() => pics().then((P) => P.sweep()).catch(() => {}), 3000);
 }
-addEventListener('online', () => { if (S) setOut((l) => l.map((o) => (o.err === 'net' ? { ...o, err: '' } : o))); flush(); });
+addEventListener('online', () => { if (S) publish(); setTimeout(markRead, 1500); if (S) setOut((l) => l.map((o) => (o.err === 'net' ? { ...o, err: '' } : o))); flush(); });
 
 /** 'off'（サインインしていない）・'denied'（ルールをまだ貼っていない）・'wait'・'ok' */
 export const state = () => (!S ? 'off' : S.err === 'denied' ? 'denied' : S.ready ? 'ok' : 'wait');
@@ -146,7 +147,8 @@ export const me = () => (S ? { uid: S.uid, id: S.id, name: account.profile().nam
 // ---- 自分の名前とアイコンを書く（変わったときだけ）----
 let pubBusy = false;
 export async function publish() {
-  if (!S || pubBusy || navigator.onLine === false) return false;
+  if (!S || navigator.onLine === false) return false;
+  if (pubBusy) { pubSoon(); return false; }   // 書いているあいだに、また変わった → 終わってから書く
   const my = S, m = me();
   const ic = chara.iconChar();
   let title = null;
@@ -165,9 +167,12 @@ export async function publish() {
     return true;
   } catch (e) {
     console.warn('link: 名前を書けませんでした（Firebase のルールに link を貼る前は、こうなります）', e?.message || e);
+    if (!denied(e)) pubSoon(60000);
     return false;
   } finally { pubBusy = false; }
 }
+let pubT = 0;
+const pubSoon = (ms = 500) => { clearTimeout(pubT); pubT = setTimeout(publish, ms); };
 // ---- 名前と、ID の途中までの検索（★ 2026-12-24 ご要望「ID が分からなくても名前で」「ID も、すべて入力していなくても候補を」）----
 // 名前のさくいん（nm）は、となり合う2文字ずつ（「みづき」→「みづ」「づき」）＝途中の文字でも見つかる。名前が1文字の人は、その1文字
 // ID のさくいん（ip）は、はじめの2文字だけ＝はじめから順に入れれば見つかる
@@ -189,8 +194,8 @@ async function pubName() {
     if (S === my) setPref({ nk: want });
   } catch (e) { console.warn('link: 名前での検索の用意ができませんでした（Firebase のルールに nm・ip を貼る前は、こうなります）', e?.message || e); } finally { nmBusy = false; }
 }
-let pubT = 0;
-for (const k of ['profile', 'icon', 'partner', 'myTitle', 'linkPref']) store.on(k, () => { clearTimeout(pubT); pubT = setTimeout(publish, 1500); });
+// copies＝完凸になったとき（アイコンが光る）
+for (const k of ['profile', 'icon', 'partner', 'copies', 'myTitle', 'linkPref']) store.on(k, () => pubSoon());
 
 // ---- 相手 ----
 const clean = (v) => {
@@ -200,29 +205,44 @@ const clean = (v) => {
   return { id, name: s(v.name, 24) || id, face: chara.byId(v.face) ? v.face : '', mx: v.mx === true, ttl: s(v.ttl, 40), ttr: /^[bsgrhv]$/.test(v.ttr) ? v.ttr : 'b', msg: s(v.msg, 80) };
 };
 const asking = new Map();
+function gotPf(my, uid, v) {
+  if (!v || S !== my || !my) return null;
+  const q = { ...clean(v), ts: Date.now() }, old = my.pf[uid];
+  my.pf[uid] = q;
+  if (!old || JSON.stringify({ ...old, ts: 0 }) !== JSON.stringify({ ...q, ts: 0 })) emit('people');
+  cache();
+  return q;
+}
+// ★ 2026-12-25 ご指摘「相手がアイコンを変えても反映されない」：前は読んでから10分は読み直さず、画面を開いたままだと読み直すきっかけもなかった。
+//   MagiLink をひらいているあいだは、画面に出した人の名前とアイコンを見はり、変わったらすぐ直す（LIVE_MAX 人まで・とじたらやめる）
+let live = null;   // uid → やめる関数
+export function livePeople(on) {
+  if (live) for (const f of live.values()) try { f?.(); } catch { /* もう止まっている */ }
+  live = on ? new Map() : null;
+}
+function watchPf(uid) {
+  const my = S, L = live;
+  if (!L || !my || L.has(uid) || L.size >= LIVE_MAX || !goodUid(uid) || !(my.fol[uid] || my.fan[uid] || my.box[uid])) return;
+  L.set(uid, null);
+  rt().then((r) => { if (live === L && S === my) L.set(uid, r.on(`link/pf/${uid}`, (v) => { if (live === L) gotPf(my, uid, v); }, () => L.delete(uid))); }).catch(() => L.delete(uid));
+}
 function fetchPf(uid) {
   if (asking.has(uid)) return asking.get(uid);
   const my = S;
-  const p = rt().then((r) => r.get(`link/pf/${uid}`)).then((v) => {
-    if (!v || S !== my || !my) return null;
-    const q = { ...clean(v), ts: Date.now() };
-    const old = my.pf[uid];
-    my.pf[uid] = q;
-    if (!old || JSON.stringify({ ...old, ts: 0 }) !== JSON.stringify({ ...q, ts: 0 })) emit('people');
-    cache();
-    return q;
-  }).catch(() => null).finally(() => asking.delete(uid));
+  const p = rt().then((r) => r.get(`link/pf/${uid}`)).then((v) => gotPf(my, uid, v)).catch(() => null).finally(() => asking.delete(uid));
   asking.set(uid, p);
   return p;
 }
 const nameOf = (uid, q) => obj(pref().nick)[uid] || (q && q.name) || '…';
 /** 相手の名前とアイコン（すぐ返す・古ければ裏で読み直して 'people' を知らせる）。cb があれば、名前が分かってから呼ぶ */
 export function person(uid, cb) {
+  watchPf(uid);
   const q = S && S.pf[uid];
   const p = q && Date.now() - q.ts < PF_TTL ? null : S && goodUid(uid) ? fetchPf(uid) : null;
   const out = (v) => ({ uid, id: v?.id || '', name: nameOf(uid, v), real: v?.name || '', face: v?.face || '', mx: !!v?.mx, ttl: v?.ttl || '', ttr: v?.ttr || 'b', msg: v?.msg || '',
     fol: !!(S && S.fol[uid]), fan: !!(S && S.fan[uid]), block: !!(S && S.block[uid]), pin: pinned(uid), mute: muted(uid), nick: obj(pref().nick)[uid] || '' });
-  if (cb) { if (q) cb(out(q)); else (p || Promise.resolve(null)).then((v) => cb(out(v))); }
+  // 知らせに出す名前と顔：古いときは、新しいのを少しだけ待つ
+  if (cb) { if (!p) cb(out(q)); else Promise.race([p, new Promise((r) => setTimeout(r, 2500))]).then((v) => cb(out(v || q))); }
   return out(q);
 }
 export const follows = () => (S ? Object.keys(S.fol).filter((u) => !S.block[u]) : []);
@@ -402,7 +422,8 @@ export async function older() {
     return n;
   } catch { return 0; } finally { T.busy = false; }
 }
-/** 読んだ：画面が見えていて、そのトークを開いているときだけ */
+/** 読んだ：画面が見えていて、そのトークを開いているときだけ。★ 2026-12-25 書けなかったら、少しあとにもう一度（前は、つぎに何か届くまで未読の数が残った） */
+let readT = 0;
 export async function markRead() {
   if (!S || !talk || document.hidden || !talk.live || navigator.onLine === false) return;
   const T = talk, b = S.box[T.peer];
@@ -411,10 +432,14 @@ export async function markRead() {
   if (b.n > 0) up[`box/${S.uid}/${T.peer}/n`] = 0;
   if (b.f === T.peer && pref().read !== false && (b.at || 0) > T.sentRead) up[`read/${T.cid}/${S.uid}`] = (await rt()).now();
   if (!Object.keys(up).length || talk !== T) return;
+  const was = T.sentRead, key = `box/${S.uid}/${T.peer}/n`;
   T.sentRead = b.at || 0;
-  put(up);
+  let res = await put(up);
+  if (res.error === 'denied' && key in up && Object.keys(up).length > 1) res = await put({ [key]: 0 });
+  if (res.error === 'net' && talk === T) { T.sentRead = was; clearTimeout(readT); readT = setTimeout(markRead, 6000); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { markRead(); flush(); } });
+for (const k of ['pageshow', 'focus']) addEventListener(k, () => { if (S && talk) markRead(); });
 
 // ---- 送る ----
 let lastT = 0;

@@ -37,6 +37,7 @@ export function make(params) {
     urls.add(u);
     return u;
   };
+  link.livePeople(true);   // ひらいているあいだ、友だちの名前とアイコンを見はる
   const cardT = setTimeout(() => { if (!dead) shareCard().catch((e) => console.warn('link card', e)); }, 2500);
   const api = Object.freeze({
     param: Object.freeze([...params]),
@@ -131,6 +132,7 @@ export function make(params) {
     leave() {
       dead = true;
       clearTimeout(cardT);
+      link.livePeople(false);
       link.closeTalk();
       offs.splice(0).forEach((f) => { try { f(); } catch (e) { console.error(e); } });
       urls.forEach((u) => URL.revokeObjectURL(u));

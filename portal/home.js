@@ -30,7 +30,7 @@ import { openSheet } from '../ui/sheet.js';
 
 /* ★ 2026-12-10 ご指定「ホームの表示されている5つのアプリで MagiChainParty の場所を MagiYacht と交換」：
    ホームのアプリの列だけの並び（アプリの画面などの並びは routes.js の APPS のまま）。ここに無いアプリ（あとで足したもの）は後ろに APPS の順で */
-const HOME_ORDER = ['lex', 'link', 'music', 'derby', 'burst', 'quiz', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-25 ご指定：Quiz↔Burst・12-24 Quiz↔Link・12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
+const HOME_ORDER = ['lex', 'link', 'music', 'derby', 'burst', 'cadenza', 'quiz', 'shift', 'yacht', 'chain'];   // ★ 12-25 ご指定：Quiz↔Burst・Cadenza↔Quiz・12-24 Quiz↔Link・12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
 const homeApps = () => HOME_ORDER.map(appById).filter(Boolean).concat(APPS.filter((a) => !HOME_ORDER.includes(a.id)));
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）

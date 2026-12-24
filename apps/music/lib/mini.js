@@ -1,5 +1,5 @@
 // MagiMusic — II のほかの画面（ホーム・ガチャなど）に出る、小さなプレーヤー（★ 2026-12-24）
-// ・この起動で1回でも鳴らしたあと、下のタブがある画面にだけ出る（アプリで遊んでいるあいだは出さず、音だけ）。止めているときは ✕ でしまえる
+// ・この起動で1回でも鳴らしたあと、下のタブがある画面にだけ出る（アプリで遊んでいるあいだは pop.js）。止めているときは ✕ でしまえる
 import { P, on, song, toggle, next } from './player.js';
 import { artOf, on as onLib } from './songs.js';
 import { esc, loadCSS } from '../../../ui/dom.js';

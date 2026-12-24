@@ -2,20 +2,21 @@
 import { X, M, S, P, $, $$, esc, ic, img, WIDE, FINE, mss, long, layer, shut, backTop, exit, sheet, pick, menu, sortable, oops } from './ui.js';
 import * as now from './now.js';
 import * as add from './add.js';
-import { songSheet } from './info.js';
+import { songSheet, listPicSheet } from './info.js';
+import { beamSheet } from './beam.js';
 import { lyricSheet } from './lyric.js';
 import * as snd from './sound.js';
 
 const pane = $('#pane'), root = $('#root');
 export let tab = 'lib';
-let part = 'song', q = '', view = null, vlay = null, sel = null, sellay = null, html = '';
+let part = 'song', q = '', view = null, vlay = null, sel = null, sellay = null, html = '', ord = new Map();
 const POWER = () => document.documentElement.dataset.power !== 'saver';
 
 // ---------- 並べ方 ----------
-const SORT = { new: '入れた順', title: '曲名', artist: 'アーティスト', album: 'アルバム', n: 'よく聴く順', dur: '長さ' };
+const SORT = { new: '入れた順（新しいものが上）', old: '入れた順（古いものが上）', title: '曲名', artist: 'アーティスト', album: 'アルバム', n: 'よく聴く順', dur: '長さ' };
 const ja = (a, b) => a.localeCompare(b, 'ja', { numeric: true });
 const nm = (s) => s.kana || s.title;
-const by = { new: (a, b) => b.at - a.at, title: (a, b) => ja(nm(a), nm(b)), artist: (a, b) => ja(a.artist || '\uffff', b.artist || '\uffff') || ja(nm(a), nm(b)), album: (a, b) => ja(a.album || '\uffff', b.album || '\uffff') || a.at - b.at, n: (a, b) => (b.n || 0) - (a.n || 0) || b.at - a.at, dur: (a, b) => a.dur - b.dur };
+const by = { new: (a, b) => b.at - a.at, old: (a, b) => a.at - b.at, title: (a, b) => ja(nm(a), nm(b)), artist: (a, b) => ja(a.artist || '\uffff', b.artist || '\uffff') || ja(nm(a), nm(b)), album: (a, b) => ja(a.album || '\uffff', b.album || '\uffff') || a.at - b.at, n: (a, b) => (b.n || 0) - (a.n || 0) || b.at - a.at, dur: (a, b) => a.dur - b.dur };
 /** ひらがな・カタカナ・全角の英字のちがいを気にしないで探す */
 const fold = (s) => String(s || '').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
 const hit = (s) => { const k = fold(q).split(/\s+/).filter(Boolean), t = fold([s.title, s.kana, s.artist, s.album, s.genre, s.year, s.memo].join(' ')); return k.every((x) => t.includes(x)); };
@@ -29,10 +30,14 @@ function shown() {
 const from = () => (view ? (view.type === 'list' ? M.list(view.key)?.name : view.key || NONE[view.type]) : q ? `「${q}」` : 'ライブラリ');
 
 // ---------- 部品 ----------
+/** えらんだ順の番号（まだなら空の丸） */
+const num = (n) => `<i class="ck${n > 99 ? ' m' : ''}">${n || ''}</i>`;
+/** プレイリストの絵：付けた絵 → はじめの曲の絵 */
+const lart = (x, s, c = '', big = false) => { const u = M.listArt(x, big); return u ? `<img class="art ${c}" src="${esc(u)}" alt="" decoding="async">` : s ? img(s, c, big) : `<i class="art no ${c}">${ic('note')}</i>`; };
 const wave = (on) => `<i class="pl${on ? ' on' : ''}" aria-hidden="true"><u></u><u></u><u></u></i>`;
 function row(s, i, grip) {
   const cur = M.now()?.id === s.id, on = sel?.has(s.id);
-  return `<div class="row${cur ? ' cur' : ''}${on ? ' sel' : ''}" data-row data-id="${s.id}"><button type="button" class="hit" data-a="song" data-i="${i}" ${sel ? `aria-pressed="${!!on}"` : ''}>${sel ? `<i class="ck">${ic('check')}</i>` : ''}<span class="aw">${img(s)}${cur ? wave(P.on) : ''}</span><span class="tx"><b>${esc(s.title)}</b><small>${s.fav ? ic('heartOn', 'mk') : ''}${esc([s.artist, s.album].filter(Boolean).join(' ・ ') || '情報なし')}</small></span><em>${mss(s.dur)}</em></button>${sel ? '' : grip ? `<button type="button" class="rb gr" aria-label="${esc(s.title)} を動かす（上下キーでも）">${ic('grip')}</button>` : ''}${sel ? '' : `<button type="button" class="rb mo" data-a="menu" data-i="${i}" aria-label="${esc(s.title)} のメニュー">${ic('more')}</button>`}</div>`;
+  return `<div class="row${cur ? ' cur' : ''}${on ? ' sel' : ''}" data-row data-id="${s.id}"><button type="button" class="hit" data-a="song" data-i="${i}" ${sel ? `aria-pressed="${!!on}"` : ''}>${sel ? num(ord.get(s.id)) : ''}<span class="aw">${img(s)}${cur ? wave(P.on) : ''}</span><span class="tx"><b>${esc(s.title)}</b><small>${s.fav ? ic('heartOn', 'mk') : ''}${esc([s.artist, s.album].filter(Boolean).join(' ・ ') || '情報なし')}</small></span><em>${mss(s.dur)}</em></button>${sel ? '' : grip ? `<button type="button" class="rb gr" aria-label="${esc(s.title)} を動かす（上下キーでも）">${ic('grip')}</button>` : ''}${sel ? '' : `<button type="button" class="rb mo" data-a="menu" data-i="${i}" aria-label="${esc(s.title)} のメニュー">${ic('more')}</button>`}</div>`;
 }
 const sum = (l) => `${l.length}曲・${long(l.reduce((a, s) => a + s.dur, 0))}`;
 const bars = (l) => (l.length ? `<div class="go2"><button type="button" class="bt p" data-a="playAll">${ic('play')}流す</button><button type="button" class="bt s" data-a="shufAll">${ic('shuf')}シャッフル</button></div>` : '');
@@ -53,20 +58,21 @@ function libHTML() {
   return `${head}<div class="rows">${ks.map((k) => { const x = g.get(k); return `<div class="row"><button type="button" class="hit" data-a="into" data-t="${part}" data-k="${esc(k)}"><span class="aw">${img(x[0], 'rd')}</span><span class="tx"><b>${esc(k || NONE[part])}</b><small>${sum(x)}</small></span></button></div>`; }).join('')}</div>`;
 }
 function plHTML() {
-  const ls = M.lists(), it = (x) => { const l = x.songs.map(M.song).filter(Boolean); return `<div class="row big"><button type="button" class="hit" data-a="into" data-t="list" data-k="${x.id}"><span class="aw">${l[0] ? img(l[0]) : `<i class="art no">${ic('note')}</i>`}</span><span class="tx"><b>${esc(x.name)}</b><small>${x.auto ? '自動・' : ''}${l.length ? sum(l) : '0曲'}${x.sleep ? `・タイマー ${x.sleep}分` : ''}</small></span></button>${l.length ? `<button type="button" class="rb pb" data-a="playList" data-k="${x.id}" aria-label="${esc(x.name)} を流す">${ic('play')}</button>` : ''}</div>`; };
+  const ls = M.lists(), it = (x) => { const l = x.songs.map(M.song).filter(Boolean); return `<div class="row big"><button type="button" class="hit" data-a="into" data-t="list" data-k="${x.id}"><span class="aw">${lart(x, l[0])}</span><span class="tx"><b>${esc(x.name)}</b><small>${x.auto ? '自動・' : ''}${l.length ? sum(l) : '0曲'}${x.sleep ? `・タイマー ${x.sleep}分` : ''}</small></span></button>${l.length ? `<button type="button" class="rb pb" data-a="playList" data-k="${x.id}" aria-label="${esc(x.name)} を流す">${ic('play')}</button>` : ''}</div>`; };
   return `<div class="hd"><h2>プレイリスト</h2><button type="button" class="bt s m" data-a="listNew">${ic('plus')}つくる</button></div><div class="rows">${ls.filter((x) => !x.auto).map(it).join('') || '<p class="tip">「つくる」から、好きな曲を集めたプレイリストを作れます。</p>'}</div><div class="hd"><h3>自動でできるもの</h3></div><div class="rows">${ls.filter((x) => x.auto).map(it).join('')}</div>`;
 }
 function viewHTML() {
   const l = shown(), li = view.type === 'list' ? M.list(view.key) : null, name = from();
   if (view.type === 'list' && !li) return '';
   const own = li && !li.auto;
-  return `<div class="vw"><button type="button" class="rb wh" data-a="up" aria-label="もどる">${ic('back')}</button>${l[0] ? img(l[0], 'hero', true) : `<i class="art hero no">${ic('note')}</i>`}<div class="vt"><h2>${esc(name)}</h2><p>${l.length ? sum(l) : 'まだ曲がありません'}${li?.sleep ? `<br>${ic('moon')}流すとタイマー ${li.sleep}分` : ''}</p></div>${own ? `<button type="button" class="rb wh" data-a="listMenu" aria-label="プレイリストのメニュー">${ic('more')}</button>` : ''}</div>
+  return `<div class="vw"><button type="button" class="rb wh" data-a="up" aria-label="もどる">${ic('back')}</button>${own ? `<button type="button" class="hb" data-a="listPic" aria-label="プレイリストの絵を変える">${lart(li, l[0], 'hero', true)}<i>${ic('photo')}</i></button>` : lart(li, l[0], 'hero', true)}<div class="vt"><h2>${esc(name)}</h2><p>${l.length ? sum(l) : 'まだ曲がありません'}${li?.sleep ? `<br>${ic('moon')}流すとタイマー ${li.sleep}分` : ''}</p></div>${own ? `<button type="button" class="rb wh" data-a="listMenu" aria-label="プレイリストのメニュー">${ic('more')}</button>` : ''}</div>
     ${bars(l)}${own ? `<button type="button" class="bt s w" data-a="listFill">${ic('plus')}曲を足す</button>` : ''}<div class="rows" ${own ? 'data-sort' : ''}>${l.map((s, i) => row(s, i, own)).join('')}</div>${li?.auto && !l.length ? `<p class="tip">${{ 'a:fav': '曲のハートを押すと、ここに集まります。', 'a:most': '聴いた回数の多い曲が、ここに集まります。', 'a:last': '聴いた曲が、ここに並びます。', 'a:new': '取りこんだ曲が、ここに並びます。' }[li.id]}</p>` : ''}`;
 }
 /** 描き直す（変わったときだけ・入力のとちゅうの場所を守る） */
 export function paint(force) {
   if (view?.type === 'list' && !M.list(view.key)) { closeView(); return; }
   if (sel) for (const id of [...sel]) if (!M.song(id)) sel.delete(id);
+  ord = new Map([...(sel || [])].map((id, i) => [id, i + 1]));
   const h = view ? viewHTML() : tab === 'lib' ? libHTML() : tab === 'pl' ? plHTML() : tab === 'add' ? add.tabHTML() : null;
   if (h === null) snd.paint(pane, force || html !== 'snd');
   else if (force || h !== html) {
@@ -105,9 +111,10 @@ function selBar() {
   root.classList.toggle('selm', !!sel);
   if (!sel) { b.innerHTML = ''; return; }
   const n = sel.size, dis = n ? '' : 'disabled';
-  b.innerHTML = `<div class="sb1"><button type="button" class="bt s m" data-a="selEnd">やめる</button><b>${n}曲</b><button type="button" class="bt s m" data-a="selAll">${n && n === shown().length ? '全部はずす' : '全部えらぶ'}</button></div><div class="sb2">${[['selPlay', 'play', '流す'], ['selSoon', 'soon', 'つぎに'], ['selList', 'list', 'リストへ'], ['selEdit', 'pen', '直す'], ['selDel', 'bin', '消す']].map(([a, i, t]) => `<button type="button" data-a="${a}" ${dis}>${ic(i)}${t}</button>`).join('')}</div>`;
+  b.innerHTML = `<div class="sb1"><button type="button" class="bt s m" data-a="selEnd">やめる</button><b>${n}曲</b><button type="button" class="bt s m" data-a="selAll">${n && n === shown().length ? '全部はずす' : '全部えらぶ'}</button></div><div class="sb2">${[['selPlay', 'play', '流す'], ['selSoon', 'soon', 'つぎに'], ['selList', 'list', 'リストへ'], ['selEdit', 'pen', '直す'], ['selBeam', 'beam', '端末へ'], ['selDel', 'bin', '消す']].map(([a, i, t]) => `<button type="button" data-a="${a}" ${dis}>${ic(i)}${t}</button>`).join('')}</div>`;
 }
-const picked = () => shown().map((s) => s.id).filter((i) => sel.has(i));
+/** えらんだ曲（★ 2026-12-25 押した順。前は一覧の順だった） */
+const picked = () => [...sel].filter((i) => M.song(i));
 
 /** プレイリストに入れる */
 export async function toList(ids) {
@@ -136,14 +143,15 @@ export async function out(id) {
     b.addEventListener('click', async () => { const r = await M.save(f); if (r !== 'cancel') { w.close(); if (r === 'saved') M.toast('ダウンロードしました'); } });
   } catch (e) { w.close(); oops(e); }
 }
-function songMenu(at, s) {
+function songMenu(at, s, playing) {
   const li = view?.type === 'list' ? M.list(view.key) : null;
   menu(at, [
+    playing && { t: '集中モード', i: 'big', f: now.focus },
     { t: 'つぎに流す', i: 'soon', f: () => { M.queueAdd([s.id], true); M.toast('つぎに流します'); } }, { t: '最後に足す', i: 'last', f: () => { M.queueAdd([s.id]); M.toast('流す曲の最後に足しました'); } },
     { t: s.fav ? 'お気に入りから外す' : 'お気に入り', i: 'heart', f: () => M.edit([s.id], { fav: !s.fav }).catch(oops) }, { t: 'プレイリストに入れる', i: 'list', f: () => toList([s.id]).catch(oops) },
     li && !li.auto && { t: 'このリストから外す', i: 'close', f: () => M.listEdit(li.id, { songs: li.songs.filter((x) => x !== s.id) }).catch(oops) },
     { t: '曲の情報', i: 'pen', f: () => songSheet([s.id]) }, { t: s.ly ? '歌詞' : '歌詞を入れる', i: 'lyric', f: () => lyricSheet(s.id) }, { t: '切り抜きなおす', i: 'cut', f: () => add.recut(s.id) },
-    { t: 'ファイルに書き出す', i: 'save', f: () => out(s.id) }, { t: 'えらんでまとめて', i: 'check', f: () => startSel(s.id) }, { t: '消す', i: 'bin', bad: true, f: () => del([s.id]).catch(oops) },
+    { t: 'ほかの端末へ送る', i: 'beam', f: () => beamSheet({ ids: [s.id], name: `「${s.title}」` }) }, { t: 'ファイルに書き出す', i: 'save', f: () => out(s.id) }, { t: 'えらんでまとめて', i: 'check', f: () => startSel(s.id) }, { t: '消す', i: 'bin', bad: true, f: () => del([s.id]).catch(oops) },
   ]);
 }
 export { songMenu };
@@ -169,16 +177,20 @@ export const ACT = {
     const x = M.list(view.key);
     menu(b, [
       { t: '名前を変える', i: 'pen', f: async () => { const n = await M.prompt({ title: 'プレイリストの名前', value: x.name, max: 60 }); if (n) M.listEdit(x.id, { name: n }).catch(oops); } },
+      { t: '絵を変える', i: 'photo', f: () => listPicSheet(x.id) },
+      { t: 'ほかの端末へ送る', i: 'beam', f: () => beamSheet({ ids: x.songs, lists: [x.id], name: `「${x.name}」` }) },
       { t: 'スリープタイマー', i: 'moon', f: async () => { const v = await pick('流したら、タイマーも入れる', [0, 15, 30, 45, 60, 90].map((m) => ({ t: m ? `${m}分` : 'なし', v: m, on: (x.sleep || 0) === m }))); if (v !== undefined) M.listEdit(x.id, { sleep: v }).catch(oops); } },
       { t: 'プレイリストを消す', i: 'bin', bad: true, f: async () => { if (await M.ask({ title: 'プレイリストを消しますか？', text: `「${esc(x.name)}」を消します。中の曲は、ライブラリに残ります。`, ok: '消す', danger: true })) { closeView(); await M.listDel(x.id); } } },
     ]);
   },
+  listPic: () => listPicSheet(view.key),
+  selBeam() { const l = picked(); if (l.length) { endSel(); beamSheet({ ids: l, name: `えらんだ${l.length}曲` }); } },
   listFill() {
     const x = M.list(view.key), on = new Set();
     let k = '';
     const s = sheet('曲を足す', `<label class="find">${ic('find')}<input type="search" placeholder="さがす" autocomplete="off" aria-label="曲をさがす"></label><div class="rows"></div>`, { cls: 'tall foot' });
     s.el.insertAdjacentHTML('beforeend', '<div class="sh-f"><button type="button" class="bt p w" disabled>曲をえらんでください</button></div>');
-    const f = () => { const t = fold(k), l = M.all().filter((y) => fold([y.title, y.kana, y.artist, y.album].join(' ')).includes(t)).sort(by.new); $('.rows', s.body).innerHTML = l.map((y) => { const has = x.songs.includes(y.id); return `<div class="row${on.has(y.id) ? ' sel' : ''}"><button type="button" class="hit" data-k="${y.id}" ${has ? 'disabled' : ''} aria-pressed="${on.has(y.id)}"><i class="ck">${ic('check')}</i><span class="aw">${img(y)}</span><span class="tx"><b>${esc(y.title)}</b><small>${has ? '入っています' : esc(y.artist || '情報なし')}</small></span></button></div>`; }).join('') || '<p class="tip">見つかりませんでした</p>'; const b = $('.sh-f .bt', s.el); b.disabled = !on.size; b.textContent = on.size ? `${on.size}曲を足す` : '曲をえらんでください'; };
+    const f = () => { const no = new Map([...on].map((id, i) => [id, i + 1])), t = fold(k), l = M.all().filter((y) => fold([y.title, y.kana, y.artist, y.album].join(' ')).includes(t)).sort(by.new); $('.rows', s.body).innerHTML = l.map((y) => { const has = x.songs.includes(y.id); return `<div class="row${on.has(y.id) ? ' sel' : ''}"><button type="button" class="hit" data-k="${y.id}" ${has ? 'disabled' : ''} aria-pressed="${on.has(y.id)}">${num(no.get(y.id))}<span class="aw">${img(y)}</span><span class="tx"><b>${esc(y.title)}</b><small>${has ? '入っています' : esc(y.artist || '情報なし')}</small></span></button></div>`; }).join('') || '<p class="tip">見つかりませんでした</p>'; const b = $('.sh-f .bt', s.el); b.disabled = !on.size; b.textContent = on.size ? `${on.size}曲を足す${on.size > 1 ? '（番号の順）' : ''}` : '曲をえらんでください'; };
     f();
     $('input', s.body).addEventListener('input', (e) => { k = e.target.value; f(); });
     s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { if (!on.delete(b.dataset.k)) on.add(b.dataset.k); f(); } });
@@ -206,14 +218,22 @@ document.addEventListener('contextmenu', (e) => { const r = e.target.closest('.r
 // キーボード（PC）
 addEventListener('keydown', (e) => {
   if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea,select,[role="slider"]')) return;
-  if (e.key === ' ' && !e.target.closest('button,[role="switch"]')) { e.preventDefault(); if (!add.space()) M.toggle(); } else if (e.key === 'ArrowRight' && e.shiftKey) M.next(); else if (e.key === 'ArrowLeft' && e.shiftKey) M.prev(); else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !add.busy()) M.seek(P.pos + (e.key === 'ArrowRight' ? 5 : -5));
+  if (e.key === ' ' && !e.target.closest('button,[role="switch"]')) { e.preventDefault(); if (!add.space()) M.toggle(); } else if (e.key.toLowerCase() === 'f' && !add.busy()) now.focus(); else if (e.key === 'ArrowRight' && e.shiftKey) M.next(); else if (e.key === 'ArrowLeft' && e.shiftKey) M.prev(); else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !add.busy()) M.seek(P.pos + (e.key === 'ArrowRight' ? 5 : -5));
 });
 
 // ---------- はじめる ----------
 let pT = 0;
 const later = () => { clearTimeout(pT); pT = setTimeout(() => { paint(); now.paint(); }, 40); };
 M.on((what, x) => { if (what === 'set') { if (!('g' in x) || Object.keys(x).length > 1) later(); snd.changed(x); } else later(); });
-M.onPlay((what) => { if (what === 'time') { now.time(); return; } if (what === 'bake') { snd.bake(); now.bake(); return; } if (what === 'say') return; if (what === 'track' || what === 'state') later(); if (what === 'queue') now.queue(); });
+/** 絵の上の3本線：音が進んだ知らせ（1秒に4回ほど）で高さを変える。
+ *  ★ 2026-12-25 ご指摘「動かないことがある」：前は CSS のくり返しのアニメで、省電力のとき（電池が少ない・コマ落ちのあとの5分も）は止めていた */
+function beat() {
+  const w = $('.row.cur .pl', pane);
+  if (!w || !P.on) return;
+  w.classList.add('on');
+  for (const u of w.children) u.style.transform = `scaleY(${(0.25 + Math.random() * 0.75).toFixed(2)})`;
+}
+M.onPlay((what) => { if (what === 'time') { now.time(); beat(); return; } if (what === 'bake') { snd.bake(); now.bake(); return; } if (what === 'say') return; if (what === 'track' || what === 'state') later(); if (what === 'queue') now.queue(); });
 M.onView((v) => {
   const s = document.documentElement.style, set = v.kb ? { '--vt': v.top, '--vh': v.height, '--vb': Math.max(0, innerHeight - v.top - v.height), '--sbk': 0 } : { '--vt': null, '--vh': null, '--vb': null, '--sbk': null };
   for (const k in set) { if (set[k] === null) s.removeProperty(k); else s.setProperty(k, set[k] + 'px'); }
