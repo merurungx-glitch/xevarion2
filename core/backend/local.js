@@ -178,8 +178,8 @@ export async function deleteAccount(uid) {
   if (tree.dir) delete tree.dir[uid];   // ★ 2026-12-01 運営の名簿の行も
   if (tree.link) {   // ★ 2026-12-24 MagiLink のぶんも（トークの中身は相手のぶんなので残す）
     if (id && tree.link.ids) delete tree.link.ids[id];
-    for (const k of ['pf', 'card', 'fol', 'fan', 'block', 'box']) if (tree.link[k]) delete tree.link[k][uid];
-    for (const k of ['fol', 'fan']) for (const m of Object.values(tree.link[k] || {})) delete m[uid];
+    for (const k of ['pf', 'card', 'fol', 'fan', 'block', 'box', 'img', 'ix']) if (tree.link[k]) delete tree.link[k][uid];
+    for (const k of ['fol', 'fan', 'nm', 'ip']) for (const m of Object.values(tree.link[k] || {})) delete m[uid];
   }
   rtSave(tree);
   setUser(null);

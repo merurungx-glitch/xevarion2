@@ -51,12 +51,31 @@ export function make(params) {
     person: (uid) => withFace(link.person(uid)),
     follows: link.follows, fans: link.fans, newFans: link.newFans, seeFans: link.seeFans, blocks: link.blocks,
     find: async (id) => { const r = await link.find(id); return r.error ? r : withFace(r); },
+    /** ID か名前で探す（途中まででも）→ { list, more, hit } か { error } */
+    search: async (t) => { const r = await link.search(t); return r.error ? r : { ...r, list: r.list.map(withFace) }; },
     follow: link.follow, unfollow: link.unfollow, block: link.block,
     pref: link.pref, setPref: link.setPref, toggle: link.toggle, setNick: link.setNick,
     // トーク
+    /** 画像：小さくする → { d, w, h, c }・送る・読む → { src, blob } か { error }（★ 2026-12-24） */
+    shrink: (f) => import('../core/link-img.js').then((m) => m.shrink(f)),
+    sendPics: link.sendPics,
+    react: link.react,
+    async pic(mid) {
+      const r = await link.pic(mid);
+      if (r.error || dead) return r.error ? r : { error: 'net' };
+      const src = URL.createObjectURL(r.blob);
+      urls.add(src);
+      return { src, blob: r.blob };
+    },
     open: link.openTalk, close: link.closeTalk, older: link.older, send: link.send, retry: link.retry, drop: link.dropOut, unsend: link.unsend, hide: link.hideTalk,
     // スタンプに使える子（持っている子）
-    chars: () => chara.list().filter((c) => chara.owned(c.id)).map((c) => ({ id: c.id, name: c.name, el: c.el, src: face(c.id) })),
+    /** 持っているキャラ。自分で決めた順（linkPref.so）→ 決めたあとに来た子は後ろ（★ 2026-12-24 ご要望） */
+    chars() {
+      const so = link.pref().so, l = chara.list().filter((c) => chara.owned(c.id)).map((c) => ({ id: c.id, name: c.name, el: c.el, src: face(c.id) }));
+      if (!Array.isArray(so)) return l;
+      const at = new Map(so.map((id, i) => [id, i]));
+      return l.map((c, i) => [c, at.get(c.id) ?? so.length + i]).sort((a, b) => a[1] - b[1]).map(([c]) => c);
+    },
     char(id) { const c = chara.byId(id); return c ? { id, name: c.name, el: c.el, src: face(id) } : null; },
     // ID カード
     async myCard() {

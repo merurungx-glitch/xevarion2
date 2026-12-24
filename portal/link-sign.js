@@ -110,8 +110,8 @@ function arrive(x) {
   const text = x.kind === 'fan' ? (x.both ? 'フォローが返ってきました。メッセージを送り合えます' : 'あなたをフォローしました') : textOf(x);
   const away = document.hidden || (FINE.matches && !document.hasFocus());
   if (away && noteOn()) {
-    // 送信役からの通知が来る端末では、裏に回っているあいだのぶんはそちらに任せる
-    if (!(document.hidden && push.conf().on && push.canPush())) osNote(x, text);
+    // メッセージは、送信役からの通知が来る端末ではそちらに任せる（両方で出すと、音が2回鳴る）。フォローの知らせは送信役からは来ない
+    if (!(x.kind === 'msg' && push.conf().on && push.canPush())) osNote(x, text);
     if (document.hidden) return;
   }
   if (!document.hidden) tell(x, text);
@@ -131,11 +131,14 @@ export const notes = {
     if (p === 'default') p = await Notification.requestPermission();
     if (p !== 'granted') return false;
     store.set('linkNote', true);
-    if (push.canPush()) await push.enable({ mutes: mutes(), force: true });
+    await ready(true);
     return true;
   },
   async turnOff() { store.set('linkNote', false); await push.disable(); },
+  /** 閉じているあいだの通知の用意（オンの端末だけ）→ できたら true */
+  ready: (force) => ready(force),
 };
+const ready = async (force = false) => noteOn() && push.canPush() && push.enable({ mutes: mutes(), force });
 const mutes = () => Object.keys(link.pref().mute || {});
 
 let on = false;
@@ -150,7 +153,7 @@ export function init() {
   link.onNews(arrive);
   nav.serviceWorker?.addEventListener?.('message', (e) => { const d = e.data || {}; if (d.t === 'link-open') openTalk(/^[A-Za-z0-9_-]{4,64}$/.test(d.u) ? d.u : ''); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { shown = ''; paint(); } });
-  const who = (u) => { if (u) { link.start(u); setTimeout(() => { if (account.current()?.uid === u.uid) push.refresh(mutes()).catch(() => {}); }, 12000); } else { link.stop(); paint(); } };
+  const who = (u) => { if (u) { link.start(u); setTimeout(() => { if (account.current()?.uid === u.uid) ready().catch(() => {}); }, 12000); } else { link.stop(); paint(); } };
   account.onChange(who);
   if (account.current()) who(account.current());
 }

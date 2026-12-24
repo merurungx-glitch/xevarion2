@@ -7,12 +7,13 @@ const $ = (s, r = document) => r.querySelector(s);
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 const I = {
+  swap: '<path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5M20 16H7M10.5 12.5 7 16l3.5 3.5"/>',
   back: '<path d="M15 5 8 12l7 7"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', search: '<circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.8 4.8"/>',
   dots: '<circle cx="12" cy="5.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="18.5" r="1.2"/>', send: '<path d="M4 11.2 20 4l-5.6 16-3.2-6.4Z"/>',
   face: '<circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2c.8 1.4 2 2.1 3.6 2.1s2.8-.7 3.6-2.1M9 9.4v.8M15 9.4v.8"/>', down: '<path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/>',
   reply: '<path d="M9.5 6 4.5 11l5 5M5 11h8.5a6 6 0 0 1 6 6v1.5"/>', copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.4"/><path d="M15.5 8.5V6.2a1.7 1.7 0 0 0-1.7-1.7H6.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3"/>',
   undo: '<path d="M7 6.5 3.5 10 7 13.5M4 10h10a5 5 0 0 1 0 10h-3"/>', pin: '<path d="M9 4.5h6l-.8 5.6 3 3.1H6.8l3-3.1ZM12 13.2V20"/>', mute: '<path d="M6 16.5V11a6 6 0 0 1 9.4-4.9M18 11v5.5l1.5 2H8.5M4 4l16 16M10 20.5a2 2 0 0 0 4 0"/>',
-  block: '<circle cx="12" cy="12" r="8.4"/><path d="m6.2 6.2 11.6 11.6"/>', pen: '<path d="M4.5 19.5 5.6 15 16 4.6a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L9 18.4Z"/>', out: '<path d="M9.5 8.5a3.7 3.7 0 1 0 0-.1M3 19.5c.7-3.6 3.2-5.6 6.5-5.6s5.8 2 6.5 5.6M15.5 10h6"/>',
+  block: '<circle cx="12" cy="12" r="8.4"/><path d="m6.2 6.2 11.6 11.6"/>', pen: '<path d="M4.5 19.5 5.6 15 16 4.6a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L9 18.4Z"/>', out: '<circle cx="9.5" cy="8.5" r="3.7"/><path d="M3 19.5c.7-3.6 3.2-5.6 6.5-5.6s5.8 2 6.5 5.6M15.5 10h6"/>',
   card: '<rect x="3" y="5" width="18" height="14" rx="3.2"/><circle cx="8.6" cy="11" r="2.1"/><path d="M5.6 16c.4-1.5 1.5-2.3 3-2.3s2.6.8 3 2.3M14.4 10h3.8M14.4 13.6h3.8"/>', talk: '<path d="M12 4.2c4.9 0 8.6 3 8.6 7s-3.7 7-8.6 7c-.9 0-1.8-.1-2.6-.3L5 20.2l.9-3.6c-1.6-1.3-2.5-3.2-2.5-5.4 0-4 3.7-7 8.6-7Z"/>',
   plus: '<circle cx="9.5" cy="8.5" r="3.7"/><path d="M3 19.5c.7-3.6 3.2-5.6 6.5-5.6s5.8 2 6.5 5.6M18.5 7v6M15.5 10h6"/>', check: '<path d="m5.5 12.5 4.2 4.2 8.8-9.2"/>', qr: '<rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><path d="M14 14h2.5v2.5M20 14v3M14 20h2.5M20 20h-1"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>', eye: '<path d="M3 12c2-3.9 5.2-6 9-6s7 2.1 9 6c-2 3.9-5.2 6-9 6s-7-2.1-9-6Z"/><circle cx="12" cy="12" r="2.7"/>', key: '<path d="M4 7.5h16v9H4zM8 13.5h8"/>',
@@ -22,7 +23,7 @@ const ic = (k, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="tr
 const av = (p) => `<span class="av${p.mx ? ' mx' : ''}">${p.src ? `<img src="${esc(p.src)}" alt="" loading="lazy">` : esc([...(p.name || '?')][0])}</span>`;
 const WIDE = matchMedia('(min-width: 820px)');
 const FINE = matchMedia('(hover: hover) and (pointer: fine)');
-const ERR = { format: 'ID は、半角の英小文字・数字・_ の3〜16文字です。', self: 'これは自分の ID です。', none: 'この ID の人は見つかりませんでした。相手が新しい版の XEVARION II を一度ひらくと、見つかるようになります。', net: '通信できませんでした。電波のよいところで、もう一度ためしてください。', denied: 'できませんでした。相手の設定か、MagiLink の準備中のため、いまは使えません。' };
+const ERR = { empty: '相手の ID か名前を入れてください。', both: '画像は、おたがいにフォローしている相手にだけ送れます。', soon: '画像を送る機能は、いま準備中です。', follow: 'フォローした相手にだけ送れます。', short: '2文字以上入れてください。', nobody: '見つかりませんでした。相手が新しい版の XEVARION II を一度ひらくと、見つかるようになります。それでも出ないときは、相手に ID か QR を見せてもらってください。', names: '名前や、ID の途中まででの検索は、いま準備中です。相手の ID をぜんぶ入れてください。', format: 'ID は、半角の英小文字・数字・_ の3〜16文字です。', self: 'これは自分の ID です。', none: 'この ID の人は見つかりませんでした。相手が新しい版の XEVARION II を一度ひらくと、見つかるようになります。', net: '通信できませんでした。電波のよいところで、もう一度ためしてください。', denied: 'できませんでした。相手の設定か、MagiLink の準備中のため、いまは使えません。' };
 const say = (r, ok) => { if (r && r.error) X.link.toast(ERR[r.error] || ERR.net, 3200); else if (ok) L.toast(ok); return !(r && r.error); };
 
 /** スタンプの文（番号で送るので、並びは変えない・足すときは後ろに） */
@@ -34,6 +35,11 @@ function stamp(t) {
   if (!s) return '<div class="stp no"><span>スタンプ</span></div>';
   return c ? `<div class="stp" style="--c:${EL[c.el] || 'var(--b1)'}"><img src="${esc(c.src)}" alt=""><span>${s}</span></div>` : `<div class="stp no"><span>${s}</span></div>`;
 }
+
+/** リアクション（★ 2026-12-24 ご要望）。番号で送るので、並びは変えない・足すときは後ろに（24個まで＝ルール） */
+const RX = ['👍', '❤️', '😂', '😮', '😢', '🎉', '🙏', '🔥'], RXN = ['いいね', 'ハート', '笑い', 'おどろき', 'かなしい', 'おめでとう', 'ありがとう', 'もえる'];
+const rxBar = (m) => { const me = L.me()?.uid, on = m.r?.[me]; return `<div class="rxs" role="group" aria-label="リアクション">${RX.map((e, i) => `<button type="button" class="${on === i ? 'on' : ''}" data-rx="${i}" aria-label="${RXN[i]}" aria-pressed="${on === i}">${e}</button>`).join('')}</div>`; };
+const doRx = async (m, i) => say(await L.react(m.mid, m.r?.[L.me()?.uid] === i ? null : i));
 
 // ---- 日と時刻 ----
 const p2 = (n) => String(n).padStart(2, '0');
@@ -99,16 +105,16 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) {
 // ---- 小さなメニュー ----
 let pm = null;
 const menuOff = () => { pm?.remove(); pm = null; };
-function menu(at, items) {
+function menu(at, items, head = '', onHead) {
   menuOff();
   pm = document.createElement('div');
   pm.className = 'pm';
-  pm.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}" class="${x.bad ? 'bad' : ''}">${ic(x.i)}${esc(x.t)}</button>`).join('');
+  pm.innerHTML = head + items.map((x, i) => `<button type="button" data-i="${i}" class="${x.bad ? 'bad' : ''}">${ic(x.i)}${esc(x.t)}</button>`).join('');
   document.body.appendChild(pm);
   const r = at.getBoundingClientRect(), w = pm.offsetWidth, h = pm.offsetHeight, v = $('#root').getBoundingClientRect();
   pm.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.right - w > 10 && r.left > innerWidth / 3 ? r.right - w : r.left)) + 'px';
   pm.style.top = Math.max(v.top + 10, r.bottom + h + 12 < v.bottom ? r.bottom + 6 : r.top - h - 6) + 'px';
-  pm.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { menuOff(); items[+b.dataset.i].f(); } });
+  pm.addEventListener('click', (e) => { const h = e.target.closest('[data-rx]'); if (h) { menuOff(); onHead(+h.dataset.rx); return; } const b = e.target.closest('[data-i]'); if (b) { menuOff(); items[+b.dataset.i].f(); } });
 }
 addEventListener('pointerdown', (e) => { if (pm && !pm.contains(e.target)) menuOff(); }, true);
 
@@ -141,8 +147,8 @@ function peopleRow(uid, tail) {
   const p = L.person(uid);
   return hit(p) ? `<div class="row" role="group"><button type="button" class="av-b" data-a="who" data-u="${uid}" aria-label="${esc(p.name)} のプロフィール">${av(p)}</button><button type="button" class="tx" data-a="who" data-u="${uid}" style="text-align:left"><b><span>${esc(p.name)}</span>${p.fol && p.fan ? '<i class="tag" style="font-style:normal">おたがいにフォロー</i>' : ''}</b><small>${esc(p.msg || (p.id ? 'ID ' + p.id : ''))}</small></button>${tail(p)}</div>` : '';
 }
-const starter = () => `<div class="nil">${BUB}<h2>友だちとつながろう</h2><p>ID か QR コードでフォローすると、<br>メッセージを送れるようになります。</p>
-  <div class="bts"><button type="button" class="bt p" data-a="add">${ic('plus')}ID でさがす</button><button type="button" class="bt s" data-a="scan">${ic('qr')}QR を読みとる</button><button type="button" class="bt s" data-a="myqr">${ic('card')}自分の QR を見せる</button></div></div>`;
+const starter = () => `<div class="nil">${BUB}<h2>友だちとつながろう</h2><p>ID か名前、QR コードでさがして、<br>フォローするとメッセージを送れます。</p>
+  <div class="bts"><button type="button" class="bt p" data-a="add">${ic('plus')}ID・名前でさがす</button><button type="button" class="bt s" data-a="scan">${ic('qr')}QR を読みとる</button><button type="button" class="bt s" data-a="myqr">${ic('card')}自分の QR を見せる</button></div></div>`;
 let myCardSrc = '', cardBusy = false;
 function listHTML() {
   if (tab === 'talk') {
@@ -168,6 +174,7 @@ function listHTML() {
     <div class="big3"><button type="button" class="bt p" data-a="myqr">${ic('qr')}自分の QR</button><button type="button" class="bt s" data-a="shareMe">${ic('share')}リンクで送る</button><button type="button" class="bt s" data-a="myCard">${ic('card')}ID カード</button></div>
     <div class="hd">設定</div>
     <div class="ls"><button type="button" data-a="notify">${ic('bell')}<span>通知<small>この端末でのお知らせ</small></span><em>${note}</em></button>
+      ${sw('byName', pf.find !== false, 'search', '名前でも見つかるようにする', 'オフなら、ID をぜんぶ入れるか QR を読んだ人にだけ見つかります')}
       ${sw('read', pf.read !== false, 'eye', '読んだことを知らせる', 'オフなら「既読」が出ません')}
       <button type="button" data-a="cardWho">${ic('card')}<span>ID カードを見せる相手<small>称号・記録・持っている子</small></span><em>${cardTx}</em></button>
       ${FINE.matches ? sw('enter', pf.enter !== false, 'key', 'Enter キーで送る', 'オフなら Ctrl＋Enter で送ります') : ''}
@@ -248,11 +255,12 @@ function composer(force) {
       : `<div class="gate"><span><b>${esc(p.name)}</b> をフォローすると、${got ? '返信' : 'メッセージを送ること'}ができます。${got ? '<br>知らない人なら、返信しなくてだいじょうぶです。' : ''}</span><div class="bts"><button type="button" class="bt s" data-a="block">ブロック</button><button type="button" class="bt p" data-a="followHere">${ic('plus')}フォロー</button></div></div>`;
     return;
   }
-  f.innerHTML = `<div class="rpw"></div><div class="ln"><button type="button" class="rb" data-a="stamps" aria-label="スタンプ">${ic('face')}</button><textarea rows="1" maxlength="${L.TEXT_MAX}" placeholder="メッセージ" aria-label="メッセージ" enterkeyhint="${FINE.matches ? 'send' : 'enter'}"></textarea><button type="button" class="rb go" data-a="send" aria-label="送る" disabled>${ic('send')}</button></div><div class="cnt" hidden></div>`;
+  f.innerHTML = `<div class="rpw"></div><div class="ln"><button type="button" class="rb" data-a="photo" aria-label="画像を送る">${ic('photo')}</button><button type="button" class="rb" data-a="stamps" aria-label="スタンプ">${ic('face')}</button><textarea rows="1" maxlength="${L.TEXT_MAX}" placeholder="メッセージ" aria-label="メッセージ" enterkeyhint="${FINE.matches ? 'send' : 'enter'}"></textarea><button type="button" class="rb go" data-a="send" aria-label="送る" disabled>${ic('send')}</button></div><div class="cnt" hidden></div>`;
   const ta = $('textarea', f);
   try { ta.value = localStorage.getItem(draftKey(cur.peer)) || ''; } catch { /* なし */ }
   ta.addEventListener('input', grow);
   ta.addEventListener('focus', () => { if (cur?.st && !FINE.matches) stamps(false); });
+  ta.addEventListener('paste', (e) => { const fs = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/')); if (fs.length) { e.preventDefault(); picSheet(fs); } });
   ta.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || !FINE.matches) return;
     if (L.pref().enter === false ? e.ctrlKey || e.metaKey : !e.shiftKey) { e.preventDefault(); send(); }
@@ -292,13 +300,130 @@ function send(k = 't', t) {
   cur.stick = true;
   toBottom();
 }
-const brief = (m) => (m.k === 's' ? 'スタンプ' : m.k === 'c' ? 'ID カード' : String(m.t || '').replace(/\s+/g, ' ').slice(0, 80));
+const brief = (m) => (m.i ? '画像' : m.k === 's' ? 'スタンプ' : m.k === 'c' ? 'ID カード' : String(m.t || '').replace(/\s+/g, ' ').slice(0, 80));
 function setReply(m) {
   cur.reply = m ? { mid: m.mid, f: m.f, t: brief(m) } : null;
   const w = $('.rpw', talkEl);
   if (!w) return;
   w.innerHTML = m ? `<div class="rp"><div><b>${m.f === cur.peer ? esc(L.person(cur.peer).name) : 'あなた'} に返信</b><span>${esc(brief(m))}</span></div><button type="button" class="rb" data-a="noReply" aria-label="返信をやめる">${ic('close')}</button></div>` : '';
   if (m) $('.cp textarea', talkEl)?.focus();
+}
+// ---- 画像（★ 2026-12-24 ご要望）。小さくする・しまう・読むのは core/link-img.js ----
+const PIC = /^(?:-|\d{1,2})\.(\d{1,4})\.(\d{1,4})\.([0-9a-f]{48})$/;
+const PIC_MAX = 5, IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pics = new Map();   // mid → { src, blob } か { error } か { load }
+const hazes = new Map();
+/** 届くまでのあいだ出す、4×4 のぼかし */
+function haze(c) {
+  if (!hazes.has(c)) {
+    const cv = document.createElement('canvas'), g = cv.getContext('2d');
+    cv.width = cv.height = 4;
+    for (let i = 0; i < 16; i++) { g.fillStyle = '#' + c.slice(i * 3, i * 3 + 3); g.fillRect(i % 4, i >> 2, 1, 1); }
+    hazes.set(c, cv.toDataURL());
+  }
+  return hazes.get(c);
+}
+function picHTML(m, x) {
+  const p = pics.get(m.mid) || {}, r = Math.min(2.4, Math.max(0.5, x[1] / x[2])), w = Math.round(r >= 1 ? 250 : Math.max(140, 300 * r));
+  if (p.error === 'gone') return `<div class="bb pc no" data-m="${m.mid}" tabindex="0">${ic('photo')}この画像は、もう見られません</div>`;
+  return `<button type="button" class="bb pc" data-a="pic" data-m="${m.mid}" aria-label="${p.error ? 'もう一度読みこむ' : '画像を大きく見る'}" style="width:${w}px;aspect-ratio:${r.toFixed(3)};background-image:url(${haze(x[3])})">${p.src ? `<img src="${esc(p.src)}" alt="" draggable="false">` : p.error ? '<span>もう一度読みこむ</span>' : '<i class="spin"></i>'}</button>`;
+}
+async function loadPic(mid) {
+  const p = pics.get(mid);
+  if (p && p.error !== 'net') return;
+  pics.set(mid, { load: true });
+  if (p) again();
+  const r = await L.pic(mid);
+  pics.set(mid, r);
+  again();
+}
+const again = () => { if (cur?.view) show(cur.view); };
+const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { seen.unobserve(e.target); loadPic(e.target.dataset.m); } }, { rootMargin: '400px 0px' });
+addEventListener('online', () => { for (const [k, p] of pics) if (p.error === 'net') pics.delete(k); again(); });
+/** えらんだ画像を見せて、たしかめてから送る */
+function pickPic() {
+  if (!L.person(cur.peer).fan) { L.toast(ERR.both, 3200); return; }
+  const i = document.createElement('input');
+  i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.className = 'pick';
+  document.body.append(i);   // iPhone は、画面に入っていないと change が来ないことがある
+  i.addEventListener('change', () => { const fs = [...i.files]; i.remove(); if (fs.length) picSheet(fs); });
+  i.addEventListener('cancel', () => i.remove());
+  i.click();
+}
+function picSheet(files) {
+  if (!cur) return;
+  const peer = cur.peer, p = L.person(peer), list = new Map();
+  if (!p.fan) { L.toast(ERR.both, 3200); return; }
+  if (files.length > PIC_MAX) L.toast(`1回に送れるのは${PIC_MAX}枚までです`);
+  files = files.slice(0, PIC_MAX);
+  const s = sheet('画像を送る', `<div class="pvs n${files.length}">${files.map((_, i) => `<div class="pv" data-i="${i}"><i class="spin"></i></div>`).join('')}</div><p class="lead">小さくしてから送ります（撮った場所などの情報は取りのぞきます）。30日たつと見られなくなります。</p><button type="button" class="bt p w" data-k="go" disabled>${ic('send')}<span>送る</span></button>`);
+  const go = $('[data-k="go"]', s.body);
+  let left = files.length;
+  const look = () => { go.disabled = left > 0 || !list.size; $('span', go).textContent = list.size > 1 ? `${list.size}枚を送る` : '送る'; };
+  files.forEach(async (f, i) => {
+    const b = $(`[data-i="${i}"]`, s.body);
+    try {
+      const x = await L.shrink(f);
+      list.set(i, x);
+      b.innerHTML = `<img src="${esc(x.d)}" alt="えらんだ画像">${files.length > 1 ? `<button type="button" class="rb" data-k="cut" aria-label="この画像をやめる">${ic('close')}</button>` : ''}`;
+    } catch (e) { console.warn('link pic', e); b.innerHTML = '<span>この画像は<br>読めませんでした</span>'; }
+    left--;
+    look();
+  });
+  s.body.addEventListener('click', async (e) => {
+    const k = e.target.closest('[data-k]');
+    if (!k) return;
+    if (k.dataset.k === 'cut') { const b = k.closest('.pv'); list.delete(+b.dataset.i); b.remove(); look(); if (!s.body.querySelector('.pv')) s.close(); return; }
+    go.disabled = true;
+    const r = await L.sendPics(peer, [...list].sort((a, b) => a[0] - b[0]).map(([, x]) => x));
+    if (r.error) { L.toast(r.error === 'many' ? `画像は1日に30枚まで送れます。${r.left ? `いま送れるのは、あと${r.left}枚です。` : 'しばらくしてから送ってください。'}` : ERR[r.error] || ERR.net, 3600); go.disabled = false; return; }
+    s.close();
+    if (cur && cur.peer === peer) { cur.stick = true; toBottom(); }
+  });
+}
+/** 大きく見る（押すと拡大） */
+function picView(mid) {
+  const m = cur?.view?.list.find((x) => x.mid === mid), p = pics.get(mid);
+  if (!m || !p?.src) return;
+  const me = m.f !== cur.peer, el = document.createElement('div');
+  el.className = 'vw';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '画像');
+  el.innerHTML = `<div class="vw-h"><button type="button" class="rb" data-v="x" aria-label="とじる">${ic('close')}</button><span><b>${esc(me ? 'あなた' : L.person(cur.peer).name)}</b><small>${esc(dayName(m.at))} ${hm(new Date(m.at))}</small></span></div>
+    <div class="vw-b scr"><img src="${esc(p.src)}" alt="画像"></div>${L.person(cur.peer).fol && !m.wait ? rxBar(m) : ''}
+    <div class="vw-f"><button type="button" data-v="save">${ic('down')}保存</button>${L.person(cur.peer).fol && !m.wait ? `<button type="button" data-v="reply">${ic('reply')}返信</button>` : ''}${me && !m.wait ? `<button type="button" data-v="undo">${ic('undo')}取り消す</button>` : ''}</div>`;
+  document.body.append(el);
+  void el.offsetWidth;
+  el.classList.add('on');
+  let open = true;
+  const gone = () => { if (!open) return; open = false; el.classList.remove('on'); setTimeout(() => el.remove(), 220); };
+  const lay = layer(gone), close = () => { shut(lay); gone(); }, b = $('.vw-b', el), im = $('img', b);
+  el.addEventListener('click', (e) => {
+    const rx = e.target.closest('[data-rx]');
+    if (rx) { doRx(cur.view.list.find((x) => x.mid === mid) || m, +rx.dataset.rx); close(); return; }
+    const k = e.target.closest('[data-v]')?.dataset.v;
+    if (k === 'x') close();
+    else if (k === 'save') savePic(p.blob, m);
+    else if (k === 'reply') { close(); setReply(m); } else if (k === 'undo') undo(m, close);
+    else if (e.target === im) {
+      const r = im.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, z = b.classList.toggle('z');
+      if (z) { const q = b.getBoundingClientRect(); b.scrollLeft = im.offsetWidth * x - q.width / 2; b.scrollTop = im.offsetHeight * y - q.height / 2; }
+    } else if (e.target === b) close();
+  });
+}
+async function savePic(blob, m) {
+  const d = new Date(m.at), name = `MagiLink_${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  if (IOS) {   // iPhone・iPad は、共有の板の「画像を保存」から写真に入れる
+    const f = new File([blob], name, { type: blob.type });
+    if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') L.toast('保存できませんでした。画像を長押ししても保存できます。', 3200); } return; }
+  }
+  const a = document.createElement('a');
+  a.href = pics.get(m.mid).src; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  L.toast('画像を保存しました');
+}
+async function undo(m, done) {
+  if (!(await L.ask({ title: '送信を取り消しますか？', text: '相手の画面からも消えます。もう見られていることもあります。', ok: '取り消す', cancel: 'やめる', danger: true }))) return;
+  if (say(await L.unsend(m.mid))) { pics.delete(m.mid); done?.(); }
 }
 // ---- メッセージ ----
 const URLS = /https?:\/\/[^\s<>"'「」『』（）、。]+/g;
@@ -313,11 +438,19 @@ const isBig = (t) => t.length <= 16 && EMO.test(t) && /\p{Extended_Pictographic}
 function msgHTML(m, me, p, readAt, gone) {
   const q2 = m.rm ? `<span class="q">${gone.has(m.rm) ? '取り消したメッセージ' : `${m.rf === cur.peer ? esc(p.name) : 'あなた'}：${esc(m.rt || '')}`}</span>` : '';
   let b;
-  if (m.k === 'x') b = '<div class="bb x">メッセージを取り消しました</div>';
+  const px = m.k === 't' && m.i && PIC.exec(m.i);
+  if (px) b = picHTML(m, px);
+  else if (m.k === 'x') b = '<div class="bb x">メッセージを取り消しました</div>';
   else if (m.k === 's') b = `<div class="bb st" data-m="${m.mid}" tabindex="0">${stamp(m.t)}</div>`;
   else if (m.k === 'c') { const w = me ? L.me() : p; b = `<button type="button" class="bb cd" data-a="${me ? 'myCard' : 'card'}" data-u="${cur.peer}"><span class="cdb">${av(w)}<span><b>${esc(w.name)}</b><small>ID カードを見る</small></span></span></button>`; } else b = `<div class="bb${!q2 && isBig(m.t) ? ' big' : ''}" data-m="${m.mid}" tabindex="0">${q2}${textHTML(String(m.t || ''))}</div>`;
   const t = m.wait && m.wait !== 'wait' ? `<button type="button" class="err" data-a="failed" data-m="${m.mid}">送れませんでした</button>` : `${me && !m.wait && m.k !== 'x' && readAt >= m.at ? '<u>既読</u>' : ''}<span>${m.wait ? '送信中…' : hm(new Date(m.at))}</span>`;
-  return `${me ? '' : av(p)}${b}<span class="mt">${t}</span>`;
+  return `${me ? '' : av(p)}${b}<span class="mt">${t}</span>${rxHTML(m)}`;
+}
+const rxOf = (m) => (m.k === 'x' || !m.r ? [] : Object.values(m.r).filter((i) => RX[i]));
+/** 付いているリアクション（同じものは1つにまとめて数を出す） */
+function rxHTML(m) {
+  const l = rxOf(m);
+  return l.length ? `<button type="button" class="rx" data-a="rxMenu" data-m="${m.mid}" aria-label="リアクション">${[...new Set(l)].map((i) => `<i>${RX[i]}</i>`).join('')}${l.length > 1 && new Set(l).size === 1 ? `<b>${l.length}</b>` : ''}</button>` : '';
 }
 function show(v) {
   if (!cur || v.peer !== cur.peer) return;
@@ -335,7 +468,7 @@ function show(v) {
     if (!last || dayOf(new Date(last.at)) !== day) { rows.push(['d' + day, 'dy', esc(dayName(m.at)), 'dy']); last = null; }
     if (cur.mark === m.mid) { rows.push(['new', 'nw', 'ここから未読', 'nw']); last = null; }
     const j = last && last.f === m.f && m.at - last.at < 180000;
-    rows.push([m.mid, '', msgHTML(m, me, p, v.readAt, gone), `ms${me ? ' me' : ''}${j ? ' j' : ''}`]);
+    rows.push([m.mid, '', msgHTML(m, me, p, v.readAt, gone), `ms${me ? ' me' : ''}${j ? ' j' : ''}${rxOf(m).length ? ' hr' : ''}`]);
     last = m;
   }
   let prev = null;
@@ -357,6 +490,7 @@ function show(v) {
     prev = e;
   }
   for (const [k, e] of cur.els) if (!keep.has(k)) { e.remove(); cur.els.delete(k); }
+  for (const e of box.querySelectorAll('button.pc')) if (!pics.has(e.dataset.m)) seen.observe(e);
   const end = v.list.at(-1);
   const fresh = was && end && end.mid !== lastId && end.mid > lastId;
   if (cur.first && (v.list.length || !v.more)) {
@@ -383,12 +517,20 @@ function msgMenu(b) {
   if (!m || m.wait) return;
   const items = [];
   if (L.person(cur.peer).fol) items.push({ i: 'reply', t: '返信する', f: () => setReply(m) });
-  if (m.k === 't') items.push({ i: 'copy', t: 'コピー', f: () => copy(m.t) });
-  if (m.f !== cur.peer) items.push({ i: 'undo', t: '送信を取り消す', bad: true, f: async () => {
-    if (await L.ask({ title: '送信を取り消しますか？', text: '相手の画面からも消えます。もう読まれていることもあります。', ok: '取り消す', cancel: 'やめる', danger: true })) say(await L.unsend(m.mid));
-  } });
-  if (items.length) menu(b, items);
+  if (m.i && pics.get(m.mid)?.src) items.push({ i: 'down', t: '保存', f: () => savePic(pics.get(m.mid).blob, m) });
+  if (m.k === 't' && !m.i) items.push({ i: 'copy', t: 'コピー', f: () => copy(m.t) });
+  if (m.f !== cur.peer) items.push({ i: 'undo', t: '送信を取り消す', bad: true, f: () => undo(m) });
+  if (items.length) menu(b, items, m.k !== 'x' && L.person(cur.peer).fol ? rxBar(m) : '', (i) => doRx(m, i));
 }
+// 画像は、押すと大きく見る → メニューは長押し（iPhone は長押しの知らせ〔contextmenu〕が来ないので、時間ではかる）
+let holdT = 0, held = false;
+talkEl.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('button.pc');
+  held = false;
+  clearTimeout(holdT);
+  if (b && e.pointerType !== 'mouse') holdT = setTimeout(() => { held = true; msgMenu(b); }, 480);
+});
+for (const k of ['pointerup', 'pointercancel', 'pointermove']) talkEl.addEventListener(k, (e) => { if (k !== 'pointermove' || Math.hypot(e.movementX, e.movementY) > 6) clearTimeout(holdT); });
 // ---- スタンプ ----
 function stamps(on) {
   const w = $('.stw', talkEl);
@@ -399,9 +541,79 @@ function stamps(on) {
   if (!on) return;
   const cs = L.chars();
   if (!cs.some((c) => c.id === cur.ch)) { let k = ''; try { k = localStorage.getItem('x2a.link.stamp') || ''; } catch { /* なし */ } cur.ch = cs.some((c) => c.id === k) ? k : (cs.find((c) => c.src === L.me()?.src) || cs[0] || {}).id || ''; }
-  w.innerHTML = `<div class="cs scr">${cs.map((c) => `<button type="button" class="${c.id === cur.ch ? 'on' : ''}" data-a="stChar" data-id="${c.id}" aria-label="${esc(c.name)}"><img src="${esc(c.src)}" alt=""></button>`).join('')}</div>
+  w.innerHTML = `<div class="cw"><div class="cs scr">${cs.map((c) => `<button type="button" class="${c.id === cur.ch ? 'on' : ''}" data-a="stChar" data-id="${c.id}" aria-label="${esc(c.name)}"><img src="${esc(c.src)}" alt=""></button>`).join('')}</div>${cs.length > 1 ? `<button type="button" class="rb" data-a="stOrder" aria-label="キャラを並べ替える">${ic('swap')}</button>` : ''}</div>
     <div class="gr scr">${STAMPS.map((s, i) => `<button type="button" data-a="stSend" data-t="${esc(cur.ch)}:${i}" aria-label="${s}">${stamp(cur.ch + ':' + i)}</button>`).join('')}</div>`;
   if (cur.stick) toBottom();
+}
+
+/** スタンプのキャラの並べ替え（★ 2026-12-24 ご要望）。長押し（マウスはそのまま）でつかんで動かす・押すとえらんで、下のボタンでも動かせる */
+function orderSheet() {
+  let ids = L.chars().map((c) => c.id), pick = '', drag = null, t = 0;
+  const s = sheet('キャラを並べ替える', `<p class="lead od-l">${FINE.matches ? 'つかんで動かす' : '長押ししてから動かす'}と、好きな順にできます。1つえらんで、下のボタンでも動かせます。</p><div class="od"></div><div class="od-b"><button type="button" class="bt s" data-k="top">先頭へ</button><button type="button" class="bt s" data-k="up">前へ</button><button type="button" class="bt s" data-k="dn">後ろへ</button></div><button type="button" class="bt w od-r" data-k="reset">はじめの順にもどす</button>`, { onClose: () => { drop(); if (cur?.st) stamps(true); } });
+  const g = $('.od', s.body), byId = new Map(L.chars().map((c) => [c.id, c]));
+  const mark = () => {
+    for (const b of g.children) { const on = b.dataset.id === pick; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    const i = ids.indexOf(pick);
+    for (const [k, off] of [['top', i <= 0], ['up', i <= 0], ['dn', i < 0 || i === ids.length - 1]]) $(`[data-k="${k}"]`, s.body).disabled = off;
+  };
+  const draw = () => { g.innerHTML = ids.map((id) => { const c = byId.get(id); return `<button type="button" data-id="${id}" aria-label="${esc(c.name)}"><img src="${esc(c.src)}" alt="" draggable="false"><small>${esc(c.name)}</small></button>`; }).join(''); mark(); };
+  const save = () => { ids = [...g.children].map((b) => b.dataset.id); L.setPref({ so: ids }); mark(); };
+  const lift = (b, x, y) => {
+    const r = b.getBoundingClientRect(), f = b.cloneNode(true);
+    f.className = 'od-f'; f.style.width = r.width + 'px';
+    document.body.append(f);
+    drag = { b, f, dx: x - r.left, dy: y - r.top, x, y };
+    b.classList.add('gh');
+    navigator.vibrate?.(12);
+    move(x, y);
+    const roll = () => {   // 板の上や下の端に近づいたら、送る
+      if (!drag) return;
+      const v = s.body.getBoundingClientRect(), d = drag.y < v.top + 46 ? -7 : drag.y > v.bottom - 46 ? 7 : 0;
+      if (d) { s.body.scrollTop += d; move(drag.x, drag.y); }
+      requestAnimationFrame(roll);
+    };
+    roll();
+  };
+  const move = (x, y) => {
+    Object.assign(drag, { x, y });
+    drag.f.style.transform = `translate(${x - drag.dx}px, ${y - drag.dy}px) scale(1.1)`;
+    const to = document.elementsFromPoint(x, y).find((e) => e.parentElement === g && e !== drag.b);
+    if (!to) return;
+    const l = [...g.children];
+    if (l.indexOf(to) > l.indexOf(drag.b)) to.after(drag.b); else to.before(drag.b);
+  };
+  function drop() { clearTimeout(t); if (!drag) return; drag.f.remove(); drag.b.classList.remove('gh'); pick = drag.b.dataset.id; drag = null; save(); }
+  let from = null, moved = false;
+  g.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[data-id]');
+    if (!b || e.button > 0 || drag) return;
+    from = { b, x: e.clientX, y: e.clientY, id: e.pointerId, m: e.pointerType === 'mouse' };
+    moved = false;
+    if (!from.m) t = setTimeout(() => { if (from) { moved = true; lift(from.b, from.x, from.y); } }, 220);
+  });
+  const mv = (e) => {
+    if (!s.open) { off(); return; }
+    if (!from || e.pointerId !== from.id) return;
+    if (drag) move(e.clientX, e.clientY);
+    else if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 7) { if (from.m) { moved = true; lift(from.b, from.x, from.y); move(e.clientX, e.clientY); } else { clearTimeout(t); from = null; } }
+  };
+  const up = (e) => { if (!s.open) { off(); return; } if (from && e.pointerId === from.id) { from = null; drop(); } };
+  const off = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  g.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });   // つかんでいるあいだは、板を送らない
+  g.addEventListener('contextmenu', (e) => e.preventDefault());
+  s.body.addEventListener('click', (e) => {
+    const b = e.target.closest('.od [data-id]'), k = e.target.closest('[data-k]')?.dataset.k;
+    if (b) { if (moved) { moved = false; return; } pick = pick === b.dataset.id ? '' : b.dataset.id; mark(); return; }
+    if (!k) return;
+    if (k === 'reset') { L.setPref({ so: null }); ids = L.chars().map((c) => c.id); pick = ''; draw(); L.toast('はじめの順にもどしました'); return; }
+    const c = [...g.children].find((x) => x.dataset.id === pick);
+    if (!c) return;
+    if (k === 'top') g.prepend(c); else if (k === 'up') c.previousElementSibling?.before(c); else c.nextElementSibling?.after(c);
+    c.scrollIntoView({ block: 'nearest' });
+    save();
+  });
+  draw();
 }
 
 // ==== 友だちを足す（ID・読みとる・自分の QR）====
@@ -414,7 +626,7 @@ function qrSVG(text) {
 const idFrom = (s) => { const m = /#\/app\/link\/add\/([a-z0-9_]{3,16})(?:$|[^a-z0-9_])/.exec(s + ' ') || /^@?([a-z0-9_]{3,16})$/.exec(String(s).trim().toLowerCase()); return m ? m[1] : ''; };
 function addSheet(mode = 'id', id = '') {
   let stop = null, seq = 0;
-  const s = sheet('友だちを追加', `<div class="sg" role="tablist"><button type="button" role="tab" data-m="id">ID でさがす</button><button type="button" role="tab" data-m="scan">QR を読みとる</button><button type="button" role="tab" data-m="mine">自分の QR</button></div><div class="ab"></div>`, { onClose: () => { seq++; stop?.(); } });
+  const s = sheet('友だちを追加', `<div class="sg" role="tablist"><button type="button" role="tab" data-m="id">ID・名前</button><button type="button" role="tab" data-m="scan">QR を読みとる</button><button type="button" role="tab" data-m="mine">自分の QR</button></div><div class="ab"></div>`, { onClose: () => { seq++; stop?.(); } });
   const b = $('.ab', s.body);
   const go = (m) => {
     seq++;
@@ -427,18 +639,32 @@ function addSheet(mode = 'id', id = '') {
         <div class="two"><button type="button" class="bt s" data-a="copyId">${ic('copy')}ID をコピー</button><button type="button" class="bt p" data-a="shareMe">${ic('share')}リンクで送る</button></div>`;
     } else if (m === 'scan') camera();
     else {
-      b.innerHTML = `<p class="lead">友だちの ID を入れてください（ID は、ホームの名前の下・ID カード・MagiLink の「自分」に出ています）。</p><form class="idf"><label class="find">${ic('search')}<input name="id" maxlength="17" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="相手の ID" aria-label="相手の ID"></label><button class="bt p">さがす</button></form><div class="res"></div>`;
+      b.innerHTML = `<p class="lead">友だちの ID か名前を、2文字以上入れると候補が出ます。ID は、ホームの名前の下に出ています。</p><form class="idf"><label class="find">${ic('search')}<input name="id" maxlength="24" enterkeyhint="search" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="ID か名前" aria-label="相手の ID か名前"></label><button class="bt p">さがす</button></form><div class="res"></div>`;
       const f = $('form', b);
-      f.addEventListener('submit', (e) => { e.preventDefault(); f.id.blur(); look(f.id.value); });
-      if (id) { f.id.value = id; const t = id; id = ''; look(t); } else setTimeout(() => { if (FINE.matches && f.isConnected) f.id.focus(); }, 280);
+      let typeT = 0;
+      f.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(typeT); f.id.blur(); look(f.id.value); });
+      // 入れているあいだに候補を出す（かな入力の、まだ決めていない文字でも）
+      f.id.addEventListener('input', () => {
+        clearTimeout(typeT);
+        const v = f.id.value;
+        if ([...v.trim()].length < 2) { seq++; $('.res', b).innerHTML = ''; return; }
+        typeT = setTimeout(() => { if (f.isConnected) look(v, 'type'); }, 380);
+      });
+      if (id) { f.id.value = id; const t = id; id = ''; look(t, 'exact'); } else setTimeout(() => { if (FINE.matches && f.isConnected) f.id.focus(); }, 280);
     }
   };
-  async function look(v) {
+  /** 探して出す。how：'exact'＝QR やリンクの ID（ぴったりの人だけ）・'type'＝入れているとちゅう（見つからなくても、だまっている）・なし＝「さがす」を押した */
+  async function look(v, how) {
     const res = $('.res', b), my = ++seq;
-    res.innerHTML = '<div class="cardw" style="min-height:110px"><div class="spin"></div></div>';
-    const r = await L.find(v);
+    if (how !== 'type') res.innerHTML = '<div class="cardw" style="min-height:110px"><div class="spin"></div></div>';
+    const got = how === 'exact' ? await L.find(v).then((x) => (x.error ? x : { list: [x] })) : await L.search(v);
     if (my !== seq || !s.open) return;
-    if (r.error) { res.innerHTML = `<p class="msg">${ERR[r.error] || ERR.net}</p>`; return; }
+    if (got.error) { res.innerHTML = how === 'type' ? '' : `<p class="msg">${ERR[got.error] || ERR.net}</p>`; return; }
+    if (how !== 'exact' && (got.list.length > 1 || !got.hit)) {
+      res.innerHTML = `<div class="fnd many"><p>名前と ID をたしかめて、えらんでください。</p>${got.list.map((p) => `<div class="row">${av(p)}<span class="tx"><b><span>${esc(p.name)}</span></b><small>ID ${esc(p.id)}</small>${p.fan || p.msg ? `<small>${esc([p.fan ? 'あなたをフォロー中' : '', p.msg].filter(Boolean).join('・'))}</small>` : ''}</span>${p.block ? '<i class="tag wait">ブロック中</i>' : p.fol ? `<button type="button" class="bt s m" data-a="goTalk" data-u="${p.uid}">トーク</button>` : `<button type="button" class="bt p m" data-a="followFound" data-u="${p.uid}">フォロー</button>`}</div>`).join('')}${got.more ? '<p>ほかにもいます。つづきを入れると、しぼりこめます。</p>' : ''}</div>`;
+      return;
+    }
+    const r = got.list[0];
     res.innerHTML = `<div class="fnd"><div class="row">${av(r)}<span class="tx"><b><span>${esc(r.name)}</span>${r.fan ? '<i class="tag" style="font-style:normal">あなたをフォロー中</i>' : ''}</b><small>ID ${esc(r.id)}${r.msg ? '・' + esc(r.msg) : ''}</small></span></div>
       ${r.fol ? `<button type="button" class="bt p w" data-a="goTalk" data-u="${r.uid}">${ic('talk')}メッセージを送る</button>` : `<button type="button" class="bt p w" data-a="followFound" data-u="${r.uid}">${ic('plus')}フォローする</button>`}</div>`;
   }
@@ -565,7 +791,9 @@ const ACT = {
   block: () => doBlock(cur.peer), unblock: async () => { say(await L.block(cur.peer, false), 'ブロックを外しました'); },
   backTalk: () => leaveTalk(), bottom: () => { cur.stick = true; toBottom(); $('.dn', talkEl).hidden = true; $('.dn span', talkEl).textContent = ''; }, older, send: () => send(),
   stamps: () => { const on = !cur.st; if (on) $('.cp textarea', talkEl)?.blur(); stamps(on); }, stChar: (b) => { cur.ch = b.dataset.id; try { localStorage.setItem('x2a.link.stamp', cur.ch); } catch { /* なし */ } const x = $('.stw .cs', talkEl).scrollLeft; stamps(true); $('.stw .cs', talkEl).scrollLeft = x; },
-  stSend: (b) => { send('s', b.dataset.t); if (!FINE.matches) stamps(false); }, noReply: () => setReply(null),
+  stOrder: orderSheet, stSend: (b) => { send('s', b.dataset.t); if (!FINE.matches) stamps(false); }, noReply: () => setReply(null),
+  rxMenu: (b) => { const m = cur.els.get(b.dataset.m)?.querySelector('.bb'); if (m) msgMenu(m); },
+  photo: pickPic, pic: (b) => { if (held) { held = false; return; } if (pics.get(b.dataset.m)?.src) picView(b.dataset.m); else loadPic(b.dataset.m); },
   failed: (b) => { const m = b.dataset.m; menu(b, [{ i: 'send', t: 'もう一度送る', f: () => L.retry(m) }, { i: 'trash', t: '消す', bad: true, f: () => L.drop(m) }]); },
   talkMenu: (b) => {
     const u = cur.peer, p = L.person(u);
@@ -580,6 +808,7 @@ const ACT = {
   },
   msg: async () => { const v = await L.prompt({ title: 'ひとこと', value: L.me().msg, max: 40, hint: 'プロフィールに出ます（40文字まで）' }); if (v !== null) { L.setPref({ msg: v }); paint(); } },
   notify: () => { try { localStorage.setItem('x2a.link.noteAsk', '1'); } catch { /* なし */ } L.notify(() => { paneHTML = ''; paint(); }); }, noteNo: () => { try { localStorage.setItem('x2a.link.noteAsk', '1'); } catch { /* なし */ } paint(); },
+  byName: () => { L.setPref({ find: L.pref().find === false }); paint(); },
   read: () => { L.setPref({ read: L.pref().read === false }); paint(); }, enter: () => { L.setPref({ enter: L.pref().enter === false }); paint(); },
   cardWho: () => choose('ID カードを見せる相手', [['fol', '自分がフォローした人', 'はじめの設定です'], ['all', 'だれでも', 'あなたの ID を知っている人が見られます'], ['no', '見せない', 'だれにも見せません']], L.pref().card || 'fol', async (k) => { await L.setCard(k); paint(); }),
   blocks: () => {
@@ -598,7 +827,7 @@ document.addEventListener('click', (e) => {
   if (b && !e.target.closest('a') && !String(getSelection())) msgMenu(b);
 });
 document.addEventListener('contextmenu', (e) => { const b = e.target.closest('.bb[data-m]'); if (b && !e.target.closest('a') && !String(getSelection())) { e.preventDefault(); msgMenu(b); } });
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('.bb[data-m]')) msgMenu(e.target); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('div.bb[data-m]')) msgMenu(e.target); });
 pane.addEventListener('input', (e) => { if (e.target.matches('[data-q]')) { q = e.target.value; paint(); } });
 
 // ==== はじめる ====

@@ -29,7 +29,7 @@ import { drift } from './drift.js';
 
 /* ★ 2026-12-10 ご指定「ホームの表示されている5つのアプリで MagiChainParty の場所を MagiYacht と交換」：
    ホームのアプリの列だけの並び（アプリの画面などの並びは routes.js の APPS のまま）。ここに無いアプリ（あとで足したもの）は後ろに APPS の順で */
-const HOME_ORDER = ['lex', 'quiz', 'derby', 'link', 'burst', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-24 ご指定：Link は Derby と Burst の間・12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
+const HOME_ORDER = ['lex', 'link', 'derby', 'quiz', 'burst', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-24 ご指定：Quiz↔Link・12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
 const homeApps = () => HOME_ORDER.map(appById).filter(Boolean).concat(APPS.filter((a) => !HOME_ORDER.includes(a.id)));
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
@@ -197,7 +197,7 @@ export async function mount(el, { go }) {
       live = L.mountLive(stage, p.id, {
         view: 'panel', grid: 12, fps: 30, tex: big ? 'full-1672' : 'full-1024', padT: 0, rich,
         padB: (b) => b.height * (WIDE.matches ? 0.27 : 0.16),   // 腰の下まで（名前とアプリの列が重なるところ）
-        onRich: (on) => { if (tok !== liveTok) return; richOn = on; nmEl.querySelector('.lvb')?.toggleAttribute('hidden', !on); },   // ★ 2026-12-14 美月の LIVE β
+        onRich: (on) => { if (tok !== liveTok) return; richOn = on; nmEl.querySelector('.lvb')?.toggleAttribute('hidden', !on); placeSay(); },   // ★ 2026-12-14 美月の LIVE β
       });
     }).catch((e) => console.warn('live', e));
   }
@@ -372,10 +372,13 @@ export async function mount(el, { go }) {
   // ひとこと（ふきだし）
   let hideT = 0;
   // ★ 2026-12-22 ご指摘「吹き出しが上半身にかぶっていることがある」→ 名前のすぐ上に出す（前は画面の高さの44%）。名前の高さは子によって変わるので、出すたびに測る
-  const speak = (text, ms) => {
-    say.textContent = text;
+  function placeSay() {   // ★ 2026-12-24 「LIVE β」の札があとから出て名前が伸びたときも、置きなおす
     const n = nmEl.firstElementChild?.getBoundingClientRect();
     if (n?.height) say.style.bottom = Math.round(el.getBoundingClientRect().bottom - n.top + 10) + 'px';
+  }
+  const speak = (text, ms) => {
+    say.textContent = text;
+    placeSay();
     say.classList.add('on');
     clearTimeout(hideT);
     hideT = setTimeout(() => say.classList.remove('on'), ms);

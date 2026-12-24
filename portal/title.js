@@ -26,6 +26,8 @@ addWords({
   'ia.pill': 'アプリとして入れる',
 });
 
+// ★ 2026-12-24 ご指定「サーバーの名前を表記・今後ひろげていくため」（はじめ JAPAN1 → ご指定で JP-01）。★ ほかのサーバーがまだ無いことは、画面にもお知らせにも書かない（ご指定）
+const SERVER = 'JP-01';
 const PIC = 'assets/title/miduki-940.webp';
 const RATIO = 1672 / 940;   // 絵の 縦 ÷ 横
 const PETALS = [[12, 0], [30, 1.4], [52, 2.6], [70, 0.7], [88, 3.6], [42, 4.6], [62, 5.6]];
@@ -40,7 +42,7 @@ export async function mount(el, { go }) {
     <div class="tt-foot">
       <div class="tt-wait"><div class="x-spin"></div>${t('title.loading')}</div>
       <div class="tt-tap" hidden>${t('title.tap')}</div>
-      <div class="tt-cred">${t('title.credit')}<span>VER ${VERSION}</span></div>
+      <div class="tt-cred"><div class="tt-sv" aria-label="サーバー ${SERVER}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c5 5.4 5 11.8 0 17.2c-5-5.4-5-11.8 0-17.2"/></svg>SERVER<b>${SERVER}</b></div>${t('title.credit')}<span>VER ${VERSION}</span></div>
     </div>
     ${install.standalone() ? '' : `<button type="button" class="tt-inst">${ico('install')}<span>${t('ia.pill')}</span></button>`}
     <div class="tt-white"></div>`;

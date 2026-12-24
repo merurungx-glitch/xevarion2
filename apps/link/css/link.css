@@ -109,11 +109,11 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .tk-bd::before { content: ""; position: absolute; inset: 0; opacity: .5; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='170' fill='none' stroke='%23ffffff' stroke-width='3'%3E%3Cpath d='M46 22c18 0 31 10 31 23S64 68 46 68c-4 0-8 0-11-1L20 74l4-13c-6-4-9-10-9-16 0-13 13-23 31-23Z'/%3E%3Cpath d='M138 98c14 0 24 8 24 18s-10 18-24 18l-8-1-12 6 3-11c-4-3-7-7-7-12 0-10 10-18 24-18Z'/%3E%3Cpath d='m128 24 3 9 9 3-9 3-3 9-3-9-9-3 9-3ZM40 122l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z' fill='%23ffffff' stroke='none'/%3E%3C/svg%3E"); }
 .tk-ms { position: absolute; inset: 0; padding: 12px 12px 10px; display: flex; flex-direction: column; }
-.tk-ms > :first-child { margin-top: auto; }
+.tk-ms > .nil { margin: auto 0; }   /* ★ 2026-12-24 ご要望：メッセージが少ないうちは上から並べる（前は下に寄せていた）。あふれたら、いちばん下の新しいものを出す */
 .dy { align-self: center; margin: 12px 0 8px; padding: 3px 14px; border-radius: 99px; background: rgba(40, 80, 170, .16); color: #33477f; font-size: 11.5px; font-weight: 800; }
 .nw { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; color: var(--b0); font-size: 12px; font-weight: 900; }
 .nw::before, .nw::after { content: ""; flex: 1; height: 2px; border-radius: 9px; background: #8fc0ff; }
-.ms { display: flex; align-items: flex-end; gap: 7px; margin-top: 10px; max-width: 100%; }
+.ms { position: relative; display: flex; align-items: flex-end; gap: 7px; margin-top: 10px; max-width: 100%; }
 .ms.j { margin-top: 3px; }
 .ms > .av { width: 36px; height: 36px; font-size: 15px; align-self: flex-start; }
 .ms.j > .av { visibility: hidden; height: 1px; }
@@ -127,6 +127,25 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .ms .bb.big { padding: 2px 4px; background: none; box-shadow: none; font-size: 42px; line-height: 1.25; }
 .ms .bb.x { background: rgba(255, 255, 255, .6); color: var(--ink2); box-shadow: none; font-size: 13px; cursor: default; }
 .ms .bb.st, .ms .bb.cd { padding: 0; background: none; box-shadow: none; }
+/* リアクション（★ 2026-12-24） */
+.ms.hr { padding-bottom: 19px; }
+.ms .rx { position: absolute; left: 53px; bottom: -3px; display: flex; align-items: center; gap: 2px; height: 27px; padding: 0 8px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1.5px #d6e4fb, 0 3px 9px rgba(20, 60, 190, .2); font-size: 15px; line-height: 1; }
+.ms .rx i { font-style: normal; } .ms .rx b { margin-left: 2px; font-size: 12px; font-weight: 900; color: var(--ink2); }
+.ms.me .rx { left: auto; right: 10px; }
+.rxs { display: flex; justify-content: center; gap: 2px; padding: 2px 2px 8px; }
+.rxs button, .pm .rxs button { flex: 0 1 40px; min-width: 0; width: auto; min-height: 0; height: 42px; display: grid; place-items: center; padding: 0; border-radius: 14px; font-size: 24px; line-height: 1; }
+.rxs button.on, .pm .rxs button.on { background: #d5e6ff; box-shadow: inset 0 0 0 2px var(--b1); }
+.pm .rxs { margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.vw .rxs { flex: none; padding: 12px 12px 2px; } .vw .rxs button.on { background: rgba(255, 255, 255, .26); box-shadow: inset 0 0 0 2px #fff; }
+
+/* 画像（★ 2026-12-24） */
+.ms .bb.pc { flex: none; display: grid; place-items: center; padding: 0; overflow: hidden; background-size: 100% 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ms .bb.pc img { width: 100%; height: 100%; object-fit: cover; animation: haze .25s ease-out; }
+.ms .bb.pc .spin { width: 30px; height: 30px; border-width: 4px; border-color: rgba(255, 255, 255, .5); border-top-color: #fff; }
+.ms .bb.pc span { padding: 6px 14px; border-radius: 99px; background: rgba(10, 24, 80, .6); color: #fff; font-size: 13px; font-weight: 800; }
+.ms .bb.pc.no { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: rgba(255, 255, 255, .6); color: var(--ink2); box-shadow: none; font-size: 13px; }
+.ms .bb.pc.no svg { width: 19px; height: 19px; flex: none; }
+@keyframes haze { from { opacity: 0; } }
 .ms .q { display: block; margin: 0 0 6px; padding: 4px 10px; border-radius: 10px; background: #edf3ff; color: var(--ink2); font-size: 12.5px; line-height: 1.5; border-left: 3px solid var(--b2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms.me .q { background: rgba(255, 255, 255, .22); color: #fff; border-color: #fff; }
 .ms .mt { flex: none; display: grid; gap: 0; font-size: 10.5px; line-height: 1.4; color: #6c7cab; font-weight: 700; }
@@ -148,7 +167,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .stp.no { width: auto; height: auto; }
 .stp.no span { position: static; display: inline-block; padding: 8px 16px; }
 .stw { flex: none; background: #fff; box-shadow: 0 -1px 0 var(--line); padding: 10px 10px 4px; }
-.stw .cs { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 4px 4px 10px; }
+.stw .cw { display: flex; align-items: center; gap: 6px; } .stw .cw .rb { flex: none; margin-bottom: 6px; color: var(--b1); background: #e9f2ff; }
+.stw .cs { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 4px 4px 10px; }
 .stw .cs button { flex: none; width: 46px; height: 46px; border-radius: 32%; overflow: hidden; opacity: .62; }
 .stw .cs button.on { opacity: 1; box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px var(--b1); }
 .stw .cs img { width: 100%; height: 100%; }
@@ -203,12 +223,15 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .sg button { height: 40px; border-radius: 99px; font-size: 13.5px; font-weight: 900; color: var(--ink2); }
 .sg .on { background: #fff; color: var(--b0); box-shadow: 0 2px 8px rgba(20, 70, 200, .18); }
 .idf { display: flex; gap: 8px; }
-.idf .find { flex: 1; height: 48px; margin: 0; }
-.idf .bt { min-height: 48px; }
+.idf .find { flex: 1 1 0; min-width: 0; height: 48px; margin: 0; }   /* ★ 2026-12-24 ご指摘「スマホだと右のボタンが画面の外」：iPhone の入力欄は、はじめの幅が広い → 0 まで縮められるようにする */
+.idf .bt { flex: none; min-height: 48px; }
 .lead { margin: 0 2px 12px; font-size: 13px; line-height: 1.75; color: var(--ink2); }
+:root[style*="--vh"] .sh .lead { display: none; }   /* キーボードが出ているあいだは説明をしまって、候補を広く見せる */
 .msg { margin: 12px 2px 0; font-size: 13.5px; font-weight: 700; color: #d32f5c; line-height: 1.7; }
 .fnd { margin-top: 14px; padding: 16px; border-radius: 22px; background: #fff; box-shadow: 0 6px 20px rgba(20, 70, 200, .1); }
 .fnd .row { padding: 0 0 14px; background: none !important; cursor: default; }
+.fnd.many { padding: 12px 14px; } .fnd.many .row { padding: 10px 0; border-radius: 0; } .fnd.many .row + .row { margin: 0; border-top: 1px solid var(--line); } .fnd.many .row .bt { flex: none; }
+.fnd.many p { margin: 2px 2px 6px; font-size: 12.5px; line-height: 1.7; color: var(--ink2); }
 .cam { position: relative; overflow: hidden; border-radius: 24px; background: #0d1a44; aspect-ratio: 1; max-height: 52vh; width: 100%; display: grid; place-items: center; color: #cfe0ff; font-size: 13.5px; text-align: center; }
 .cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cam::after { content: ""; position: absolute; inset: 14%; border-radius: 26px; box-shadow: 0 0 0 100vmax rgba(8, 18, 60, .42); background: linear-gradient(#fff, #fff) left top / 34px 5px, linear-gradient(#fff, #fff) left top / 5px 34px, linear-gradient(#fff, #fff) right top / 34px 5px, linear-gradient(#fff, #fff) right top / 5px 34px, linear-gradient(#fff, #fff) left bottom / 34px 5px, linear-gradient(#fff, #fff) left bottom / 5px 34px, linear-gradient(#fff, #fff) right bottom / 34px 5px, linear-gradient(#fff, #fff) right bottom / 5px 34px; background-repeat: no-repeat; }
@@ -250,6 +273,43 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .cdb .av { width: 46px; height: 46px; }
 .cdb b { display: block; font-size: 15px; font-weight: 900; line-height: 1.4; }
 .cdb small { display: block; font-size: 12px; opacity: .92; }
+
+/* スタンプのキャラの並べ替え */
+.od { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 10px 6px; margin: 4px 0 12px; }
+.od button { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 5px 2px; border-radius: 16px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; cursor: grab; }
+.od button.on { background: #d5e6ff; box-shadow: inset 0 0 0 2px var(--b1); }
+.od button.gh { opacity: .28; }
+.od img, .od-f img { width: 54px; height: 54px; border-radius: 32%; pointer-events: none; }
+.od small, .od-f small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; color: var(--ink2); pointer-events: none; }
+.od-f { position: fixed; left: 0; top: 0; z-index: 90; display: grid; justify-items: center; gap: 4px; padding: 5px 2px; border-radius: 16px; background: #fff; box-shadow: 0 12px 28px rgba(20, 50, 160, .34); pointer-events: none; }
+.od-b { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 0 12px; background: var(--bg); }
+.od-b .bt { padding: 0 6px; } .od-b .bt:disabled { opacity: .45; }
+.od-r { color: var(--ink2); }
+
+/* 画像をえらんだあとの板・大きく見る画面 */
+.pick { position: fixed; left: -99px; top: 0; width: 1px; height: 1px; opacity: 0; }
+.pvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.pvs.n1 { grid-template-columns: 1fr; } .pvs.n2 { grid-template-columns: 1fr 1fr; }
+.pv { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 1; border-radius: 18px; background: #e3ecfc; color: var(--ink2); font-size: 12.5px; line-height: 1.6; text-align: center; }
+.pvs.n1 .pv { aspect-ratio: auto; height: min(42vh, 380px); }
+.pv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pvs.n1 .pv img { object-fit: contain; }
+.pv .rb { position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; background: rgba(10, 24, 80, .66); color: #fff; }
+.pv .rb svg { width: 16px; height: 16px; }
+.vw { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: #0a1026; color: #fff; opacity: 0; transition: opacity .2s; }
+.vw.on { opacity: 1; }
+.vw-h { flex: none; display: flex; align-items: center; gap: 10px; padding: calc(var(--st) + 8px) 12px 8px; }
+.vw-h .rb { color: #fff; background: rgba(255, 255, 255, .14); }
+.vw-h b, .vw-h small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-h span { min-width: 0; } .vw-h b { font-size: 15px; font-weight: 900; line-height: 1.4; } .vw-h small { font-size: 12px; color: #b9c6ec; }
+.vw-b { flex: 1; min-height: 0; display: flex; overflow: hidden; cursor: zoom-in; }
+.vw-b img { margin: auto; max-width: 100%; max-height: 100%; -webkit-touch-callout: default; }
+.vw-b.z { overflow: auto; cursor: zoom-out; }
+.vw-b.z img { max-width: none; max-height: none; width: 240%; }
+.vw-f { flex: none; display: flex; justify-content: center; gap: 10px; padding: 10px 12px calc(12px + var(--sb)); }
+.vw-f button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 99px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 14px; font-weight: 900; }
+.vw-f button:active { background: rgba(255, 255, 255, .28); }
+.vw-f svg { width: 19px; height: 19px; }
 
 /* 広い画面：左に一覧・右にトーク */
 @media (min-width: 820px) {

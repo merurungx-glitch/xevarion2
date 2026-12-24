@@ -11,7 +11,7 @@ import { deviceId } from './store.js';
 import { IS_DEV } from './config.js';
 
 /** 送信役の場所（例 'https://xevarion2-push.〇〇.workers.dev'）。空＝閉じているときの通知は切れている */
-export const PUSH_URL = '';
+export const PUSH_URL = 'https://xevarion2-push.meruru-ngx.workers.dev';   // ★ 2026-12-24 ユーザーが置いた（Cloudflare Workers の無料枠）
 
 store.define('linkPush', { sync: false, def: null });   // この端末・このアカウントの通知 { on, body, sig }
 export const conf = () => ({ on: false, body: true, sig: '', ...(store.get('linkPush') || {}) });

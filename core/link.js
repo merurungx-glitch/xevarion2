@@ -7,11 +7,15 @@
 // ・場所（Realtime Database の link/）：
 //     ids/<ID> = uid                         ID から相手を引く（ID がぴったり合ったときだけ・一覧は読めない）
 //     pf/<uid> = { id, name, face, mx, ttl, ttr, msg, at }   名前とアイコン（サインインした人が読める）
+//     nm/<2文字>/<uid> = 探す用の名前・ip/<ID のはじめの2文字>/<uid> = ID   検索のさくいん（★ 2026-12-24 ご要望）。「名前でも見つかるようにする」をオフにした人は書かない
 //     card/<uid> = { v, d, at }              ID カードの中身（v：fol＝自分がフォローした人だけ・all＝だれでも・no＝見せない）
 //     fol/<自分>/<相手>・fan/<相手>/<自分> = 時刻   フォロー（fan はフォローされた側の一覧）
 //     block/<自分>/<相手> = true             ブロック（その相手からは送れない・フォローもできない）
 //     box/<自分>/<相手> = { at, k, t, f, m, n }    トークの一覧の1行（最後のメッセージ・n＝未読の数）。送った人が相手の n を1つ足す
 //     msg/<uid:uid>/<mid> = { f, k, t, at, rm, rf, rt }  メッセージ。k：t 文字・s スタンプ・c ID カード・x 取り消した
+//     msg/<uid:uid>/<mid>/r/<uid> = 番号     リアクション（★ 2026-12-24 ご要望・1人1つ・番号は画面の RX の並び）。知らせは鳴らさない
+//     img/<uid>/s<番号>・ix/<uid>/s<番号>     画像（★ 2026-12-24 ご要望）。くわしくは core/link-img.js。メッセージは k:t・t:PIC_T・i＝画像の場所
+//       （文字のメッセージに i を足した形＝前の版の画面や、置いてある通知の送信役でも「画像を送りました」と出る）
 //     read/<uid:uid>/<uid> = 時刻            どこまで読んだか（既読）
 // ・軽さ：見はるのは自分の box・fol・fan・block（どれも小さい）だけ。メッセージの本体は、開いているトークのうしろの40件だけ
 // ・送るときは、まず端末に置く（linkOut）→ 送れたら消す。電波がなくても消えない・同じものが2通にならない（mid が同じ）
@@ -21,7 +25,7 @@ import * as chara from './chara.js';
 import { backend } from './backend/index.js';
 import { serverNow } from './clock.js';
 
-// linkPref（pin・mute・nick・read・card・msg・enter）は boot.js が登録する（同期の最初の読みこみより前）
+// linkPref（pin・mute・nick・read・card・msg・enter・find・nk・so＝スタンプのキャラの順）は boot.js が登録する（同期の最初の読みこみより前）
 store.define('linkOut', { sync: false, def: [] });     // 送り待ち [{ peer, mid, k, t, rm, rf, rt, at, err }]
 store.define('linkCache', { sync: false, def: null });  // この端末の写し { box, fol, fan, block, pf, msg }（すぐ出す・電波がないとき）
 store.define('linkMark', { sync: false, def: '' });     // 名前・アイコンを書いた印
@@ -29,6 +33,8 @@ store.define('linkFan', { sync: false, def: [] });      // 見たことのある
 
 export const PAGE = 40;
 export const TEXT_MAX = 1000;
+const PIC_T = '画像を送りました', PIC_KEEP = 30 * 86400000;
+const pics = () => import('./link-img.js');
 const PF_TTL = 10 * 60000;
 const KEEP_TALK = 20, KEEP_MSG = 30;
 
@@ -77,7 +83,8 @@ function cache() {
     const talks = Object.entries(S.box).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, KEEP_TALK).map(([u]) => u);
     const msg = {};
     for (const u of talks) if (S.msg[u]) msg[u] = Object.fromEntries(Object.entries(S.msg[u]).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-KEEP_MSG));
-    store.set('linkCache', { box: S.box, fol: S.fol, fan: S.fan, block: S.block, pf: S.pf, msg });
+    const near = (u) => S.fol[u] || S.fan[u] || S.block[u] || S.box[u];   // 検索で見ただけの人は残さない
+    store.set('linkCache', { box: S.box, fol: S.fol, fan: S.fan, block: S.block, pf: Object.fromEntries(Object.entries(S.pf).filter(([u]) => near(u))), msg });
   }, 600);
 }
 
@@ -118,14 +125,17 @@ export function start(u) {
     flush();
   }).catch((e) => console.warn('link', e));
   setTimeout(() => { if (S === me) publish(); }, 5000);
+  setTimeout(() => { if (S === me) tidyPics(); }, 20000);
 }
 export function stop() {
   if (!S) return;
   closeTalk();
   S.offs.splice(0).forEach((f) => { try { f(); } catch { /* もう止まっている */ } });
+  idx.clear();
   clearTimeout(saveT);
   S = null;
   emit('state');
+  setTimeout(() => pics().then((P) => P.sweep()).catch(() => {}), 3000);
 }
 addEventListener('online', () => { if (S) setOut((l) => l.map((o) => (o.err === 'net' ? { ...o, err: '' } : o))); flush(); });
 
@@ -142,6 +152,7 @@ export async function publish() {
   let title = null;
   try { title = (await import('./achieve.js')).current(); } catch { /* 称号なしで書く */ }
   if (S !== my) return false;
+  pubName();
   const row = { id: m.id, name: m.name.slice(0, 24), face: m.face, mx: !!(ic && chara.isMax(ic.id)), msg: String(pref().msg || '').slice(0, 60) };
   if (title) { row.ttl = String(title.name).slice(0, 40); row.ttr = String(title.r || 'b').slice(0, 2); }
   const sig = JSON.stringify(row);
@@ -156,6 +167,27 @@ export async function publish() {
     console.warn('link: 名前を書けませんでした（Firebase のルールに link を貼る前は、こうなります）', e?.message || e);
     return false;
   } finally { pubBusy = false; }
+}
+// ---- 名前と、ID の途中までの検索（★ 2026-12-24 ご要望「ID が分からなくても名前で」「ID も、すべて入力していなくても候補を」）----
+// 名前のさくいん（nm）は、となり合う2文字ずつ（「みづき」→「みづ」「づき」）＝途中の文字でも見つかる。名前が1文字の人は、その1文字
+// ID のさくいん（ip）は、はじめの2文字だけ＝はじめから順に入れれば見つかる
+/** 探す用の形：全角と半角・大文字と小文字・ひらがなとカタカナ・空白や記号のちがいを気にしない */
+export const nameKey = (s) => [...String(s || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[^\p{L}\p{N}\p{M}\p{Emoji_Presentation}]|\ufe0f/gu, '')].slice(0, 24).join('');
+const grams = (k) => { const c = [...k]; return c.length < 2 ? c : [...new Set(c.slice(1).map((x, i) => c[i] + x))]; };
+let nmBusy = false;
+/** 自分のさくいんを書く（名前か設定が変わったときだけ）。いま書いてあるものは linkPref.nk＝「名前|」（端末どうしで同期）・オフなら空
+ *  名前とアイコンとは別に書く：Firebase のルールに nm・ip を貼る前は、ここだけが断られる（ID ぜんぶでの検索とメッセージは、そのまま使える） */
+async function pubName() {
+  const my = S, on = pref().find !== false, now = nameKey(me().name), want = on ? now + '|' : '', had = String(pref().nk || '');
+  if (nmBusy || had === want) return;
+  nmBusy = true;
+  const part = { [`ip/${my.id.slice(0, 2)}/${my.uid}`]: on ? my.id : null };
+  for (const g of [...grams(had.split('|')[0]), ...grams(now)]) part[`nm/${g}/${my.uid}`] = null;
+  if (on) for (const g of grams(now)) part[`nm/${g}/${my.uid}`] = now;
+  try {
+    await (await rt()).update('link', part);
+    if (S === my) setPref({ nk: want });
+  } catch (e) { console.warn('link: 名前での検索の用意ができませんでした（Firebase のルールに nm・ip を貼る前は、こうなります）', e?.message || e); } finally { nmBusy = false; }
 }
 let pubT = 0;
 for (const k of ['profile', 'icon', 'partner', 'myTitle', 'linkPref']) store.on(k, () => { clearTimeout(pubT); pubT = setTimeout(publish, 1500); });
@@ -213,6 +245,41 @@ export async function find(id) {
     if (!(await fetchPf(uid))) return { error: 'none' };
     return person(uid);
   } catch (e) { return { error: denied(e) ? 'denied' : 'net' }; }
+}
+const HITS = 20;
+const idx = new Map();   // さくいんの控え（1分）：1文字足すたびに読み直さない
+function readIdx(path) {
+  const c = idx.get(path);
+  if (c && Date.now() - c.at < 60000) return c.p;
+  const p = rt().then((r) => r.get('link/' + path)).then(obj);
+  idx.set(path, { p, at: Date.now() });
+  p.catch(() => idx.delete(path));
+  return p;
+}
+/** ID か名前で探す（2文字から）→ { list: [相手…], more, hit }。順＝ID がぴったり（hit がその uid）→ 名前が同じ → ID のはじめが同じ → 名前のはじめが同じ → 名前の途中
+ *  だめなとき { error: 'empty'|'short'|'self'|'nobody'|'names'（ルールを貼る前＝ID をぜんぶ入れたときだけ探せる）|'net'|'denied' } */
+export async function search(text) {
+  text = String(text || '').trim();
+  const id = text.toLowerCase().replace(/^@/, ''), k = nameKey(text), full = /^[a-z0-9_]{3,16}$/.test(id), head = /^[a-z0-9_]{2,16}$/.test(id);
+  if (!head && !k) return { error: 'empty' };
+  if (offline()) return offline();
+  const my = S;
+  let bad = '';
+  const soft = (path) => readIdx(path).catch((e) => { bad = denied(e) ? 'names' : 'net'; return {}; });
+  const [a, ids, names] = await Promise.all([full ? find(id) : null, head ? soft('ip/' + id.slice(0, 2)) : {}, k ? soft('nm/' + [...k].slice(0, 2).join('')) : {}]);
+  if (S !== my) return { error: 'net' };
+  const hit = a && !a.error ? a.uid : '', rank = new Map(hit ? [[hit, [0, 0, '']]] : []);
+  const add = (u, n, t) => { const r = rank.get(u); if (goodUid(u) && u !== my.uid && (!r || n < r[0])) rank.set(u, [n, t.length, t]); };
+  for (const [u, v] of Object.entries(ids)) if (typeof v === 'string' && v.startsWith(id)) add(u, 2, v);
+  for (const [u, v] of Object.entries(names)) if (typeof v === 'string' && v.includes(k)) add(u, v === k ? 1 : v.startsWith(k) ? 3 : 4, v);
+  const line = [...rank].sort(([, x], [, y]) => x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : 1)).map(([u]) => u), top = line.slice(0, HITS + 10);
+  await Promise.all(top.map((u) => (my.pf[u] && Date.now() - my.pf[u].ts < PF_TTL ? null : fetchPf(u))));
+  if (S !== my) return { error: 'net' };
+  // 名前を変えた人の、前の名前のさくいんが残っていることがある → いまの名前でもう一度たしかめる
+  const ok = top.filter((u) => my.pf[u] && (u === hit || (head && my.pf[u].id.startsWith(id)) || (k && nameKey(my.pf[u].name).includes(k))));
+  if (ok.length) return { list: ok.slice(0, HITS).map((u) => person(u)), more: ok.length > HITS || line.length > top.length, hit };
+  if (a && a.error !== 'none') return a;
+  return { error: bad || (!head && [...k].length < 2 ? 'short' : 'nobody') };
 }
 async function put(part) {
   try { await (await rt()).update('link', part); return { ok: true }; } catch (e) { console.warn('link', e?.message || e); return { error: denied(e) ? 'denied' : 'net' }; }
@@ -275,7 +342,7 @@ const view = () => {
   const waiting = (store.get('linkOut') || []).filter((o) => o.peer === talk.peer);
   const sent = S.msg[talk.peer] || {};
   const list = Object.entries(sent).filter(([, m]) => m && typeof m === 'object').map(([mid, m]) => ({ mid, ...m }));
-  for (const o of waiting) if (!sent[o.mid]) list.push({ mid: o.mid, f: S.uid, k: o.k, t: o.t, at: o.at, rm: o.rm, rf: o.rf, rt: o.rt, wait: o.err || 'wait' });
+  for (const o of waiting) if (!sent[o.mid]) list.push({ mid: o.mid, f: S.uid, k: o.k, t: o.t, i: o.i, at: o.at, rm: o.rm, rf: o.rf, rt: o.rt, wait: o.err || 'wait' });
   list.sort((a, b) => (a.mid < b.mid ? -1 : 1));
   return { peer: talk.peer, list, more: talk.more, readAt: talk.readAt, first: talk.first };
 };
@@ -296,6 +363,8 @@ export async function openTalk(peer, cb) {
     if (talk !== T) return;
     v = obj(v);
     const keys = Object.keys(v).sort();
+    const old = my.msg[peer] || {}, undone = keys.filter((k) => v[k].k === 'x' && old[k]?.i);
+    if (undone.length) pics().then((P) => P.del(my.uid, undone)).catch(() => {});   // 取り消された画像は、この端末からも消す
     // 端末の写しのうち、いま届いた範囲より前のものは、間が空いているかもしれない → はじめて届いたときは写しを入れかえる
     if (!T.live) {
       T.live = true;
@@ -369,8 +438,53 @@ export function send(peer, { k = 't', t = '', reply = null } = {}) {
   flush();
   return { ok: true, mid: o.mid };
 }
+/** 画像を送る。list＝link-img.js の shrink() の結果。端末にしまってから送るので、電波がなくても消えない */
+export async function sendPics(peer, list) {
+  if (!S || !goodUid(peer) || !list.length) return { error: 'net' };
+  if (!S.fol[peer]) return { error: 'follow' };
+  if (!S.fan[peer]) return { error: 'both' };
+  const my = S, P = await pics();
+  if (navigator.onLine !== false) {
+    try {
+      const n = (await P.room(await rt(), my.uid)) - (store.get('linkOut') || []).filter((o) => o.i).length;
+      if (n < list.length) return { error: 'many', left: Math.max(0, n) };
+    } catch (e) { return { error: denied(e) ? 'soon' : 'net' }; }
+  }
+  for (const x of list) {
+    if (S !== my) return { error: 'net' };
+    const o = { peer, mid: newMid(), k: 't', t: PIC_T, i: P.tag('-', x), at: Math.floor(serverNow()) };
+    await P.put(my.uid, o.mid, x.d);
+    if (S === my) setOut((l) => [...l, o]);
+  }
+  paint();
+  emit('box');
+  flush();
+  return { ok: true };
+}
+/** ひらいているトークの画像を読む → { blob } か { error: 'gone'|'net' } */
+export async function pic(mid) {
+  const my = S, T = talk, o = (store.get('linkOut') || []).find((x) => x.mid === mid), m = my && T && (my.msg[T.peer]?.[mid] || (o && { ...o, f: my.uid }));
+  if (!m || !m.i) return { error: 'gone' };
+  try { return await (await pics()).load(rt, my.uid, { mid, ...m }); } catch (e) { console.warn('link pic', e); return { error: 'net' }; }
+}
+/** 30日たった自分の画像を、置き場から消す */
+async function tidyPics() {
+  const my = S;
+  if (navigator.onLine === false) return;
+  try {
+    const v = obj(await (await rt()).get(`link/ix/${my.uid}`)), part = {};
+    for (const [s, at] of Object.entries(v)) if (serverNow() - at > PIC_KEEP) part[`img/${my.uid}/${s}`] = part[`ix/${my.uid}/${s}`] = null;
+    if (S === my && Object.keys(part).length) put(part);
+  } catch { /* ルールを貼る前・電波がない → つぎにひらいたとき */ }
+}
 export function retry(mid) { setOut((l) => l.map((o) => (o.mid === mid ? { ...o, err: '' } : o))); paint(); flush(); }
-export function dropOut(mid) { setOut((l) => l.filter((o) => o.mid !== mid)); paint(); emit('box'); }
+export function dropOut(mid) {
+  const my = S, o = (store.get('linkOut') || []).find((x) => x.mid === mid);
+  if (my && o?.i) pics().then((P) => P.del(my.uid, [mid])).catch(() => {});
+  setOut((l) => l.filter((x) => x.mid !== mid));
+  paint();
+  emit('box');
+}
 
 async function flush() {
   if (!S || S.flushing || navigator.onLine === false) return;
@@ -386,9 +500,14 @@ async function flush() {
       for (const f of ['t', 'rm', 'rf', 'rt']) if (o[f]) m[f] = o[f];
       const b = { at: n, k: o.k, f: my.uid, m: o.mid };
       if (o.k === 't') b.t = o.t.replace(/\s+/g, ' ').slice(0, 80);
-      let err = '';
-      try {
-        await r.update('link', { [`msg/${cid}/${o.mid}`]: m, [`box/${o.peer}/${my.uid}`]: { ...b, n: r.inc(1) }, [`box/${my.uid}/${o.peer}`]: { ...b, n: 0 } });
+      let err = '', more = null;
+      if (o.i) {
+        const x = await (await pics()).ready(r, my.uid, o);
+        if (S !== my) break;
+        if (x.err) err = x.err; else { m.i = x.i; more = x.part; }
+      }
+      if (!err) try {
+        await r.update('link', { ...more, [`msg/${cid}/${o.mid}`]: m, [`box/${o.peer}/${my.uid}`]: { ...b, n: r.inc(1) }, [`box/${my.uid}/${o.peer}`]: { ...b, n: 0 } });
       } catch (e) {
         // 前に送れていて、返事だけ届かなかったときは、もう入っている（同じ mid には書けない）
         const there = denied(e) && (await r.get(`link/msg/${cid}/${o.mid}`).catch(() => null));
@@ -405,13 +524,34 @@ async function flush() {
   } catch (e) { console.warn('link: 送れませんでした', e); } finally { my.flushing = false; }
 }
 
+/** リアクションを付ける（n＝番号・null＝外す）。先に画面を変えて、だめならもどす */
+export async function react(mid, n) {
+  if (!S || !talk) return { error: 'net' };
+  if (offline()) return offline();
+  const T = talk, my = S, m = my.msg[T.peer]?.[mid];
+  if (!m || m.k === 'x') return { error: 'denied' };
+  if (n !== null && !my.fol[T.peer]) return { error: 'follow' };
+  const was = obj(m.r), set = (r) => { if (my.msg[T.peer]?.[mid]) my.msg[T.peer][mid] = { ...my.msg[T.peer][mid], r }; cache(); paint(); };
+  const { [my.uid]: mine, ...rest } = was;
+  set(n === null ? rest : { ...rest, [my.uid]: n });
+  const res = await put({ [`msg/${T.cid}/${mid}/r/${my.uid}`]: n });
+  if (res.error && S === my) set(was);
+  return res;
+}
+
 /** 送信を取り消す（自分のメッセージだけ・相手の画面からも消える） */
 export async function unsend(mid) {
   if (!S || !talk) return { error: 'net' };
   if (offline()) return offline();
   const T = talk, my = S, m = my.msg[T.peer]?.[mid];
   if (!m || m.f !== my.uid) return { error: 'denied' };
-  const res = await put({ [`msg/${T.cid}/${mid}`]: { f: my.uid, k: 'x', at: m.at } });
+  const part = { [`msg/${T.cid}/${mid}`]: { f: my.uid, k: 'x', at: m.at } };
+  if (m.i) {   // 置き場の画像も消す（もう上書きされて、ちがう画像になっているときは、さわらない）
+    const P = await pics(), s = P.slotOf(m.i);
+    if (s && (await (await rt()).get(`link/img/${my.uid}/${s}/m`).catch(() => '')) === mid) part[`img/${my.uid}/${s}`] = part[`ix/${my.uid}/${s}`] = null;
+    P.del(my.uid, [mid]);
+  }
+  const res = await put(part);
   if (res.error) return res;
   // 一覧の最後の1行も直す（相手の一覧は、最後がこのメッセージのときだけ書ける＝ルール）
   const mine = my.box[T.peer];

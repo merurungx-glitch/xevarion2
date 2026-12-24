@@ -18,9 +18,10 @@ export async function openNotify(onDone) {
   await loadCSS('portal/link.css');
   const s = openSheet({ title: 'MagiLink の通知', body: '<div class="lkn"></div>' });
   const box = s.el.querySelector('.lkn');
+  let wait = false;   // 閉じているあいだの通知を、用意しているところ
   const paint = () => {
     const st = notes.state(), c = push.conf();
-    const away = push.canPush() ? (st === 'on' && !c.on ? 'アプリを閉じているときの通知は、いま準備できませんでした。もう一度オンにするか、あとでひらき直してください。' : 'XEVARION II を閉じているときも届きます。')
+    const away = push.canPush() ? (wait ? '閉じているあいだも届くように、準備しています…' : st === 'on' && !c.on ? '閉じているあいだの通知は、いま準備できませんでした。電波のよいところで、もう一度この画面をひらいてください。' : 'XEVARION II を閉じているときも届きます。')
       : 'いまは、XEVARION II をひらいているとき（裏のタブや、うしろのウィンドウにあるときも）に届きます。閉じているあいだに届いたぶんは、次にひらいたときに未読の数で分かります。';
     box.innerHTML = `<div class="lkn-st ${st === 'on' ? '' : 'off'}"><i>${ico('bell')}</i><div><b>${TX[st][0]}</b><small>${TX[st][1]}</small></div></div>
       ${st === 'off' ? '<button type="button" class="x-btn primary block lkn-go" data-k="on">通知をオンにする</button>' : ''}
@@ -30,6 +31,8 @@ export async function openNotify(onDone) {
       ${st === 'on' || st === 'off' ? `<p class="lkn-note">${away}</p>` : ''}`;
   };
   paint();
+  // 前の版（1.20.0）でオンにした端末・前の回に用意できなかった端末：ひらいたときに用意する
+  if (notes.state() === 'on' && push.canPush() && !push.conf().on) { wait = true; paint(); notes.ready().catch(() => {}).then(() => { wait = false; paint(); onDone?.(); }); }
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-k]');
     if (!b || b.disabled) return;

@@ -19,16 +19,15 @@
   .fx-intro .cos { position: absolute; left: 50%; top: 48%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: clamp(24px, 4.6vh, 42px); opacity: 0; }
   /* ★ 2026-12-21 ご指定：4社の大きさをそろえる（同じ箱 238×64 におさめる） */
   .fx-intro .co { display: block; width: min(62vw, 238px); height: min(16.7vw, 64px); object-fit: contain; }
-  .fx-intro .co.ngx { height: min(20.9vw, 80px); }   /* ★ 2026-12-22 ご指定：NGX は縦に長い絵で横がせまかった → 見た目の横幅を STUDIO DOGA とそろえる（約 213px） */
+  .fx-intro .co.ngx { height: min(20.9vw, 80px); }   /* ご指定：見た目の横幅を STUDIO DOGA とそろえる（約 213px） */
   @media (min-aspect-ratio: 1/1) { .fx-intro .cos { display: grid; grid-template-columns: auto auto; justify-items: center; gap: clamp(28px, 9vh, 80px) clamp(48px, 9vw, 130px); } .fx-intro .co { scale: 1.12; } }
-  /* ★ 2026-12-10 2社のロゴのあとのタイトル動画（portal/intro.js）。★ 2026-12-21 どの画面でも動画を切らない（新しい動画はロゴの字が左右いっぱい）：
-     9:16 より縦長＝横いっぱい・上下に地／横長＝高さいっぱい・左右に地。地は動画のはしの色をのばしたもの（9×16 のキャンバスを広げてぼかす）・動画のはしはぼかして地になじませる */
-  /* ★ 2026-12-14 幕（.op）は最初から見せる（iPhone は見えない動画を止めることがある）→ 上の黒（.op-cv）を消して、黒からふわっと出す */
+  /* タイトル動画（くわしくは portal/intro.js）。動画は切らない：9:16 より縦長＝横いっぱい・上下に地／横長＝高さいっぱい・左右に地
+     幕（.op）は最初から見せる（iPhone は見えない動画を止めることがある）→ 上の黒（.op-cv）を消して出す */
   .fx-intro .op { position: absolute; inset: 0; background: #eaf0fd; }
   .fx-intro .op-cv { position: absolute; inset: 0; background: #000; pointer-events: none; }
   .fx-intro .op-snd { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 14px); top: calc(env(safe-area-inset-top, 0px) + 14px); width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: rgba(30, 34, 90, .42); }
-  .fx-intro .op-snd svg { width: 23px; height: 23px; fill: #fff; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; } .fx-intro .op-snd :is(.w, .x) { fill: none; } .fx-intro .op-snd:not(.off) .x, .fx-intro .op-snd.off .w { display: none; }
-  .fx-intro .op-tap { position: absolute; left: 50%; bottom: 13%; translate: -50% 0; padding: 9px 20px; border-radius: 99px; background: rgba(30, 34, 90, .55); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .fx-intro .op-snd svg { width: 23px; height: 23px; fill: #fff; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; } .fx-intro .op-snd :is(.w, .x) { fill: none; } .fx-intro .op-snd:not(.off) .x, .fx-intro .op-snd.off .w, .op-snd:not(.ask) b { display: none; }
+  .fx-intro .op-snd.ask { width: auto; padding: 0 17px 0 11px; grid-auto-flow: column; gap: 6px; border-radius: 99px; color: #fff; font-size: 14px; }
   .fx-intro .op-bg { position: absolute; left: -8%; top: -8%; width: 116%; height: 116%; filter: blur(26px); }
   .fx-intro .op-v { --mk: linear-gradient(transparent, #000 9%, #000 91%, transparent); position: absolute; left: 0; top: 50%; width: 100%; height: auto; aspect-ratio: 720 / 1280; translate: 0 -50%; -webkit-mask-image: var(--mk); mask-image: var(--mk); }
   @media (min-aspect-ratio: 9/16) {
@@ -62,6 +61,8 @@
   .tt-wait .x-spin { width: 26px; height: 26px; }
   .tt-cred { font: 700 9.5px/1.5 var(--font-en); letter-spacing: .2em; color: #fff; text-shadow: 0 1px 5px rgba(30, 10, 50, .6); text-align: center; }
   .tt-cred span { margin-left: 10px; }
+  .tt-sv { display: flex; align-items: center; gap: 6px; width: max-content; margin: 0 auto 8px; padding: 5px 14px 5px 9px; border-radius: 99px; background: rgba(24, 34, 110, .5); font-size: 11px; }
+  .tt-sv svg { width: 15px; fill: none; stroke: #fff; stroke-width: 1.8; } .tt.wide:not(.narrow) .tt-sv { margin-right: 0; }
   .tt.wide .tt-cred { text-align: right; }
   /* 横長でせまい窓：TAP TO START は下のまん中（絵の下の白い枠の上）・運営の名前もまん中 */
   .tt.wide.narrow .tt-foot { left: 0; right: 0; bottom: calc(var(--sb) + 26px); align-items: center; }

@@ -19,6 +19,8 @@
 //   ★ 2026-12-21 ご指定「2つの動画は音ありで・音はもとの動画のものをそのまま」：もとの動画（絵も音もそのまま）を置いた。まず音つきで始める →
 //     ブラウザが「押す前の音」を止めたとき（iPhone など）は音なしで始めて「タップで音が出ます」を出す（1回目のタップ＝音・そのあとのタップ＝とばす）。
 //     右上のボタンで音を消せる（この端末に覚える：titleSnd）
+//   ★ 2026-12-24 ご指摘「飛ばしたいとき押すと強制的に音が出ちゃう」：動画のどこを押しても、とばすだけ（音は出さない）。
+//     音を出すのは右上のボタンだけ → 端末が音を止めて始まったときは、そのボタンが「音を出す」の形になる（下の「タップで音が出ます」はやめた）
 // ・アプリを開いたときだけ（このページの読みこみで1回）。裏から戻ったときは出さない
 // ・タップでとばせる。省電力・「演出を短く」では約半分の時間
 import * as store from '../core/store.js';
@@ -101,7 +103,7 @@ async function playOpening(el, op, setEnd) {
   const wrap = document.createElement('div');
   wrap.className = 'op';
   wrap.innerHTML = '<canvas class="op-bg" width="9" height="16" aria-hidden="true"></canvas><video class="op-v" playsinline webkit-playsinline disablepictureinpicture preload="auto"></video><i class="op-cv" aria-hidden="true"></i>'
-    + `<button type="button" class="op-snd" aria-label="動画の音">${SND}</button><span class="op-tap" hidden>タップで音が出ます</span>`;
+    + `<button type="button" class="op-snd">${SND}<b>音を出す</b></button>`;
   const v = wrap.querySelector('video');
   v.playsInline = true;
   v.src = url;
@@ -127,11 +129,11 @@ async function playOpening(el, op, setEnd) {
     try { pr = v.play(); } catch (e) { fin(false); }
     if (pr && pr.then) pr.then(() => { if (!v.paused && v.readyState >= 3) fin(true); }, () => fin(false));   // 自動再生できない（iPhone の低電力モードなど）→ 出さない
   });
-  const sb = wrap.querySelector('.op-snd'), tap = wrap.querySelector('.op-tap');
+  const sb = wrap.querySelector('.op-snd');
   const want = store.get('titleSnd') !== false;
   let started = want && await start(false), hush = false;
   if (!started && el.isConnected) { started = await start(true); hush = want; }
-  const look = () => { sb.classList.toggle('off', v.muted); tap.hidden = !hush; };
+  const look = () => { sb.classList.toggle('off', v.muted); sb.classList.toggle('ask', hush); sb.setAttribute('aria-label', v.muted ? '音を出す' : '音を消す'); };
   /** 音を出す（始まってすぐなら、はじめから） */
   const unmute = () => { hush = false; v.muted = false; if (v.currentTime < 3) v.currentTime = 0; look(); };
   sb.addEventListener('click', (e) => { e.stopPropagation(); if (v.muted) unmute(); else { v.muted = true; look(); } store.set('titleSnd', !v.muted); });
@@ -164,7 +166,7 @@ async function playOpening(el, op, setEnd) {
     const to = setTimeout(res, ((v.duration || 8) + 5) * 1000);   // 念のため（ended が来ないとき）
     const done = () => { clearTimeout(to); res(); };
     v.addEventListener('ended', done, { once: true });
-    setEnd(() => { if (hush) unmute(); else done(); });   // 音が止められていたら、1回目のタップは音を出す
+    setEnd(done);
   });
   finish();
   return true;

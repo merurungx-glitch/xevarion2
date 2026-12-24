@@ -29,10 +29,6 @@
   .gp-ft small { font-size: 8.5px; line-height: 1.25; font-weight: 800; color: #ffe6a3; }
   .gp-ft .w { justify-self: center; }
   .gp-ft b { font-size: 15.5px; line-height: 1.15; font-weight: 900; white-space: nowrap; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
-  /* 下の札 */
-  .gp-tg { position: relative; z-index: 2; display: block; width: max-content; margin: -3px 0 0 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 99px; background: linear-gradient(180deg, #fff6c9, #ffd35e 55%, #e2a321); color: #4b2500; font-size: 10px; font-weight: 900; line-height: 1.35; white-space: nowrap; box-shadow: inset 0 0 0 1px #fff8da, 0 3px 8px rgba(60, 20, 0, .4); }
-  .gp.hot .gp-tg { animation: gp-pulse 1.5s ease-in-out infinite; }
-  @keyframes gp-pulse { 50% { transform: translateX(-50%) scale(1.08); } }
   /* 金の粉 */
   .gp-sp { position: absolute; inset: 0 -10px -6px; pointer-events: none; }
   .gp-sp i { position: absolute; bottom: 0; left: 8%; width: 5px; height: 5px; background: radial-gradient(circle, #fff 0 22%, #ffd86b 46%, transparent 72%); opacity: 0; animation: gp-dust 4.2s linear infinite; }
@@ -46,12 +42,11 @@
   .gp.mini { --w: 118px; left: 11px; }
   .gp.mini .gp-rod { height: 6px; margin: 0 -4px; } .gp.mini .gp-rod::before, .gp.mini .gp-rod::after { width: 11px; height: 11px; }
   .gp.mini .gp-cl { padding: 2px; clip-path: none; border-radius: 0 0 8px 8px; }
-  .gp.mini .gp-in { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 7px; padding: 5px 2px 11px; clip-path: none; border-radius: 0 0 6px 6px; }
+  .gp.mini .gp-in { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 7px; padding: 5px 2px 5px; clip-path: none; border-radius: 0 0 6px 6px; }
   .gp.mini .gp-em, .gp.mini .gp-en, .gp.mini .gp-no { display: none; }
   .gp.mini .gp-nm { grid-column: 1 / -1; flex-direction: row; justify-content: center; margin: 0; font-size: calc(106px / var(--n)); line-height: 1.15; }
   .gp.mini .gp-dt { margin: 0; padding: 0; border: 0; } .gp.mini .gp-ft { display: flex; width: auto; align-items: baseline; gap: 3px; margin: 0; }
   .gp.mini .gp-ft small, .gp.mini .gp-dt { white-space: nowrap; } .gp.mini.done .gp-dt { display: none; } .gp.mini.done .gp-ft { grid-column: 1 / -1; justify-content: center; } .gp.mini.done .gp-ft b { font-size: 12.5px; }
-  .gp.mini .gp-tg { margin-top: -9px; padding: 2px 9px; font-size: 9.5px; }
   /* iPad 縦 */
   @media (min-width: 700px) and (min-height: 700px) and (orientation: portrait) { .gp { --zb: 1.5; left: 34px; top: calc(var(--st) + 292px); } .hm-hud.gp-on .hm-say { left: 164px; max-width: 360px; } }
   /* PC・iPad 横：右の一覧のとなり（左は名前が大きいので） */

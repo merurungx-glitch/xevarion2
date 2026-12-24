@@ -3,6 +3,7 @@
 // ・告知：馬券を買えるようになってはじめてホームをひらいたとき、MagiDerby のレース名の演出（apps/derby/js/md-intro.js）を1回だけ
 // ・出すのは GP の表にあるレースだけ。レースの前の水曜 0:00 から、次の日の終わりまで（次の大きなレースがあれば、レースの日の次の日からそちら）
 import * as store from '../core/store.js';
+import * as chara from '../core/chara.js';
 import { serverNow } from '../core/clock.js';
 import { esc, loadCSS } from '../ui/dom.js';
 import { onSign, index, allRaces } from './derby-sign.js';
@@ -46,12 +47,22 @@ export function mountGp(hud, { go }) {
   hud.appendChild(el);
   let sig = '', now = null, dead = false;
   // 大きさ：名前（PC は下のアプリの列）までの空いた高さに入れる。入りきらない小さな画面は、横書きの小さな札（.mini）
+  // ★ 2026-12-24 ご指摘「開いたばかりのとき、たまに名前にかかったまま」：「LIVE β」の札は、動く絵が読めてから出る（1〜3秒あと）→ 名前が上に伸びるのに、
+  //   旗は先に決めた大きさのままだった → 名前の高さが変わるたびに決めなおす。札が出る子は、はじめからその分をあけておく（あとで旗が縮んで見えないように）
+  const nm = hud.querySelector('.hm-nm'), con = hud.querySelector('.hm-con');
+  const nameTop = () => {
+    const lb = nm.querySelector('.lvb[hidden]'), p = lb && chara.partner();
+    if (!p || !chara.liveBetaOk(p.id)) return nm.getBoundingClientRect().top;
+    lb.hidden = false;
+    const y = nm.getBoundingClientRect().top;
+    lb.hidden = true;
+    return y;
+  };
   const fit = () => {
     if (dead || el.hidden) return;
     el.classList.remove('mini');
     const zb = parseFloat(getComputedStyle(el).getPropertyValue('--zb')) || 1, pc = matchMedia('(min-width:1024px) and (orientation:landscape), (min-width:1200px)').matches;
-    const floor = hud.parentElement.querySelector(pc ? '.hm-con' : '.hm-nm');
-    const room = (floor ? floor.getBoundingClientRect().top : innerHeight) - hud.getBoundingClientRect().top - el.offsetTop - 10;
+    const room = (pc ? con.getBoundingClientRect().top : nameTop()) - hud.getBoundingClientRect().top - el.offsetTop - 10;
     const z = Math.min(zb, room / el.offsetHeight);
     const mini = z < zb * .7;
     el.classList.toggle('mini', mini);
@@ -65,7 +76,7 @@ export function mountGp(hud, { go }) {
   };
   const show = (on) => { el.hidden = !on; hud.classList.toggle('gp-on', on); if (on) fit(); };
   const ro = 'ResizeObserver' in window ? new ResizeObserver(() => requestAnimationFrame(fit)) : null;
-  ro?.observe(hud);
+  for (const x of [hud, nm, con]) ro?.observe(x);
   const paint = () => {
     const p = now = pick(index(), serverNow());
     if (!p) { show(false); sig = ''; return; }
@@ -83,8 +94,8 @@ export function mountGp(hud, { go }) {
       : st === 'close' ? '<small>締切</small><b>まもなく</b>'
       : left <= 0 ? `<small>本日</small><b>${esc(r.post || '')}</b>`
       : `<small>${left === 1 ? 'いよいよ' : 'あと'}</small><b>${left === 1 ? '明日' : left + '日'}</b>`;
+    // ★ 2026-12-24 ご指摘「旗の下の『馬券 発売中』はなくてもわかる・MY PARTNER にもかぶる」→ 札はやめて、読み上げの説明だけに
     const tag = st === 'done' ? '結果を見る' : st === 'soon' ? 'もうすぐ発売' : st === 'run' || st === 'close' ? 'くわしく' : '馬券 発売中';
-    el.classList.toggle('hot', st === 'today');
     el.classList.toggle('done', st === 'done');
     el.setAttribute('aria-label', `${r.nm} ${d[1]}月${d[2]}日 ${tag}。MagiDerby をひらく`);
     el.innerHTML = `<span class="gp-rod"></span><span class="gp-cl"><span class="gp-in">
@@ -96,7 +107,7 @@ export function mountGp(hud, { go }) {
         <b class="gp-nm">${[...r.nm].map((c, i) => `<i style="--i:${i}">${esc(c)}</i>`).join('')}</b>
         <small class="gp-en">${g.en}</small>
         <span class="gp-dt">${day}</span><span class="gp-ft">${foot}</span></span></span>
-      <span class="gp-tg">${tag}</span><span class="gp-sp">${'<i></i>'.repeat(7)}</span>`;
+      <span class="gp-sp">${'<i></i>'.repeat(7)}</span>`;
     fit();
   };
   const open = () => { if (now) go('app/derby' + (now.r.rid ? '/' + now.r.rid : '')); };
