@@ -64,7 +64,7 @@ export async function make(params) {
     // 鳴らす
     now: player.song, at: player.at, wake: player.wake, play: player.play, pause: player.pause, toggle: player.toggle, next: player.next, prev: player.prev, seek: player.seek, jump: player.jump,
     playList: player.playList, shuffle: player.shuffle, queueAdd: player.add, move: player.move, cutOut: player.cutOut, clearNext: player.clearNext, setAB: player.setAB, sleep: player.sleep,
-    eqState: player.eqState, clearBad: player.clearBad,
+    eqState: player.eqState, clearBad: player.clearBad, gentle: player.gentle, gentleOk: player.gentleOk,
     // 取りこむ
     /** ファイルをひらく → { id, name, url, video, dur, tag, … }。だめなら例外（code） */
     async open(f) {

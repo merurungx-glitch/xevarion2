@@ -108,7 +108,7 @@ export async function mount(el, { go }) {
       <div class="hm-say" aria-live="polite"></div>
       <div class="hm-nm"></div>
       <div class="hm-con"><i class="hm-cons"></i><div class="hm-dock">
-        ${homeApps().map((a) => `<button type="button" class="hm-app" data-act="app" data-id="${a.id}" data-name="${esc(a.name)}"><span class="ic"><img src="assets/apps/${a.id}-192.webp" alt="" decoding="async"></span><b>${esc(a.short || a.name)}</b>${a.trial || a.mark ? `<i class="ap-trial${a.mark ? ' mk' : ''}">${a.mark || t('app.trial')}</i>` : ''}</button>`).join('')}
+        ${homeApps().map((a) => `<button type="button" class="hm-app" data-act="app" data-id="${a.id}" data-name="${esc(a.name)}"><span class="ic"><img src="assets/apps/${a.id}-192.webp" alt="" decoding="async"></span><b>${esc((a.short || a.name).replace('Magi', ''))}</b>${a.trial || a.mark ? `<i class="ap-trial${a.mark ? ' mk' : ''}">${a.mark || t('app.trial')}</i>` : ''}</button>`).join('')}
         <button type="button" class="hm-app" data-act="sites"><span class="ic sites"><img src="assets/apps/ngx-96.webp" alt=""><img src="assets/apps/ishida-96.webp" alt=""></span><b>${t('home.sites')}</b></button>
         <button type="button" class="hm-app hm-all" data-act="all" aria-haspopup="dialog"><span class="ic"><i></i></span><b>${t('home.all')}</b></button>
       </div><button type="button" class="hm-more l" data-dir="-1" aria-label="${t('home.more')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="hm-more" data-dir="1" aria-label="${t('home.more')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>

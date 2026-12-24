@@ -1,17 +1,14 @@
 // MagiMusic — II のほかの画面（ホーム・ガチャなど）に出る、小さなプレーヤー（★ 2026-12-24）
 // ・この起動で1回でも鳴らしたあと、下のタブがある画面にだけ出る（アプリで遊んでいるあいだは pop.js）。止めているときは ✕ でしまえる
-import { P, on, song, toggle, next } from './player.js';
-import { artOf, on as onLib } from './songs.js';
+// ・★ 2026-12-25 ご要望でボタンを足した：スマホは「前の曲・再生・つぎの曲」、幅のある画面はシャッフルとくり返しも（class w）
+import { P, on, song } from './player.js';
+import { S, artOf, on as onLib } from './songs.js';
+import { ic, press, REP } from './pop.js';
+import { flow } from './flow.js';
 import { esc, loadCSS } from '../../../ui/dom.js';
 import { go } from '../../../core/router.js';
 
-const I = {
-  play: '<path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2Z"/>',
-  pause: '<rect x="6" y="4.5" width="4.4" height="15" rx="1.6"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.6"/>',
-  next: '<path d="M5 6v12c0 .9 1 1.3 1.7.8l8.3-6c.6-.4.6-1.2 0-1.6l-8.3-6C6 4.7 5 5.1 5 6Z"/><rect x="16.5" y="4.8" width="3" height="14.4" rx="1.5"/>',
-  close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-};
-const ic = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const btn = (m, k, t, c = '', x = '') => `<button type="button" class="mm-b ${c}" data-m="${m}" aria-label="${t}">${ic(k)}${x}</button>`;
 let el = null, seen = false, sig = '';
 
 export function init() {
@@ -25,7 +22,8 @@ export function init() {
   bar.before(el);
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-m]')?.dataset.m;
-    if (b === 'toggle') toggle(); else if (b === 'next') next(); else if (b === 'close') { seen = false; paint(); } else if (b === 'open') go('app/music/now');
+    press(b);
+    if (b === 'close') { seen = false; paint(); } else if (b === 'open') go('app/music/now');
   });
   on((w) => { if (w === 'time') bar2(); else paint(); });
   onLib(() => paint());
@@ -35,13 +33,16 @@ export function init() {
     const s = song(), show = !!s && seen && !bar.hidden;
     if (el.hidden === show) { el.hidden = !show; dispatchEvent(new Event('resize')); }   // 画面の高さが変わった（ホームのパートナーの大きさを合わせ直す）
     if (!show) return;
-    const k = [s.id, s.title, s.artist, s.art, P.on].join('/');
+    const k = [s.id, s.title, s.artist, s.art, s.ak, P.on, S.set.shuf, S.set.rep].join('/');
     if (k !== sig) {
       sig = k;
-      el.innerHTML = `<div class="mm-c"><button type="button" class="mm-t" data-m="open" aria-label="MagiMusic をひらく"><img src="${esc(artOf(s))}" alt=""><span><b>${esc(s.title)}</b><small>${esc(s.artist || s.album || 'MagiMusic')}</small></span></button>
-        <button type="button" class="mm-b" data-m="toggle" aria-label="${P.on ? '一時停止' : '再生'}">${ic(P.on ? 'pause' : 'play')}</button><button type="button" class="mm-b" data-m="${P.on ? 'next' : 'close'}" aria-label="${P.on ? 'つぎの曲' : 'プレーヤーをしまう'}">${ic(P.on ? 'next' : 'close')}</button><i></i></div>`;
+      const f = el.contains(document.activeElement) && document.activeElement.dataset.m;
+      el.innerHTML = `<div class="mm-c${P.on ? '' : ' st'}"><button type="button" class="mm-t" data-m="open" aria-label="MagiMusic をひらく（${esc(s.title)}）"><img src="${esc(artOf(s))}" alt=""><span><b>${esc(s.title)}</b><small>${esc(s.artist || s.album || 'MagiMusic')}</small></span></button>
+        ${btn('shuf', 'shuf', 'シャッフル', S.set.shuf ? 'w on' : 'w')}${btn('prev', 'prev', '前の曲')}${btn('toggle', P.on ? 'pause' : 'play', P.on ? '一時停止' : '再生')}${btn('next', 'next', 'つぎの曲', P.on ? '' : 'w')}${btn('rep', 'rep', REP[S.set.rep], S.set.rep !== 'off' ? 'w on' : 'w', S.set.rep === 'one' ? '<em>1</em>' : '')}${P.on ? '' : btn('close', 'close', 'プレーヤーをしまう')}<i></i></div>`;
+      flow(el.querySelector('.mm-t b'));
+      if (f) (el.querySelector(`[data-m="${f}"]`) || el.querySelector('button')).focus({ preventScroll: true });
     }
     bar2();
   }
-  function bar2() { if (el && !el.hidden) el.querySelector('i')?.style.setProperty('--p', P.dur ? (P.pos / P.dur).toFixed(4) : 0); }
+  function bar2() { if (el && !el.hidden) el.querySelector('.mm-c > i')?.style.setProperty('--p', P.dur ? (P.pos / P.dur).toFixed(4) : 0); }
 }

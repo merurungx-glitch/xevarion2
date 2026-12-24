@@ -1,6 +1,8 @@
 // MagiMusic — 再生中の画面・下の小さなプレーヤー・つぎに流す曲・歌詞の表示（★ 2026-12-24）
 import { M, S, P, $, $$, esc, ic, img, WIDE, FINE, mss, layer, shut, sheet, pick, sortable, oops } from './ui.js';
 import { lyricSheet } from './lyric.js';
+import { nap, spanT } from './nap.js';
+import { flow } from '../lib/flow.js';
 import { songMenu } from './app.js';
 
 const el = $('#now'), mi = $('#mini');
@@ -8,7 +10,7 @@ let lay = null, fc = null, idleT = 0, sig = '', ly = false, lyAt = -2, hand = 0,
 const REP = { off: 'くり返しなし', all: '全部くり返す', one: '1曲をくり返す' };
 export const SPEEDS = [0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 export const rateT = (r) => `${r.toFixed(2).replace(/0$/, '')}×`;
-export const sleepT = () => { const s = P.sleep; return !s ? 'オフ' : s.end ? '曲の終わり' : `あと${Math.max(1, Math.ceil((s.at - Date.now()) / 60000))}分`; };
+export const sleepT = () => { const s = P.sleep; return !s ? 'オフ' : s.end ? '曲の終わり' : s.clock ? `${s.clock}まで` : `あと${Math.max(1, Math.ceil((s.at - Date.now()) / 60000))}分`; };
 
 // ---------- 開く・閉じる（広い画面では、いつも右に出ている） ----------
 export function open() { if (!M.now() || WIDE.matches || lay) return; el.classList.add('on'); lay = layer(close); paint(); tint(); }
@@ -26,7 +28,7 @@ export function focus() {
   M.full(true);
   sig = ''; paint(); awake();
 }
-function unfocus() { fc = null; clearTimeout(idleT); root.classList.remove('fc', 'idle'); M.full(false); sig = ''; paint(); tint(); }
+function unfocus() { fc = null; ly = false; clearTimeout(idleT); root.classList.remove('fc', 'idle'); M.full(false); sig = ''; paint(); tint(); }
 /** しばらく動かさなければ、マウスの矢印と上のボタンをかくす */
 function awake() { if (!fc) return; root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (fc && P.on) root.classList.add('idle'); }, 3000); }
 for (const k of ['pointermove', 'pointerdown', 'keydown']) addEventListener(k, awake, { passive: true });
@@ -38,7 +40,7 @@ const tint = () => M.tint((lay || fc) && M.now() ? M.col(M.now())[1] : '#fff');
 // ---------- 画面 ----------
 function html(s) {
   const n = P.q.length;
-  return `<div class="nw-t"><button type="button" class="rb dn" data-a="nowClose" aria-label="とじる">${ic('down')}</button><button type="button" class="rb fcb" data-a="focus" aria-label="${fc ? '集中モードをやめる' : '集中モード（絵と操作だけを画面いっぱいに）'}" title="${fc ? '集中モードをやめる（Esc）' : '集中モード（F）'}">${ic(fc ? 'small' : 'big')}</button><span>${esc(P.from || 'MagiMusic')}<small>${P.i + 1} / ${n}</small></span><button type="button" class="rb" data-a="nowMenu" aria-label="この曲のメニュー">${ic('more')}</button></div>
+  return `<div class="nw-t"><button type="button" class="rb dn" data-a="nowClose" aria-label="とじる">${ic('down')}</button><button type="button" class="rb fcb" data-a="focus" aria-label="${fc ? '集中モードをやめる' : '集中モード（絵と操作だけを画面いっぱいに）'}" title="${fc ? '集中モードをやめる（Esc）' : '集中モード（F）'}">${ic(fc ? 'small' : 'big')}</button>${fc && s.ly ? `<button type="button" class="rb fcl" data-a="lyric" aria-pressed="${!!S.set.fcLy}" aria-label="歌詞を出す" title="歌詞を出す・かくす（L）">${ic('lyric')}</button>` : ''}<span>${esc(P.from || 'MagiMusic')}<small>${P.i + 1} / ${n}</small></span><button type="button" class="rb" data-a="nowMenu" aria-label="この曲のメニュー">${ic('more')}</button></div>
     <div class="nw-m"><div class="nw-a">${img(s, 'cov', true)}</div><div class="nw-l scr" tabindex="-1"></div></div>
     <div class="nw-b"><div class="nw-n"><div><b class="tt">${esc(s.title)}</b><small>${esc([s.artist, s.album].filter(Boolean).join(' ・ ')) || '&nbsp;'}</small></div><button type="button" class="rb ht${s.fav ? ' on' : ''}" data-a="fav" aria-pressed="${s.fav}" aria-label="お気に入り">${ic(s.fav ? 'heartOn' : 'heart')}</button></div>
     <div class="sk" role="slider" tabindex="0" aria-label="曲の位置" aria-valuemin="0"><i class="ab"></i><i class="fl"></i><i class="kn"></i></div><div class="tm"><span></span><em class="bk"></em><span></span></div>
@@ -61,6 +63,7 @@ export function paint() {
     el.style.setProperty('--cv', fc ? `url("${M.art(s)}")` : 'none');
     seekBar($('.sk', el));
     swipe($('.nw-a', el));
+    flow($('.nw-n .tt', el));
     lyrics(s, same);
     if (lay) tint();
   }
@@ -82,7 +85,7 @@ export function mini() {
   mi.hidden = !show;
   if (!show) return;
   const k = [s.id, s.title, s.artist, s.art, s.ak, P.on, P.wait].join('|');
-  if (mi.dataset.k !== k) { mi.dataset.k = k; mi.innerHTML = `<button type="button" class="mt" data-a="nowOpen" aria-label="再生中の画面をひらく">${img(s)}<span><b>${esc(s.title)}</b><small>${esc(s.artist || s.album || P.from || '')}</small></span></button><button type="button" class="rb" data-a="toggle" aria-label="${P.on ? '一時停止' : '再生'}">${P.wait ? '<i class="wt"></i>' : ic(P.on ? 'pause' : 'play')}</button><button type="button" class="rb" data-a="next" aria-label="つぎの曲">${ic('next')}</button><i class="pg"></i>`; }
+  if (mi.dataset.k !== k) { mi.dataset.k = k; mi.innerHTML = `<button type="button" class="mt" data-a="nowOpen" aria-label="再生中の画面をひらく">${img(s)}<span><b>${esc(s.title)}</b><small>${esc(s.artist || s.album || P.from || '')}</small></span></button><button type="button" class="rb" data-a="toggle" aria-label="${P.on ? '一時停止' : '再生'}">${P.wait ? '<i class="wt"></i>' : ic(P.on ? 'pause' : 'play')}</button><button type="button" class="rb" data-a="next" aria-label="つぎの曲">${ic('next')}</button><i class="pg"></i>`; flow($('.mt b', mi)); }
   $('.pg', mi).style.transform = `scaleX(${P.dur ? Math.min(1, P.pos / P.dur) : 0})`;
 }
 let lastSl = '';
@@ -129,6 +132,7 @@ function swipe(a) {
 // ---------- 歌詞 ----------
 function lyrics(s, same) {
   const b = $('.nw-l', el), l = s.ly?.l;
+  if (fc) { ly = !!(l && S.set.fcLy); $('.fcl', el)?.setAttribute('aria-pressed', ly); }   // 集中モード：出すかどうかを覚えておく。歌詞のない曲では、絵だけ
   el.classList.toggle('ly', ly);
   el.classList.toggle('lb', !!S.set.lyBig);
   lyAt = -2;
@@ -174,9 +178,11 @@ function queueSheet() {
 }
 
 export async function speed() { const v = await pick('速さ（音の高さは変わりません）', SPEEDS.map((r) => ({ t: rateT(r), s: r === 1 ? 'ふつう' : '', v: r, on: S.set.rate === r }))); if (v) M.set({ rate: v }); }
+const NAPS = [10, 15, 30, 45, 60, 90, 120];
 export async function sleepPick() {
-  const v = await pick('スリープタイマー', [{ t: 'オフ', v: 0, on: !P.sleep }, { t: 'いまの曲の終わりまで', v: 'end', on: !!P.sleep?.end }, ...[10, 15, 30, 45, 60, 90, 120].map((m) => ({ t: m < 60 ? `${m}分` : m === 60 ? '1時間' : m === 90 ? '1時間30分' : '2時間', v: m, on: P.sleep?.min === m }))]);
+  let v = await pick('スリープタイマー', [{ t: 'オフ', v: 0, on: !P.sleep }, { t: 'いまの曲の終わりまで', v: 'end', on: !!P.sleep?.end }, { t: '長さや時刻を決める', s: P.sleep?.clock ? `いまは ${P.sleep.clock} まで` : '「25分」や「23:30 に」のように', v: 'nap', on: !!P.sleep?.at && (!!P.sleep.clock || !NAPS.includes(P.sleep.min)) }, ...NAPS.map((m) => ({ t: m < 60 ? `${m}分` : m === 60 ? '1時間' : m === 90 ? '1時間30分' : '2時間', v: m, on: P.sleep?.min === m }))]);
   if (v === undefined) return;
+  if (v === 'nap') { v = await nap(); if (!v) return; M.sleep(v.min, v.clock); M.toast(`${v.clock ? `${v.clock} に` : `${spanT(Math.round(v.min))}たったら`}止めます${P.volOk || S.set.eqOn ? '（最後の10秒で小さく）' : ''}`); return; }
   M.sleep(v);
   if (v) M.toast(v === 'end' ? 'この曲が終わったら止めます' : `${v}分たったら止めます${P.volOk || S.set.eqOn ? '（最後の10秒で小さく）' : ''}`);
 }
@@ -185,7 +191,7 @@ export const ACT = {
   toggle: () => M.toggle(), next: () => M.next(), prev: () => M.prev(),
   fav() { const s = M.now(); M.edit([s.id], { fav: !s.fav }).catch(oops); }, shuf() { M.shuffle(!S.set.shuf); M.toast(S.set.shuf ? 'シャッフルします' : '元の順にもどしました'); },
   rep() { const v = { off: 'all', all: 'one', one: 'off' }[S.set.rep]; M.set({ rep: v }); M.toast(REP[v]); }, speed, sleep: sleepPick,
-  lyric() { ly = !ly; const s = M.now(); lyrics(s, false); }, lyEdit: () => lyricSheet(M.now().id),
+  lyric() { const s = M.now(); if (!s) return; if (fc) { if (!s.ly) { M.toast('この曲の歌詞は、まだありません'); return; } M.set({ fcLy: !S.set.fcLy }); } else ly = !ly; lyrics(s, false); }, lyEdit: () => lyricSheet(M.now().id),
   ab() {
     if (!P.ab) { M.setAB({ a: P.pos, b: null }); M.toast(`A＝${mss(P.pos)}。くり返す所の終わりで、もう一度押してください`, 3600); } else if (P.ab.b === null) { if (P.pos - P.ab.a < 0.5) { M.toast('A より後ろで押してください'); return; } M.setAB({ a: P.ab.a, b: P.pos }); M.toast(`${mss(P.ab.a)}〜${mss(P.pos)} をくり返します`); } else { M.setAB(null); M.toast('くり返しをやめました'); }
     time();

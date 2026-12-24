@@ -218,7 +218,7 @@ document.addEventListener('contextmenu', (e) => { const r = e.target.closest('.r
 // キーボード（PC）
 addEventListener('keydown', (e) => {
   if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea,select,[role="slider"]')) return;
-  if (e.key === ' ' && !e.target.closest('button,[role="switch"]')) { e.preventDefault(); if (!add.space()) M.toggle(); } else if (e.key.toLowerCase() === 'f' && !add.busy()) now.focus(); else if (e.key === 'ArrowRight' && e.shiftKey) M.next(); else if (e.key === 'ArrowLeft' && e.shiftKey) M.prev(); else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !add.busy()) M.seek(P.pos + (e.key === 'ArrowRight' ? 5 : -5));
+  if (e.key === ' ' && !e.target.closest('button,[role="switch"]')) { e.preventDefault(); if (!add.space()) M.toggle(); } else if (e.key.toLowerCase() === 'f' && !add.busy()) now.focus(); else if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && $('#root').classList.contains('fc')) now.ACT.lyric(); else if (e.key === 'ArrowRight' && e.shiftKey) M.next(); else if (e.key === 'ArrowLeft' && e.shiftKey) M.prev(); else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !add.busy()) M.seek(P.pos + (e.key === 'ArrowRight' ? 5 : -5));
 });
 
 // ---------- はじめる ----------
@@ -243,6 +243,7 @@ add.drop();
 if (!M.all().length) tab = 'add';
 paint();
 now.wide();
+if (M.param[1]) { const e = $('.hd-back'); $('span', e).textContent = M.param[1]; e.classList.add('hop'); e.style.setProperty('--hop', `url("${new URL(`../../assets/apps/${M.param[2]}-96.webp`, document.baseURI).href}")`); e.setAttribute('aria-label', M.param[1] + ' へもどる'); }   // ほかのアプリから来た
 if (M.param[0] === 'now' && M.now()) now.open();
 (document.fonts?.ready || Promise.resolve()).then(() => X.ready());
 setTimeout(() => X.ready(), 1200);

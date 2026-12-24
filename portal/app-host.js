@@ -51,7 +51,9 @@ export async function mount(el, { params, go }) {
 
   // もどる先：II の画面から開いたなら履歴をもどる（ブラウザの「戻る」と同じ）。直接開いたならホームへ
   const from = router.currentName();
-  const exit = () => { if (ROUTES[from]?.tab) history.back(); else go('home', { replace: true }); };
+  // ★ 2026-12-25 ほかのアプリのプレーヤーから MagiMusic をひらいたとき（#/app/music/now/<アプリ>）は、そのアプリに帰る
+  const hop = a.id === 'music' && from === 'app' ? [...APPS, ...SITES].find((x) => x.id === params[2]) : null;
+  const exit = () => { if (hop || ROUTES[from]?.tab) history.back(); else go('home', { replace: true }); };
   let devOff = false;
   try { devOff = IS_DEV && !!localStorage.getItem('x2dev.offApp'); } catch {}
   if (devOff || (navigator.onLine === false && BUILD !== 'dev' && !(await hasApp(a)))) {
@@ -125,7 +127,7 @@ export async function mount(el, { params, go }) {
   // ★ 2026-12-24 MagiLink（tool＝遊ぶアプリではない）：ミッション・スタンプ・応援には数えない。#/app/link/<uid>・#/app/link/add/<ID> で、その場所をひらく
   const link = a.id === 'link' ? (await import('./link-api.js')).make(params.slice(1)) : null;
   // ★ 2026-12-24 MagiMusic：鳴らすところは親の窓（src/apps/music/lib/）に置く＝アプリの窓を閉じても鳴りつづける。はじめてひらいたときにだけ読む
-  const music = a.id === 'music' ? await (await import('../apps/music/lib/api.js')).make(params.slice(1)) : null;
+  const music = a.id === 'music' ? await (await import('../apps/music/lib/api.js')).make(hop ? ['now', hop.name, hop.id] : params.slice(1, 2)) : null;
   const bridge = makeBridge(a, { exit, ready, go: goTo, done, busy: setBusy, link: link || music, param: params.slice(1) });
   window.X2 = bridge.api;
   if (!a.site && !a.tool) daily.note('app');   // ミッション「アプリで1回あそぶ」（公式サイトは数えない）

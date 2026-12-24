@@ -2,7 +2,8 @@
 // ・長い動画でもメモリを使いすぎないように、少しずつ解いて、少しずつ作る
 // ・作り直しは AudioEncoder（iPhone は Safari 26 から）。無い端末では canEncode() が false → その機能を出さない
 import { packets, range, cut, m4aHead, mp4aEntry, esds } from './media.js';
-import { BANDS, coef, isFlat, pre, soft } from './eq.js';
+import { BANDS, HALL, coef, isFlat, pre, soft } from './eq.js';
+import * as hall from './hall.js';
 
 export const PPS = 50;   // 波の絵：1秒に山を何個
 const fail = (code, e) => Object.assign(new Error(code + (e ? '：' + (e.message || e) : '')), { code });
@@ -136,7 +137,7 @@ export const canEncode = async () => (encOk ??= !!(await encCfg(48000, 2)));
 /** t0〜t1（秒）を作り直す → { blob, dur, ext: 'm4a' }。g＝イコライザ・fi・fo＝フェードの秒数 */
 export async function render(src, { t0 = 0, t1 = Infinity, g = null, fi = 0, fo = 0 } = {}, onProg, signal) {
   const len = Math.min(t1, src.dur) - t0, sizes = [], durs = [], parts = [];
-  let en = null, cfg = null, asc = null, err = null, done = 0, st = null, k = 1;
+  let en = null, cfg = null, asc = null, err = null, done = 0, st = null, k = 1, rv = null, rk = 0;
   const flat = isFlat(g);
   const start = async (rate, ch) => {
     cfg = await encCfg(rate, ch);
@@ -151,7 +152,7 @@ export async function render(src, { t0 = 0, t1 = Infinity, g = null, fi = 0, fo 
       error: (e) => { err = e; },
     });
     en.configure(cfg);
-    if (!flat) { k = pre(g); st = BANDS.map((f, i) => (g[i] ? { c: coef(f, g[i], rate), z: Array.from({ length: ch }, () => [0, 0]) } : null)).filter(Boolean); }
+    if (!flat) { k = pre(g); st = BANDS.map((f, i) => (g[i] ? { c: coef(f, g[i], rate), z: Array.from({ length: ch }, () => [0, 0]) } : null)).filter(Boolean); if (g[HALL]) { rv = hall.make(rate); rk = hall.ir(rate).k; } }
   };
   const work = async (ch, rate) => {
     const n = ch[0].length;
@@ -169,8 +170,12 @@ export async function render(src, { t0 = 0, t1 = Infinity, g = null, fi = 0, fo 
           for (let i = 0; i < n; i++) { const x = y[i], v = b0 * x + z1; z1 = b1 * x - a1 * v + z2; z2 = b2 * x - a2 * v; y[i] = v; }
           zz[0] = z1; zz[1] = z2;
         }
-        for (let i = 0; i < n; i++) y[i] = soft(y[i] * k);
       }
+    }
+    if (rv) rv(out.subarray(0, n), out.subarray((C - 1) * n)).forEach((x, c) => { if (c < C) { const y = out.subarray(c * n, (c + 1) * n); for (let i = 0; i < n; i++) y[i] += x[i] * rk; } });   // 会場の響き
+    for (let c = 0; c < C; c++) {
+      const y = out.subarray(c * n, (c + 1) * n);
+      if (st) for (let i = 0; i < n; i++) y[i] = soft(y[i] * k);
       const T = len * rate;
       if (fi && done < fi * rate) for (let i = 0; i < n; i++) { const p = (done + i) / (fi * rate); if (p < 1) y[i] *= Math.sin((p * Math.PI) / 2); }
       if (fo && done + n > T - fo * rate) for (let i = 0; i < n; i++) { const p = (T - done - i) / (fo * rate); if (p < 1) y[i] *= p <= 0 ? 0 : 1 - Math.cos((p * Math.PI) / 2); }

@@ -1,25 +1,53 @@
 /* MagiMusic — II のほかの画面に出る小さなプレーヤー（★ 2026-12-24）。下のタブのすぐ上に、場所を取って並ぶ（画面の中身をかくさない） */
-.mm-mini { flex: none; position: relative; z-index: 49; padding: 7px 10px 17px; background: var(--bar-bg, #fff); box-shadow: 0 -1px 0 rgba(60, 90, 200, .14); }   /* 下の 17px＝えらんだタブの丸が、上に出るぶん */
-.mm-c { position: relative; display: flex; align-items: center; gap: 2px; max-width: 620px; margin: 0 auto; padding: 5px 6px 5px 5px; border-radius: 17px; overflow: hidden; color: #15204a; background: linear-gradient(100deg, #e3f3ff, #e9edff 55%, #f1e7ff); box-shadow: inset 0 0 0 1.5px rgba(80, 120, 255, .22); }
+.mm-mini { flex: none; position: relative; z-index: 49; padding: 4px 10px 9px; background: var(--bar-bg, #fff); box-shadow: 0 -1px 0 rgba(60, 90, 200, .14); }   /* ★ 2026-12-25 ご要望で詰めた（78px → 59px）。えらんだタブの丸は、帯の下のふちに少し重なる */
+.mm-c { position: relative; display: flex; align-items: center; gap: 2px; max-width: 620px; margin: 0 auto; padding: 3px 6px 3px 5px; border-radius: 16px; overflow: hidden; color: #15204a; background: linear-gradient(100deg, #e3f3ff, #e9edff 55%, #f1e7ff); box-shadow: inset 0 0 0 1.5px rgba(80, 120, 255, .22); }
 .mm-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; border-radius: 12px; }
-.mm-t img { width: 40px; height: 40px; flex: none; border-radius: 12px; object-fit: cover; }
-.mm-t span { flex: 1; min-width: 0; line-height: 1.3; }
+.mm-t img { width: 36px; height: 36px; flex: none; border-radius: 11px; object-fit: cover; }
+.mm-t span { flex: 1; min-width: 0; line-height: 1.25; }
 .mm-t b, .mm-t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-t b { font-size: 13.5px; font-weight: 900; }
 .mm-t small { font-size: 11px; font-weight: 700; color: #57639a; }
-.mm-b { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #1b49d8; transition: transform .12s; }
+.mm-b { flex: none; width: 46px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #1b49d8; transition: transform .12s; }
 .mm-b:active { transform: scale(.88); }
 .mm-b svg { width: 23px; height: 23px; fill: currentColor; }
-.mm-c > i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; transform: scaleX(var(--p, 0)); transform-origin: 0 50%; background: linear-gradient(90deg, #00b9f5, #0b63fc 45%, #7832fe); }
+.mm-b svg.l { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mm-b.w { display: none; }
+.mm-b.on { position: relative; }
+.mm-b.on::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.mm-b em { position: absolute; right: 5px; top: 3px; min-width: 14px; height: 14px; border-radius: 7px; font: 900 10px/14px var(--font); text-align: center; color: #fff; background: #1b49d8; }
+.mm-b:is([data-m="shuf"], [data-m="rep"]):not(.on) { color: #8b95bd; }
+@media (max-width: 599px) { .mm-b { width: 41px; } }
+@media (min-width: 600px) { .mm-b.w { display: grid; } }
+.mm-c > i { position: absolute; left: 0; top: 0; width: 100%; height: 3px; transform: scaleX(var(--p, 0)); transform-origin: 0 50%; background: linear-gradient(90deg, #00b9f5, #0b63fc 45%, #7832fe); }
 :root[data-theme="dark"] .mm-c { color: #eef2ff; background: linear-gradient(100deg, #1b2a63, #232a6e 55%, #35246c); }
 :root[data-theme="dark"] .mm-t small { color: #b3bfec; }
 :root[data-theme="dark"] .mm-b { color: #8ec9ff; }
+:root[data-theme="dark"] .mm-b:is([data-m="shuf"], [data-m="rep"]):not(.on) { color: #7d8abf; }
+
+/* ホーム：帯が出ているあいだは、アプリの名前の下の空き（タブの丸をよけるぶん）がいらないので、そこへ重ねる */
+@media (orientation: portrait) and (max-width: 699px) {
+  #screen:has(> .x-page[data-screen="home"]) ~ .mm-mini { margin-top: -14px; }
+}
 
 /* 左にメニューがある広い画面：右下にうかべる */
 @media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px) {
   .mm-mini { position: absolute; right: 20px; bottom: 16px; z-index: 60; width: 340px; padding: 0; background: none; box-shadow: none; }
   .mm-c { box-shadow: 0 12px 34px rgba(10, 20, 90, .3), inset 0 0 0 1.5px rgba(80, 120, 255, .25); }
 }
+@media (min-width: 1280px) and (min-height: 790px) {
+  .mm-c { flex-wrap: wrap; justify-content: space-between; gap: 0; padding: 5px 8px 3px 7px; border-radius: 20px; }   /* 曲名とボタンの2段（幅を広げると、ホームのアプリの列に重なる） */
+  .mm-t { flex: 1 1 100%; }
+  .mm-c.st .mm-t { flex-basis: calc(100% - 48px); }
+  .mm-b { width: 50px; height: 36px; order: 2; }
+  .mm-b[data-m="close"] { width: 44px; order: 1; }
+}
+/* それより小さい横長（iPad の横向きなど）：空きが少ないので、右の列の幅に、スマホと同じ3つのボタンだけ */
+@media (min-width: 1024px) and (max-width: 1279px) and (orientation: landscape), (min-width: 1200px) and (max-width: 1279px), (min-width: 1280px) and (max-height: 789px) {
+  .mm-mini { bottom: 9px; }
+  .mm-b.w { display: none; }
+  .mm-b { width: 42px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) and (orientation: landscape) { .mm-mini { width: 302px; right: 16px; } }
 
 /* ほかのアプリの中：右下にうかべる（lib/pop.js・★ 2026-12-25）。上下の場所は --y（0＝上・1＝下）で、画面の大きさが変わってもはみ出さない */
 .mm-pop { position: absolute; z-index: 800; right: calc(env(safe-area-inset-right, 0px) + 10px); top: calc(var(--st) + 10px + (100% - var(--st) - var(--sb) - 20px) * var(--y, 1)); transform: translateY(calc(var(--y, 1) * -100%)); width: 256px; padding: 8px; border-radius: 20px; overflow: hidden; color: #15204a; background: linear-gradient(120deg, rgba(232, 245, 255, .97), rgba(238, 238, 255, .97) 55%, rgba(244, 234, 255, .97)); box-shadow: 0 10px 30px rgba(10, 20, 90, .34), inset 0 0 0 1.5px rgba(80, 120, 255, .28); touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -28,6 +56,11 @@
 .mm-pop.dg { opacity: .92; cursor: grabbing; }
 .mp-t { display: flex; align-items: center; gap: 9px; cursor: grab; }
 .mp-t img { flex: none; width: 38px; height: 38px; border-radius: 11px; object-fit: cover; pointer-events: none; }
+.mp-o { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 0; text-align: left; color: inherit; border-radius: 12px; cursor: pointer; }
+.mp-o:active { opacity: .65; }
+.mp-o i { position: relative; flex: none; display: block; }
+.mp-o img { display: block; }
+.mp-o svg { position: absolute; right: -5px; bottom: -4px; width: 18px; height: 18px; padding: 2px; box-sizing: border-box; border-radius: 50%; color: #fff; background: #1b49d8; box-shadow: 0 0 0 2px #fff; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .mp-t span { flex: 1; min-width: 0; line-height: 1.3; }
 .mp-t b, .mp-t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp-t b { font-size: 13px; font-weight: 900; }

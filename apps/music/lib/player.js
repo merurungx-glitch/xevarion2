@@ -6,10 +6,12 @@
 //   閉じたときに w だけが止まった端末では（d に切りかえると鳴る＝電話などのせいではない）、つぎからイコライザを曲にかけてから d で鳴らす（liveBad）
 // ・つぎの曲は、いまの曲のあいだに端末から読んでおく（nx）→ 終わった瞬間に、同じ <audio> の中身だけ入れかえる（画面が閉じていても進める）
 // ・iPhone は <audio> の音量を画面から変えられない → だんだん小さく（スリープタイマー）は、w の道か iPhone のほかだけ
+// ・なめらかに止める・始める（★ 2026-12-25 ご要望）：止めるときは 0.45秒で小さくしてから止め、止めた所の 0.5秒前から、だんだん大きく始める。はじめからオン（ご指定）。iPhone では、そのために w の道を通る（閉じると止まった端末では d にもどし、フェードは休む）
 import * as lib from './songs.js';
 import * as db from './db.js';
 import * as store from '../../../core/store.js';
-import { BANDS, Q, pre, soft, sig } from './eq.js';
+import { BANDS, HALL, Q, pre, soft, sig } from './eq.js';
+import { ir } from './hall.js';
 import { open } from './media.js';
 import { render, canEncode } from './pcm.js';
 
@@ -32,6 +34,11 @@ let enc = false;
 canEncode().then((v) => { enc = v; });
 /** その場で効かせるか（false＝曲にかけてから鳴らす） */
 export const live = () => !!AC() && !(enc && (S.set.eqMode === 'bake' || liveBad()));
+/** なめらかに止める・始める：はじめからオン（★ 2026-12-25 ご指定） */
+export const gentle = () => S.set.soft ?? true;
+/** この端末で、いま効かせられるか */
+export const gentleOk = () => P.volOk || (live() && !liveBad() && !!navigator.audioSession);   // audioSession のない古い iPhone は、w の道だと消音スイッチで消え、閉じると止まる
+const viaW = () => !P.volOk && gentle() && gentleOk();
 export const eqState = () => ({ live: live(), bad: liveBad(), enc, web: !!AC() });
 const session = (t) => { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch { /* 古い端末 */ } };
 /** ごく短い無音（はじめて押したときに、この <audio> を使えるようにするため） */
@@ -51,10 +58,10 @@ function mk() {
   a.addEventListener('timeupdate', () => { if (mine()) step(a); });
   a.addEventListener('loadedmetadata', () => { if (mine()) { if (seekTo > 0) { a.currentTime = seekTo; seekTo = -1; } dur(a); } });
   a.addEventListener('durationchange', () => { if (mine()) dur(a); });
-  a.addEventListener('playing', () => { if (!mine()) return; errs = 0; P.wait = false; if (!P.on) P.on = true; session('playback'); state(); });
+  a.addEventListener('playing', () => { if (!mine()) return; errs = 0; P.wait = false; if (out) return; if (!P.on) P.on = true; rise(); session('playback'); state(); });
   a.addEventListener('waiting', () => { if (mine() && P.on) { P.wait = true; emit('state'); } });
   a.addEventListener('pause', () => { if (!mine() || a.ended || a.still || !a.paused) return; if (P.on) stopped(); });
-  a.addEventListener('ended', () => { if (mine()) ended(); });
+  a.addEventListener('ended', () => { if (!mine()) return; if (out) settle(); else ended(); });
   a.addEventListener('error', () => { if (mine() && a.error) broken(); });
   return a;
 }
@@ -63,36 +70,55 @@ export function wake() {
   const prime = (a) => { if (a.ok) return; a.ok = true; if (!a.k) { a.src = hush(); a.play().catch(() => {}); } };
   D ||= mk();
   prime(D);
-  if (S.set.eqOn && live()) { web(); prime(W.el); if (W.ctx.state !== 'running') W.ctx.resume().catch(() => {}); }
+  if ((S.set.eqOn || viaW()) && live()) { web(); prime(W.el); if (W.ctx.state !== 'running') W.ctx.resume().catch(() => {}); }
 }
 function web() {
   if (W && W.ctx.state !== 'closed') return W;
   session('playback');
-  const ctx = new (AC())({ latencyHint: 'playback' }), el = mk(), g = ctx.createGain(), sh = ctx.createWaveShaper(), vol = ctx.createGain();
+  const ctx = new (AC())({ latencyHint: 'playback' }), el = mk(), g = ctx.createGain(), sh = ctx.createWaveShaper(), vol = ctx.createGain(), fd = ctx.createGain();
   const fil = BANDS.map((f) => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = Math.min(f, ctx.sampleRate * 0.49); b.Q.value = Q; return b; });
   sh.curve = Float32Array.from({ length: 2049 }, (_, i) => soft((i / 1024 - 1) * 4));   // −4〜4 を、−1〜1 におさめる
   const half = ctx.createGain();
   half.gain.value = 0.25;
-  [ctx.createMediaElementSource(el), ...fil, g, half, sh, vol, ctx.destination].reduce((a, b) => (a.connect(b), b));
-  W = { ctx, el, fil, g, vol };
+  [ctx.createMediaElementSource(el), ...fil, g, half, sh, vol, fd, ctx.destination].reduce((a, b) => (a.connect(b), b));
+  W = { ctx, el, fil, g, vol, fd };
   ctx.addEventListener('statechange', () => { if (cur?.el === el && P.on && ctx.state !== 'running') setTimeout(lost, 250); });
   return W;
+}
+/** 会場の響き：使うときだけつなぐ（電池）。左右をまぜて ConvolverNode へ → もとの音に足す */
+function room(on, set) {
+  const X = W, { ctx } = X, last = X.fil[X.fil.length - 1];
+  if (on && !X.rv) {
+    const mono = ctx.createGain(), c = ctx.createConvolver(), wet = ctx.createGain(), r = ir(ctx.sampleRate), b = ctx.createBuffer(2, r.ch[0].length, ctx.sampleRate);
+    r.ch.forEach((y, i) => b.getChannelData(i).set(y));
+    mono.channelCount = 1; mono.channelCountMode = 'explicit';
+    c.normalize = false; c.buffer = b;
+    wet.gain.value = 0;
+    mono.connect(c); c.connect(wet); wet.connect(X.g);
+    X.rv = { mono, wet, on: false, t: 0 };
+  }
+  if (!X.rv) return;
+  clearTimeout(X.rv.t);
+  if (on && !X.rv.on) { last.connect(X.rv.mono); X.rv.on = true; }
+  if (!on && X.rv.on) X.rv.t = setTimeout(() => { try { last.disconnect(X.rv.mono); X.rv.on = false; } catch { /* 古い端末：つないだまま（響きは 0） */ } }, 400);
+  set(X.rv.wet.gain, on ? 1 : 0);
 }
 function tune(g, now) {
   if (!W) return;
   const t = W.ctx.currentTime, set = (p, v) => { if (now) p.value = v; else p.setTargetAtTime(v, t, 0.03); };
   W.fil.forEach((f, i) => set(f.gain, g ? g[i] : 0));
   set(W.g.gain, g ? pre(g) : 1);
+  room(!!g?.[HALL], set);
 }
 
 // ---------- 曲を用意する ----------
-const ver = (s) => `${s.rev}|${S.set.eqOn ? sig(lib.eqFor(s) || []) : '-'}|${live() ? 'l' : 'b'}`;
+const ver = (s) => `${s.rev}|${S.set.eqOn ? sig(lib.eqFor(s) || []) : '-'}|${live() ? 'l' : 'b'}${viaW() ? 's' : ''}`;
 const bkey = (s, g) => `${s.id}|${s.rev}|${sig(g)}`;
 async function prep(e, s) {
   const v = ver(s), g = lib.eqFor(s);
   let blob = null, path = 'd', need = null;
   if (g && !live()) { const b = await db.get('bake', bkey(s, g)); if (b) blob = b.blob; else if (enc) need = g; }
-  if (!blob) { blob = await db.get('audio', s.id); if (g && live()) path = 'w'; }
+  if (!blob) { blob = await db.get('audio', s.id); if ((g || viaW()) && live()) path = 'w'; }
   if (!blob) throw Object.assign(new Error('gone'), { code: 'gone' });
   return { k: e.k, id: s.id, v, path, need, g, blob, url: URL.createObjectURL(blob) };
 }
@@ -149,6 +175,7 @@ async function load(i, { play: go = true, at = 0 } = {}) {
   const e = P.q[i], s = e && lib.get(e.id);
   if (!s) return;
   const my = ++tok;
+  settle();
   P.i = i; P.pos = at; P.dur = s.dur; P.ab = null; P.on = go; P.wait = go;
   heard = 0; counted = false;
   let x = nx && nx.k === e.k && nx.v === ver(s) ? nx : null;
@@ -158,9 +185,10 @@ async function load(i, { play: go = true, at = 0 } = {}) {
     try { x = await prep(e, s); } catch (er) { if (my === tok) { console.warn('music', er); broken(); } return; }
     if (my !== tok) { drop(x); return; }
   }
-  put(x, go, at);
+  put(x, go, at, true);
 }
-function put(x, go, at) {
+function put(x, go, at, soft) {
+  settle();
   const el = x.path === 'w' ? web().el : (D ||= mk()), old = cur;
   if (old && old.el !== el) { old.el.still = true; old.el.pause(); old.el.k = ''; }
   cur = { ...x, el };
@@ -178,7 +206,7 @@ function put(x, go, at) {
   if (x.path === 'w') tune(x.g, true);
   drop(old);
   meta();
-  if (go) run(); else state();
+  if (go) run(soft); else state();
   if (x.need) bakeCur();
   ready();
 }
@@ -194,15 +222,18 @@ async function again() {
   if (!e || !s) return;
   const my = ++tok, x = await prep(e, s).catch(() => null);
   if (!x || my !== tok) { drop(x); return; }
-  put(x, P.on, cur?.el && cur.k === e.k ? cur.el.currentTime || P.pos : P.pos);
+  put(x, P.on, at());
 }
-function run() {
-  const el = cur.el, x = cur;
+/** soft＝とちゅうから始めるときは、だんだん大きく */
+function run(soft) {
+  const el = cur.el, x = cur, t = seekTo > 0 ? seekTo : el.currentTime;
   P.on = true;
+  if (out) { out = null; began = t; glide(1, IN); } else { began = t; glide(soft && el.paused && gentle() && t > 0.3 && (x.path === 'w' || P.volOk) ? 0 : 1, 0); }
   session('playback');
   lib.tell('play');
   if (x.path === 'w' && W.ctx.state !== 'running') W.ctx.resume().catch(() => {});
   const p = el.play();
+  p?.then(() => { if (cur === x) rise(); }, () => {});
   p?.catch((e) => {
     if (cur !== x || e.name === 'AbortError') return;
     if (e.name === 'NotAllowedError') { stopped(); if (!document.hidden) emit('say', '▶ を押すと鳴ります'); }   // 押さずに鳴らそうとした
@@ -224,26 +255,73 @@ export function play() {
   if (P.sleep && P.sleep.at && P.sleep.at < Date.now()) P.sleep = null;
   if (!cur || cur.k !== P.q[P.i].k) { load(P.i, { at: P.pos }); return; }
   if (cur.path === 'w' && W && (W.ctx.state === 'closed' || W.stuck)) { const at = cur.el.currentTime; W.el.k = ''; W.el.remove(); W.ctx.close().catch(() => {}); W = null; cur = null; wake(); load(P.i, { at }); return; }
-  if (cur.el.ended) cur.el.currentTime = 0;
-  run();
+  if (cur.el.ended && !out) cur.el.currentTime = 0;
+  run(true);
   if (cur.path === 'w') { const w = W; setTimeout(() => { if (W === w && P.on && w.ctx.state !== 'running') w.stuck = true; }, 1500); }   // 電話のあとなどに、もどらなくなった → つぎに押したときに作り直す
 }
+/** 止める。なめらかにするときは、画面はすぐ「止まった」にして、音だけ小さくしてから止める */
 export function pause() {
+  if (out) return;
+  const el = cur?.el, t = el ? el.currentTime : 0;
+  if (!el || !P.on || el.paused || seekTo > 0 || !gentle() || !(cur.path === 'w' ? W.ctx.state === 'running' : P.volOk)) { halt(); return; }
+  out = { el, at: Math.max(0, t - Math.min(BACK, Math.max(0, t - began))) };   // 始めてすぐ止めたときは、始めた所まで（押すたびに前へもどっていかないように）
+  P.pos = lastT = out.at;
+  stopped();
+  emit('time');
+  glide(0, OUT, settle);
+}
+/** すぐ止める */
+function halt() {
+  if (out) { settle(); return; }
   if (cur) { cur.el.still = true; cur.el.pause(); cur.el.still = false; }
   stopped();
 }
+
+// ---------- なめらかに止める・始める ----------
+const OUT = 450, IN = 600, BACK = 0.5;
+let out = null, began = 0, gt = 0, gl = { a: 1, b: 1, t: 0, ms: 0 };
+const curve = (x) => x * x * (3 - 2 * x);
+/** いまの大きさ（0〜1） */
+const level = () => gl.a + (gl.b - gl.a) * curve(gl.ms ? Math.min(1, (performance.now() - gl.t) / gl.ms) : 1);
+/** 大きさを b へ、ms かけて動かす（0＝すぐ） */
+function glide(b, ms, done) {
+  clearInterval(gt);
+  const a = ms ? level() : b;
+  gl = { a, b, t: performance.now(), ms };
+  if (W) {
+    const p = W.fd.gain, t = W.ctx.currentTime;
+    p.cancelScheduledValues(t);
+    p.setValueAtTime(a, t);
+    if (ms) for (let i = 1; i <= 8; i++) p.linearRampToValueAtTime(a + (b - a) * curve(i / 8), t + (ms * i) / 8000);
+  }
+  volD();
+  if (ms) gt = setInterval(() => { volD(); if (performance.now() - gl.t >= ms + (done ? 25 : 0)) { clearInterval(gt); done?.(); } }, 15);
+}
+/** 音が出はじめたら、だんだん大きく */
+const rise = () => { if (gl.b === 0 && !out) glide(1, IN); };
+/** 小さくしている途中なら、そこで止めきる（つぎは少し前から） */
+function settle() {
+  if (!out) return;
+  const { el, at: t } = out;
+  out = null;
+  clearInterval(gt);
+  glide(0, 0);
+  el.still = true; el.pause(); el.still = false;
+  if (cur && cur.el === el) { el.currentTime = t; P.pos = lastT = t; }
+}
 /** いまの場所（秒）。timeupdate を待たない、いちばん新しい数 */
-export const at = () => (cur && cur.k === P.q[P.i]?.k && !(seekTo > 0) ? cur.el.currentTime : P.pos);
+export const at = () => (cur && !out && cur.k === P.q[P.i]?.k && !(seekTo > 0) ? cur.el.currentTime : P.pos);
 export const toggle = () => (P.on ? pause() : play());
 export function next() { wake(); const i = nextIndex(false); if (i >= 0) load(i, { play: true }); else if (P.q.length) load(0, { play: false }); }
 export function prev() {
   wake();
-  if ((cur ? cur.el.currentTime : P.pos) > 3 || (P.i <= 0 && S.set.rep !== 'all')) { seek(0); if (!P.on) play(); return; }
+  if (at() > 3 || (P.i <= 0 && S.set.rep !== 'all')) { seek(0); if (!P.on) play(); return; }
   load(P.i > 0 ? P.i - 1 : P.q.length - 1);
 }
 export function seek(t) {
+  settle();
   t = Math.max(0, Math.min(t, Math.max(0, (P.dur || 0) - 0.05)));
-  P.pos = lastT = t;
+  P.pos = lastT = began = t;
   if (cur) { if (cur.el.readyState >= 1) cur.el.currentTime = t; else seekTo = t; }
   place();
   emit('time');
@@ -258,7 +336,7 @@ function ended() {
 
 // ---------- 鳴っているあいだ ----------
 function step(el) {
-  if (seekTo > 0) return;   // まだ、前の場所へ動かしていない
+  if (seekTo > 0 || out) return;   // まだ、前の場所へ動かしていない・小さくしている途中
   const t = el.currentTime;
   if (t > lastT && t - lastT < 2) heard += t - lastT;
   lastT = P.pos = t;
@@ -288,9 +366,10 @@ export function setAB(x) {
 
 // ---------- 音量・速さ・イコライザ ----------
 const fade = () => (P.sleep?.at ? Math.max(0, Math.min(1, (P.sleep.at - Date.now()) / 10000)) : 1);
+function volD(v = (P.volOk ? S.set.vol : 1) * fade()) { if (D && P.volOk) D.volume = Math.max(0, Math.min(1, v * level())); }
 function vol() {
   const v = (P.volOk ? S.set.vol : 1) * fade();
-  if (D && P.volOk) D.volume = Math.max(0, Math.min(1, v));
+  volD(v);
   if (W) W.vol.gain.setTargetAtTime(v, W.ctx.currentTime, 0.05);
 }
 let eqT = 0;
@@ -299,7 +378,7 @@ lib.on((what, x) => {
     if ('vol' in x) vol();
     if ('rate' in x && cur) { cur.el.defaultPlaybackRate = cur.el.playbackRate = S.set.rate; place(); }
     if ('rep' in x || 'shuf' in x) ready();
-    if (['eqOn', 'eq', 'g', 'eqMode'].some((k) => k in x)) eqMoved();
+    if (['eqOn', 'eq', 'g', 'eqMode', 'soft'].some((k) => k in x)) eqMoved();
   }
   if (what === 'lib' && Array.isArray(x) && x.includes(song()?.id)) { meta(); eqMoved(); emit('track'); }
   if (what === 'swap' && x === song()?.id && cur) { P.pos = 0; cur.el.still = true; cur.el.pause(); cur.el.still = false; load(P.i, { play: false }); }
@@ -312,7 +391,7 @@ function eqMoved() {
   if (!cur || !s) return;
   const g = lib.eqFor(s);
   if (cur.path === 'w' && live()) { cur.g = g; cur.v = ver(s); tune(g); ready(); return; }   // もう通っている：その場で変える
-  if (cur.path === 'd' && !g && !cur.g) { cur.v = ver(s); ready(); return; }
+  if (cur.path === 'd' && !g && !cur.g && !(viaW() && live())) { cur.v = ver(s); ready(); return; }
   if (cur.v === ver(s)) return;
   eqT = setTimeout(() => { if (cur && song() === s) again(); }, live() ? 60 : 900);   // 曲にかけるときは、つまみが止まってから
 }
@@ -320,7 +399,9 @@ function eqMoved() {
 // ---------- 画面を閉じたとき ----------
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hidAt = Date.now(); save(); return; }
-  if (P.on && cur?.path === 'w' && W.ctx.state !== 'running') W.ctx.resume().catch(() => {});
+  if (P.on && cur?.path === 'w' && W.ctx.state !== 'running') {
+    if (!P.volOk && Date.now() - hidAt > 3000) { setBad(true); again(); emit('state'); } else W.ctx.resume().catch(() => {});   // 閉じているあいだ止められていた（lost() も動けなかった）→ つぎからは d の道
+  }
   if (P.on && cur && cur.el.paused && !cur.el.ended) stopped();
   if (!P.on) session('auto');   // 止まっているあいだは、ほかのアプリの音の決まり（消音スイッチ）をじゃましない
   emit('track');
@@ -340,10 +421,10 @@ export const clearBad = () => { setBad(false); eqMoved(); emit('state'); };
 
 // ---------- スリープタイマー ----------
 let slT = 0;
-/** min＝分・'end'＝いまの曲の終わりまで・0＝なし */
-export function sleep(min) {
+/** min＝分・'end'＝いまの曲の終わりまで・0＝なし。clock＝時刻で決めたときの '23:30' */
+export function sleep(min, clock = '') {
   clearInterval(slT);
-  P.sleep = min === 'end' ? { end: true } : min > 0 ? { at: Date.now() + min * 60000, min } : null;
+  P.sleep = min === 'end' ? { end: true } : min > 0 ? { at: Date.now() + min * 60000, min, clock } : null;
   if (P.sleep?.at) slT = setInterval(sleepCheck, 1000);
   vol();
   emit('state');
@@ -355,7 +436,7 @@ function sleepCheck() {
   if (left > 0) return;
   clearInterval(slT);
   P.sleep = null;
-  if (P.on) pause();
+  if (P.on || out) halt();
   setTimeout(vol, 400);
   emit('state');
 }
@@ -413,6 +494,7 @@ function gone(ids) {
   const c = P.q[P.i], hit = c && ids.includes(c.id);
   if (!P.q.some((x) => ids.includes(x.id))) return;
   const was = P.on, i = P.q.slice(0, P.i).filter((x) => !ids.includes(x.id)).length;
+  if (hit) settle();
   if (hit && cur) { cur.el.still = true; cur.el.pause(); cur.el.k = ''; drop(cur); cur = null; }
   P.q = P.q.filter((x) => !ids.includes(x.id));
   P.base = P.base.filter((x) => !ids.includes(x.id));
@@ -423,6 +505,7 @@ function gone(ids) {
 }
 function reset() {
   tok++;
+  settle();
   if (cur) { cur.el.still = true; cur.el.pause(); cur.el.k = ''; cur.el.removeAttribute('src'); cur.el.load(); cur.el.still = false; drop(cur); cur = null; }
   drop(nx); nx = null;
   Object.assign(P, { q: [], base: [], i: -1, on: false, wait: false, pos: 0, dur: 0, ab: null, sleep: null, from: '' });

@@ -16,7 +16,8 @@ import { serverNow } from '../../../core/clock.js';
 import { VERSION } from '../../../core/config.js';
 
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
-const CHUNK = 16384, HIGH = 1 << 20, PACK = 24e6, FRESH = 150000;
+const CHUNK = 16384, HIGH = 1 << 20, PACK = 24e6, FRESH = 150000, LINK = 10000;   // LINK＝返事が来てから、つながるまで待つ長さ
+let allowed = false;   // この起動で、マイクを1回許可した
 const fail = (code) => Object.assign(new Error(code), { code });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const can = () => typeof RTCPeerConnection === 'function';
@@ -42,7 +43,7 @@ function mine() {
  *  'peers' [{ id, name }]・'link' { name, out }・'move' { out, n, all, bytes, total }・'done' { out, n, had }・'bad' { code } */
 export function open(cb) {
   const me = mine(), name = nameOf(), seen = new Set();
-  let rt = null, off = null, beat = 0, base = '', dead = false, tree = {}, job = null, shown = '', lock = null, mic = null, beat2 = 0;
+  let rt = null, off = null, beat = 0, base = '', dead = false, tree = {}, job = null, shown = '', lock = null, mic = null, micT = 0, warming = false, beat2 = 0;
   const put = (o) => rt.update(base, { t: Date.now(), ...o });
   const hello = () => put({ [`d/${me}`]: { n: name, at: rt.now() } });   // 端末の時計がずれていても出るように、サーバーの時刻を書く
   const back = () => { if (!dead && base && document.visibilityState === 'visible') hello().catch(() => {}); };   // ほかのアプリからもどったとき
@@ -120,7 +121,27 @@ export function open(cb) {
     };
     try { return `${f(pc.localDescription)}/${f(pc.remoteDescription)}/${pc.iceConnectionState}`; } catch { return ''; }
   }
-  const micOff = () => { mic?.getTracks().forEach((t) => t.stop()); mic = null; };
+  const micOff = () => { clearTimeout(micT); mic?.getTracks().forEach((t) => t.stop()); mic = null; };
+  /** マイクの許可：'on' ずみ・'ask' まだ聞いていない・'no' 断られている・'' 使えない */
+  async function micState() {
+    if (!navigator.mediaDevices?.getUserMedia) return '';
+    if (allowed) return 'on';
+    try { const v = (await navigator.permissions.query({ name: 'microphone' })).state; return v === 'granted' ? 'on' : v === 'denied' ? 'no' : 'ask'; } catch { return 'ask'; }
+  }
+  const keep = () => { clearTimeout(micT); micT = setTimeout(micOff, 60000); };   // つながないまま、つけっぱなしにしない（つなぐときに、また使う）
+  async function take() {
+    if (!navigator.mediaDevices?.getUserMedia) throw fail('nomic');
+    const m = await navigator.mediaDevices.getUserMedia({ audio: true });
+    allowed = true;
+    micOff();
+    if (dead) { m.getTracks().forEach((t) => t.stop()); return; }
+    mic = m;
+    keep();
+  }
+  /** つなぐ前に：許可ずみなら、マイクを使って家の中の住所を出せるようにする（許可がなければ何も聞かない） */
+  async function warm() {
+    if (mic) keep(); else if ((await micState()) === 'on') await Promise.race([take().catch(() => {}), wait(4000)]);
+  }
   /** 自分の行き方（candidate）が出そろうまで待つ */
   const gather = (pc) => new Promise((r) => { if (pc.iceGatheringState === 'complete') { r(); return; } const t = setTimeout(r, 3000); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); });
   /** 線がつながるまで（つながらなければ code） */
@@ -132,6 +153,10 @@ export function open(cb) {
 
   /** 送る：to＝相手の端末・ids＝曲・lists＝いっしょに送るプレイリスト・eqs＝自分のイコライザも */
   async function send(to, { ids, lists = [], eqs = false }) {
+    if (job || dead || warming) return;
+    warming = true;
+    await warm();
+    warming = false;
     if (job || dead) return;
     const j = begin(true, to);
     try {
@@ -148,7 +173,9 @@ export function open(cb) {
         const a = t.a?.[j.id];
         if (!a || got) return;
         got = true;
-        if (a.no) end(fail('busy')); else j.pc.setRemoteDescription({ type: 'answer', sdp: a.o }).catch(() => end(fail('nolink')));
+        if (a.no) { end(fail('busy')); return; }
+        j.pc.setRemoteDescription({ type: 'answer', sdp: a.o }).catch(() => { if (job === j) end(fail('nolink')); });
+        setTimeout(() => { if (job === j && !j.up) end(fail('nolink')); }, LINK);   // 返事が来てからは、長く待たせない
       };
       await put({ [`s/${to}`]: { f: me, id: j.id, o: j.pc.localDescription.sdp, at: rt.now() } });
       await Promise.race([up, wait(12000).then(() => { if (!got) throw fail('noans'); return up; })]);
@@ -190,6 +217,9 @@ export function open(cb) {
     const id = s.id;
     if (job && !job.out && job.to === s.f && (job.fin || !job.up)) end(job.fin ? undefined : fail('stop'));   // 同じ相手の、つぎの合図・やり直し
     if (job) { await put({ [`a/${id}`]: { no: 1 } }); return; }
+    await warm();
+    if (dead || tree.s?.[me]?.id !== id) return;   // 待っているあいだに、相手がやめた
+    if (job) { await put({ [`a/${id}`]: { no: 1 } }); return; }
     const j = begin(false, s.f);
     j.id = id;
     try {
@@ -199,7 +229,7 @@ export function open(cb) {
       await gather(j.pc);
       if (j.over) return;
       await put({ [`a/${id}`]: { o: j.pc.localDescription.sdp } });
-      j.dc = await Promise.race([chan, wait(25000).then(() => { throw fail('nolink'); }), new Promise((_, no) => { j.no = no; })]);
+      j.dc = await Promise.race([chan, wait(LINK + 1500).then(() => { throw fail('nolink'); }), new Promise((_, no) => { j.no = no; })]);
       const io = wire(j);
       if (j.dc.readyState !== 'open') await live(j, 'nolink', 15000);
       j.up = true;
@@ -284,7 +314,7 @@ export function open(cb) {
   return {
     name, ver: VERSION, user: account.current()?.id || '', send, busy: () => !!job,
     /** 家の中の住所を出せるように、マイクを許可してもらう（音は使わない・つながるか、やめたら切る） */
-    async mic() { micOff(); if (!navigator.mediaDevices?.getUserMedia) throw fail('nomic'); const m = await navigator.mediaDevices.getUserMedia({ audio: true }); if (dead) m.getTracks().forEach((t) => t.stop()); else mic = m; },
+    mic: take, micState,
     /** 送る・受けとるのをやめる */
     stop() { end(fail('stop')); },
     close() {

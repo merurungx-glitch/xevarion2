@@ -7,7 +7,7 @@ import { beamSheet } from './beam.js';
 const E = M.eq, hz = (f) => (f >= 1000 ? f / 1000 + 'k' : String(f));
 let box = null, tgt = 'all', drag = null, sendT = 0;
 const one = () => (tgt === 'song' ? M.now() : null);
-/** いま直している形（10の数字） */
+/** いま直している形（10の数字＋響きの印） */
 const G = () => drag || one()?.eq || S.set.g;
 const db = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 
@@ -17,9 +17,11 @@ export function paint(pane, force) {
       <div class="seg" role="group" aria-label="どの曲に"><button type="button" data-a="tgt" data-k="all">みんなの曲</button><button type="button" data-a="tgt" data-k="song">この曲だけ</button></div><div class="who"></div>
       <div class="chips scr eqp"></div>
       <div class="eqb"><svg class="cv" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar"/><path class="li" vector-effect="non-scaling-stroke"/></svg>${E.BANDS.map((f, i) => `<div class="bd" data-b="${i}"><em></em><div class="tk"><i role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="-12" aria-valuemax="12" aria-label="${f >= 1000 ? f / 1000 + 'キロ' : f}ヘルツ"></i></div><small>${hz(f)}</small></div>`).join('')}</div>
+      <div class="ls">${sw(false, 'hall', 'ライブの響き', '会場で聴いているような響きを付けます', 'live')}</div>
       <div class="b2"><button type="button" class="bt s" data-a="eqSave">${ic('plus')}この形をしまう</button><button type="button" class="bt s" data-a="eqFlat">${ic('undo')}<span>そのままに</span></button></div></section>
       <section class="cd"><h3>${ic('speed')}速さ</h3><div class="chips scr sp">${SPEEDS.map((r) => `<button type="button" data-a="rate" data-k="${r}">${rateT(r)}</button>`).join('')}</div><p class="tip">音の高さは変わりません。</p></section>
       ${P.volOk ? `<section class="cd"><h3>${ic('vol')}音量</h3><input type="range" class="rg" data-v min="0" max="100" aria-label="音量"></section>` : ''}
+      <section class="cd"><div class="ls">${sw(false, 'soft', 'なめらかに止める・始める', '止めるときは、すっと小さく。つづきは、止めた所のほんの少し前から、だんだん大きく', 'soft')}</div><p class="tip sf"></p></section>
       <section class="cd"><div class="ls"><button type="button" data-a="sleep">${ic('moon')}<span>スリープタイマー<small>時間がたったら、自動で止めます</small></span><em class="slv"></em></button></div></section>
       <section class="cd"><div class="ls">${sw(M.popOn(), 'pop', 'ほかのアプリの中でもプレーヤーを出す', '右下にうかびます。引いて動かしたり、小さくしたりできます', 'note')}</div></section>
       <section class="cd"><h3>${ic('eq')}画面を閉じたときのイコライザ</h3><div class="ls"><button type="button" role="radio" data-a="mode" data-k="auto"><i class="rd"></i><span>おまかせ<small>ふだんはその場で効かせます。閉じると止まる端末では、曲にかけてから鳴らします</small></span></button><button type="button" role="radio" data-a="mode" data-k="bake"><i class="rd"></i><span>いつも曲にかけてから鳴らす<small>はじめだけ数秒かかります。閉じると音が止まるときは、こちらに</small></span></button></div><p class="tip st"></p></section></div>`;
@@ -46,11 +48,15 @@ function sync() {
   const c = $('.eqp', box);
   if (c.innerHTML !== ch && c.dataset.h !== ch) { const x = c.scrollLeft; c.innerHTML = ch; c.dataset.h = ch; c.scrollLeft = x; }
   curve(g);
+  $('[data-a="hall"]', box).setAttribute('aria-checked', !!g[E.HALL]);
   $('[data-a="eqFlat"] span', box).textContent = tgt === 'song' && s?.eq ? 'みんなと同じに' : 'そのままに';
   $$('.sp button', box).forEach((b) => b.classList.toggle('on', +b.dataset.k === S.set.rate));
   const v = $('[data-v]', box);
   if (v && document.activeElement !== v) { v.value = Math.round(S.set.vol * 100); v.style.setProperty('--f', v.value + '%'); }
   $('.slv', box).textContent = sleepT();
+  const sf = $('[data-a="soft"]', box), can = M.gentleOk();
+  sf.disabled = !can; sf.setAttribute('aria-checked', can && M.gentle());
+  $('.sf', box).innerHTML = !can ? (st.bad ? 'この端末では、画面を閉じると音が止まったので、いまは休んでいます。<button type="button" class="lk" data-a="again">もう一度使ってみる</button>' : S.set.eqMode === 'bake' && st.enc ? 'イコライザを「曲にかけてから鳴らす」のあいだは、この端末では使えません。' : 'この端末では使えません（iPhone・iPad の OS が古いとき）。') : !P.volOk ? '画面を閉じると音が止まるときは、オフにしてください。' : '';
   $$('[data-a="mode"]', box).forEach((b) => { b.setAttribute('aria-checked', b.dataset.k === S.set.eqMode); if (b.dataset.k === 'bake') b.disabled = !st.enc; });
   $('.st', box).innerHTML = !st.enc ? 'この端末では「曲にかけてから」は使えません（iPhone・iPad は iOS 26 から）。' : st.bad && S.set.eqMode === 'auto' ? 'この端末では、画面を閉じるとその場のイコライザが止まったので、曲にかけてから鳴らしています。<button type="button" class="lk" data-a="again">もう一度、その場で効かせてみる</button>' : '';
   bake();
@@ -96,6 +102,8 @@ export const ACT = {
   eqOn: () => { turn(!S.set.eqOn); sync(); }, tgt: (b) => { tgt = b.dataset.k; sync(); },
   eqPick: (b) => { const p = M.presets().find((x) => x.id === b.dataset.k); if (p) put(p.g.slice(), true); },
   async eqSave() { const n = await M.prompt({ title: 'この形をしまう', hint: '名前（16文字まで）', max: 16, ok: 'しまう' }); if (!n) return; try { const g = G().slice(), was = S.set.g; await M.eqSave(n, g); if (tgt === 'song') M.set({ g: was }); sync(); M.toast(`「${n}」をしまいました`); } catch (e) { oops(e); } },
+  soft() { M.set({ soft: !M.gentle() }); if (P.on) M.wake(); sync(); },
+  hall() { const g = G().slice(0, E.HALL); if (!G()[E.HALL]) g.push(1); put(g, true); },
   eqFlat() { const s = one(); if (s?.eq) M.edit([s.id], { eq: null }).then(sync).catch(oops); else put(E.FLAT.slice(), true); },
   eqMine: (b) => menu(b, S.eqs.map((x) => ({ t: `「${x.name}」を消す`, i: 'bin', bad: true, f: () => M.eqDel(x.id).then(sync).catch(oops) }))),
   rate: (b) => { M.set({ rate: +b.dataset.k }); sync(); }, sleep: () => sleepPick().then(sync),
