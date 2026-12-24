@@ -10,6 +10,7 @@ window.MC = window.MC || {};
   MC.H = 600;
   MC.BEATS = 4;         // 1小節の拍
   MC.LV_MAX = 60;
+  MC.OV_EXP = 500;   // ★ 2026-12-25 レベルアップクリスタル1個の経験値（core/level.js の EXP と同じ）
 
   MC.EL = {
     flare: { ja: '火', en: 'FLARE', col: '#ff5b4a' },

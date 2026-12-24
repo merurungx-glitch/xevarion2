@@ -124,7 +124,9 @@ export async function mount(el, { params, go }) {
   };
   // ★ 2026-12-24 MagiLink（tool＝遊ぶアプリではない）：ミッション・スタンプ・応援には数えない。#/app/link/<uid>・#/app/link/add/<ID> で、その場所をひらく
   const link = a.id === 'link' ? (await import('./link-api.js')).make(params.slice(1)) : null;
-  const bridge = makeBridge(a, { exit, ready, go: goTo, done, busy: setBusy, link, param: params.slice(1) });
+  // ★ 2026-12-24 MagiMusic：鳴らすところは親の窓（src/apps/music/lib/）に置く＝アプリの窓を閉じても鳴りつづける。はじめてひらいたときにだけ読む
+  const music = a.id === 'music' ? await (await import('../apps/music/lib/api.js')).make(params.slice(1)) : null;
+  const bridge = makeBridge(a, { exit, ready, go: goTo, done, busy: setBusy, link: link || music, param: params.slice(1) });
   window.X2 = bridge.api;
   if (!a.site && !a.tool) daily.note('app');   // ミッション「アプリで1回あそぶ」（公式サイトは数えない）
 

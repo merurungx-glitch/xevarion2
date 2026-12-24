@@ -1,0 +1,22 @@
+/* MagiMusic — II のほかの画面に出る小さなプレーヤー（★ 2026-12-24）。下のタブのすぐ上に、場所を取って並ぶ（画面の中身をかくさない） */
+.mm-mini { flex: none; position: relative; z-index: 49; padding: 7px 10px 17px; background: var(--bar-bg, #fff); box-shadow: 0 -1px 0 rgba(60, 90, 200, .14); }   /* 下の 17px＝えらんだタブの丸が、上に出るぶん */
+.mm-c { position: relative; display: flex; align-items: center; gap: 2px; max-width: 620px; margin: 0 auto; padding: 5px 6px 5px 5px; border-radius: 17px; overflow: hidden; color: #15204a; background: linear-gradient(100deg, #e3f3ff, #e9edff 55%, #f1e7ff); box-shadow: inset 0 0 0 1.5px rgba(80, 120, 255, .22); }
+.mm-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; border-radius: 12px; }
+.mm-t img { width: 40px; height: 40px; flex: none; border-radius: 12px; object-fit: cover; }
+.mm-t span { flex: 1; min-width: 0; line-height: 1.3; }
+.mm-t b, .mm-t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-t b { font-size: 13.5px; font-weight: 900; }
+.mm-t small { font-size: 11px; font-weight: 700; color: #57639a; }
+.mm-b { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #1b49d8; transition: transform .12s; }
+.mm-b:active { transform: scale(.88); }
+.mm-b svg { width: 23px; height: 23px; fill: currentColor; }
+.mm-c > i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; transform: scaleX(var(--p, 0)); transform-origin: 0 50%; background: linear-gradient(90deg, #00b9f5, #0b63fc 45%, #7832fe); }
+:root[data-theme="dark"] .mm-c { color: #eef2ff; background: linear-gradient(100deg, #1b2a63, #232a6e 55%, #35246c); }
+:root[data-theme="dark"] .mm-t small { color: #b3bfec; }
+:root[data-theme="dark"] .mm-b { color: #8ec9ff; }
+
+/* 左にメニューがある広い画面：右下にうかべる */
+@media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px) {
+  .mm-mini { position: absolute; right: 20px; bottom: 16px; z-index: 60; width: 340px; padding: 0; background: none; box-shadow: none; }
+  .mm-c { box-shadow: 0 12px 34px rgba(10, 20, 90, .3), inset 0 0 0 1.5px rgba(80, 120, 255, .25); }
+}

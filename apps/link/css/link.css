@@ -32,6 +32,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .sd-top h1 { margin: 0; display: flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 900; letter-spacing: .01em; white-space: nowrap; }
 .sd-top h1 img { width: 28px; height: 28px; border-radius: 9px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); }
 .sd-top .hd-back { justify-self: start; }
+/* ★ 2026-12-25 ご指摘「友だちを追加のボタンが少し出てしまう」：左の一覧はスマホで〜440px・iPad と PC でも 330〜400px なので、もどるは矢印とロゴの輪だけに（MagiLex・MagiDerby と同じ） */
+@media (max-width: 560px), (min-width: 820px) { .sd-top .hd-back span { display: none; } }
 .sd-top .rb { justify-self: end; }
 .rb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; transition: transform .12s var(--ease), background .12s; }
 .sd-top .rb { background: rgba(255, 255, 255, .22); color: #fff; }
@@ -50,7 +52,12 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* 顔 */
 .av { flex: none; position: relative; width: 50px; height: 50px; border-radius: 32%; overflow: hidden; background: linear-gradient(135deg, #d6e8ff, #e6dcff); display: grid; place-items: center; font-weight: 900; font-size: 20px; color: var(--b1); }
 .av img { width: 100%; height: 100%; object-fit: cover; }
-.av.mx { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffcf4d; }
+.av.mx { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffcf4d, 0 0 14px 3px rgba(255, 190, 40, .75); }
+/* ★ 2026-12-25 完凸の子は、光の筋が流れる（II の .p-mx と同じ。動かすのは transform だけ＝一覧に何人いても軽い） */
+.av.mx::after { content: ""; position: absolute; inset: -20% 0; background: linear-gradient(105deg, transparent 34%, rgba(255, 240, 180, .45) 46%, rgba(255, 255, 255, .8) 50%, rgba(255, 240, 180, .45) 54%, transparent 66%); transform: translateX(-110%); animation: av-mx 2.8s linear infinite; pointer-events: none; }
+@keyframes av-mx { 70%, 100% { transform: translateX(110%); } }
+:root:is([data-power="saver"], [data-motion="reduced"]) .av.mx::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .av.mx::after { animation: none; } }
 
 /* 一覧の行 */
 .find { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; margin-bottom: 10px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink3); }
@@ -132,8 +139,12 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .ms .rx { position: absolute; left: 53px; bottom: -3px; display: flex; align-items: center; gap: 2px; height: 27px; padding: 0 8px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1.5px #d6e4fb, 0 3px 9px rgba(20, 60, 190, .2); font-size: 15px; line-height: 1; }
 .ms .rx i { font-style: normal; } .ms .rx b { margin-left: 2px; font-size: 12px; font-weight: 900; color: var(--ink2); }
 .ms.me .rx { left: auto; right: 10px; }
+.ms.hr:has(.rx.im) { padding-bottom: 28px; } .ms .rx.im { z-index: 1; height: 38px; padding: 0 5px; gap: 1px; bottom: -4px; } .rx .cl { width: 34px; height: 34px; }   /* ★ 2026-12-25 リアクションの絵 */
 .rxs { display: flex; justify-content: center; gap: 2px; padding: 2px 2px 8px; }
 .rxs button, .pm .rxs button { flex: 0 1 40px; min-width: 0; width: auto; min-height: 0; height: 42px; display: grid; place-items: center; padding: 0; border-radius: 14px; font-size: 24px; line-height: 1; }
+.pm .rxs.im { display: grid; grid-template-columns: repeat(4, 58px); gap: 2px; } .rxs.im button, .pm .rxs.im button { width: 100%; height: 56px; }   /* ★ 2026-12-25 顔の絵は、表情が分かる大きさで4つずつ2段 */
+.vw .rxs.im button { flex: 1 1 0; max-width: 62px; }
+.rxs .cl { width: 100%; max-width: 50px; aspect-ratio: 1; }
 .rxs button.on, .pm .rxs button.on { background: #d5e6ff; box-shadow: inset 0 0 0 2px var(--b1); }
 .pm .rxs { margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .vw .rxs { flex: none; padding: 12px 12px 2px; } .vw .rxs button.on { background: rgba(255, 255, 255, .26); box-shadow: inset 0 0 0 2px #fff; }
@@ -164,6 +175,10 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .stp { position: relative; width: 148px; height: 148px; }
 .stp img { position: absolute; left: 14px; top: 0; width: 120px; height: 120px; border-radius: 34%; border: 4px solid #fff; box-shadow: 0 6px 16px rgba(20, 60, 190, .2); object-fit: cover; }
 .stp span { position: absolute; left: 0; right: 0; bottom: 6px; padding: 4px 6px; border-radius: 14px; background: var(--c, var(--b1)); color: #fff; font-size: 17px; font-weight: 900; line-height: 1.35; text-align: center; white-space: nowrap; transform: rotate(-3deg); border: 3px solid #fff; box-shadow: 0 4px 10px rgba(20, 60, 190, .22); }
+.cl { display: block; font-style: normal; }
+.stp.im { width: 156px; height: 164px; }   /* ★ 2026-12-25 いただいたスタンプの絵＋言葉の札（足もとに少し重ねる） */
+.stp.im .cl { width: 148px; height: 148px; margin: 0 4px; filter: drop-shadow(0 3px 5px rgba(20, 60, 190, .2)); }
+.stp.im span { left: 12px; right: 12px; bottom: 0; padding: 3px 6px; font-size: 16px; }
 .stp.no { width: auto; height: auto; }
 .stp.no span { position: static; display: inline-block; padding: 8px 16px; }
 .stw { flex: none; background: #fff; box-shadow: 0 -1px 0 var(--line); padding: 10px 10px 4px; }
@@ -173,10 +188,29 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .stw .cs button.on { opacity: 1; box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px var(--b1); }
 .stw .cs img { width: 100%; height: 100%; }
 .stw .gr { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; max-height: min(240px, 34vh); padding: 2px 2px 8px; }
-.stw .gr button { display: grid; place-items: center; height: 104px; border-radius: 18px; }
+.stw .gr button { display: grid; place-items: center; height: 116px; border-radius: 18px; }
 .stw .gr button:active { background: #e9f2ff; }
 @media (hover: hover) { .stw .gr button:hover { background: #eef5ff; } }
 .stw .stp { zoom: .66; }
+/* ★ 2026-12-25 入力した言葉に合うスタンプ */
+.sgw { flex: none; display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 8px 10px 6px; background: #fff; box-shadow: 0 -1px 0 var(--line); }
+.sgw[hidden] { display: none; }
+.sgw + .cp { box-shadow: none; } .sgw[hidden] + .cp { box-shadow: 0 -1px 0 var(--line); }
+.sgw button { flex: none; display: grid; place-items: center; width: 88px; height: 90px; border-radius: 16px; }
+.sgw button:active { background: #e9f2ff; }
+@media (hover: hover) { .sgw button:hover { background: #eef5ff; } }
+.sgw .stp { zoom: .52; } .sgw .stp.im span { left: 2px; right: 2px; font-size: 21px; }
+/* ★ 2026-12-25 まだ持っていない子：うすい顔に鍵・上に「入手すると使えます」 */
+.stw .cs button { position: relative; }
+.stw .cs .lk img { filter: grayscale(1) brightness(.8); opacity: .75; }
+.lki { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.lki rect { fill: currentColor; stroke: none; }
+.stw .cs .lki { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; color: #fff; filter: drop-shadow(0 1px 3px rgba(10, 20, 80, .8)); }
+.stw .cs .lk.on { opacity: 1; }
+.stn { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 2px 8px; padding: 6px 12px; border-radius: 12px; background: #eef5ff; color: #34507f; font-size: 12px; font-weight: 700; line-height: 1.45; }
+.stn em { flex: none; font-style: normal; font-weight: 900; color: var(--b1); }
+.stn.no { justify-content: flex-start; background: #f1effb; color: #4a4380; } .stn .lki { flex: none; width: 18px; height: 18px; }
+.stw .gr.lk > div { display: grid; place-items: center; height: 116px; opacity: .5; filter: saturate(.45); }
 
 /* 入力 */
 .cp { flex: none; padding: 8px 10px calc(8px + var(--sbk, var(--sb))); background: #fff; box-shadow: 0 -1px 0 var(--line); }
@@ -245,7 +279,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* 人の板・自分のタブ */
 .pr { display: grid; justify-items: center; gap: 4px; padding: 18px 14px 16px; margin-bottom: 14px; border-radius: 24px; background: linear-gradient(180deg, #d9eaff, #fff 78%); text-align: center; }
 .pr .av { width: 92px; height: 92px; font-size: 34px; margin-bottom: 6px; box-shadow: 0 0 0 4px #fff, 0 8px 20px rgba(20, 70, 200, .2); }
-.pr .av.mx { box-shadow: 0 0 0 4px #ffcf4d, 0 8px 20px rgba(200, 140, 20, .3); }
+.pr .av.mx { box-shadow: 0 0 0 4px #ffcf4d, 0 0 24px 6px rgba(255, 190, 40, .65); }
 .pr h3 { margin: 0; font-size: 21px; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; }
 .pr .id { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 99px; color: var(--ink2); font-size: 13px; font-weight: 700; }
 .pr .id svg { width: 15px; height: 15px; }
@@ -318,6 +352,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   .tk-top .bk { display: none; }
   .tk-top { padding-left: 16px; }
   .tk-ms { padding: 16px max(20px, calc(50% - 400px)) 12px; }
+  .sgw { padding-left: max(14px, calc(50% - 400px)); padding-right: max(14px, calc(50% - 400px)); }
   .cp { padding-left: max(14px, calc(50% - 400px)); padding-right: max(14px, calc(50% - 400px)); }
   .stw { padding-left: max(14px, calc(50% - 400px)); padding-right: max(14px, calc(50% - 400px)); }
   .sh { top: calc(var(--vt, 0px) + var(--vh, 100%) / 2); bottom: auto; border-radius: 28px; transform: translateY(-46%) scale(.97); opacity: 0; transition: transform .2s var(--ease), opacity .18s; max-height: calc(var(--vh, 100%) - 60px); }

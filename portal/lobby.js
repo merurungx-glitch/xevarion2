@@ -39,7 +39,7 @@ export async function mount(el, { params, go }) {
     return;
   }
   el.style.setProperty('--lb-c', `var(--${c.el})`);
-  const rich = chara.liveBetaOk(id);   // ★ 2026-12-15 LIVE β は完凸の子だけ・ロビー設定で ON／OFF
+  const rich = chara.liveBetaOk(id);   // LIVE β（ロビー設定で ON／OFF）
   const night = id.endsWith('-xmas');   // ★ 2026-12-22 クリスマスの3人とも夜のテラス
   el.classList.toggle('lb-night', night);
   el.innerHTML = `

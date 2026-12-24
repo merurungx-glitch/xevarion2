@@ -933,7 +933,7 @@
     st.phase = 'end';
     st.mover = null;
     const S = st.S;
-    let stars = 0, xeva = 0, gem = 0, first = false, exp = [], starRw = [], autoNew = false;
+    let stars = 0, xeva = 0, gem = 0, first = false, exp = [], over = null, starRw = [], autoNew = false;
     const hpRate = st.hp / st.maxHp;
     if (win) {
       // ★ 12-15 HP 共有：★2＝HP を半分より多く残してクリア
@@ -944,7 +944,9 @@
       gem = first ? MC.FIRST_GEM : 0;   // ★ 12-15 はじめてのクリアで 💎5
       MC.Save.setStars(st.stageId, stars);
       if (!st.usedAuto && !st.sim) autoNew = MC.Save.addWin(st.stageId) === MC.AUTO_WINS;   // ★ 12-16 自分で勝った回数（AUTO の開放）
+      const ov = st.sim ? 0 : st.allies.reduce((s, a) => s + MC.Save.over(a.id, S.exp), 0);   // 足す前に数える
       exp = st.allies.map((a) => ({ id: a.id, ...MC.Save.addExp(a.id, S.exp) }));
+      over = MC.Save.addOver(ov);
       MC.Save.write();
       starRw = MC.Save.claimStarRw();   // ★ 12-15 星を集めたごほうび
       try { if ((xeva > 0 || gem > 0) && window.X2) X2.earn(gem ? { xeva, gem } : { xeva }, `MagiCadenza ${st.stageId} ${first ? 'はじめての' : ''}クリア`); } catch (e) { /* 試作 */ }
@@ -964,7 +966,7 @@
     }
     // ★ 12-16 ご指定「① 右下から技をえらぶ などは毎度出さなくてよい」：手引きは、自分ではじいた戦いが2回になるまで
     if (!st.usedAuto && st.beat > 0 && !st.sim) { const sv = MC.Save.get(); sv.helpN = (sv.helpN || 0) + 1; MC.Save.write(); }
-    st.result = { win, stars, xeva, gem, first, exp, starRw, autoNew, mvp, measure: st.measure, par: S.par, hpRate, stageId: st.stageId, event: S.event || null, evCoin };
+    st.result = { win, stars, xeva, gem, first, exp, over, starRw, autoNew, mvp, measure: st.measure, par: S.par, hpRate, stageId: st.stageId, event: S.event || null, evCoin };
     ui('result', st.result);
   }
   async function win() { if (!st || st.phase === 'end') return; MC.Sound.win(); finish(true); }

@@ -11,8 +11,9 @@ import { onCount } from './link-sign.js';   // ★ 2026-12-24 MagiLink の未読
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
   'apps.games': 'あそぶ',
-  'apps.talk': 'つながる',
+  'apps.talk': 'つながる・聴く',
   'app.link': '友だちとメッセージ・ID カード',
+  'app.music': '動画の音を取り出して聴く',
   'apps.sitesTitle': '公式サイト',
   'apps.soon': '準備中',
   'apps.play': 'あそぶ',

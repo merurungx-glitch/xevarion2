@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- ★ XEVARION II のアプリ：II の中（#/app/music の iframe）でだけ動く。II の機能は親の window.X2（src/portal/bridge.js）と X2.music（lib/api.js）だけを使う -->
+<script>
+(function () {
+  var P = null;
+  try { P = window.parent !== window ? window.parent.X2 : null; } catch (e) { P = null; }
+  if (!P || !P.music) {
+    if (window.parent === window) location.replace('../../index.html#/app/music');
+    throw new Error('MagiMusic は XEVARION II の中で開いてください');
+  }
+  window.X2 = P;
+  P.attach(window);
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>MagiMusic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/music.css?v=1">
+</head>
+<body>
+<!-- MagiMusic（★ 2026-12-24 II の新作）：自分の動画から音を取り出して聴く音楽プレイヤー
+     ・この窓は画面だけ。鳴らすところ・曲の台帳は親の窓（lib/）＝この窓を閉じても鳴りつづける
+     ・js：ui.js＝共通の道具・app.js＝ライブラリとプレイリスト・now.js＝再生中・add.js＝取りこみと切り抜き・info.js＝曲の情報・lyric.js＝歌詞・sound.js＝イコライザと設定 -->
+<div id="root">
+  <section id="side" aria-label="MagiMusic">
+    <header class="tp">
+      <button type="button" class="hd-back" data-a="exit" aria-label="XEVARION II へもどる"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg><span>XEVARION II</span></button>
+      <h1><img src="../../assets/apps/music-96.webp" alt="">MagiMusic</h1>
+      <button type="button" class="rb" data-a="more" aria-label="設定と控え"><svg class="f" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg></button>
+    </header>
+    <div id="pane" class="scr"></div>
+    <div id="selbar" hidden></div>
+    <div id="mini" hidden></div>
+    <nav id="nav">
+      <button type="button" data-tab="lib"><i><svg viewBox="0 0 24 24"><path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></i>ライブラリ</button>
+      <button type="button" data-tab="pl"><i><svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7M18 11v7"/><circle cx="16" cy="18" r="2"/></svg></i>プレイリスト</button>
+      <button type="button" data-tab="add"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>取りこむ</button>
+      <button type="button" data-tab="snd"><i><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><circle class="d" cx="6" cy="14" r="2.2"/><circle class="d" cx="12" cy="8" r="2.2"/><circle class="d" cx="18" cy="15" r="2.2"/></svg></i>音の設定</button>
+    </nav>
+  </section>
+  <section id="now" aria-label="再生中"></section>
+</div>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

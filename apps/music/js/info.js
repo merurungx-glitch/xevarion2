@@ -1,0 +1,109 @@
+// MagiMusic — 曲の情報：新しくしまうとき・1曲を直す・何曲かまとめて直す（★ 2026-12-24）
+import { M, $, $$, esc, ic, img, mss, sheet, oops } from './ui.js';
+import { page, wait } from './add.js';
+import { setTab } from './app.js';
+
+const F = [['title', '曲名', 120], ['kana', 'ふりがな（並べ替え用）', 120], ['artist', 'アーティスト', 120], ['album', 'アルバム', 120], ['genre', 'ジャンル', 60], ['year', '年', 4]];
+/** ファイルの名前から曲名の案を作る（カメラの番号だけの名前は使わない） */
+export function titleOf(f) {
+  const n = String(f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_/g, ' ').trim();
+  return f.tag?.title || (!n || /^(img|vid|mvi|dsc|pxl|mov|trim|video|rpreplay|screen ?recording|image|full)?[\s\-.]*[\da-f\-.() ]*$/i.test(n) ? '新しい曲' : n.slice(0, 120));
+}
+/** 動画の t 秒の場面を絵にする（暗すぎる・うつせないときは null） */
+export async function scene(v, t, keepDark = false) {
+  let own = null;
+  if (typeof v === 'string') { own = document.createElement('video'); own.muted = own.playsInline = true; own.preload = 'auto'; own.className = 'ghost'; own.src = v; document.body.appendChild(own); v = own; }
+  const until = (ev, ok, ms = 3000) => new Promise((r) => { if (ok()) { r(true); return; } const c = () => { clearTimeout(k); v.removeEventListener(ev, c); r(ok()); }, k = setTimeout(c, ms); v.addEventListener(ev, c); });
+  try {
+    if (!(await until('loadeddata', () => v.readyState >= 2))) return null;
+    v.currentTime = Math.min(t, Math.max(0, (v.duration || 0) - 0.1));
+    await new Promise((r) => { const k = setTimeout(r, 2500); v.addEventListener('seeked', () => { clearTimeout(k); r(); }, { once: true }); });
+    if (!v.videoWidth) return null;
+    const p = await M.shrink(v);
+    return p.dim && !keepDark ? null : p;
+  } catch (e) { console.warn('music scene', e); return null; } finally { if (own) { own.removeAttribute('src'); own.load(); own.remove(); } }
+}
+const lists = () => ['artist', 'album', 'genre'].map((k) => `<datalist id="dl-${k}">${[...new Set(M.all().map((s) => s[k]).filter(Boolean))].slice(0, 60).map((v) => `<option value="${esc(v)}">`).join('')}</datalist>`).join('');
+const dls = document.createElement('div');
+document.body.appendChild(dls);
+const fields = (v, skip = [], many = false) => F.filter(([k]) => !skip.includes(k)).map(([k, t, n]) => `<label class="fld ${k}"><small>${t}</small><input type="text" data-f="${k}" maxlength="${n}" value="${esc(v[k] || '')}" ${k === 'year' ? 'inputmode="numeric" pattern="[0-9]*"' : ''} ${many ? 'placeholder="そのまま"' : ''} autocomplete="off" enterkeyhint="next" ${['artist', 'album', 'genre'].includes(k) ? `list="dl-${k}"` : ''}></label>`).join('');
+const memo = (v, many) => `<label class="fld"><small>メモ</small><textarea data-f="memo" rows="2" maxlength="1000" ${many ? 'placeholder="そのまま"' : ''}>${esc(v || '')}</textarea></label>`;
+/** 絵をえらぶ所。st＝{ pic: { blob, col } | null, ak }・video＝場面をえらべる動画 */
+function artBox(root, st, video, src) {
+  const im = $('.abx img', root), show = () => { if (st.u) URL.revokeObjectURL(st.u); st.u = st.pic ? URL.createObjectURL(st.pic.blob) : ''; im.src = st.u || (st.ak ? M.artKey(st.ak, true) : src || M.artKey('0-0', true)); };
+  $('.abx', root).addEventListener('click', async (e) => {
+    const k = e.target.closest('[data-p]')?.dataset.p;
+    if (k === 'photo') { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { if (!i.files[0]) return; try { st.pic = await M.shrink(i.files[0]); st.ak = ''; st.own = true; show(); } catch { M.toast('この画像はひらけませんでした'); } }; i.click(); }
+    if (k === 'film') filmSheet(video, (p) => { st.pic = p; st.ak = ''; st.own = true; show(); });
+    if (k === 'dice') { const s = sheet('自動のデザイン', `<div class="arts">${M.ART_KEYS.map((a) => `<button type="button" data-k="${a}" aria-label="デザイン"><img src="${M.artKey(a)}" alt=""></button>`).join('')}</div>`, { cls: 'tall' }); s.body.addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (b) { st.pic = null; st.ak = b.dataset.k; st.own = true; show(); s.close(); } }); }
+  });
+  st.show = show;
+  show();
+}
+const artHTML = (video) => `<div class="abx"><img alt="曲の絵"><div>${video ? `<button type="button" class="bt s m" data-p="film">${ic('film')}動画の場面から</button>` : ''}<button type="button" class="bt s m" data-p="photo">${ic('photo')}写真から</button><button type="button" class="bt s m" data-p="dice">${ic('dice')}自動のデザイン</button></div></div>`;
+/** 動画の場面をえらぶ */
+function filmSheet(med, done) {
+  const s = sheet('動画の場面から', `<div class="film"><canvas width="640" height="640"></canvas></div><input type="range" class="rg" min="0" max="1000" value="0" aria-label="場面の時刻"><p class="tip c">0:00.0</p><button type="button" class="bt p w">この場面にする</button>`), c = $('canvas', s.body), g = c.getContext('2d'), r = $('.rg', s.body), t0 = med.currentTime;
+  med.pause();
+  const d = med.duration || 1, draw = () => { const W = med.videoWidth, H = med.videoHeight, n = Math.min(W, H); if (n) g.drawImage(med, (W - n) / 2, (H - n) / 2, n, n, 0, 0, 640, 640); };
+  r.value = (t0 / d) * 1000;
+  const f = () => { med.currentTime = Math.min(d - 0.05, (r.value / 1000) * d); $('.tip', s.body).textContent = mss(med.currentTime, 1); };
+  r.addEventListener('input', f);
+  med.addEventListener('seeked', draw);
+  f(); draw();
+  $('.bt', s.body).addEventListener('click', async () => { draw(); try { const p = await M.shrink(c); med.removeEventListener('seeked', draw); s.close(); done(p); } catch (e) { oops(e); } });
+}
+const read = (root) => Object.fromEntries($$('[data-f]', root).map((i) => [i.dataset.f, i.value.trim()]));
+
+/** 切り抜きのあと：情報を入れてしまう */
+export function newPage(f, set, med, done) {
+  dls.innerHTML = lists();
+  const n = set.rg.length, tag = f.tag || {}, base = titleOf(f), video = f.video && med.videoWidth > 0;
+  let busy = false;
+  const pg = page(n > 1 ? `${n}曲の情報` : '曲の情報', f.name, `<div class="ed">${artHTML(video)}
+      ${n > 1 && video && !tag.art ? '<p class="tip">絵をえらばなければ、曲ごとに、その曲の場面が絵になります。</p>' : ''}
+      ${n > 1 ? `<div class="mt5">${set.rg.map((r, i) => `<label class="fld"><small>${i + 1}曲目（${mss(r.b - r.a)}）</small><input type="text" data-tt="${i}" maxlength="120" value="${esc(`${base} ${i + 1}`)}" autocomplete="off"></label>`).join('')}</div><div class="hd"><h3>みんな同じ情報</h3></div>` : ''}
+      <div class="fs">${fields({ ...tag, title: base }, n > 1 ? ['title', 'kana'] : [])}</div>${memo(tag.memo)}
+      ${n > 1 ? '' : `<label class="fld"><small>歌詞（貼り付け・あとでも入れられます）</small><textarea data-ly rows="3">${esc(tag.lyrics || '')}</textarea></label>`}
+      <p class="tip">ここで入れた曲名・アーティスト・絵が、ロック画面にも出ます。</p></div>`,
+  `<button type="button" class="bt p w" data-go>${n > 1 ? `${n}曲をしまう` : 'この曲をしまう'}</button>`, { ok: async () => !busy });
+  const st = { pic: null, ak: '', own: false }, auto = M.ART_KEYS[Math.floor(Math.random() * M.ART_KEYS.length)];
+  artBox(pg.el, st, med, M.artKey(auto, true));
+  const at = (r) => r.a + Math.min((r.b - r.a) * 0.15, 20);
+  (async () => { const p = tag.art ? await M.shrink(tag.art).catch(() => null) : video ? await scene(med, at(set.rg[0])) : null; if (p && pg.open && !st.own) { st.pic = p; st.show(); } })();
+  const ti = $('[data-f="title"]', pg.el);
+  if (ti && base === '新しい曲') ti.addEventListener('focus', () => ti.select(), { once: true });
+  $('[data-go]', pg.el).addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    const v = read(pg.el), w = wait('しまっています…'), ly = $('[data-ly]', pg.el)?.value;
+    try {
+      for (let i = 0; i < n; i++) {
+        const r = set.rg[i], x = await M.take(f.id, { t0: r.a, t1: r.b, fi: set.fi, fo: set.fo, aac: set.aac }, (p) => w.set(`しまっています… ${Math.round(((i + p) / n) * 100)}%`));
+        const pic = st.pic && !st.own && !tag.art && video && i ? await scene(med, at(r)) : st.pic;   // 絵をえらんでいなければ、曲ごとの場面
+        await M.add(x, { ...v, ...(n > 1 ? { title: $(`[data-tt="${i}"]`, pg.el).value.trim() || `${base} ${i + 1}` } : {}), ak: st.ak || (pic ? '' : n > 1 ? '' : auto), ly: ly ? M.lyParse(ly) : null }, pic);
+      }
+      w.close(); busy = false;
+      pg.close(); done();
+      setTab('lib');
+      M.toast(n > 1 ? `${n}曲をしまいました` : 'しまいました');
+    } catch (e) { w.close(); busy = false; oops(e); }
+  });
+}
+/** しまってある曲を直す（ids が2つ以上なら、入れたところだけ、まとめて直す） */
+export function songSheet(ids) {
+  ids = ids.filter((i) => M.song(i));
+  if (!ids.length) return;
+  dls.innerHTML = lists();
+  const s = M.song(ids[0]), many = ids.length > 1, same = (k) => (ids.every((i) => (M.song(i)[k] || '') === (s[k] || '')) ? s[k] : ''), v = many ? {} : s;
+  const w = sheet(many ? `${ids.length}曲をまとめて直す` : '曲の情報', `<div class="ed">${artHTML(false)}<div class="fs">${fields(many ? { artist: same('artist'), album: same('album'), genre: same('genre'), year: same('year') } : v, many ? ['title', 'kana'] : [], many)}</div>${many ? '' : memo(s.memo)}
+    ${many ? '<p class="tip">入れたところだけを直します。空のところは、そのままです。</p>' : `<p class="tip">${mss(s.dur)}・${(s.size / 1e6).toFixed(1)}MB・${s.ext.toUpperCase()}・${new Date(s.at).toLocaleDateString('ja-JP')} に入れた曲・${s.n || 0}回聴きました</p>`}<button type="button" class="bt p w" data-go>しまう</button></div>`, { cls: 'tall' });
+  const st = { pic: null, ak: '', own: false };
+  artBox(w.body, st, null, M.art(s, true));
+  $('[data-go]', w.body).addEventListener('click', async () => {
+    const p = read(w.body);
+    if (many) for (const k in p) if (!p[k]) delete p[k];
+    if (st.ak) p.ak = st.ak;
+    try { await M.edit(ids, p, st.pic); w.close(); M.toast('直しました'); } catch (e) { oops(e); }
+  });
+}

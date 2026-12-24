@@ -36,6 +36,7 @@
 //   X2.tops.get(name) / submit(name, mode, score)   ★ 2026-12-01 ⑧：全端末の最高記録（名前は出さない・点と時刻だけ＝core/tops.js）
 //                         get → { n:{ s, at }|null, h:…, cached }・submit → { best, rec（自分の点で更新した）} か null。名前は core/tops.js の TOPS だけ（いまは MagiLex の lexRoute）
 //   X2.link               ★ 2026-12-24 MagiLink だけ：トーク・友だち・ID カード（portal/link-api.js）。ほかのアプリでは null
+//   X2.music              ★ 2026-12-24 MagiMusic だけ：曲・鳴らす・取りこむ（src/apps/music/lib/api.js）。ほかのアプリでは null
 //   X2.power.mode() / profile() / onChange(fn)
 //   X2.rooms              部屋（別々の端末で1つの部屋に入る）：create(opts)・join(code)・watchRoom/watchState/watchConnected(cb)・
 //                         setReady・setOptions・startGame(state, slots)・pushState・finish（終わりの印・ホスト）・leave・forget（部屋が消えたとき：書かずに手を放す）・awardOnce・isHost・myUid・code・inRoom
@@ -273,7 +274,8 @@ export function makeBridge(app, { exit, ready, go, done, busy, link, param = [] 
       profile: () => ({ ...power.profile() }),
       onChange(fn) { const off = power.onChange(fn); offs.push(off); return off; },
     }),
-    link: link ? link.api : null,
+    link: link && app.id === 'link' ? link.api : null,
+    music: link && app.id === 'music' ? link.api : null,
     get rooms() { return roomApi(); },
   });
   return {

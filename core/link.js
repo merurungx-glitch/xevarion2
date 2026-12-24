@@ -25,7 +25,7 @@ import * as chara from './chara.js';
 import { backend } from './backend/index.js';
 import { serverNow } from './clock.js';
 
-// linkPref（pin・mute・nick・read・card・msg・enter・find・nk・so＝スタンプのキャラの順）は boot.js が登録する（同期の最初の読みこみより前）
+// linkPref（pin・mute・nick・read・card・msg・enter・find・nk・so＝スタンプのキャラの順・sug＝入力に合うスタンプ）は boot.js が登録する（同期の最初の読みこみより前）
 store.define('linkOut', { sync: false, def: [] });     // 送り待ち [{ peer, mid, k, t, rm, rf, rt, at, err }]
 store.define('linkCache', { sync: false, def: null });  // この端末の写し { box, fol, fan, block, pf, msg }（すぐ出す・電波がないとき）
 store.define('linkMark', { sync: false, def: '' });     // 名前・アイコンを書いた印

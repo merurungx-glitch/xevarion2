@@ -9,7 +9,10 @@ import { setOpener, notes, textOf } from './link-sign.js';
 
 store.define('linkCard', { sync: false, def: '' });   // 見せているカードの中身（変わったときだけ書く）
 const face = (id) => (id && chara.byId(id) ? new URL(chara.art(id, 'face-256'), document.baseURI).href : '');
-const withFace = (p) => ({ ...p, src: face(p.face) });
+/** スタンプ・リアクションの絵がある子（★ 2026-12-25 tools/build_stamps.py → assets/stamp/）。ない子は、顔のスタンプと絵文字になる */
+const ART = new Set(['miduki', 'yuzuha', 'minase', 'sui', 'mana', 'miduki-xmas', 'mana-xmas', 'sana', 'yuduki', 'rion', 'yuduki-xmas', 'takina', 'chihiro']);
+const stArt = (id, k = '') => (ART.has(id) && chara.byId(id) ? new URL(`assets/stamp/${id}${k}.webp`, document.baseURI).href : '');
+const withFace = (p) => ({ ...p, src: face(p.face), rx: stArt(p.face, '-rx') });
 
 /** 自分の ID カードを、友だちに見せる場所へ（変わったときだけ） */
 async function shareCard() {
@@ -42,7 +45,7 @@ export function make(params) {
     /** QR と「リンクで送る」に使う、この XEVARION II の場所 */
     url: (id) => new URL('./', document.baseURI).href + '#/app/link/add/' + id,
     state: link.state,
-    me() { const m = link.me(); return m && { ...withFace(m), msg: link.pref().msg || '' }; },
+    me() { const m = link.me(); return m && { ...withFace(m), mx: !!m.face && chara.isMax(m.face), msg: link.pref().msg || '' }; },   // ★ 2026-12-25 mx＝完凸の子のアイコンは光る（友だちには pf の mx で届く）
     onChange(fn) { const off = link.onChange(fn); offs.push(off); return off; },
     /** fn(uid)＝トークを開く・sees()＝いま一覧が見えているか */
     onGo(fn, sees) { setOpener(fn, sees); offs.push(() => setOpener(null)); },
@@ -76,7 +79,9 @@ export function make(params) {
       const at = new Map(so.map((id, i) => [id, i]));
       return l.map((c, i) => [c, at.get(c.id) ?? so.length + i]).sort((a, b) => a[1] - b[1]).map(([c]) => c);
     },
-    char(id) { const c = chara.byId(id); return c ? { id, name: c.name, el: c.el, src: face(id) } : null; },
+    /** まだ持っていない子（★ 2026-12-25 スタンプをえらぶ所に鍵つきで見せる）。これから登場する子は chara.list() に入らない */
+    charsLeft: () => chara.list().filter((c) => !chara.owned(c.id)).map((c) => ({ id: c.id, name: c.name, el: c.el, src: face(c.id), lk: 1 })),
+    char(id) { const c = chara.byId(id); return c ? { id, name: c.name, el: c.el, src: face(id), st: stArt(id) } : null; },
     // ID カード
     async myCard() {
       const [I, C] = await Promise.all([import('./idcard.js'), import('./card-data.js')]);

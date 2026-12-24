@@ -23,14 +23,14 @@
   .p-night { background: var(--twilight); color: var(--on-night); }
   .p-stars { position: absolute; inset: 0; background: var(--stars); pointer-events: none; }
   .p-body { flex: 1; min-height: 0; position: relative; z-index: 1; }   /* 飾り（.p-deco）より上に */
-  /* ★ 2026-11-25 ご指定：完凸の子のアイコンは光る（初代の図鑑と同じ：金のオーラが脈打つ＋光の筋が流れる）。凸で見た目が変わるのはこれだけ
-     付けるところ：図鑑の絵・上のバー／左のメニューの顔・ロビー設定の顔（.p-mx に .x-fx も付ける＝省電力・動きを減らすでは止まった金のふち） */
+  /* 完凸の子は光る（金のオーラ＋光の筋）。.x-fx も付ける。顔の絵（img）は .p-avw で包む＝img には ::before が出ない */
   .p-mx { box-shadow: 0 0 0 2.5px rgba(255, 210, 80, .9), 0 0 16px rgba(255, 196, 60, .6); animation: p-mx 2.2s ease-in-out infinite; }
   @keyframes p-mx { 0%, 100% { box-shadow: 0 0 0 2px rgba(240, 192, 64, .55), 0 0 12px rgba(240, 192, 64, .4); } 50% { box-shadow: 0 0 0 3px rgba(255, 215, 90, .9), 0 0 24px rgba(255, 200, 60, .78); } }
-  .p-mx::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
+  .p-mx::before, .p-avw:has(.p-mx)::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
     background: linear-gradient(120deg, transparent 32%, rgba(255, 240, 180, .3) 47%, rgba(255, 255, 255, .55) 50%, rgba(255, 240, 180, .3) 53%, transparent 68%) 130% 0 / 240% 240% no-repeat; animation: p-mxs 2.8s linear infinite; }
   @keyframes p-mxs { from { background-position: 130% 0; } to { background-position: -130% 0; } }
-  :root[data-power="saver"] .p-mx::before, :root[data-motion="reduced"] .p-mx::before { animation: none; opacity: 0; }
+  .p-avw { position: relative; flex: none; display: grid; border-radius: var(--r-face); }
+  :root:is([data-power="saver"], [data-motion="reduced"]) :is(.p-mx, .p-avw)::before { animation: none !important; opacity: 0; }
   /* 明るい画面のうしろの飾り：ななめの色の帯・花びら・きらきら（止まっている＝電池を使わない） */
   .p-deco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .p-deco .band { position: absolute; left: -40%; right: -40%; top: calc(var(--st) + 150px); height: 210px; background: var(--band); opacity: .55; transform: rotate(-12deg); }
@@ -58,13 +58,14 @@
   .p-ttl.r-r { background: linear-gradient(110deg, #22c8ff, #3a6bff 35%, #9a3dff 68%, #e35bff); }
   .p-ttl.r-h { background: linear-gradient(120deg, #ff8cc0, #ff4f93); }
   .p-ttl.r-e { background: linear-gradient(120deg, #8a1c2f, #d4394f 55%, #e8b54a); color: #fff; }   /* ★ 2026-12-15 イベントの限定の称号 */
-  /* ★ 2026-12-15 イベントのアイコンのわく（上のバー・メニューの顔）。ホームの上のバーの決まり（.hm-top .p-ava）と完凸の光（.p-mx の動き）より強く */
-  :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-half { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #4c6ef5, 0 0 0 5.5px #f2c94c, 0 0 12px rgba(116, 143, 252, .85); animation: none; }   /* ★ 2026-12-17 HALF ANNIVERSARY のわく（白・青・金） */
-  :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-sunrise { box-shadow: 0 0 0 2px #fff7e0, 0 0 0 4px #d8323f, 0 0 0 5.5px #f7b733, 0 0 12px rgba(255, 140, 70, .85); animation: none; }   /* ★ 2026-12-21 初日の出のわく */
+  /* イベントのアイコンのわく（.hm-top .p-ava より強く） */
+  :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-half { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #4c6ef5, 0 0 0 5.5px #f2c94c, 0 0 12px rgba(116, 143, 252, .85); animation: none; }
+  :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-sunrise { box-shadow: 0 0 0 2px #fff7e0, 0 0 0 4px #d8323f, 0 0 0 5.5px #f7b733, 0 0 12px rgba(255, 140, 70, .85); animation: none; }
   :is(.p-ava, .hm-top .p-ava, .mn-me-ava).fr-starlit { box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 12px rgba(255, 215, 107, .75); animation: none; }
+  .p-mx.x-fx[class*="fr-"] { filter: drop-shadow(0 0 5px #ffc83c); animation: p-mxf 2.2s ease-in-out infinite; }   /* わく＋完凸 */
+  @keyframes p-mxf { 50% { filter: drop-shadow(0 0 10px #ffd75a) brightness(1.1); } }
   .p-ttl.r-v { background: linear-gradient(120deg, #26305c, #3d4f99); color: #ffd970; }
-  /* ★ 2026-12-02 ご指摘「称号が ID の表示をつぶしている・位置が少しずれる」：称号は名前の行の横の小さな札（上下のまん中）・ID は2行目にいつも。
-     札の高さを名前の行に収める＝称号があってもなくても枠の高さは同じ（上のバー・ホームの左上も同じ形） */
+  /* 称号は名前の横の小さな札・ID は2行目にいつも（称号があってもなくても枠の高さは同じ） */
   .p-who b { display: flex; align-items: center; gap: 5px; min-width: 0; }
   .p-who b > span { flex: 0 1 auto; min-width: 2.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .p-who b > .p-ttl { flex: 0 1 auto; min-width: 2.6em; height: 15px; margin: 0; padding: 0 6px; font-size: 9.5px; line-height: 15px; vertical-align: 0; }

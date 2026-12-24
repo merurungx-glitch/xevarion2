@@ -443,6 +443,7 @@
           </div>
         </div>
         <div class="rs-exp">${r.exp.map((e) => `<span><img src="${X2.faceSrc(e.id)}" alt=""><b>Lv.${e.to}</b>${e.to > e.from ? '<em>LvUP!</em>' : ''}</span>`).join('')}<small>経験値 +${s.exp}</small></div>
+        ${r.over ? `<div class="rs-ov"><img src="${X2.asset('ui/lvup-64.webp')}" alt=""><p>${r.over.n ? `<b>レベルアップクリスタル +${r.over.n}</b>` : '<b>経験値をためました</b>'}<small>Lv 最大の子から ${fmt(r.over.exp)}・つぎのクリスタルまで ${fmt(r.over.rest)}</small></p></div>` : ''}
         ${r.xeva ? `<div class="rs-rw"><img src="${X2.asset('ui/xeva-64.webp')}" alt="">+${fmt(r.xeva)} XEVA${r.gem ? `<img src="${X2.asset('ui/gem-64.webp')}" alt="">+${r.gem}` : ''}${r.first ? '<small>はじめてのクリア</small>' : ''}</div>` : ''}
         ${(r.starRw || []).map((g) => `<div class="rs-srw">第${g.ch}章 ★${g.n} 達成！ ${rwHTML(g.items)}</div>`).join('')}
         ${r.autoNew ? '<div class="rs-srw auto">このクエストで AUTO が使えるようになりました</div>' : ''}

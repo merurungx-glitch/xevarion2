@@ -60,6 +60,7 @@
   .hm-top .p-ava.fr-sunrise { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #fff7e0, 0 0 0 4px #d8323f, 0 0 0 5.5px #f7b733, 0 0 6px rgba(255, 140, 70, .6); }
   .hm-top .p-ava.fr-starlit { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #fff4c2, 0 0 0 4px #c8364f, 0 0 0 5.5px #ffd76b, 0 0 6px rgba(255, 215, 107, .55); }
   .hm-top .p-ava.fr-half { width: 36px; height: 36px; margin: 0 3px; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #4c6ef5, 0 0 0 5.5px #f2c94c, 0 0 6px rgba(116, 143, 252, .6); }   /* ★ 2026-12-17 HALF ANNIVERSARY のわく */
+  .hm-top .p-avw:has([class*="fr-"])::before { inset: 0 3px; }   /* わくを付けた顔は左右 3px あけている */
   .hm-top .p-who b { font-size: 15px; font-weight: 800; letter-spacing: .02em; }
   .hm-top .p-who small { font-weight: 600; letter-spacing: .08em; color: #cfdcff; }
   .hm-top .x-pill { position: relative; height: 100%; gap: 6px; padding: 0 9px; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 700 16px/1 var(--font-en); text-shadow: 0 1px 4px rgba(0, 8, 50, .5); pointer-events: auto; }
@@ -237,6 +238,28 @@
     .hm-med { gap: 4px; }
   }
 
+  /* ★ 2026-12-25 スマホの縦：アプリの列は5つ＋「すべて」（全部がすべらせずに見える）。「すべて」の板は列のすぐ上に浮かべる */
+  .hm-all { display: none; }
+  .hm-all .ic { display: grid; place-items: center; background: linear-gradient(135deg, #3a6bff, #9a3dff); }
+  .hm-all .ic i { width: 9px; height: 9px; border-radius: 3px; color: #fff; background: currentColor;   /* 3×3 の点（1つを影で9つに） */
+    box-shadow: 13px 0, 26px 0, 0 13px, 13px 13px, 26px 13px, 0 26px, 13px 26px, 26px 26px; transform: translate(-13px, -13px); }
+  @media (max-width: 699px) and (orientation: portrait) {
+    .hm-dock { justify-content: space-between; gap: 0; padding: 26px 10px 0; overflow: hidden; -webkit-mask-image: none; mask-image: none; }
+    .hm-dock .hm-app { width: 16.4%; font-size: 10px; }
+    .hm-dock .hm-app .ic { width: 52px; height: 52px; }
+    .hm-dock .hm-app .ds-tag { top: 40px; }
+    .hm-dock .hm-app:nth-child(n+6):not(.hm-all) { display: none; }
+    .hm-dock .hm-all { display: grid; }
+    .hm-more { display: none; }
+    .x-sheet.hm-allp { left: 10px; right: 10px; bottom: calc(var(--tab-h) + var(--sb) + 134px); max-width: 480px; max-height: calc(100% - var(--st) - var(--tab-h) - var(--sb) - 150px); border-radius: 26px; transform: translateY(26px) scale(.96); opacity: 0; transform-origin: 90% 100%; transition: transform .22s var(--ease), opacity .16s; }
+    .x-sheet.hm-allp.show { transform: none; opacity: 1; }
+  }
+  .x-sheet.hm-allp::before { display: none; }
+  .hm-alls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; padding-top: 8px; }
+  .hm-alls .hm-app { width: auto; font-size: 11px; }
+  .hm-alls .hm-app .ic { width: 62px; height: 62px; border-radius: 18px; }
+  .hm-alls .hm-app .ds-tag { top: 49px; }
+
   /* ===== iPad 縦 ===== */
   @media (min-width: 700px) and (min-height: 700px) and (orientation: portrait) {
     .hm-stage { left: -4%; right: -4%; }
@@ -259,7 +282,7 @@
     .hm-lob { font-size: 15px; padding: 0 18px 0 20px; }
     .hm-con { height: 146px; }
     .hm-dock { gap: 12px; padding-top: 30px; }
-    .hm-dock > :first-child { margin-left: auto; } .hm-dock > :last-child { margin-right: auto; }   /* まん中に（入りきらないときは横にすべらせる） */
+    .hm-dock > :first-child { margin-left: auto; } .hm-dock > [data-act="sites"] { margin-right: auto; }   /* まん中に（入りきらないときは横にすべらせる） */
     .hm-app { width: 82px; font-size: 12px; }
     .hm-app .ic { width: 64px; height: 64px; border-radius: 18px; }
     .hm-app .ds-tag { top: 52px; }
@@ -278,7 +301,7 @@
     .hm-con { height: 92px; }
     .hm-cons { border-radius: 50% 50% 0 0 / 26px 26px 0 0; } .hm-cons::before, .hm-cons::after { border-radius: 50% 50% 0 0 / 25px 25px 0 0; }
     .hm-dock { padding-top: 16px; }
-    .hm-dock > :first-child { margin-left: auto; } .hm-dock > :last-child { margin-right: auto; }
+    .hm-dock > :first-child { margin-left: auto; } .hm-dock > [data-act="sites"] { margin-right: auto; }
     .hm-app { width: 60px; font-size: 9.5px; } .hm-app .ic { width: 44px; height: 44px; border-radius: 13px; } .hm-app .ds-tag { top: 34px; }
   }
 
@@ -331,9 +354,9 @@
     .hm-cons { left: 0; right: 0; padding: 0; border-radius: 26px; background: linear-gradient(90deg, #22e4ff, #3a6bff 36%, #9a3dff 70%, #e35bff); box-shadow: 0 16px 40px rgba(10, 24, 110, .4); }
     .hm-cons::before { inset: 2px; border-radius: 24px; }
     .hm-cons::after { inset: 7px; border-radius: 20px; border: 1px solid rgba(230, 201, 139, .8); }
-    .hm-dock { inset: 0; padding: 0 22px; align-items: center; justify-content: space-between; }   /* 入らないときは、ちぢむ → すべらせる */
-    .hm-dock > :first-child, .hm-dock > :last-child { margin: 0; }
-    .hm-app { flex: 0 1 84px; min-width: 62px; font-size: 11.5px; }
+    .hm-dock { inset: 0; gap: 2px; padding: 0 18px; align-items: center; justify-content: space-between; }   /* 入らないときは、ちぢむ → すべらせる */
+    .hm-dock > :first-child, .hm-dock > [data-act="sites"] { margin: 0; }
+    .hm-app { flex: 0 1 84px; min-width: 56px; font-size: 11.5px; }
     .hm-app .ic { width: min(64px, 88%); height: auto; aspect-ratio: 1; border-radius: 18px; transition: transform .25s cubic-bezier(.2, .9, .2, 1.4); }
     .hm-app:hover .ic { transform: translateY(-7px) scale(1.06); }
     .hm-app .ds-tag { top: 46px; }

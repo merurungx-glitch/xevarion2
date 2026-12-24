@@ -1,6 +1,7 @@
 // MagiLink — 画面（★ 2026-12-24）。データのやりとりは全部 X2.link（src/portal/link-api.js → src/core/link.js）
 // ・人が入れた文字（名前・メッセージ・ひとこと）は、かならず esc() を通す
 import { make as qrMake } from './qr.js';
+import { suggest } from './suggest.js';
 
 const X = window.X2, L = X.link;
 const $ = (s, r = document) => r.querySelector(s);
@@ -29,16 +30,22 @@ const say = (r, ok) => { if (r && r.error) X.link.toast(ERR[r.error] || ERR.net,
 /** スタンプの文（番号で送るので、並びは変えない・足すときは後ろに） */
 const STAMPS = ['おはよう！', 'おやすみ', 'ありがとう', 'りょうかい！', 'おめでとう！', 'ごめんね', 'いいね！', 'がんばれ！', 'あそぼう！', 'いま行くね', 'おつかれさま', 'えーっ！？', 'やったー！', 'またね', 'まってるよ', 'だいすき！'];
 const EL = { flare: 'linear-gradient(90deg,#ff5b4a,#ff9a56)', tide: 'linear-gradient(90deg,#1f8bff,#35c3ff)', terra: 'linear-gradient(90deg,#16a864,#5fd08e)', nova: 'linear-gradient(90deg,#e79a08,#ffc93d)', void: 'linear-gradient(90deg,#7a45f5,#b07bff)' };
+/** 1枚にまとめた絵の n 番目（横4つ・たて rows 段） */
+const cell = (url, n, rows) => `<i class="cl" style="background:url('${esc(url)}') ${(n % 4) / 3 * 100}% ${(n >> 2) / (rows - 1) * 100}% / 400% ${rows * 100}%"></i>`;
 function stamp(t) {
   const m = /^([a-z0-9-]{1,24}):(\d{1,2})$/.exec(t || '');
   const s = m && STAMPS[+m[2]], c = m && L.char(m[1]);
   if (!s) return '<div class="stp no"><span>スタンプ</span></div>';
+  // ★ 2026-12-25 いただいたスタンプの絵（4×4・STAMPS と同じ順）
+  if (c?.st) return `<div class="stp im" style="--c:${EL[c.el] || 'var(--b1)'}">${cell(c.st, +m[2], 4)}<span>${s}</span></div>`;
   return c ? `<div class="stp" style="--c:${EL[c.el] || 'var(--b1)'}"><img src="${esc(c.src)}" alt=""><span>${s}</span></div>` : `<div class="stp no"><span>${s}</span></div>`;
 }
 
 /** リアクション（★ 2026-12-24 ご要望）。番号で送るので、並びは変えない・足すときは後ろに（24個まで＝ルール） */
 const RX = ['👍', '❤️', '😂', '😮', '😢', '🎉', '🙏', '🔥'], RXN = ['いいね', 'ハート', '笑い', 'おどろき', 'かなしい', 'おめでとう', 'ありがとう', 'もえる'];
-const rxBar = (m) => { const me = L.me()?.uid, on = m.r?.[me]; return `<div class="rxs" role="group" aria-label="リアクション">${RX.map((e, i) => `<button type="button" class="${on === i ? 'on' : ''}" data-rx="${i}" aria-label="${RXN[i]}" aria-pressed="${on === i}">${e}</button>`).join('')}</div>`; };
+/** ★ 2026-12-25 リアクションの絵＝押した人のアイコンの子の顔（4×2・RX と同じ順）。絵のない子は絵文字 */
+const rxi = (u, i) => (u ? cell(u, i, 2) : RX[i]);
+const rxBar = (m) => { const w = L.me(), me = w?.uid, on = m.r?.[me]; return `<div class="rxs${w?.rx ? ' im' : ''}" role="group" aria-label="リアクション">${RX.map((_, i) => `<button type="button" class="${on === i ? 'on' : ''}" data-rx="${i}" aria-label="${RXN[i]}" aria-pressed="${on === i}">${rxi(w?.rx, i)}</button>`).join('')}</div>`; };
 const doRx = async (m, i) => say(await L.react(m.mid, m.r?.[L.me()?.uid] === i ? null : i));
 
 // ---- 日と時刻 ----
@@ -177,6 +184,7 @@ function listHTML() {
       ${sw('byName', pf.find !== false, 'search', '名前でも見つかるようにする', 'オフなら、ID をぜんぶ入れるか QR を読んだ人にだけ見つかります')}
       ${sw('read', pf.read !== false, 'eye', '読んだことを知らせる', 'オフなら「既読」が出ません')}
       <button type="button" data-a="cardWho">${ic('card')}<span>ID カードを見せる相手<small>称号・記録・持っている子</small></span><em>${cardTx}</em></button>
+      ${sw('sug', pf.sug !== false, 'face', '入力に合うスタンプを出す', '「ありがとう」などと入れると、上に候補が並びます')}
       ${FINE.matches ? sw('enter', pf.enter !== false, 'key', 'Enter キーで送る', 'オフなら Ctrl＋Enter で送ります') : ''}
       <button type="button" data-a="blocks">${ic('block')}<span>ブロックした人</span><em>${L.blocks().length}人</em></button></div>`;
 }
@@ -213,7 +221,8 @@ function openTalk(uid) {
   const p = L.person(uid);
   cur = { peer: uid, view: null, reply: null, stick: true, els: new Map(), first: true, lay: null, st: false, ch: '' };
   talkEl.innerHTML = `<header class="tk-top"><button type="button" class="rb bk" data-a="backTalk" aria-label="一覧へもどる">${ic('back')}</button><button type="button" class="who" data-a="who" data-u="${uid}"></button><button type="button" class="rb" data-a="talkMenu" aria-label="メニュー">${ic('dots')}</button></header>
-    <div class="tk-bd"><div class="tk-ms scr" tabindex="-1"></div><button type="button" class="dn" data-a="bottom" hidden>${ic('down')}<span></span></button></div><div class="stw" hidden></div><footer class="cp"></footer>`;
+    <div class="tk-bd"><div class="tk-ms scr" tabindex="-1"></div><button type="button" class="dn" data-a="bottom" hidden>${ic('down')}<span></span></button></div><div class="stw" hidden></div><div class="sgw scr" role="group" aria-label="合うスタンプ" hidden></div><footer class="cp"></footer>`;
+  $('.sgw', talkEl).addEventListener('mousedown', (e) => e.preventDefault());   // 押してもキーボードを閉じない
   headTalk(p);
   composer(true);
   const box = $('.tk-ms', talkEl);
@@ -250,7 +259,7 @@ function composer(force) {
   if (!force && sig === compSig) return;
   compSig = sig;
   if (!p.fol) {
-    $('.stw', talkEl).hidden = true;
+    $('.stw', talkEl).hidden = $('.sgw', talkEl).hidden = true;
     f.innerHTML = p.block ? `<div class="gate"><span><b>${esc(p.name)}</b> をブロックしています。</span><div class="bts"><button type="button" class="bt s" data-a="unblock">ブロックを外す</button></div></div>`
       : `<div class="gate"><span><b>${esc(p.name)}</b> をフォローすると、${got ? '返信' : 'メッセージを送ること'}ができます。${got ? '<br>知らない人なら、返信しなくてだいじょうぶです。' : ''}</span><div class="bts"><button type="button" class="bt s" data-a="block">ブロック</button><button type="button" class="bt p" data-a="followHere">${ic('plus')}フォロー</button></div></div>`;
     return;
@@ -279,7 +288,22 @@ function grow() {
   c.hidden = left > 100;
   c.textContent = `あと ${left} 文字`;
   c.classList.toggle('over', left <= 0);
+  sugs(ta.value);
   if (cur?.stick) toBottom();
+}
+/** 入力した言葉に合うスタンプを、持っている子のぶんだけ上に並べる（★ 2026-12-25 ご要望）。言葉は suggest.js */
+function sugs(text) {
+  const w = $('.sgw', talkEl);
+  if (!w || !cur) return;
+  const r = cur.st || L.pref().sug === false ? { ids: [] } : suggest(text), cs = r.ids.length ? L.chars() : [];
+  let k = cur.ch; if (!k) try { k = localStorage.getItem('x2a.link.stamp') || ''; } catch { /* なし */ }
+  const l = r.ids.flatMap((i) => [...cs].sort((a, b) => (b.id === k) - (a.id === k)).map((c) => `${c.id}:${i}`)), sig = l.join();
+  cur.only = r.only;
+  if (w.dataset.s === sig) return;
+  w.dataset.s = sig;
+  w.hidden = !l.length;
+  w.innerHTML = l.map((t) => `<button type="button" data-a="sgSend" data-t="${esc(t)}" aria-label="${esc(L.char(t.split(':')[0]).name)}「${STAMPS[+t.split(':')[1]]}」のスタンプを送る">${stamp(t)}</button>`).join('');
+  w.scrollLeft = 0;
 }
 function saveDraft() {
   const ta = $('.cp textarea', talkEl);
@@ -446,11 +470,12 @@ function msgHTML(m, me, p, readAt, gone) {
   const t = m.wait && m.wait !== 'wait' ? `<button type="button" class="err" data-a="failed" data-m="${m.mid}">送れませんでした</button>` : `${me && !m.wait && m.k !== 'x' && readAt >= m.at ? '<u>既読</u>' : ''}<span>${m.wait ? '送信中…' : hm(new Date(m.at))}</span>`;
   return `${me ? '' : av(p)}${b}<span class="mt">${t}</span>${rxHTML(m)}`;
 }
-const rxOf = (m) => (m.k === 'x' || !m.r ? [] : Object.values(m.r).filter((i) => RX[i]));
+const rxOf = (m) => (m.k === 'x' || !m.r ? [] : Object.entries(m.r).filter(([, i]) => RX[i]).map(([u, i]) => [i, (u === L.me()?.uid ? L.me() : L.person(u)).rx || '']));
 /** 付いているリアクション（同じものは1つにまとめて数を出す） */
 function rxHTML(m) {
   const l = rxOf(m);
-  return l.length ? `<button type="button" class="rx" data-a="rxMenu" data-m="${m.mid}" aria-label="リアクション">${[...new Set(l)].map((i) => `<i>${RX[i]}</i>`).join('')}${l.length > 1 && new Set(l).size === 1 ? `<b>${l.length}</b>` : ''}</button>` : '';
+  const g = [...new Map(l.map((x) => [x.join(), x])).values()];
+  return l.length ? `<button type="button" class="rx${g.some((x) => x[1]) ? ' im' : ''}" data-a="rxMenu" data-m="${m.mid}" aria-label="リアクション：${g.map((x) => RXN[x[0]]).join('、')}">${g.map(([i, u]) => (u ? rxi(u, i) : `<i>${RX[i]}</i>`)).join('')}${l.length > 1 && g.length === 1 ? `<b>${l.length}</b>` : ''}</button>` : '';
 }
 function show(v) {
   if (!cur || v.peer !== cur.peer) return;
@@ -538,13 +563,19 @@ function stamps(on) {
   cur.st = on;
   w.hidden = !on;
   $('[data-a="stamps"]', talkEl)?.classList.toggle('on', on);
+  sugs($('.cp textarea', talkEl)?.value || '');
   if (!on) return;
-  const cs = L.chars();
-  if (!cs.some((c) => c.id === cur.ch)) { let k = ''; try { k = localStorage.getItem('x2a.link.stamp') || ''; } catch { /* なし */ } cur.ch = cs.some((c) => c.id === k) ? k : (cs.find((c) => c.src === L.me()?.src) || cs[0] || {}).id || ''; }
-  w.innerHTML = `<div class="cw"><div class="cs scr">${cs.map((c) => `<button type="button" class="${c.id === cur.ch ? 'on' : ''}" data-a="stChar" data-id="${c.id}" aria-label="${esc(c.name)}"><img src="${esc(c.src)}" alt=""></button>`).join('')}</div>${cs.length > 1 ? `<button type="button" class="rb" data-a="stOrder" aria-label="キャラを並べ替える">${ic('swap')}</button>` : ''}</div>
-    <div class="gr scr">${STAMPS.map((s, i) => `<button type="button" data-a="stSend" data-t="${esc(cur.ch)}:${i}" aria-label="${s}">${stamp(cur.ch + ':' + i)}</button>`).join('')}</div>`;
+  // ★ 2026-12-25 ご提案「持ってる分だけだと、それしかないように見える」：まだいない子も鍵つきで後ろに並べ、押すとその子のスタンプを見られる（送れない）
+  const cs = L.chars(), lk = L.charsLeft(), all = [...cs, ...lk];
+  if (!all.some((c) => c.id === cur.ch)) { let k = ''; try { k = localStorage.getItem('x2a.link.stamp') || ''; } catch { /* なし */ } cur.ch = cs.some((c) => c.id === k) ? k : (cs.find((c) => c.src === L.me()?.src) || all[0] || {}).id || ''; }
+  const now = all.find((c) => c.id === cur.ch), no = !!now?.lk;
+  w.innerHTML = `<div class="cw"><div class="cs scr">${all.map((c) => `<button type="button" class="${c.id === cur.ch ? 'on' : ''}${c.lk ? ' lk' : ''}" data-a="stChar" data-id="${c.id}" aria-label="${esc(c.name)}${c.lk ? '（まだ持っていません）' : ''}"><img src="${esc(c.src)}" alt="" loading="lazy">${c.lk ? LOCK : ''}</button>`).join('')}</div>${cs.length > 1 ? `<button type="button" class="rb" data-a="stOrder" aria-label="キャラを並べ替える">${ic('swap')}</button>` : ''}</div>
+    ${lk.length ? `<p class="stn${no ? ' no' : ''}">${no ? `${LOCK}<span><b>${esc(now.name)}</b> を入手すると、この${STAMPS.length}種類が使えます</span>` : `<span>キャラを入手すると、その子のスタンプが増えます</span><em>${cs.length}/${all.length}人</em>`}</p>` : ''}
+    <div class="gr scr${no ? ' lk' : ''}">${STAMPS.map((s, i) => no ? `<div>${stamp(cur.ch + ':' + i)}</div>` : `<button type="button" data-a="stSend" data-t="${esc(cur.ch)}:${i}" aria-label="${s}">${stamp(cur.ch + ':' + i)}</button>`).join('')}</div>`;
   if (cur.stick) toBottom();
 }
+
+const LOCK = '<svg class="lki" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5.5" y="11" width="13" height="9" rx="2.6"/></svg>';
 
 /** スタンプのキャラの並べ替え（★ 2026-12-24 ご要望）。長押し（マウスはそのまま）でつかんで動かす・押すとえらんで、下のボタンでも動かせる */
 function orderSheet() {
@@ -790,8 +821,11 @@ const ACT = {
   followHere: async (b) => { b.disabled = true; if (!say(await L.follow(cur.peer), 'フォローしました')) b.disabled = false; },
   block: () => doBlock(cur.peer), unblock: async () => { say(await L.block(cur.peer, false), 'ブロックを外しました'); },
   backTalk: () => leaveTalk(), bottom: () => { cur.stick = true; toBottom(); $('.dn', talkEl).hidden = true; $('.dn span', talkEl).textContent = ''; }, older, send: () => send(),
-  stamps: () => { const on = !cur.st; if (on) $('.cp textarea', talkEl)?.blur(); stamps(on); }, stChar: (b) => { cur.ch = b.dataset.id; try { localStorage.setItem('x2a.link.stamp', cur.ch); } catch { /* なし */ } const x = $('.stw .cs', talkEl).scrollLeft; stamps(true); $('.stw .cs', talkEl).scrollLeft = x; },
+  stamps: () => { const on = !cur.st; if (on && !L.chars().some((c) => c.id === cur.ch)) cur.ch = ''; if (on) $('.cp textarea', talkEl)?.blur(); stamps(on); }, stChar: (b) => { cur.ch = b.dataset.id; if (!b.classList.contains('lk')) try { localStorage.setItem('x2a.link.stamp', cur.ch); } catch { /* なし */ } const x = $('.stw .cs', talkEl).scrollLeft; stamps(true); $('.stw .cs', talkEl).scrollLeft = x; },
   stOrder: orderSheet, stSend: (b) => { send('s', b.dataset.t); if (!FINE.matches) stamps(false); }, noReply: () => setReply(null),
+  // あいさつだけの文なら、かわりに送ったので空にする。ほかの話も書いてあるときは、文を残す
+  sgSend: (b) => { const only = cur.only; send('s', b.dataset.t); if (only) { $('.cp textarea', talkEl).value = ''; saveDraft(); grow(); } },
+  sug: () => { L.setPref({ sug: L.pref().sug === false }); paint(); },
   rxMenu: (b) => { const m = cur.els.get(b.dataset.m)?.querySelector('.bb'); if (m) msgMenu(m); },
   photo: pickPic, pic: (b) => { if (held) { held = false; return; } if (pics.get(b.dataset.m)?.src) picView(b.dataset.m); else loadPic(b.dataset.m); },
   failed: (b) => { const m = b.dataset.m; menu(b, [{ i: 'send', t: 'もう一度送る', f: () => L.retry(m) }, { i: 'trash', t: '消す', bad: true, f: () => L.drop(m) }]); },

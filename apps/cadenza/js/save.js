@@ -23,6 +23,7 @@
     // ★ 12-16 自分で（AUTO なしで）勝った回数 { '1-1': 2 }（AUTO の開放）・手引きを見た戦いの数
     s.wins = s.wins && typeof s.wins === 'object' ? s.wins : {};
     s.helpN = Math.max(0, Number(s.helpN) || 0);
+    s.ov = Math.max(0, Math.floor(Number(s.ov)) || 0);   // ★ 2026-12-25 クリスタルにする前の、はんぱの経験値
     s.starRw = s.starRw && typeof s.starRw === 'object' ? s.starRw : {};   // ★ 12-15 星のごほうびを受け取った印 { '1-5': 1 }（章-星の数）
     // ★ 12-15 所持キャラの並び替え・絞り込み（sort: lv/power/el/role/name・el/role/type: '' はすべて）
     const v = s.view && typeof s.view === 'object' ? s.view : {};
@@ -105,6 +106,22 @@
       while (r.lv < MC.LV_MAX && r.exp >= MC.expNeed(r.lv)) { r.exp -= MC.expNeed(r.lv); r.lv++; }
       if (r.lv >= MC.LV_MAX) r.exp = 0;
       return { from, to: r.lv };
+    },
+    /** ★ 2026-12-25 ご指定：Lv 最大の子が受け取る経験値は、レベルアップクリスタルに（OV_EXP で1個）。足す前によぶ → あふれる経験値 */
+    over(id, n) {
+      let left = 0;
+      for (let l = MC.Save.lv(id); l < MC.LV_MAX; l++) left += MC.expNeed(l);
+      return Math.max(0, n - Math.max(0, left - MC.Save.exp(id)));
+    },
+    /** あふれた経験値をためて、クリスタルにして渡す → { exp, n（もらった数）, rest（つぎの1個まで） }。はんぱは記録に残す（みんなのぶんを合わせる） */
+    addOver(exp) {
+      if (!(exp > 0) || !window.X2) return null;
+      S.ov += exp;
+      const n = Math.min(50, Math.floor(S.ov / MC.OV_EXP));   // 50＝橋の1回の上限
+      let got = 0;
+      if (n) { try { got = X2.earn({ lvup: n }, 'MagiCadenza Lv 最大の経験値').lvup || 0; } catch (e) { got = 0; } }
+      S.ov -= got * MC.OV_EXP;
+      return { exp, n: got, rest: Math.max(0, MC.OV_EXP - S.ov) };
     },
     stars: (st) => S.clear[st] || 0,
     /** 章の星の合計 */

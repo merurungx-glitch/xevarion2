@@ -19,7 +19,7 @@ addWords({
   'ls.subNote': 'おまかせ＝お気に入り・新しい子・日替わり',
   'ls.auto': 'おまかせ',
   'ls.live': 'LIVE β（新しい動き）',
-  'ls.liveNote': '完凸にすると、まばたき・表情・仕草つきで動きます（β版）。いま動くのは {names}',
+  'ls.liveNote': 'まばたき・表情・仕草つきで動きます（β版）。いま動くのは {names}',
   'ls.on': 'ON',
   'ls.off': 'OFF',
 });

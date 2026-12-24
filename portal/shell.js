@@ -97,7 +97,7 @@ export const headHTML = (tab, right = '') =>
 export const topbarHTML = () => `
   <div class="p-topbar">
     <button type="button" class="p-me" data-me aria-label="${t('pf.title')}">
-      <img class="p-ava" data-tb="ava" alt="" hidden>
+      <span class="p-avw"><img class="p-ava" data-tb="ava" alt="" hidden></span>
       <div class="p-who"><b><span data-tb="name"></span><i class="p-ttl" data-tb="ttl" hidden></i></b><small><i class="p-vet" data-tb="vet" hidden>${t('vet.badge')}</i><span data-tb="id"></span></small></div>
     </button>
     <span class="p-gap"></span>
@@ -108,15 +108,15 @@ export const topbarHTML = () => `
 /** プロフィールの顔（★ 2026-11-25 図鑑の「アイコンにする」で選んだ子・選んでいなければメイン）。完凸の子は光る（.p-mx） */
 function paintAva(ava) {
   const c = chara.iconChar();
-  if (!c) { ava.hidden = true; return; }
+  ava.parentNode.hidden = !c;
+  if (!c) return;
   const src = chara.art(c.id, 'face-96');
   if (ava.getAttribute('src') !== src) ava.src = src;
   ava.hidden = false;
   const mx = chara.isMax(c.id);
   ava.classList.toggle('p-mx', mx);
   ava.classList.toggle('x-fx', mx);
-  // ★ 2026-12-15 イベントのアイコンのわく（core/event.js の iconFr）
-  // ★ 2026-12-17 わくが2つ（starlit・half）になった → クラスは 'fr-' ＋ id
+  // イベントのわく（core/event.js の iconFr）
   const fr = store.get('iconFr');
   for (const c of [...ava.classList]) if (c.startsWith('fr-') && c !== 'fr-' + fr) ava.classList.remove(c);
   if (fr && /^[a-z0-9]{1,16}$/.test(fr)) ava.classList.add('fr-' + fr);

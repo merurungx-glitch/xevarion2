@@ -125,7 +125,7 @@ export function toggleFav(id) {
   return on;
 }
 
-// ★ 2026-12-15 ご指定：LIVE β（新しい動き）は完凸の子だけ・ロビー設定で ON／OFF。LIVE β がある子には図鑑で札
+// LIVE β（新しい動き）：ある子ははじめから（★ 2026-12-25 完凸の決まりをやめた）・ロビー設定で ON／OFF
 export const LIVE_BETA = new Set(['miduki', 'miduki-xmas', 'yuduki', 'yuduki-xmas', 'mana-xmas', 'takina', 'chihiro']);   // ★ 2026-12-22 5人を追加
 // ★ 2026-12-17 ご指定「今回変更した3体のキャラの画像は未完成版であることを表記」：絵がまだ仕上がっていない子（図鑑・キャラの画面・ホーム・ロビー・ガチャに「未完成版」の札）。
 //   ★ 2026-12-21 ご指定で、3人（柚葉・愛菜:Christmas・結月:Christmas）とも外した。また要るときは、ここに id を足す
@@ -133,8 +133,8 @@ export const ART_WIP = new Set([]);
 export const WIP_LABEL = '試用版';   // ★ 12-17 ご指定「未完成版ではなく、試用版の表記に」
 export const liveBetaOn = () => store.get('liveB') !== false;
 export const setLiveBeta = (on) => store.set('liveB', !!on);
-/** この子をいま LIVE β で動かす？（LIVE β がある・完凸・設定が ON） */
-export const liveBetaOk = (id) => LIVE_BETA.has(id) && isMax(id) && liveBetaOn();
+/** この子をいま LIVE β で動かす？ */
+export const liveBetaOk = (id) => LIVE_BETA.has(id) && liveBetaOn();
 
 export const onChange = (fn) => {
   const offs = ['copies', 'partner', 'subs', 'icon', 'liveB', 'fav'].map((k) => store.on(k, fn));

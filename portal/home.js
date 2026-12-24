@@ -26,15 +26,17 @@ import * as mail from '../core/mail.js';
 import * as bond from '../core/bond.js';
 import { heartsHTML, gainFx } from './bond-ui.js';
 import { drift } from './drift.js';
+import { openSheet } from '../ui/sheet.js';
 
 /* ★ 2026-12-10 ご指定「ホームの表示されている5つのアプリで MagiChainParty の場所を MagiYacht と交換」：
    ホームのアプリの列だけの並び（アプリの画面などの並びは routes.js の APPS のまま）。ここに無いアプリ（あとで足したもの）は後ろに APPS の順で */
-const HOME_ORDER = ['lex', 'link', 'derby', 'quiz', 'burst', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-24 ご指定：Quiz↔Link・12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
+const HOME_ORDER = ['lex', 'link', 'music', 'derby', 'burst', 'quiz', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-25 ご指定：Quiz↔Burst・12-24 Quiz↔Link・12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
 const homeApps = () => HOME_ORDER.map(appById).filter(Boolean).concat(APPS.filter((a) => !HOME_ORDER.includes(a.id)));
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
   'home.sites': '公式サイト',
+  'home.all': 'すべて',
   'home.lobby': 'ロビー',
   'home.toGacha': 'ガチャへ',
   'home.noPartner': 'ガチャでパートナーを迎えよう',
@@ -108,6 +110,7 @@ export async function mount(el, { go }) {
       <div class="hm-con"><i class="hm-cons"></i><div class="hm-dock">
         ${homeApps().map((a) => `<button type="button" class="hm-app" data-act="app" data-id="${a.id}" data-name="${esc(a.name)}"><span class="ic"><img src="assets/apps/${a.id}-192.webp" alt="" decoding="async"></span><b>${esc(a.short || a.name)}</b>${a.trial || a.mark ? `<i class="ap-trial${a.mark ? ' mk' : ''}">${a.mark || t('app.trial')}</i>` : ''}</button>`).join('')}
         <button type="button" class="hm-app" data-act="sites"><span class="ic sites"><img src="assets/apps/ngx-96.webp" alt=""><img src="assets/apps/ishida-96.webp" alt=""></span><b>${t('home.sites')}</b></button>
+        <button type="button" class="hm-app hm-all" data-act="all" aria-haspopup="dialog"><span class="ic"><i></i></span><b>${t('home.all')}</b></button>
       </div><button type="button" class="hm-more l" data-dir="-1" aria-label="${t('home.more')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="hm-more" data-dir="1" aria-label="${t('home.more')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     </div>`;
   const q = (s) => el.querySelector(s);
@@ -180,7 +183,7 @@ export async function mount(el, { go }) {
         <div class="r">${rest.map(subHTML).join('')}<button type="button" class="hm-set" data-act="lobbySet" aria-label="${t('ls.title')}" title="${t('ls.title')}">${ico('swap')}</button><button type="button" class="hm-lob" data-act="lobby">${t('home.lobby')}${ico('next')}</button></div>`
       : `<div class="l"><small>WELCOME</small><b><span>XEVARION</span></b><p class="none">${t('home.noPartner')}</p></div>
         <div class="r">${rest.map(subHTML).join('')}<button type="button" class="hm-lob" data-act="gacha">${t('home.toGacha')}${ico('next')}</button></div>`;
-    const rich = !!p && chara.liveBetaOk(p.id);   // ★ 2026-12-15 LIVE β は完凸の子だけ・ロビー設定で ON／OFF
+    const rich = !!p && chara.liveBetaOk(p.id);   // LIVE β（ロビー設定で ON／OFF）
     const lkey = p ? p.id + (rich ? '+r' : '') : '';
     if (liveFor === lkey) return;   // 同じ子（同じ動き）なら、動くキャラはそのまま（読みこみ中も）
     liveFor = lkey;
@@ -444,6 +447,16 @@ export async function mount(el, { go }) {
         else toast(t('soon', { name: b.dataset.name }));
       },
       sites() { go('apps'); },
+      // ★ 2026-12-25 ご指定（相談ボード第11回の C）：スマホは5つ＋「すべて」。押すと、列の上に全部のアプリの板（札・未読の数は、いまの列の写し）
+      all() {
+        const apps = [...dock.querySelectorAll('.hm-app:not(.hm-all)')];
+        const s = openSheet({ title: t('tab.apps'), body: `<div class="hm-alls">${apps.map((a) => { const c = a.cloneNode(true); c.style.transform = ''; return c.outerHTML; }).join('')}</div>` });
+        s.el.classList.add('hm-allp');
+        s.el.addEventListener('click', (e) => {
+          const i = [...s.el.querySelectorAll('.hm-app')].indexOf(e.target.closest('.hm-app'));
+          if (i >= 0) { s.close(); apps[i].click(); }
+        });
+      },
       news() { import('./news.js').then((N) => N.openNews()); },
       mail() { import('./mail.js').then((m) => m.openMail()); },
       lobby() { go('lobby'); },
