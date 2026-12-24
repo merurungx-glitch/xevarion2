@@ -6,10 +6,13 @@ import { toast } from '../ui/toast.js';
 import { APPS, SITES, appById, siteById } from './routes.js';
 import { onSign, leftStr } from './derby-sign.js';
 import { headHTML, decoHTML } from './shell.js';
+import { onCount } from './link-sign.js';   // ★ 2026-12-24 MagiLink の未読
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
   'apps.games': 'あそぶ',
+  'apps.talk': 'つながる',
+  'app.link': '友だちとメッセージ・ID カード',
   'apps.sitesTitle': '公式サイト',
   'apps.soon': '準備中',
   'apps.play': 'あそぶ',
@@ -19,13 +22,13 @@ addWords({
   'derby.rowRes': '結果 {n}枚・押して確認',
 });
 
-const chip = (a) => (a.site ? `<span class="x-chip site">${t('apps.site')}</span>`
+const chip = (a) => (a.site || a.tool ? `<span class="x-chip site">${t('apps.site')}</span>`
   : a.path ? `<span class="x-chip play">${t('apps.play')}</span>`
     : `<span class="x-chip">${t('apps.soon')}</span>`);
 const row = (a) => `
   <button type="button" class="ap-row" data-act="open" data-id="${a.id}" data-name="${esc(a.name)}">
     <img class="x-appic" src="assets/apps/${a.id}-192.webp" alt="" loading="lazy" decoding="async">
-    <div><b>${esc(a.name)}${a.trial || a.mark ? `<i class="ap-trial${a.mark ? ' mk' : ''}">${a.mark || t('app.trial')}</i>` : ''}</b><small>${t('app.' + a.id)}</small>${a.id === 'derby' ? '<span class="ds-chips"></span>' : ''}</div>
+    <div><b>${esc(a.name)}${a.trial || a.mark ? `<i class="ap-trial${a.mark ? ' mk' : ''}">${a.mark || t('app.trial')}</i>` : ''}</b><small>${t('app.' + a.id)}</small>${a.id === 'derby' || a.id === 'link' ? '<span class="ds-chips"></span>' : ''}</div>
     ${chip(a)}
   </button>`;
 
@@ -34,7 +37,8 @@ export async function mount(el, { go }) {
   el.innerHTML = `${decoHTML()}
     ${headHTML('apps')}
     <div class="p-body x-scroll"><div class="ap-list">
-      <div class="ap-h">${t('apps.games')}</div>${APPS.map(row).join('')}
+      <div class="ap-h">${t('apps.talk')}</div>${APPS.filter((a) => a.tool).map(row).join('')}
+      <div class="ap-h">${t('apps.games')}</div>${APPS.filter((a) => !a.tool).map(row).join('')}
       <div class="ap-h">${t('apps.sitesTitle')}</div>${SITES.map(row).join('')}
     </div></div>`;
 
@@ -53,8 +57,12 @@ export async function mount(el, { go }) {
       (s.res ? `<span class="x-chip ds-c res">${esc(t('derby.rowRes', { n: s.res }))}</span>` : '');
   };
 
+  const lk = el.querySelector('.ap-row[data-id="link"] .ds-chips');
   const offs = [
     onSign(paintDerby),
+    onCount((c) => {
+      if (lk) lk.innerHTML = (c.n ? `<span class="x-chip ds-c soon">未読 ${c.n}</span>` : '') + (c.fans ? `<span class="x-chip ds-c res">新しいフォロワー ${c.fans}</span>` : '');
+    }),
     bindActs(el, {
       open(b) {
         if ((appById(b.dataset.id) || siteById(b.dataset.id))?.path) go('app/' + b.dataset.id);

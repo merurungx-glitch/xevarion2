@@ -46,7 +46,7 @@ addWords({
   'gacha.ratesLeadX': 'ピックアップの{n}人は同じ確率で、10連の10回目は確率が上がります。恒常キャラ（GRAND DEBUT GACHA の{m}人）は、どの回も合計 {p} です。',
   'gacha.puOwn': '持っている・{n}凸',
   'gacha.puHave': '持っている',
-  'gacha.puMaxNote': '完凸しています（これから出ると、ジェムに変わります）。',
+  'gacha.puMaxNote': '完凸しています（これから出ると、限界突破の星に変わります）。',
   'gacha.puToMax': '完凸まで、あと{n}人。',
   'gacha.puNotNote': 'まだ会っていません。このガチャで出会えます。',
   'gacha.puDex': '図鑑で見る',
@@ -486,7 +486,7 @@ export async function mount(el, { params, go }) {
         title: `${t('gacha.rates')}（${esc(G.name)}）`,
         body: `<p style="margin:0 0 8px;font-size:13px;color:var(--text-2)">${X ? t('gacha.ratesLeadX', { n: G.chars.length, m: X.chars.length, p: pct(X.rate) }) : t('gacha.ratesLead', { n: G.chars.length })}${G.kind === 'fest' ? t('gacha.ratesFest', { t: untilStr(gacha.lastMinute(G)) }) : ''}</p>
           <table class="gc-tbl"><tr><th></th><th class="r">ふつう</th><th class="r">10連の10回目</th></tr>${rows}</table>
-          <p style="margin:12px 0 4px;font-size:12.5px;color:var(--text-3);line-height:1.7">${t('gacha.tkNote', { name: K.name, n: G.pity, who: t(fest ? 'gacha.tkWhoFest' : 'gacha.tkWhoAlways'), keep: t(fest ? 'gacha.tkKeepFest' : 'gacha.tkKeepAlways') })}<br>・最初の10連は、${esc(chara.byId(gacha.FIRST_CHAR)?.name || '')} がかならず出ます（10回目）。<br>・完凸（${chara.MAX_COPIES}人目）のあとに出たキャラは、ジェム ${G.overGem} に変わります。</p>`,
+          <p style="margin:12px 0 4px;font-size:12.5px;color:var(--text-3);line-height:1.7">${t('gacha.tkNote', { name: K.name, n: G.pity, who: t(fest ? 'gacha.tkWhoFest' : 'gacha.tkWhoAlways'), keep: t(fest ? 'gacha.tkKeepFest' : 'gacha.tkKeepAlways') })}<br>・最初の10連は、${esc(chara.byId(gacha.FIRST_CHAR)?.name || '')} がかならず出ます（10回目）。<br>・完凸（${chara.MAX_COPIES}人目）のあとに出たキャラは、限界突破の星1個に変わります（全員が完凸のときは、ジェム ${G.overGem}個）。</p>`,
       });
     },
     /** チケットの交換はショップで（★ 2026-12-09 ご指定）。このガチャのチケットの面をひらく */
@@ -494,7 +494,7 @@ export async function mount(el, { params, go }) {
     log() {
       const L = gacha.log();
       const li = (r) => (r.type === 'char'
-        ? `<li><img src="${chara.art(r.id, 'face-96')}" alt=""><span>${esc(chara.byId(r.id)?.name || r.id)}${r.pity ? '（天井）' : ''}　${r.over ? t('gacha.over', { n: r.over }) : r.max ? t('gacha.max') : r.isNew ? t('gacha.new') : t('gacha.awk', { n: r.awk })}${r.g && gacha.byId(r.g)?.kind === 'fest' ? `<small>${esc(gacha.byId(r.g).name)}</small>` : ''}</span><time>${when(r.at)}</time></li>`
+        ? `<li><img src="${chara.art(r.id, 'face-96')}" alt=""><span>${esc(chara.byId(r.id)?.name || r.id)}${r.pity ? '（天井）' : ''}　${r.over ? gacha.overText(r) : r.max ? t('gacha.max') : r.isNew ? t('gacha.new') : t('gacha.awk', { n: r.awk })}${r.g && gacha.byId(r.g)?.kind === 'fest' ? `<small>${esc(gacha.byId(r.g).name)}</small>` : ''}</span><time>${when(r.at)}</time></li>`
         : `<li><i class="x-cur xeva"></i><span>${t('gacha.itemXeva', { n: fmt(r.n) })}</span><time>${when(r.at)}</time></li>`);
       openSheet({ title: t('gacha.log'), body: L.length ? `<ul class="gc-log">${L.map(li).join('')}</ul>` : emptyHTML('log', t('gacha.logEmpty')) });   // ★ 2026-12-01 段階5：空のときはメインの子のひとこと
     },

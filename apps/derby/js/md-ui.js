@@ -82,11 +82,12 @@
   function cdBlock(r, st) {
     const t = now();
     if (st === "sale") return '<div class="cd"><span>締切まで</span><b data-cd="' + N.closeAt(r) + '">' + N.left(N.closeAt(r) - t) + '</b><small>締切 ' + esc(N.hm(N.closeAt(r))) + "（発走の" + D.CLOSE_BEFORE / 60 + "分前）・結果と払い戻しはデータが届きしだい</small>" +
-      (r.st === "entry" ? '<small class="cd-pre">枠順の発表前です。馬名で買えます（馬番は発表されしだい券に入ります・ふつうは木曜の午後）</small>' : "") + "</div>";
+      (r.st === "entry" ? '<small class="cd-pre">枠順の発表前です。馬名で買えます（馬番は発表されしだい券に入ります' + (r.nar ? "" : "・ふつうは木曜の午後") + '）</small>' : "") + "</div>";
     if (st === "pre") return '<div class="cd"><span>発売開始まで</span><b data-cd="' + N.saleAt(r) + '">' + N.left(N.saleAt(r) - t) + '</b><small>' + esc(N.dtStr(N.saleAt(r))) + " から発売・締切 " + esc(N.hm(N.closeAt(r))) + "（発走の" + D.CLOSE_BEFORE / 60 + "分前）</small></div>";
     /* ★★ 2026-10-22 前日発売の締切（土曜 17:30）〜当日発売（土曜 19:30）。JRA と同じく、このあいだは買えない */
     if (st === "gap") { const nx = N.nextSaleAt(r, t) || N.closeAt(r); return '<div class="cd"><span>当日発売まで</span><b data-cd="' + nx + '">' + N.left(nx - t) + '</b><small>前日発売は終了・' + esc(N.dtStr(nx)) + " から当日発売（締切 " + esc(N.hm(N.closeAt(r))) + "）</small></div>"; }
     if (st === "entry") return '<div class="cd"><span>発走まで</span><b data-cd="' + N.postAt(r) + '">' + N.left(N.postAt(r) - t) + '</b><small>発売は ' + esc(N.dtStr(N.saleAt(r))) + " から（枠順の発表前でも馬名で買えます・枠順はふつう木曜の午後）</small></div>";
+    if (st === "sched" && r.nar) return '<div class="cd"><span>レースの日</span><b>' + esc(N.dateStr(r.date)) + "</b><small>出馬表は2〜3日前に出ます。出たらすぐに馬券を買えます</small></div>";
     if (st === "sched") return '<div class="cd"><span>発走まで</span><b data-cd="' + N.postAt(r) + '">' + N.left(N.postAt(r) - t) + '</b><small>出走登録は1週間前の日曜</small></div>';
     if (st === "closed") return '<div class="cd hot"><span>締切 ── 発走まで</span><b data-cd="' + N.postAt(r) + '">' + N.left(N.postAt(r) - t) + "</b></div>";
     if (st === "run") return '<div class="cd hot"><span>🏇 発走しました！</span><small>結果は自動取得を待っています（GⅠ の日は数分ごと）</small></div>';
@@ -97,7 +98,10 @@
   const PAY_NOTE = "結果の取得の時刻は前後することがあります";
   /* ★★ 2026-10-26 ご指定「競馬のライブ配信へのショートカット」：JRA 公式の無料ライブ（グリーンチャンネル「中央競馬全レース中継」・開催日の 9〜17時ごろ・20〜30秒おくれ） */
   const LIVE_URL = "https://www.jra.go.jp/tvradio/racelive/";
-  function liveBtn(big) {
+  /* ★ 2026-12-24 東京大賞典（地方競馬・大井）：ライブは地方競馬の公式の配信へ */
+  const NAR_LIVE = "https://keiba-lv-st.jp/";
+  function liveBtn(big, r) {
+    if (r && N.isNar(r.rid)) return '<a class="btn live' + (big ? " big" : "") + '" href="' + NAR_LIVE + '" target="_blank" rel="noopener"><b>📺 ライブ配信を見る</b><small>地方競馬の公式・無料（映像は少しおくれます）</small></a>';
     return '<a class="btn live' + (big ? " big" : "") + '" href="' + LIVE_URL + '" target="_blank" rel="noopener"><b>📺 ライブ配信を見る</b><small>JRA 公式・無料（開催日の 9〜17時ごろ・映像は少しおくれます）</small></a>';
   }
   /* レースの日で、発走の前後（発売中〜結果待ち）ならライブのボタンを大きく */
@@ -133,7 +137,7 @@
       '<h2 class="hero-nm" style="--n:' + String(inf.alias || r.nm).length + '" ' + (r.rid ? 'data-race="' + r.rid + '"' : "") + ">" + esc(inf.alias || r.nm) + "</h2>" +
       '<div class="hero-sub">' + courseStr(r) + (race && race.dir ? "（" + esc(race.dir.replace(/\s*[A-D]$/, "")) + "）" : "") + "・" + esc(r.cond || "") + "・" + esc(r.rule || "") + (race && race.prize ? "・1着 " + esc(prizeStr(race.prize)) : "") + "</div>" +
       (inf.tag ? '<p class="hero-tag">' + esc(inf.tag) + "</p>" : "") +
-      cdBlock(r, st) + (liveDay(r, st) ? '<div class="vbtns">' + liveBtn(true) + "</div>" : "") + body +
+      cdBlock(r, st) + (liveDay(r, st) ? '<div class="vbtns">' + liveBtn(true, r) + "</div>" : "") + body +
       (st === "final" ? videoBtns(r, race) : "") +
       '<div class="hero-btns">' + btns + "</div></section>";
   }
@@ -146,6 +150,8 @@
      ★★ 2026-10-26 ご指定「ネット競馬の動画に進むボタンを、そのレースの特集ページに進むに」→ netkeiba の「特集へ」と同じ special/index.html?race_id= */
   function videoBtns(r, race) {
     const yt = (race && race.video && race.video.yt) || r.yt;
+    if (N.isNar(r.rid)) return '<div class="vbtns"><a class="btn vid" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(String(r.date || "").slice(0, 4) + "年 " + r.nm + " 東京シティ競馬") + '" target="_blank" rel="noopener"><b>▶ レース映像をさがす</b><small>YouTube</small></a>' +
+      '<a class="btn vid2" href="https://nar.netkeiba.com/race/result.html?race_id=' + encodeURIComponent(r.rid) + '" target="_blank" rel="noopener"><b>このレースの結果のページ</b><small>netkeiba</small></a></div>';
     const q = encodeURIComponent(String(r.date || "").slice(0, 4) + "年 " + (D.info(r.nm).alias || r.nm) + " GⅠ JRA公式");
     return '<div class="vbtns">' +
       (yt ? '<a class="btn vid" href="https://www.youtube.com/watch?v=' + encodeURIComponent(yt) + '" target="_blank" rel="noopener"><b>▶ 実際のレース映像</b><small>JRA公式 YouTube</small></a>'
@@ -211,7 +217,7 @@
   }
   function footHTML() {
     const at = U.idx && U.idx.at;
-    return '<footer class="foot"><p>データ：netkeiba（JRA の発表をもとにしたもの）の公開ページから、PC の自動取得が1時間ごとに（GⅠ の日は発走の前後に数分ごと）集めています。' +
+    return '<footer class="foot"><p>データ：netkeiba（JRA・地方競馬の発表をもとにしたもの）の公開ページから、PC の自動取得が1時間ごとに（GⅠ の日は発走の前後に数分ごと）集めています。' +
       (at ? "<br>最終更新 " + esc(N.dateStr(N.ymd(at), false)) + " " + esc(N.hm(at)) + "（" + esc(agoStr(at)) + "）" : "") + "</p><p>馬券は XEVA（1 XEVA ＝ 1円）で、払い戻しは実際の払戻金どおりです。発売は" + D.SALE_TXT + " から、締切は発走の2分前（サーバーの時刻で判定）。結果と払い戻しは、この端末が結果のデータを受け取りしだい行います（" + PAY_NOTE + "）。</p>" +
       '<p class="foot-btns"><button class="btn" data-a="help">📘 使い方（アニメ）</button><button class="btn" data-a="helpTypes">🎫 馬券の種類</button></p></footer>';
   }
@@ -275,13 +281,14 @@
      ・馬名・レース名は1行のまま、はみ出すぶんだけ横に詰める（実際の券の詰め字。文字の高さは変えない＝fitNames）。
      ・結果が出た券（st="ready"）は「タップして確認」→ 押すと判が押されて、そのとき払い戻し（md-bet の B.reveal）。 */
   const ST_NM = { open: "発走・結果待ち", ready: "結果あり・未確認", hit: "的中", miss: "はずれ", refund: "返還", void: "返還" };
-  const PLACE_CODE = { "01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京", "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉" };
+  const PLACE_CODE = { "01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京", "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉", "44": "大井" };
   const TYPE_EN = { win: "WIN", place: "PLACE", waku: "BRACKET", quin: "QUINELLA", wide: "WIDE", exa: "EXACTA", trio: "TRIO", tri: "TRIFECTA" };
   const MODE_EN = { box: "BOX", nag: "WHEEL", form: "FORMATION" };
   function h32(s) { let h = 2166136261; s = String(s || ""); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function prng(seed) { let x = (seed >>> 0) || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
   function kaiOf(tk) {
     const m = String(tk.rid || "").match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+    if (m && Number(m[2]) > 10) return { y: m[1], pl: PLACE_CODE[m[2]] || tk.place || "", kai: 0, day: 0, rno: Number(m[5]) };   /* 地方競馬の番号は 年・場・月・日・レース */
     return m ? { y: m[1], pl: PLACE_CODE[m[2]] || tk.place || "", kai: Number(m[3]), day: Number(m[4]), rno: Number(m[5]) }
       : { y: String(tk.date || "").slice(0, 4), pl: tk.place || "", kai: 0, day: 0, rno: 11 };
   }
@@ -707,7 +714,7 @@
     else if (U.rtab === "result") body = resultHTML(r, race);
     else body = cardHTML(r, race);
     keep(el, el, () => { el.innerHTML = raceHead(r, race) + '<div class="rc-body">' + body + "</div>" +
-      (liveDay(r, st) ? '<div class="rc-live">' + liveBtn(false) + "</div>" : "") +
+      (liveDay(r, st) ? '<div class="rc-live">' + liveBtn(false, r) + "</div>" : "") +
       (st === "sale" ? '<div class="rc-buy"><button class="btn pri big buy-go" data-bet="' + r.rid + '">馬券を買う（発売中）<small>締切 ' + esc(N.hm(N.closeAt(r))) + "（発走の2分前）</small></button></div>" : prepOk(r, st) ? '<div class="rc-buy"><button class="btn pri big" data-bet="' + r.rid + '">買い目を作っておく<small>発売は ' + esc(N.dtStr(N.nextSaleAt(r, now()) || N.saleAt(r))) + " から</small></button></div>" : ""); }, au === true);
     if (U.rtab === "course" && race) { const cv = $("#courseCv"); if (cv) requestAnimationFrame(() => RC.drawCourse(cv, Object.assign({}, r, race))); }
     fitSoon(el);   /* ★★ 2026-10-26 結果のタブの「このレースのあなたの馬券」も詰め字にする（前は測っていなかった） */
@@ -798,7 +805,7 @@
           if (!p && X && X.E && X.E.place) { const q = X.E.place[String(X.noOf[e.hid])]; if (q) { pc = q[0].toFixed(1) + "–" + q[1].toFixed(1); pcl = "num est"; estUsed = true; } }
           return "<tr><td>" + (e.no ? noChip(e.no, e.waku) : "–") + "</td><td>" + esc(e.nm) + '</td><td class="num">' + (o ? esc(o[0]) : "–") + '</td><td class="' + pcl + '">' + pc + '</td><td class="num">' + (o ? esc(o[1]) : "") + "</td></tr>";
         }).join("") + "</tbody></table></div>";
-      if (estUsed) h += '<p class="sm pad est-note">複勝の<i>斜体</i>は' + estNote(X.E) + "。JRA の発売が始まると本物のオッズに切りかわります。</p>";
+      if (estUsed) h += '<p class="sm pad est-note">複勝の<i>斜体</i>は' + estNote(X.E) + "。" + (N.isNar(r.rid) ? "主催者" : "JRA") + " の発売が始まると本物のオッズに切りかわります。</p>";
       return h;
     }
     /* ★★ 2026-10-27 ご報告「単勝・複勝以外のオッズが表示されない」：本物（odds/<id>.json）が無い券種は、単勝オッズからの試算（B.est）を出す。
@@ -817,7 +824,7 @@
     h += '<div class="oaxis"><span>軸：</span><button data-oax="0" class="' + (!ax ? "on" : "") + '">人気順</button>' + (T.frame ? [1, 2, 3, 4, 5, 6, 7, 8].filter((w) => ents.some((e) => e.waku === w)) : ents.filter((e) => !e.cx && e.no).map((e) => e.no)).map((n) => '<button data-oax="' + n + '" class="' + (ax === n ? "on" : "") + '">' + chip(n) + "</button>").join("") + "</div>";
     const L = rows.filter((x) => !ax || x.slice(0, T.n).indexOf(ax) >= 0).slice(0, ax ? 400 : 60);
     h += '<p class="sm pad' + (real ? "" : " est-note") + '">' + (real ? esc(N.oddsKindNm[src.kind] || "") + (src.at ? "・" + esc(src.at) + " 時点" : "") : estNote(src)) + "・" + (ax ? "その馬を含む組み合わせ" : "人気の上位60") +
-      (real ? "" : "<br>JRA の発売が始まると本物のオッズに切りかわります（払い戻しはいつも確定の払戻金）") + "</p>";
+      (real ? "" : "<br>" + (N.isNar(r.rid) ? "主催者" : "JRA") + " の発売が始まると本物のオッズに切りかわります（払い戻しはいつも確定の払戻金）") + "</p>";
     h += '<div class="olist' + (real ? "" : " est") + (pre ? " pre" : "") + '">' + L.map((x) => {
       const c = x.slice(0, T.n), o = U.otype === "wide" ? x[T.n].toFixed(1) + "–" + x[T.n + 1].toFixed(1) : x[T.n].toFixed(1), pop = x[x.length - 1];
       return '<div class="oi"><span class="oi-c">' + c.map((n, i) => (i ? '<em>' + (T.ord ? "→" : "-") + "</em>" : "") + chip(n)).join("") + '</span><b class="oi-o">' + esc(o) + '</b><small class="oi-p">' + esc(pop) + "人気</small></div>";
@@ -929,7 +936,7 @@
   async function loadIndex(force) {
     try {
       const idx = await N.index(force);
-      const changed = !U.idx || U.idx.at !== idx.at;
+      const changed = !U.idx || N.sig(U.idx) !== N.sig(idx);
       U.idx = idx; U.err = "";
       if (changed) { U.data = null; autoRender(); if (U.rid) { const r = raceOf(U.rid); try { U.race = await N.race(U.rid, r && r.st === "result", true); } catch (e) {} autoRace(); } }
       /* ★★ 2026-10-24 枠順の発表前に買った券：枠順が出ていたら本当の馬番へ差し替え */
@@ -1010,10 +1017,18 @@
 
   /* ══════════ はじめ ══════════ */
   function boot() {
+    setTimeout(() => { if (window.MD_INTRO && U.tab === "home") window.MD_INTRO.warm(); }, 1800);   /* ★ 2026-12-24 レース名の 3D の演出を、裏で用意しておく */
     U.idx = N.peekIndex();
     render();
     B.clock.sync().then(paintHead);
-    loadIndex(false);
+    /* ★ 2026-12-24 ホームの大きなレースの飾りから：#/app/derby/<race_id> で、そのレースをひらく（まだ番号の無いレースは一覧のまま） */
+    const want = X2 && X2.param && /^\d{12}$/.test(X2.param[0] || "") ? X2.param[0] : "";
+    const jump = () => { const r = want && !U.jumped && raceOf(want); if (r) { U.jumped = 1; openRace(want, r.st === "result" ? "result" : undefined); } };
+    jump();
+    loadIndex(false).then(() => {
+      const r = U.jumped && U.rid === want && raceOf(want);
+      if (r && r.st === "result" && U.rtab === "card") { U.rtab = "result"; renderRace(); } else jump();   /* 控えの一覧でひらいたあとに結果が届いた */
+    });
     setInterval(tick, 1000);
     setInterval(() => { if (!document.hidden) loadIndex(true); }, 60000);
     setInterval(() => {

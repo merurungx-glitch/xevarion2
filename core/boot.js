@@ -29,6 +29,7 @@ import { buildShell, onRoute, TABS } from '../portal/shell.js';
 import '../ui/feel.js'; // ★ 2026-12-01 段階5：押した所の光の輪・読みこみ中の仮の板・通信できないときの札
 import { ROUTES, appById } from '../portal/routes.js';
 
+store.define('linkPref');   // MagiLink の好み（core/link.js）
 installIconDefs();
 viewport.init();
 power.init();
@@ -92,8 +93,7 @@ party.onGift(({ sum, apps }) => {
 
 // オフライン（Service Worker）：配った版だけ。新しい版が待っていたら「更新する／あとで」を聞く
 // ★ アプリで遊んでいるあいだ・サインインの画面では聞かない（もどったときに聞く）
-// ★ 2026-12-02 夜 ご指定「起動時に、オンラインで最新でないときは更新の表示を毎度」：タイトルでも聞く（起動ロゴと絵が出てから）・
-//   「あとで」のあとも、ひらき直したら（1分以上裏にいて戻ったら・swc の onResume）また聞く。前は「あとで」でその起動中はもう聞かなかった
+// ★ 2026-12-02 夜 ご指定：タイトルでも聞く（起動ロゴと絵が出てから）・「あとで」のあとも、ひらき直したら（1分以上裏にいて戻ったら）また聞く
 // ★★ 2026-12-09 ご指定「オンラインのときに、全部ダウンロードする形に」：新しい版は全部受け取ってから聞く（sw.js・swc.js）＝前のスイッチはなくした
 // ★★ 2026-12-15 ご指摘「更新するを押す前にダウンロードが始まっている」：新しい版は知らせるだけ。「更新する」を押してからダウンロード（進みの板）→ 終わったら自動で入れかわる（swc.beginUpdate・device.js の openProgress）
 let updGo = null;
@@ -129,7 +129,8 @@ account.start().then(() => {
   import('../portal/derby-sign.js').then((m) => m.startPrefetch(account.onChange)).catch((e) => console.warn('derby prefetch', e));
   // ★ 2026-11-30 段階3：なかよし度の Lv が上がったときの知らせ（Lv.10 は手紙）
   import('../portal/bond-ui.js').then((m) => m.init()).catch((e) => console.warn('bond-ui', e));
-  // ★ 2026-12-01 ⑥：運営の名簿（dir/<uid>）に自分の行を書く（1日1回・表示名や版が変わったとき）
+  import('../portal/link-sign.js').then((m) => m.init()).catch((e) => console.warn('link', e));   // ★ 12-24 MagiLink の未読と知らせ
+  // ★ 2026-12-01 ⑥：運営の名簿（dir/<uid>）に自分の行を書く
   import('./dir.js').then((m) => m.start()).catch((e) => console.warn('dir', e));
 });
 

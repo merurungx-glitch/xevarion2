@@ -263,7 +263,7 @@
       '<div class="bp-flt"><button data-b="hf" data-n="0" class="' + (!f ? "on" : "") + '">すべて</button>' + flt.map((x) => '<button data-b="hf" data-n="' + x[0] + '" class="' + (f === x[0] ? "on" : "") + '">' + x[1] + "</button>").join("") + "</div>" +
       '<div class="bp-pop">' + L.slice(0, S.more).map((x) => { const k = x.c.join(","), on = S.combos.indexOf(k) >= 0; return '<button data-b="combo" data-k="' + k + '" class="' + (on ? "on" : "") + '" aria-pressed="' + on + '"><em class="' + (x.pop <= 3 ? "p" + x.pop : "") + '">' + x.pop + "</em>" + cbHTML(T, x.c) + '<b class="od">' + oStr(x.o) + "<small>倍</small></b><i></i></button>"; }).join("") + "</div>" +
       (L.length > S.more ? '<button class="btn" data-b="more">つづきを見る（あと ' + (L.length - S.more) + "）</button>" : "") +
-      '<p class="bp-sm">' + (est ? "単勝の" + (S.race.odds && S.race.odds.kind === "yoso" ? "予想" : "") + "オッズから計算した目安です。JRA の発売が進むと、本物のオッズに切りかわります。" : esc(S.ex.at ? S.ex.at + " 時点のオッズです。" : "")) + "</p>";
+      '<p class="bp-sm">' + (est ? "単勝の" + (S.race.odds && S.race.odds.kind === "yoso" ? "予想" : "") + "オッズから計算した目安です。発売が進むと、本物のオッズに切りかわります。" : esc(S.ex.at ? S.ex.at + " 時点のオッズです。" : "")) + "</p>";
   }
   const cbHTML = (T, c) => '<span class="cb">' + c.map((x, i) => "<span>" + (i ? "<s>" + (T.ord ? "→" : "−") + "</s>" : "") + (T.frame ? UI.wakuChip(x) : chip(x) + "<u>" + esc(nmOf(x)) + "</u>") + "</span>").join("") + "</span>";
 

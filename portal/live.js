@@ -53,7 +53,7 @@ class Live {
     this.stage = stage; this.id = id; this.def = RIGS[id]; this.rig = this.def.rig; this.opts = o;
     this.view = o.view || 'normal'; this.padT = o.padT ?? 20; this.padB = o.padB ?? 16;
     this.grid = o.grid || 8; this.fpsCap = o.fps || 60; this.dprMax = o.dpr || 2;
-    this.tex = o.tex || 'full-1024';   // ★ 2026-11-30 ロビーは大きく映すので 'full-1672'（いただいた絵の大きさそのまま）
+    this.texName = o.tex || 'full-1024';   // ★ 2026-11-30 ロビーは大きく映すので 'full-1672'（いただいた絵の大きさそのまま）
     this.t = Math.random() * 10; this.seed = Math.random() * 100;
     this.hop = { y: 0, v: 0 }; this.jolt = { x: 0, v: 0 }; this.bs = { x: 0, y: 0, vx: 0, vy: 0 }; this.prevHopV = 0;
     this.talkUntil = 0; this.frame = null; this.frameTo = null; this.dead = false; this.visible = true; this.on = false;
@@ -471,7 +471,8 @@ class Live {
     }
     try {
       if (!this.px) {
-        const img = await loadImg(chara.art(this.id, this.tex));
+        // ★ 2026-12-24 大きい絵が読めないときは、ホームと同じ絵（full-1024）で動かす（前は動かず、絵も出なかった）
+        const img = await loadImg(chara.art(this.id, this.texName)).catch((e) => { if (this.texName === 'full-1024') throw e; return loadImg(chara.art(this.id, 'full-1024')); });
         if (this.dead) return false;
         const IW = img.naturalWidth, IH = img.naturalHeight;
         const c = document.createElement('canvas'); c.width = IW; c.height = IH;

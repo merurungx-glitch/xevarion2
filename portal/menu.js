@@ -242,7 +242,11 @@ export async function mount(el, { go }) {
       setTimeout(() => s.el.querySelector('input')?.focus(), 300);
     },
     async signout() {
-      if (await ask({ title: t('menu.signout'), text: t('menu.signoutAsk'), ok: t('menu.signout') })) await account.signOut();
+      if (await ask({ title: t('menu.signout'), text: t('menu.signoutAsk'), ok: t('menu.signout') })) {
+        // MagiLink の通知：サインアウトしたあとも、この端末に前の人のメッセージが届きつづけないように（★ 2026-12-24）
+        await Promise.race([import('../core/link-push.js').then((p) => p.pause()).catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+        await account.signOut();
+      }
     },
     /** 合言葉を変える（★ 2026-11-28）：今の合言葉 → 新しい合言葉 ×2。まちがいは板の中に出す（板は閉じない） */
     pass() {

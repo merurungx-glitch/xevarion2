@@ -13,6 +13,24 @@ import { serverNow } from '../core/clock.js';
 
 const IDX_URL = 'https://raw.githubusercontent.com/merurungx-glitch/xevarion/magiscope-data/derby/index.json';
 const CACHE = 'x2a.derby.c:index.json';
+// ★ 2026-12-24 ご指定「東京大賞典も買えるように」：地方競馬の大きなレース（tools/nar.py）。md-net.js の N.withNar・N.isNar と同じ決まり
+const NAR_URL = 'https://raw.githubusercontent.com/merurungx-glitch/xevarion2/derby-nar/';
+const NAR_CACHE = 'x2a.derby.c:nar.json';
+const narBase = () => { try { const o = localStorage.getItem('x2a.derby.nar'); if (o) return String(o).replace(/\/?$/, '/'); } catch {} return NAR_URL; };
+const isNar = (rid) => Number(String(rid || '').slice(4, 6)) > 10;
+export function withNar(j, n) {
+  const L = ((n && n.races) || []).filter((r) => r && r.nm && r.date);
+  if (!j || !L.length) return j;
+  const y = (r) => String(r.date).slice(0, 4) === String(j.year);
+  return { ...j, races: [...j.races, ...L.filter(y)].sort((a, b) => String(a.date).localeCompare(String(b.date))), old: L.filter((r) => !y(r)) };
+}
+async function fetchNar() {
+  try {
+    const r = await fetch(narBase() + 'index.json?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' });
+    if (r.ok) return await r.json();
+  } catch {}
+  return null;
+}
 const SOON = 6 * 3600000;      // 締切まで6時間を切ったら「締切間近」
 const EVERY = 10 * 60000;      // 一覧を読みなおす間（10分）
 const JST = 9 * 3600000;
@@ -33,7 +51,8 @@ const subs = new Set();
 function fromCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE) || 'null');
-    if (c && c.data && Array.isArray(c.data.races)) idx = c.data;
+    const n = JSON.parse(localStorage.getItem(NAR_CACHE) || 'null');
+    if (c && c.data && Array.isArray(c.data.races)) idx = withNar(c.data, n && n.data);
   } catch {}
 }
 
@@ -42,17 +61,19 @@ async function refresh(force) {
   if (navigator.onLine === false || document.hidden) return;
   lastFetch = Date.now();
   try {
-    const r = await fetch(IDX_URL + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' });
+    const [r, n] = await Promise.all([fetch(IDX_URL + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' }), fetchNar()]);
     if (r.ok) {
       const j = await r.json();
-      if (j && Array.isArray(j.races)) idx = j;
+      if (j && Array.isArray(j.races)) idx = withNar(j, n || cget('nar.json')?.data);
     }
   } catch {}
   emit();
 }
 
 /** GⅠ（races）と注目馬のレース（follow・★ 2026-11-30 ご指定「レジューノワールが出場するレースも購入できるように」） */
-const allRaces = (index) => [...((index && index.races) || []), ...((index && index.follow) || [])];
+export const allRaces = (index) => [...((index && index.races) || []), ...((index && index.follow) || []), ...((index && index.old) || [])];
+/** いま手元にある一覧（ホームの大きなレースの飾り＝portal/gp.js が使う） */
+export const index = () => idx;
 
 /** 発売中の GⅠ・注目馬のレース（無ければ null）。index＝derby/index.json・t＝いまの時刻（ms） */
 export function saleOf(index, t) {
@@ -194,7 +215,8 @@ function wanted(index, tk, t) {
 }
 
 async function getJSON(name) {
-  const r = await fetch(base() + name + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' });
+  const m = /\/(\d{12})\.json$/.exec(name);
+  const r = await fetch((m && isNar(m[1]) ? narBase() : base()) + name + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
@@ -206,10 +228,12 @@ export async function prefetch({ force = false } = {}) {
   pfBusy = true;
   pfLast = Date.now();
   try {
-    const j = await getJSON('index.json');
-    if (!j || !Array.isArray(j.races)) return false;
-    idx = j;
-    cset('index.json', j);
+    const j0 = await getJSON('index.json');
+    if (!j0 || !Array.isArray(j0.races)) return false;
+    cset('index.json', j0);
+    const n = await fetchNar();
+    if (n) cset('nar.json', n);
+    const j = idx = withNar(j0, n || cget('nar.json')?.data);
     emit();
     const tk = tickets();
     const now = serverNow();

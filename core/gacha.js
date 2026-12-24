@@ -1,5 +1,5 @@
 // XEVARION II — ガチャのしくみ（GRAND DEBUT GACHA ＋ 期間限定のフェス）。経緯は docs/decisions.md
-// ・キャラ以外は、ジェム（gems）か育成のアイテム（ITEMS・★ 2026-12-21 ご指定）。天井のチケットは毎回＋1。凸：同じ子が出るたびに1つ・4人目で完凸（3凸）。完凸のあとに出たらジェム overGem
+// ・キャラ以外は、ジェム（gems）か育成のアイテム（ITEMS・★ 2026-12-21 ご指定）。天井のチケットは毎回＋1。凸：同じ子が出るたびに1つ・4人目で完凸（3凸）。完凸のあとに出たら限界突破の星1つ（★ 2026-12-24 ご指定・全員が完凸ならジェム overGem）
 // ・天井：1回ごとに1枚 → 100枚で、そのチケットがもらえるガチャのピックアップの子1人と交換（ショップ）。期間限定＝ゴールド・いつでも＝シルバー
 // ・払い方（★ 2026-12-21 ご指定）：期間限定＝限定ガチャチケット（wallet の ticket）・いつでも＝恒常ガチャチケット（ticketS）。足りないぶんはジェム
 // ・最初の10連：10回目が美月（FIRST_CHAR）・1〜9回目は FIRST_EXTRA で美月以外の恒常の子
@@ -8,8 +8,9 @@
 // ★ 数字を変えるときは各ガチャの表だけ直す（提供割合の表も同じ数字から作る）
 import * as store from './store.js';
 import * as wallet from './wallet.js';
+import { t } from './i18n.js';
 import { serverNow } from './clock.js';
-import { MAX_COPIES, copies, setPartner } from './chara.js';
+import { MAX_COPIES, copies, isMax, list, setPartner } from './chara.js';
 
 store.define('orbit', { kind: 'counter' });
 store.define('gflags', { kind: 'flags' }); // welcome（リリース記念を受け取った）・firstTen（最初の10連をひいた）
@@ -219,13 +220,20 @@ function other(g, v) {
 function apply(r, g = GRAND_DEBUT) {
   if (r.type !== 'char') { wallet.add(r.k || 'gem', r.n); return; }
   const before = copies(r.id);
-  if (before >= MAX_COPIES) { r.over = g.overGem; wallet.add('gem', g.overGem); return; }
+  if (before >= MAX_COPIES) {   // ★ 2026-12-24 ご指定：完凸のあとは、ジェム 25 → 限界突破の星1つ（ほかの子の凸を上げられる）。画面に出ている子が全員完凸のときだけ、使い道がないのでジェム
+    [r.ok, r.over] = list().every((c) => isMax(c.id)) ? ['gem', g.overGem] : ['limup', 1];
+    wallet.add(r.ok, r.over);
+    return;
+  }
   store.add('copies', r.id, 1);
   r.isNew = before === 0;
   r.awk = before; // 1人目＝0凸
   r.max = before + 1 >= MAX_COPIES;
   if (!store.get('partner')) setPartner(r.id); // はじめての子はそのままパートナーに
 }
+
+/** 完凸のあとに出たときの印の文字（r.ok が無い＝12-24 より前の記録はジェム） */
+export const overText = (r) => t(r.ok === 'limup' ? 'gacha.overS' : 'gacha.over', { n: r.over });
 
 /** 天井の交換（ショップ）：そのガチャでもらえるチケット 100枚で、そのガチャの好きな子1人（完凸の子・期間外のガチャは選べない） */
 export function exchangePity(id, g = GRAND_DEBUT) {

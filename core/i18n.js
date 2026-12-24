@@ -31,7 +31,7 @@ const ja = {
   'app.gura': '1台を囲むパーティーゲーム', 'app.yacht': 'サイコロで役をそろえる', 'app.cadenza': 'キャラをはじいて戦う音楽RPG', 'app.burst': '引っぱってはじくアクションRPG', 'app.trial': '試用版', 'home.more': 'ほかのアプリ','app.ngx': 'NGX の公式サイト', 'app.ishida': 'ISHIDA Production の公式サイト',
   // ガチャ・図鑑・最初の10連で使うもの
   'gacha.toPity': '交換まで あと {n}枚', 'gacha.pityReady': 'ショップで好きな子と交換できます', 'gacha.short': 'ジェムが足りません（あと {n}）', 'gacha.new': 'NEW', 'gacha.awk': '{n}凸', 'gacha.max': '完凸',
-  'gacha.over': 'ジェム +{n}',
+  'gacha.over': 'ジェム +{n}', 'gacha.overS': '突破の星 +{n}',
   'chara.notOwned': '未所持', 'chara.lobby': 'ロビーで会う', 'chara.no': 'No.{n}', 'chara.awk': '{n}凸', 'chara.max': '完凸',
   // ロード画面のヒント（ui/loading.js・「見出し|本文」。数を変えたら loading.js の N も）
   'tip.1': '10連の10回目|10連の10回目は、キャラがとても出やすくなっています。',

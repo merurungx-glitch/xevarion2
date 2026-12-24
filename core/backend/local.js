@@ -176,6 +176,11 @@ export async function deleteAccount(uid) {
   const tree = rtLoad();
   for (const [old, r] of Object.entries(tree.veteran || {})) if (r && r.uid === uid) delete tree.veteran[old];
   if (tree.dir) delete tree.dir[uid];   // ★ 2026-12-01 運営の名簿の行も
+  if (tree.link) {   // ★ 2026-12-24 MagiLink のぶんも（トークの中身は相手のぶんなので残す）
+    if (id && tree.link.ids) delete tree.link.ids[id];
+    for (const k of ['pf', 'card', 'fol', 'fan', 'block', 'box']) if (tree.link[k]) delete tree.link[k][uid];
+    for (const k of ['fol', 'fan']) for (const m of Object.values(tree.link[k] || {})) delete m[uid];
+  }
   rtSave(tree);
   setUser(null);
 }
@@ -202,13 +207,28 @@ function setAt(tree, path, v) {
     if (n[ks[i]] === null || typeof n[ks[i]] !== 'object') { if (v === null) return; n[ks[i]] = {}; }
     n = n[ks[i]];
   }
-  if (v === null || v === undefined) delete n[ks[ks.length - 1]]; else n[ks[ks.length - 1]] = copy(v);
+  const k = ks[ks.length - 1];
+  if (v === null || v === undefined) delete n[k]; else n[k] = plus(copy(v), n[k]);
 }
+/** 「足す」（rt.inc）を、いまの数に足した数にする */
+function plus(v, old) {
+  if (v === null || typeof v !== 'object') return v;
+  if ('.inc' in v) return (Number(old) || 0) + v['.inc'];
+  for (const k of Object.keys(v)) v[k] = plus(v[k], old && typeof old === 'object' ? old[k] : null);
+  return v;
+}
+/** ★ 2026-12-24 試験のときだけ：本物のルール（firebase/database.rules.json）をかける。tools/rules-sim.js の install() が globalThis.__x2rules を入れる */
+const allowed = (op, paths, before, after) => !globalThis.__x2rules || globalThis.__x2rules(op, paths, before, after, user);
+const guard = (...a) => { if (!allowed(...a)) throw new BackendError('PERMISSION_DENIED: Permission denied'); };
+const lastOf = (o, n, before) => {
+  const ks = Object.keys(o || {}).filter((k) => !before || k < before).sort().slice(-n);
+  return ks.length ? Object.fromEntries(ks.map((k) => [k, o[k]])) : null;
+};
 const rtSubs = new Set();
 function rtNotify() {
   const tree = rtLoad();
   for (const s of [...rtSubs]) {
-    const v = getAt(tree, s.path);
+    const v = s.pick(getAt(tree, s.path));
     const j = JSON.stringify(v);
     if (j !== s.last) { s.last = j; try { s.cb(v); } catch (e) { console.error(e); } }
   }
@@ -223,12 +243,13 @@ addEventListener('pagehide', () => {
 });
 
 export const rt = {
-  async get(path) { await wait(40); return getAt(rtLoad(), path); },
-  async set(path, v) { await wait(40); const t = rtLoad(); setAt(t, path, v); rtSave(t); rtNotify(); },
+  async get(path) { await wait(40); const t = rtLoad(); guard('read', [path], t); return getAt(t, path); },
+  async set(path, v) { await wait(40); const t = rtLoad(); setAt(t, path, v); guard('write', [path], rtLoad(), t); rtSave(t); rtNotify(); },
   async update(path, obj) {
     await wait(40);
     const t = rtLoad();
     for (const [k, v] of Object.entries(obj)) setAt(t, `${path}/${k}`, v);
+    guard('write', Object.keys(obj).map((k) => `${path}/${k}`), rtLoad(), t);
     rtSave(t);
     rtNotify();
   },
@@ -243,12 +264,22 @@ export const rt = {
     rtNotify();
     return { committed: true, value: copy(next) };
   },
-  on(path, cb) {
-    const s = { path, cb, last: undefined };
+  on(path, cb, bad, pick = (v) => v) {
+    const s = { path, cb, pick, last: undefined };
     rtSubs.add(s);
-    setTimeout(() => { if (rtSubs.has(s)) { const v = getAt(rtLoad(), path); s.last = JSON.stringify(v); cb(v); } }, 0);
+    setTimeout(() => {
+      if (!rtSubs.has(s)) return;
+      const t = rtLoad();
+      if (!allowed('read', [path], t)) { rtSubs.delete(s); bad?.(new BackendError('PERMISSION_DENIED: Permission denied')); return; }
+      const v = pick(getAt(t, path)); s.last = JSON.stringify(v); cb(v);
+    }, 0);
     return () => rtSubs.delete(s);
   },
+  // ★ 2026-12-24 MagiLink：うしろの n 件・その前の n 件・数を足す（firebase.js と同じ口）
+  last(path, n, cb, bad) { return this.on(path, cb, bad, (v) => lastOf(v, n)); },
+  async older(path, key, n) { await wait(40); const t = rtLoad(); guard('read', [path], t); return lastOf(getAt(t, path), n, key); },
+  inc: (n) => ({ '.inc': n }),
+  token: async () => '',
   onDisconnectSet(path, v) { offline.set(path, v); },
   cancelDisconnect(path) { offline.delete(path); },
   connected(cb) { setTimeout(() => cb(true), 0); return () => {}; },

@@ -117,7 +117,7 @@
   .ld-ch { position: absolute; left: 0; bottom: 0; height: 100%; aspect-ratio: 393 / 879; transform: translate(-55.3%, calc(3.4% + 14px)); opacity: 0; transition: transform .5s var(--ease), opacity .35s; filter: drop-shadow(0 8px 14px rgba(50, 30, 150, .3)); }
   .fx-load.show .ld-ch { transform: translate(-55.3%, 3.4%); opacity: 1; }
   .ld-ch > div { height: 100%; overflow: hidden; }
-  .ld-ch img { width: 400%; max-width: none; height: 100%; opacity: 0; transition: opacity .25s; animation: ld-bow 3.6s step-end infinite; }
+  .ld-ch img { width: 400%; max-width: none; height: 100%; opacity: 0; transition: opacity .25s; animation: ld-bow 2.4s -.5s step-end infinite; }   /* ★ 2026-12-24 ご提案でおじぎを速く（前は 3.6s）・出てから約0.3秒で頭を下げ始める（-.5s） */
   .ld-ch img.on { opacity: 1; }
   /* 下：コラム・いまの言葉と％・動く線 */
   .ld-b { position: absolute; left: 18px; right: 18px; bottom: calc(var(--sb) + 30px); max-width: 540px; margin: 0 auto; }

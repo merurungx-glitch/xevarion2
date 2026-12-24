@@ -35,6 +35,7 @@
 //                         MagiYacht：best（ふつうの点）・best1（1回モードの点）・yacht（その試合のヨットの数）・game（試合が終わった）
 //   X2.tops.get(name) / submit(name, mode, score)   ★ 2026-12-01 ⑧：全端末の最高記録（名前は出さない・点と時刻だけ＝core/tops.js）
 //                         get → { n:{ s, at }|null, h:…, cached }・submit → { best, rec（自分の点で更新した）} か null。名前は core/tops.js の TOPS だけ（いまは MagiLex の lexRoute）
+//   X2.link               ★ 2026-12-24 MagiLink だけ：トーク・友だち・ID カード（portal/link-api.js）。ほかのアプリでは null
 //   X2.power.mode() / profile() / onChange(fn)
 //   X2.rooms              部屋（別々の端末で1つの部屋に入る）：create(opts)・join(code)・watchRoom/watchState/watchConnected(cb)・
 //                         setReady・setOptions・startGame(state, slots)・pushState・finish（終わりの印・ホスト）・leave・forget（部屋が消えたとき：書かずに手を放す）・awardOnce・isHost・myUid・code・inRoom
@@ -108,7 +109,7 @@ function saverDpr(win) {
 }
 
 // ★ 2026-11-30 段階3：done＝遊び終えた（パーティーの結果・MagiDerby の払い戻し）→ メインの子の応援とアプリのなかよし度（portal/app-host.js）
-export function makeBridge(app, { exit, ready, go, done, busy }) {
+export function makeBridge(app, { exit, ready, go, done, busy, link, param = [] }) {
   const offs = [];
   const leaves = new Set();
   let room = null;   // 部屋（使うアプリだけ・はじめて X2.rooms にさわったときに作る）
@@ -117,6 +118,7 @@ export function makeBridge(app, { exit, ready, go, done, busy }) {
   const api = Object.freeze({
     v: 1,
     app: app.id,
+    param: Object.freeze([...param]),   // ★ 2026-12-24 #/app/<id>/… の「…」（MagiDerby＝ひらくレースの番号）
     attach(win) {
       const de = win.document.documentElement;
       de.dataset.x2App = app.id;   // ui/app.css の字の決まり（MagiDerby だけ端末の字）が見る
@@ -271,6 +273,7 @@ export function makeBridge(app, { exit, ready, go, done, busy }) {
       profile: () => ({ ...power.profile() }),
       onChange(fn) { const off = power.onChange(fn); offs.push(off); return off; },
     }),
+    link: link ? link.api : null,
     get rooms() { return roomApi(); },
   });
   return {
@@ -279,6 +282,7 @@ export function makeBridge(app, { exit, ready, go, done, busy }) {
     leave() {
       for (const fn of leaves) { try { fn(); } catch (e) { console.error(e); } }
       leaves.clear();
+      link?.leave();
       offs.splice(0).forEach((f) => { try { f(); } catch {} });
       if (room) { room.closeApp().catch(() => {}); room = null; }   // 部屋の監視を止める（ロビーなら出る）
     },

@@ -17,6 +17,7 @@ import { toast } from '../ui/toast.js';
 import { topbarHTML, bindTopbar } from './shell.js';
 import { APPS, appById } from './routes.js';
 import { onSign, leftStr } from './derby-sign.js';
+import { onCount } from './link-sign.js';   // ★ 2026-12-24 MagiLink の未読
 import * as daily from '../core/daily.js';
 import * as ev from '../core/event.js';   // ★ 2026-12-15 月替わりのイベント
 import { openLogbo } from './logbo.js';
@@ -28,7 +29,7 @@ import { drift } from './drift.js';
 
 /* ★ 2026-12-10 ご指定「ホームの表示されている5つのアプリで MagiChainParty の場所を MagiYacht と交換」：
    ホームのアプリの列だけの並び（アプリの画面などの並びは routes.js の APPS のまま）。ここに無いアプリ（あとで足したもの）は後ろに APPS の順で */
-const HOME_ORDER = ['lex', 'quiz', 'derby', 'burst', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
+const HOME_ORDER = ['lex', 'quiz', 'derby', 'link', 'burst', 'cadenza', 'shift', 'yacht', 'chain'];   // ★ 12-24 ご指定：Link は Derby と Burst の間・12-15 ご指定の入れかえ3回（Yacht↔Cadenza・Shift↔Cadenza・Yacht↔GuraPlate）→ Gura は残りのアプリの並びで最後
 const homeApps = () => HOME_ORDER.map(appById).filter(Boolean).concat(APPS.filter((a) => !HOME_ORDER.includes(a.id)));
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
@@ -278,6 +279,17 @@ export async function mount(el, { go }) {
     if (s.res) derbyBtn.insertAdjacentHTML('beforeend', `<i class="ds-res">${esc(t('derby.res', { n: s.res }))}</i>`);
   };
 
+  // ★ 2026-12-24 MagiLink：アプリの絵に未読の数
+  const linkBtn = q('.hm-app[data-id="link"]');
+  function paintLink(c) {
+    linkBtn?.querySelector('.lk-c')?.remove();
+    if (linkBtn && (c.n || c.fans)) linkBtn.insertAdjacentHTML('beforeend', `<i class="lk-c">${c.n ? (c.n > 99 ? '99+' : c.n) : 'NEW'}</i>`);
+  }
+
+  // ★ 2026-12-24 ご指定「有馬記念が近いので豪華な感じでホームに」：大きなレース（有馬記念・東京大賞典…）ののぼり旗と、はじめの告知（portal/gp.js）
+  let gp = null;
+  import('./gp.js').then((m) => { if (!gone) { gp = m.mountGp(q('.hm-hud'), { go }); } }).catch((e) => console.warn('gp', e));
+
   // ミッション（今日・今週の達成と、受け取れる数）
   const msText = q('[data-ms]'), msBadge = q('[data-msn]');
   const paintMs = () => {
@@ -351,6 +363,7 @@ export async function mount(el, { go }) {
     const lb = openLogbo({ auto: true });
     Promise.resolve(lb && lb.done)
       .then(() => new Promise((r) => setTimeout(r, lb ? 420 : 0)))
+      .then(() => (gone ? null : gp?.announce()))   // ★ 2026-12-24 大きなレースの告知（1つのレースに1回）
       .then(() => (gone ? null : import('./devnotes.js')))
       .then((D) => { if (D && !gone) D.autoOpen(); })
       .catch((e) => console.warn('devnotes', e));
@@ -403,6 +416,7 @@ export async function mount(el, { go }) {
     bindTopbar(q('.hm-top')),
     chara.onChange(paint),
     onSign(paintDerby),
+    onCount(paintLink),
     daily.onChange(() => { paintMs(); paintShop(); }),
     wallet.on(paintShop),
     onTickets(paintShop),
@@ -438,6 +452,7 @@ export async function mount(el, { go }) {
     live?.destroy();
     offNews?.();
     offDn?.();
+    gp?.off();
     offFx.forEach((f) => f());
     stopPar();
     clearTimeout(hideT); clearTimeout(lbT); clearTimeout(greetT);

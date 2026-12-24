@@ -538,7 +538,7 @@ html::-webkit-scrollbar-track,.race::-webkit-scrollbar-track{background:linear-g
 .jt-n.fr{border-radius:50%}
 /* ★★ 2026-10-24 枠順の発表前に買った券の番号（?）・買う画面の仮の番号 */
 .jt-n.pre{border-style:dashed;color:#8a8f99}
-.cd .cd-pre{display:block;margin-top:4px;color:#1f6fd0;font-weight:800}
+.cd .cd-pre{display:block;margin-top:4px;color:#b4e1ff;font-weight:800}   /* ★ 2026-12-24 濃い緑（ダートは茶色）の上で読めるように（前は #1f6fd0） */
 .jt-n.big{min-width:9.6cqw;height:9.6cqw;font-size:7.4cqw}
 .jt-one{display:flex;align-items:center;gap:2cqw;min-width:0}
 .jt-hn{font-family:var(--min);font-weight:800;font-size:6cqw;letter-spacing:.02em;white-space:nowrap;overflow:hidden;min-width:0;flex:1 1 auto}

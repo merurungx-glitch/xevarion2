@@ -111,6 +111,10 @@
   .hm-med button[data-act="event"] { --mc: #d23a55; --ml: #ffe0b0; --mk: #8a1c2f; }
   .hm-med button[data-act="half"] { --mc: #4c6ef5; --ml: #e0e7ff; --mk: #22306e; }   /* ★ 2026-12-17 HALF ANNIVERSARY（顔の絵） */
   .hm-med button[data-act="half"] .d { overflow: hidden; }
+  .hm-med button[data-act="link"] { --mc: #1f6bff; --ml: #d5e9ff; --mk: #1243b8; }   /* ★ 2026-12-24 MagiLink（未読があるときだけ） */
+  .hm-med button[data-act="link"] .d { overflow: hidden; }
+  .hm-med button[data-act="link"] .d img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+  .hm-app .lk-c { position: absolute; z-index: 1; left: calc(50% + 14px); top: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; box-sizing: border-box; border: 2px solid #fff; color: #fff; background: #ff4f7b; font: 900 11px/18px var(--font-en); text-align: center; box-shadow: 0 2px 6px rgba(200, 30, 80, .35); }
   .hm-med button[data-act="half"] .d img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }   /* ★ 2026-12-15 月替わりのイベント（コインの絵） */
   .hm-med .d img { width: 24px; height: 24px; }
   .hm-med .d { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; color: var(--mk); transition: transform .1s var(--ease), box-shadow .1s;
@@ -327,12 +331,12 @@
     .hm-cons { left: 0; right: 0; padding: 0; border-radius: 26px; background: linear-gradient(90deg, #22e4ff, #3a6bff 36%, #9a3dff 70%, #e35bff); box-shadow: 0 16px 40px rgba(10, 24, 110, .4); }
     .hm-cons::before { inset: 2px; border-radius: 24px; }
     .hm-cons::after { inset: 7px; border-radius: 20px; border: 1px solid rgba(230, 201, 139, .8); }
-    .hm-dock { inset: 0; padding: 0 22px; align-items: center; justify-content: space-between; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+    .hm-dock { inset: 0; padding: 0 22px; align-items: center; justify-content: space-between; }   /* 入らないときは、ちぢむ → すべらせる */
     .hm-dock > :first-child, .hm-dock > :last-child { margin: 0; }
-    .hm-app { width: 84px; font-size: 11.5px; }
-    .hm-app .ic { width: 64px; height: 64px; border-radius: 18px; transition: transform .25s cubic-bezier(.2, .9, .2, 1.4); }
+    .hm-app { flex: 0 1 84px; min-width: 62px; font-size: 11.5px; }
+    .hm-app .ic { width: min(64px, 88%); height: auto; aspect-ratio: 1; border-radius: 18px; transition: transform .25s cubic-bezier(.2, .9, .2, 1.4); }
     .hm-app:hover .ic { transform: translateY(-7px) scale(1.06); }
-    .hm-app .ds-tag { top: 52px; }
+    .hm-app .ds-tag { top: 46px; }
     /* 左のメニュー（細い帯）は、ホームでも影のまま */
     .x-tabbar.hm-flat { box-shadow: 1px 0 0 rgba(229, 194, 124, .55), 8px 0 30px rgba(6, 16, 80, .16); }
     .x-tabbar.hm-flat::before { display: none; }
@@ -342,8 +346,8 @@
     .hm-bb, .hm-med { width: 284px; right: 22px; }
     .hm-con { right: 326px; }
     .hm-dock { padding: 0 14px; }
-    .hm-app { width: 64px; font-size: 10.5px; }
-    .hm-app .ic { width: 52px; height: 52px; border-radius: 15px; }
+    .hm-app { font-size: 10.5px; }
+    .hm-app .ic { width: 52px; border-radius: 15px; }
     .hm-app .ds-tag { top: 42px; }
     .hm-nm .l b span { font-size: 72px; }
   }

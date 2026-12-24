@@ -84,7 +84,7 @@ export async function mount(el, { params, go }) {
     shown = true;
     L.done();
     fr.classList.add('on');
-    if (!a.site) setTimeout(() => { if (fr.isConnected) cheer('open'); }, 700);
+    if (!a.site && !a.tool) setTimeout(() => { if (fr.isConnected) cheer('open'); }, 700);
   };
   // 遊び終えた（同じ終わりで何度も呼ばれても 20秒に1回＝MagiDerby は馬券ごとに払い戻す）
   let lastDone = 0;
@@ -107,7 +107,7 @@ export async function mount(el, { params, go }) {
     if (a.site) return;
     import('../core/event.js').then((ev) => { if (ev.stamp(a.id)) toast(`HALF ANNIVERSARY スタンプ GET！（${ev.stampCount()} / ${ev.HALF.apps.length}）`); }).catch(() => {});
   };
-  const halfT = a.site ? 0 : setTimeout(halfStamp, 60000);
+  const halfT = a.site || a.tool ? 0 : setTimeout(halfStamp, 60000);
   // MagiLex：今日といた数が10問ごとに「遊び終えた」（記録 lex・lexPhy・lexEng・lexJpn の days[今日] の合計＝ミッションと同じ数え方）
   let offLex = null;
   if (a.id === 'lex') {
@@ -122,13 +122,15 @@ export async function mount(el, { params, go }) {
     if (!r) { exit(); return; }
     go(r, { replace: true });
   };
-  const bridge = makeBridge(a, { exit, ready, go: goTo, done, busy: setBusy });
+  // ★ 2026-12-24 MagiLink（tool＝遊ぶアプリではない）：ミッション・スタンプ・応援には数えない。#/app/link/<uid>・#/app/link/add/<ID> で、その場所をひらく
+  const link = a.id === 'link' ? (await import('./link-api.js')).make(params.slice(1)) : null;
+  const bridge = makeBridge(a, { exit, ready, go: goTo, done, busy: setBusy, link, param: params.slice(1) });
   window.X2 = bridge.api;
-  if (!a.site) daily.note('app');   // ミッション「アプリで1回あそぶ」（公式サイトは数えない）
+  if (!a.site && !a.tool) daily.note('app');   // ミッション「アプリで1回あそぶ」（公式サイトは数えない）
 
   fr.className = 'ah-frame';
   fr.title = a.name;
-  fr.setAttribute('allow', 'autoplay; fullscreen');
+  fr.setAttribute('allow', 'autoplay; fullscreen' + (a.tool ? '; camera; clipboard-write; web-share' : ''));
   fr.addEventListener('load', () => setTimeout(ready, 2500), { once: true }); // アプリが ready を呼べなくても出す
   // ★ 2026-11-29 アプリの中で押したのも「さわった」に数える（もどったときにホームのパートナーが止まったままにならないように・core/power.js）
   fr.addEventListener('load', () => {

@@ -188,7 +188,12 @@ export const rt = {
     return { committed: r.committed, value: r.snapshot.val() };
   },
   /** 変わるたびに cb(値)。止める関数を返す */
-  on: (path, cb) => D.onValue(D.ref(db, path), (s) => cb(s.val()), (e) => console.warn('rt:', path, e && e.message)),
+  on: (path, cb, bad) => D.onValue(D.ref(db, path), (s) => cb(s.val()), (e) => { console.warn('rt:', path, e && e.message); bad?.(e); }),
+  // ★ 2026-12-24 MagiLink（core/link.js）：鍵の順で、うしろの n 件を見はる／その前の n 件を読む・数を足す・サインインの証明（通知の送信役だけに渡す）
+  last: (path, n, cb, bad) => D.onValue(D.query(D.ref(db, path), D.orderByKey(), D.limitToLast(n)), (s) => cb(s.val()), (e) => { console.warn('rt:', path, e && e.message); bad?.(e); }),
+  older: async (path, key, n) => (await D.get(D.query(D.ref(db, path), D.orderByKey(), D.endBefore(key), D.limitToLast(n)))).val(),
+  inc: (n) => D.increment(n),
+  token: () => (auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve('')),
   onDisconnectSet(path, v) { try { D.onDisconnect(D.ref(db, path)).set(v); } catch (e) { console.warn(e); } },
   cancelDisconnect(path) { try { D.onDisconnect(D.ref(db, path)).cancel(); } catch {} },
   connected: (cb) => D.onValue(D.ref(db, '.info/connected'), (s) => cb(!!s.val())),

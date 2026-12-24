@@ -9,7 +9,7 @@
 import { t, addWords } from '../core/i18n.js';
 import * as chara from '../core/chara.js';
 import { ico } from '../ui/icons.js';
-import { esc, loadCSS } from '../ui/dom.js';
+import { esc, loadCSS, preload } from '../ui/dom.js';
 import * as router from '../core/router.js';
 import { ROUTES } from './routes.js';
 import * as bond from '../core/bond.js';
@@ -43,7 +43,7 @@ export async function mount(el, { params, go }) {
   const night = id.endsWith('-xmas');   // ★ 2026-12-22 クリスマスの3人とも夜のテラス
   el.classList.toggle('lb-night', night);
   el.innerHTML = `
-    <div class="lb-stage"${night ? '' : ` style="background-image:url(${BG})"`}><img class="still" src="${chara.art(id, 'full-1672')}" alt="${esc(c.name)}"></div>
+    <div class="lb-stage"${night ? '' : ` style="background-image:url(${BG})"`}><img class="still" src="${chara.art(id, 'full-1024')}" alt="${esc(c.name)}"></div>
     <div class="lb-top">
       <button type="button" data-back aria-label="${t('btn.back')}">${ico('back')}</button>
       <b>${esc(c.name)}${bond.isBirthday(id) ? ' <i class="lb-cake" role="img" aria-label="誕生日">🎂</i>' : ''}</b>
@@ -54,6 +54,11 @@ export async function mount(el, { params, go }) {
   const stage = el.querySelector('.lb-stage');
   const bubble = el.querySelector('.lb-bubble');
   let live = null, gone = false, hideT = 0;
+  // ★ 2026-12-24 ご報告「ロビーでたまにキャラが出ない」：大きい絵（full-1672）が届くまで何も出ず、読めないと出ないままだった
+  //   → ホームと同じ絵（full-1024・起動のときに保存ずみ）をすぐ出して、大きい絵は届いてから入れかえる。読めなかったら1回だけ読み直す
+  const still = stage.querySelector('.still');
+  still.addEventListener('error', () => setTimeout(() => { if (!gone) still.src = chara.art(id, 'full-1024') + '?r=1'; }, 800), { once: true });
+  preload(chara.art(id, 'full-1672')).then((im) => { if (!gone && im.naturalWidth) still.src = im.src; });
   import('./live.js').then((L) => {
     if (gone) return;
     live = L.mountLive(stage, id, {

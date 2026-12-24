@@ -5,7 +5,6 @@
 import { t } from '../core/i18n.js';
 import * as account from '../core/account.js';
 import * as chara from '../core/chara.js';
-import * as vet from '../core/veteran.js';
 import * as A from '../core/achieve.js';
 import * as ev from '../core/event.js';   // ★ 2026-12-16 イベントのわく（終わったあとも付けかえられる）
 import { ICON, cls } from '../core/wallet.js';
@@ -16,6 +15,7 @@ import { ico } from '../ui/icons.js';
 import { esc, fmt, loadCSS } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { decoHTML } from './shell.js';
+import { cardData } from './card-data.js';   // ★ 2026-12-24 MagiLink の ID カードと共通
 
 /** この画面だけの言葉（★ 起動で読む i18n.js には入れない） */
 const T = {
@@ -80,35 +80,6 @@ const CSS = 'portal/profile.css';
 const TABS = ['ach', 'title', 'rec'];
 const reward = (items) => Object.entries(items || {}).map(([k, n]) => `<span class="pf-rw"><img class="${cls(k)}" src="${ICON[k]}" alt="${t('cur.' + k)}">${k === 'xeva' ? fmt(n) : '×' + n}</span>`).join('');
 const valText = (a, v) => `${a.pre || ''}${fmt(v)}${a.unit}`;
-
-/** カードに描くもの（いまの数から） */
-async function cardData() {
-  const S = A.stats();
-  const u = account.current();
-  const p = chara.partner();
-  const ic = chara.iconChar();
-  const tt = A.current();
-  const joined = await A.joinedAt();
-  return {
-    name: account.profile().name,
-    id: u ? u.id : '',
-    vet: !!vet.mark(),
-    title: tt && { name: tt.name, r: tt.r },
-    rank: A.rank(),
-    partner: p && { id: p.id, name: p.name, el: p.el },
-    icon: ic && { id: ic.id, max: chara.isMax(ic.id) },
-    joined: A.dateStr(joined),
-    login: S.login,
-    chars: [S.meet, S.charsAll],
-    ach: [A.gotCount(), A.TOTAL],
-    recs: [
-      { app: 'lex', label: 'MagiLex', value: fmt(S.lexQ) + '問' },
-      { app: 'yacht', label: 'MagiYacht 最高', value: S.yacht ? fmt(S.yacht) + '点' : '—' },
-      { app: 'derby', label: 'MagiDerby 的中', value: fmt(S.derbyHit) + '枚' },
-    ],
-    coll: chara.list().map((c) => ({ id: c.id, own: chara.owned(c.id), max: chara.isMax(c.id) })),
-  };
-}
 
 export async function mount(el, { params, go }) {
   await loadCSS(CSS);

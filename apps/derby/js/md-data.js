@@ -14,6 +14,8 @@
   D.VERSION = 2;
   /* 自動取得の置き場（開発中は localStorage の x2a.derby.base で差しかえられる）。★ II も初代の置き場をそのまま読む（第4回の決定） */
   D.DATA_DEFAULT = "https://raw.githubusercontent.com/merurungx-glitch/xevarion/magiscope-data/derby/";
+  /* ★ 2026-12-24 ご指定「東京大賞典も買えるように」：地方競馬の大きなレース（tools/nar.py が GitHub の xevarion2 の枝 derby-nar に置く・形は上と同じ） */
+  D.DATA_NAR = "https://raw.githubusercontent.com/merurungx-glitch/xevarion2/derby-nar/";
   D.CLOSE_BEFORE = 120;            /* 締切は発走の何秒前か（★ ご指定「締切は必ず出走前」・判定はサーバーの時刻） */
   /* ★★ 2026-10-27 ご指定「馬券を水曜日の 0:00 から買えるように」：発売は<b>レースの日の前の水曜 0:00</b>（JST）から締切まで
      （日曜のレース＝4日前・土曜＝3日前・月曜＝5日前。年末などの平日の開催も、その前の水曜）。
@@ -47,6 +49,7 @@
     "函館": { en: "HAKODATE", dir: "右", lap: { 芝: 1627, ダ: 1476 }, st: { 芝: 262.1, ダ: 260.3 }, rise: 3.5, slope: "向こう正面から上り坂", note: "日本一短い直線。先行有利" },
     "福島": { en: "FUKUSHIMA", dir: "右", lap: { 芝: 1600, ダ: 1445 }, st: { 芝: 292, ダ: 295.7 }, rise: 1.9, slope: "小さな坂が2か所", note: "小回り。内枠・先行が有利" },
     "新潟": { en: "NIIGATA",  dir: "左", lap: { 芝内: 1623, 芝外: 2223, ダ: 1472 }, st: { 芝内: 358.7, 芝外: 658.7, ダ: 353.9 }, rise: 0.8, slope: "ほぼ平坦", note: "外回りは日本一長い直線（659m）" },
+    "大井": { en: "OI",       dir: "右", lap: { ダ: 1600 }, st: { ダ: 386 }, rise: 0, slope: "平坦（坂のないコース）", note: "地方競馬の外回り。直線は 386m と長く、力の要る白い砂。スピードとスタミナの両方が問われる" },
     "小倉": { en: "KOKURA",   dir: "右", lap: { 芝: 1615, ダ: 1445 }, st: { 芝: 293, ダ: 291.3 }, rise: 3.0, slope: "コース全体がゆるやかに起伏", note: "小回りで平坦に近い。スピードが出やすい" },
   };
 
@@ -76,6 +79,7 @@
     "朝日杯フューチュリティステークス": { short: "朝日杯FS", tag: "2歳マイル王決定戦" },
     "ホープフルステークス": { short: "ホープフルS", tag: "2歳の中距離 GⅠ。来年の皐月賞と同じ舞台" },
     "有馬記念": { short: "有馬記念", tag: "暮れのグランプリ。ファン投票で選ばれた馬たちの夢の対決" },
+    "東京大賞典": { short: "東京大賞典", tag: "1年をしめくくる、ダートの頂上決戦。年末の大井で行われる地方競馬の大一番" },
   };
   D.info = function (nm) { return D.G1INFO[nm] || { short: nm, tag: "" }; };
   D.shortName = function (nm) { return (D.G1INFO[nm] && D.G1INFO[nm].short) || nm; };

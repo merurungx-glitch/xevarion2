@@ -33,7 +33,7 @@ export function loadCSS(href) {
     l.rel = 'stylesheet';
     l.href = href;
     l.onload = () => res();
-    l.onerror = () => res();
+    l.onerror = () => { cssDone.delete(href); l.remove(); res(); };   // ★ 2026-12-24 読めなかったら、つぎに開くときに読み直す
     document.head.appendChild(l);
   });
   cssDone.set(href, p);

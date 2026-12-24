@@ -20,6 +20,13 @@
     try { const o = localStorage.getItem("x2a.derby.base"); if (o) return String(o).replace(/\/?$/, "/"); } catch (e) {}
     return D.DATA_DEFAULT;
   };
+  /* ★ 2026-12-24 東京大賞典：地方競馬のレース（race_id の5〜6けた目＝競馬場の番号が 11 から・JRA は 01〜10）は、別の置き場から読む */
+  N.narBase = function () {
+    try { const o = localStorage.getItem("x2a.derby.nar"); if (o) return String(o).replace(/\/?$/, "/"); } catch (e) {}
+    return D.DATA_NAR;
+  };
+  N.isNar = (rid) => Number(String(rid || "").slice(4, 6)) > 10;
+  const urlOf = (name) => { const m = /\/(\d{12})\.json$/.exec(name); return name === "nar.json" ? N.narBase() + "index.json" : (m && N.isNar(m[1]) ? N.narBase() : N.base()) + name; };
   N.silk = (oid) => (oid ? N.base() + "silks/" + oid + ".gif" : "");
 
   /* ── 端末の控え（localStorage）── */
@@ -64,7 +71,7 @@
     if (inflight.has(name)) return inflight.get(name);
     const p = (async () => {
       try {
-        const r = await fetch(N.base() + name + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
+        const r = await fetch(urlOf(name) + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
         if (r.status === 404) { const e = new Error("nodata"); e.code = "nodata"; throw e; }
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
@@ -85,19 +92,33 @@
   }
   /* いま手元にあるもの（通信しない） */
   N.peek = function (name) { const m = mem.get(name); if (m) return m.data; const c = cget(name); return c ? c.data : null; };
-  N.index = (force) => getJSON("index.json", force ? 0 : 60000, true);
+  /* ★ 2026-12-24 JRA の GⅠ の一覧に、地方競馬の一覧（nar.json＝derby-nar の index.json）を日付の順に入れる。
+     読めない・まだ無いときは JRA だけ。前の年のレースは old（一覧には出さない・馬券の精算で探すとき＝N.allRaces にだけ入る） */
+  N.withNar = function (j, n) {
+    const L = ((n && n.races) || []).filter((r) => r && r.nm && r.date);
+    if (!j || !j.races || !L.length) return j;
+    const y = (r) => String(r.date).slice(0, 4) === String(j.year);
+    return Object.assign({}, j, { at: Math.max(j.at || 0, n.at || 0), sig: (j.at || 0) + "/" + (n.at || 0), races: j.races.concat(L.filter(y)).sort((a, b) => String(a.date).localeCompare(String(b.date))), old: L.filter((r) => !y(r)) });
+  };
+  /* 一覧の中身が変わったかを比べる印。★ at（新しいほう）だけで比べると、地方競馬の一覧だけが届いた・変わったときに描きなおされない（2026-12-24 に見つけて直した） */
+  N.sig = (x) => (x ? x.sig || String(x.at) : "");
+  N.index = async function (force) {
+    const t = force ? 0 : 60000;
+    const [j, n] = await Promise.all([getJSON("index.json", t, true), getJSON("nar.json", t, true).catch(() => null)]);
+    return N.withNar(j, n);
+  };
   /* ★★ 2026-10-26 結果が途中（速報で上位だけ）の控えは「確定した控え」として使わない（全頭そろうまで読み直す） */
   N.race = (rid, final, force) => getJSON("race/" + rid + ".json", force ? 0 : final ? 1e13 : 60000, true, final ? (d) => !!(d && d.result && !N.partial(d)) : null);
   N.odds = (rid, force) => getJSON("odds/" + rid + ".json", force ? 0 : 60000, false);
   N.peekRace = (rid) => N.peek("race/" + rid + ".json");
   /* ★★ 2026-11-02 過去の GⅠ（derby.py の archive/<年>.json）。確定したものなので6時間は取り直さない */
   N.archive = (y, force) => getJSON("archive/" + y + ".json", force ? 0 : 6 * 3600000, true);
-  N.peekIndex = () => N.peek("index.json");
+  N.peekIndex = () => N.withNar(N.peek("index.json"), N.peek("nar.json"));
   /* ══ ★★ 2026-11-30 ご指定「GⅠ レースの他に、レジューノワールが出場するレースも購入できるように」══
      derby.py が index.json に "follow"（注目馬の出るレース・GⅠ 以外）と "followH"（注目馬の一覧）を置く。
      GⅠ（races）といっしょに探すとき（精算・枠順の差し替え・レースを開く）は N.allRaces。GⅠ に出るときは races 側に fh（注目馬の名前） */
   N.allRaces = function (idx) {
-    const a = (idx && idx.races) || [], f = (idx && idx.follow) || [];
+    const a = (idx && idx.races) || [], f = ((idx && idx.follow) || []).concat((idx && idx.old) || []);
     if (!f.length) return a;
     const have = {}; a.forEach((r) => { if (r.rid) have[r.rid] = 1; });
     return a.concat(f.filter((r) => r && r.rid && !have[r.rid]));

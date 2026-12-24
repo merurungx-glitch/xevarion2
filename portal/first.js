@@ -2,6 +2,7 @@
 // ★ 2026-12-14 ご指定「最初に入手できるキャラを美月に固定」：出るのは美月（core/gacha.js の FIRST_CHAR）。顔の列も美月だけ
 import { t, addWords } from '../core/i18n.js';
 import * as gacha from '../core/gacha.js';
+import * as router from '../core/router.js';
 import { byId, art, partner } from '../core/chara.js';
 import { toast } from '../ui/toast.js';
 import { esc, loadCSS } from '../ui/dom.js';
@@ -19,6 +20,7 @@ addWords({
   'first.pull': '最初の10連をひく',
   'first.partner': '{name} があなたのパートナーになりました',
   'first.toHome': 'ホームへ',
+  'first.toFriend': '友だちを追加する',
   'first.receive': '受け取る',
   'first.received': '受け取りました',
   'earn.release': 'リリース記念',
@@ -68,15 +70,17 @@ export async function mount(el, { go }) {
     import('./devnotes.js').then((D) => D.markAllSeen()).catch(() => {});
     await showResult(res);
     const p = partner();
+    // ★ 2026-12-24 友だちの招待（MagiLink の QR・リンク）から来た人は、そのまま友だちの追加へ
+    const inv = router.takePending(), to = /^app\/link\/add\//.test(inv) ? inv : 'home';
     el.innerHTML = `
       ${decoHTML()}
       <div class="fs-in">
         <div class="fs-kick">PARTNER</div>
         <h1>${esc(t('first.partner', { name: p ? p.name : '' }))}</h1>
         <div class="fs-partner">${p ? `<img src="${art(p.id, 'banner-940')}" alt="">` : ''}</div>
-        <button type="button" class="x-btn primary fs-go" data-home>${t('first.toHome')}</button>
+        <button type="button" class="x-btn primary fs-go" data-home>${t(to === 'home' ? 'first.toHome' : 'first.toFriend')}</button>
       </div>`;
-    el.querySelector('[data-home]').addEventListener('click', () => go('home'));
+    el.querySelector('[data-home]').addEventListener('click', () => go(to));
   });
   return g3.use();   // ★ 2026-12-22 3Dの演出を、裏で用意しておく（画面を出たら手ばなす）
 }

@@ -33,6 +33,7 @@ export const APPS = [
   // ★ 2026-12-15 新作の試作（キャラをはじいて戦う音楽RPG・docs/magicadenza-plan.md）
   { id: 'cadenza', name: 'MagiCadenza', short: 'Cadenza', path: 'apps/cadenza/index.html', bg: '#1a2470', trial: true },   // ★ 12-15 試用版の札（trial）
   { id: 'burst', name: 'MagiBurst II', short: 'MagiBurst', path: 'apps/burst/index.html', bg: '#14123f', trial: true, roomMax: 4 },   // ★ 2026-12-18 docs/magiburst2-plan.md
+  { id: 'link', name: 'MagiLink', path: 'apps/link/index.html', bg: '#fff', tool: true },   // ★ 12-24 友だちとのメッセージ
 ];
 export const appById = (id) => APPS.find((a) => a.id === id) || null;
 /** 公式サイト（src/sites/<id>/・2026-11-24）。サイトはサインインなしでも見られるふつうのページ

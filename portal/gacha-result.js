@@ -41,7 +41,7 @@ export function level(results) {
   if (chars.length >= 2 || chars.some((r) => r.max)) return 3;
   return chars.length ? 2 : 1;
 }
-const tagOf = (r) => (r.over ? t('gacha.over', { n: r.over }) : r.max ? t('gacha.max') : r.isNew ? t('gacha.new') : t('gacha.awk', { n: r.awk }));
+const tagOf = (r) => (r.over ? gacha.overText(r) : r.max ? t('gacha.max') : r.isNew ? t('gacha.new') : t('gacha.awk', { n: r.awk }));
 const rnd = (a, b) => a + Math.random() * (b - a);
 /** 光の粒・かけらの数（高画質 1・バランス 0.5） */
 const many = (n) => Math.max(4, Math.round(n * power.profile().particles));
@@ -261,8 +261,8 @@ function sumOf(results) {
   const tks = results.filter((r) => !r.pity);   // 天井のチケットは1回ひくごとに +1（キャラが出た回も・core/gacha.js の pull）。ショップの交換（pity）ではふえない
   const K = tks.length ? tkOf(tks[0]) : null;
   const left = K ? gacha.GRAND_DEBUT.pity - gacha.tickets(K.id) : 0;   // 交換に要る枚数は、どのガチャも同じ
-  const gems = results.reduce((s, r) => s + (r.type === 'gem' ? r.n : 0), 0);   // ★ 2026-12-02 ジェムのまとめ
-  const its = gacha.ITEMS.map((x) => x.k).filter((k, i, a) => a.indexOf(k) === i).map((k) => [k, results.reduce((s, r) => s + (r.k === k ? r.n : 0), 0)]).filter((x) => x[1]);   // アイテムのまとめ
+  const gems = results.reduce((s, r) => s + (r.type === 'gem' ? r.n : r.ok === 'gem' ? r.over : 0), 0);   // ★ 2026-12-02 ジェムのまとめ
+  const its = ['limup', ...gacha.ITEMS.map((x) => x.k)].filter((k, i, a) => a.indexOf(k) === i).map((k) => [k, results.reduce((s, r) => s + (r.k === k ? r.n : r.ok === k ? r.over : 0), 0)]).filter((x) => x[1]);   // アイテムのまとめ
   return K ? `<p class="gx-sum"><img class="tk" src="${K.img}" alt=""><b>${esc(t('gacha.sumTk', { name: K.name, n: tks.length }))}</b>${gems ? `<img src="${GEM}" alt=""><b>${t('gacha.sumGem', { n: gems })}</b>` : ''}${its.length ? `<span class="its">${its.map(([k, n]) => `<img src="${itImg(k, 128)}" alt="${t('cur.' + k)}"><b>+${n}</b>`).join('')}</span>` : ''}<small>${left <= 0 ? t('gacha.pityReady') : t('gacha.toPity', { n: left })}</small></p>` : '';
 }
 

@@ -1,0 +1,65 @@
+/* XEVARION II — ホームの大きなレースののぼり旗（★ 2026-12-24・portal/gp.js） */
+@layer portal {
+  .gp { --w: 74px; --zb: 1; position: absolute; left: 14px; top: calc(var(--st) + 196px); z-index: 3; width: var(--w); padding: 0; scale: var(--z, 1); color: #fff3cf; text-align: center; transform-origin: 0 0; filter: drop-shadow(0 8px 14px rgba(20, 0, 10, .45)); animation: gp-in .9s cubic-bezier(.2, 1.2, .3, 1) both; -webkit-tap-highlight-color: transparent; }
+  .gp[hidden] { display: none; }
+  .gp:active { filter: drop-shadow(0 4px 8px rgba(20, 0, 10, .5)) brightness(1.08); }
+  @keyframes gp-in { from { transform: translateY(-26px) scaleY(.2); opacity: 0; } }
+  .gp i, .gp small, .gp b { font-style: normal; }
+  /* 金の横棒 */
+  .gp-rod { position: relative; z-index: 2; display: block; height: 8px; margin: 0 -7px; border-radius: 9px; background: linear-gradient(180deg, #fffbe0, #f3c44c 38%, #9a6206 78%, #e9be55); box-shadow: 0 2px 4px rgba(40, 10, 0, .5); }
+  .gp-rod::before, .gp-rod::after { content: ""; position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fffbe6, #f0bd42 45%, #8b5604); }
+  .gp-rod::before { left: -5px; } .gp-rod::after { right: -5px; }
+  /* 幕（下は山形・金のふち） */
+  .gp-cl { position: relative; display: block; margin-top: -3px; padding: 3px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), 50% 100%, 0 calc(100% - 13px)); background: linear-gradient(120deg, #fff2b4, #d59a22 24%, #fff6cf 42%, #a86e08 62%, #ffe28a 82%, #b57a10); transform-origin: 50% 0; animation: gp-sway 5.2s ease-in-out infinite alternate; }
+  @keyframes gp-sway { from { transform: skewX(-1.1deg); } to { transform: skewX(1.1deg); } }
+  .gp-in { position: relative; display: flex; flex-direction: column; align-items: center; padding: 6px 2px 19px; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), 50% 100%, 0 calc(100% - 12px));
+    background: radial-gradient(120% 40% at 50% 30%, rgba(255, 220, 150, .3), transparent 70%), repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 3px, rgba(0, 0, 0, .09) 9px, rgba(255, 255, 255, .04) 18px), linear-gradient(180deg, var(--g1), var(--g2) 52%, var(--g3)); }
+  .gp-in::after { content: ""; position: absolute; inset: -20% -80%; background: linear-gradient(112deg, transparent 44%, rgba(255, 248, 214, .5) 50%, transparent 56%); transform: translateX(-60%); animation: gp-shine 4.6s 1.2s ease-in-out infinite; pointer-events: none; }
+  @keyframes gp-shine { 0% { transform: translateX(-60%); } 45%, 100% { transform: translateX(60%); } }
+  .gp-em svg { display: block; width: 48px; height: 33px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
+  .gp-em text, .gp-no, .gp-nm, .gp-dt { font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
+  .gp-no { margin-top: 2px; font-size: 9.5px; line-height: 1.2; font-weight: 800; letter-spacing: .08em; color: #ffe6a3; }
+  .gp-nm { display: flex; flex-direction: column; align-items: center; margin: 2px 0 1px; font-size: calc(33px - (var(--n) - 4) * 5px); line-height: 1.06; font-weight: 800; }
+  .gp-nm i { background: linear-gradient(160deg, #fffdf0 8%, #ffe07a 34%, #c98a12 58%, #fff0b8 80%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1.5px 0 rgba(40, 0, 0, .75)); animation: gp-ch .6s calc(.5s + var(--i) * .11s) cubic-bezier(.2, 1.5, .4, 1) both; }
+  @keyframes gp-ch { from { transform: translateY(-10px) scale(1.7); opacity: 0; } }
+  .gp-en { font: 700 6px/1.5 var(--font-en); letter-spacing: .09em; color: #ffdf94; white-space: nowrap; }
+  .gp-dt { margin-top: 3px; padding-top: 3px; font-size: 13px; line-height: 1.2; font-weight: 800; letter-spacing: .02em; border-top: 1px solid rgba(255, 220, 130, .55); }
+  .gp-dt i { margin-left: 3px; font-size: 9px; }
+  .gp-ft { display: grid; width: 100%; margin-top: 1px; }
+  .gp-ft small { font-size: 8.5px; line-height: 1.25; font-weight: 800; color: #ffe6a3; }
+  .gp-ft .w { justify-self: center; }
+  .gp-ft b { font-size: 15.5px; line-height: 1.15; font-weight: 900; white-space: nowrap; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+  /* 下の札 */
+  .gp-tg { position: relative; z-index: 2; display: block; width: max-content; margin: -3px 0 0 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 99px; background: linear-gradient(180deg, #fff6c9, #ffd35e 55%, #e2a321); color: #4b2500; font-size: 10px; font-weight: 900; line-height: 1.35; white-space: nowrap; box-shadow: inset 0 0 0 1px #fff8da, 0 3px 8px rgba(60, 20, 0, .4); }
+  .gp.hot .gp-tg { animation: gp-pulse 1.5s ease-in-out infinite; }
+  @keyframes gp-pulse { 50% { transform: translateX(-50%) scale(1.08); } }
+  /* 金の粉 */
+  .gp-sp { position: absolute; inset: 0 -10px -6px; pointer-events: none; }
+  .gp-sp i { position: absolute; bottom: 0; left: 8%; width: 5px; height: 5px; background: radial-gradient(circle, #fff 0 22%, #ffd86b 46%, transparent 72%); opacity: 0; animation: gp-dust 4.2s linear infinite; }
+  .gp-sp i:nth-child(2) { left: 92%; animation-delay: -.7s; } .gp-sp i:nth-child(3) { left: 24%; animation-delay: -1.5s; width: 7px; height: 7px; } .gp-sp i:nth-child(4) { left: 78%; animation-delay: -2.2s; }
+  .gp-sp i:nth-child(5) { left: 2%; animation-delay: -2.9s; } .gp-sp i:nth-child(6) { left: 98%; animation-delay: -3.5s; width: 7px; height: 7px; } .gp-sp i:nth-child(7) { left: 50%; animation-delay: -3.1s; }
+  @keyframes gp-dust { 0% { transform: translateY(0) scale(.5); opacity: 0; } 18% { opacity: 1; } 100% { transform: translateY(-190px) translateX(6px) scale(1); opacity: 0; } }
+
+  /* キャラのセリフは、のぼり旗の右から */
+  .hm-hud.gp-on .hm-say { left: 98px; max-width: min(232px, 100% - 164px); }
+  /* 小さな画面：横書きの小さな札 */
+  .gp.mini { --w: 118px; left: 11px; }
+  .gp.mini .gp-rod { height: 6px; margin: 0 -4px; } .gp.mini .gp-rod::before, .gp.mini .gp-rod::after { width: 11px; height: 11px; }
+  .gp.mini .gp-cl { padding: 2px; clip-path: none; border-radius: 0 0 8px 8px; }
+  .gp.mini .gp-in { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 7px; padding: 5px 2px 11px; clip-path: none; border-radius: 0 0 6px 6px; }
+  .gp.mini .gp-em, .gp.mini .gp-en, .gp.mini .gp-no { display: none; }
+  .gp.mini .gp-nm { grid-column: 1 / -1; flex-direction: row; justify-content: center; margin: 0; font-size: calc(106px / var(--n)); line-height: 1.15; }
+  .gp.mini .gp-dt { margin: 0; padding: 0; border: 0; } .gp.mini .gp-ft { display: flex; width: auto; align-items: baseline; gap: 3px; margin: 0; }
+  .gp.mini .gp-ft small, .gp.mini .gp-dt { white-space: nowrap; } .gp.mini.done .gp-dt { display: none; } .gp.mini.done .gp-ft { grid-column: 1 / -1; justify-content: center; } .gp.mini.done .gp-ft b { font-size: 12.5px; }
+  .gp.mini .gp-tg { margin-top: -9px; padding: 2px 9px; font-size: 9.5px; }
+  /* iPad 縦 */
+  @media (min-width: 700px) and (min-height: 700px) and (orientation: portrait) { .gp { --zb: 1.5; left: 34px; top: calc(var(--st) + 292px); } .hm-hud.gp-on .hm-say { left: 164px; max-width: 360px; } }
+  /* PC・iPad 横：右の一覧のとなり（左は名前が大きいので） */
+  @media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px) { .gp { --zb: 1.42; left: auto; right: 378px; top: calc(var(--st) + 104px); transform-origin: 100% 0; } .hm-hud.gp-on .hm-say { left: 40px; max-width: min(300px, 24vw); } }
+  @media (min-width: 1024px) and (max-width: 1279px) and (orientation: landscape) { .gp { --zb: 1.25; right: 334px; } }
+  /* 低い画面 */
+  @media (orientation: landscape) and (max-height: 500px) { .gp { display: none; } }
+  :root[data-power="saver"] .gp *, :root[data-power="saver"] .gp, :root[data-motion="reduced"] .gp *, :root[data-motion="reduced"] .gp, :root[data-rest] .gp * { animation: none; }
+  :root[data-power="saver"] .gp-sp, :root[data-motion="reduced"] .gp-sp, :root[data-rest] .gp-sp { display: none; }
+  @media (prefers-reduced-motion: reduce) { .gp, .gp * { animation: none !important; } .gp-sp { display: none; } }
+}
