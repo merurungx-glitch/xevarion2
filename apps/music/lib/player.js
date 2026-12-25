@@ -6,14 +6,14 @@
 //   閉じたときに w だけが止まった端末では（d に切りかえると鳴る＝電話などのせいではない）、つぎからイコライザを曲にかけてから d で鳴らす（liveBad）
 // ・つぎの曲は、いまの曲のあいだに端末から読んでおく（nx）→ 終わった瞬間に、同じ <audio> の中身だけ入れかえる（画面が閉じていても進める）
 // ・iPhone は <audio> の音量を画面から変えられない → だんだん小さく（スリープタイマー）は、w の道か iPhone のほかだけ
-// ・なめらかに止める・始める（★ 2026-12-25 ご要望）：止めるときは 0.3秒で小さくしてから止め、つづきは**まだよく聞こえていた所（押した 0.1秒あと）**から 0.08秒で元の大きさへ＝どこも1回ずつ、ふつうの大きさで聞こえる（下の「2回鳴る」）。はじめからオン（ご指定）。iPhone では、そのために w の道を通る（閉じると止まった端末では d にもどし、フェードは休む）
+// ・なめらかに止める・始める（★ 2026-12-25 ご要望）：止めるときは 0.2秒で小さくしてから止め、つづきは**止まった、その所から**（場所は1ミリ秒も戻さない）0.05秒で元の大きさへ＝どこも1回しか聞こえない（下の「2回鳴る」）。はじめからオン（ご指定）。iPhone では、そのために w の道を通る（閉じると止まった端末では d にもどし、フェードは休む）
 // ・iPhone のロック画面のバー（★ 2026-12-25 ご報告「つぎの曲は効くのに、バーで進められない」）：バーを動かせるかは、WebKit が「いちばん最後に鳴らしはじめたもの」で決める（MediaSessionManagerInterface::computeSupportsSeeking）。
 //   Web Audio は「動かせない」扱い（AudioContext::supportsSeeking = false）→ w の道では、**Web Audio を先に動かしてから <audio> を鳴らす**（wake・run・front）
 // ・★ 2026-12-26 ご報告「止めたのに鳴る・鳴らないときがある・止めてつづけるとずれる」：
 //     止める … つぎの曲を読んでいるあいだに押しても止まる（pause）・読めなかったときに前の曲を鳴らしたままにしない（broken）・画面が閉じているときは、タイマーが動かないことがあるので、小さくせずにすぐ止める
 //     鳴る …… 状態の名前ではなく、時計が進んだかで、音が出ているかを見る（look）。だめなら、その場で d の道にかえる
 // ・★ 2026-12-26 ご報告「止めてつづけると、同じ所が2回鳴る・曲の切りかわりがおくれる」：
-//     2回鳴る① 小さくしながら 0.45秒先まで聞こえているのに、つづきを「押した所の 0.2秒前 − 出口のおくれ」から始めていた＝毎回 0.65秒（イヤホンでは 1秒近く）重なっていた → AHEAD（pause）。出口のおくれのぶんも、止めたあとに耳へ届くので、引かない
+//     2回鳴る① 小さくしながら 0.45秒先まで聞こえているのに、つづきを「押した所の 0.2秒前 − 出口のおくれ」から始めていた＝毎回 0.65秒（イヤホンでは 1秒近く）重なっていた。VER 1.26.1 で「押した 0.1秒あと」にしたが、消えぎわの 0.15秒がまだ重なり「たまに2回」（言葉の頭がそこに当たると聞こえる）→ VER 1.26.2 で、戻すこと自体をやめた（settle）
 //     2回鳴る② Web Audio の起きるのがおそいとき、d の道へかえる用意のあいだに鳴りはじめ、もう一度はじめから鳴っていた → かえると決めたら、w の出口を閉じる（plain・shut）
 //     切りかわり … えらんだ曲を読んでいるあいだ、前の曲が鳴っていた → 押したら、すぐ小さくする（load）。場所を動かしたときも同じ（dip）。バーと歌詞は、耳に届いている所（heardAt）
 import * as lib from './songs.js';
@@ -322,7 +322,7 @@ async function again() {
 let runs = 0, goAt = 0;
 /** soft＝とちゅうから始めるときは、だんだん大きく */
 function run(soft) {
-  if (out && out.el === cur.el && !out.el.paused && level() > 0.12) { back(); return; }   // 止めてすぐ押し直した：まだ聞こえているので、止めずに元の大きさへ（もどると、2回鳴る）
+  if (out && out.el === cur.el && !out.el.paused) { back(); return; }   // 止めてすぐ押し直した：まだ進んでいるので、止めずに元の大きさへ
   settle();
   const el = cur.el, x = cur, my = ++runs, t = seekTo > 0 ? seekTo : el.currentTime;
   P.on = true;
@@ -385,10 +385,8 @@ export function pause() {
   if (out) return;
   const el = cur?.el;
   if (!here() || !P.on || el.paused || seekTo > 0 || !gentle() || document.hidden || !(cur.path === 'w' ? W.ctx.state === 'running' : P.volOk)) { halt(); return; }
-  const t = el.currentTime;
-  P.pos = heardAt(t);
-  out = { el, at: Math.min(t + AHEAD * S.set.rate, Math.max(t, (el.duration || 0) - 0.05)) };
-  lastT = out.at;
+  P.pos = heardAt(el.currentTime);
+  out = { el };
   stopped();
   emit('time');
   glide(0, OUT, settle);
@@ -402,7 +400,7 @@ function halt() {
 }
 
 // ---------- なめらかに止める・始める ----------
-const OUT = 300, IN = 80, AHEAD = 0.1;   // 小さくする長さ・大きくする長さ（ミリ秒）・つづきを、押した所のどれだけあとから始めるか（秒）
+const OUT = 200, IN = 50;   // 小さくする長さ・大きくする長さ（ミリ秒）。戻さないので、長くすると「そこだけ小さい音しか聞いていない」所がふえる
 let out = null, began = 0, gt = 0, safeT = 0, gl = { a: 1, b: 1, t: 0, ms: 0 };
 /** 用意してある音が、いまの曲のものか（つぎの曲を読んでいるあいだは、まだ前の曲） */
 const here = () => !!cur && cur.k === P.q[P.i]?.k;
@@ -446,15 +444,15 @@ function back() {
   look();
   state();
 }
-/** 小さくしている途中なら、そこで止めきる（つぎは、out.at から） */
+/** 小さくしている途中なら、そこで止めきる。★ 場所は戻さない（少しでも戻すと、同じ所が2回聞こえる） */
 function settle() {
   if (!out) return;
-  const { el, at: t } = out;
+  const { el } = out;
   out = null;
   clearInterval(gt);
   glide(0, 0);
   el.still = true; el.pause(); el.still = false;
-  if (cur && cur.el === el) el.currentTime = lastT = t;
+  if (cur && cur.el === el) { if (el.ended) el.currentTime = Math.max(0, el.duration - 0.05); lastT = el.currentTime; }   // 小さくしているあいだに終わった：つぎに押したら、つぎの曲へ
 }
 /** いまの場所（秒）。timeupdate を待たない、いちばん新しい数 */
 export const at = () => (cur && !out && cur.k === P.q[P.i]?.k && !(seekTo > 0) ? cur.el.currentTime : P.pos);
@@ -583,9 +581,13 @@ function look(start) {
   if (!cur) return;
   const x = cur, w = W, t = x.el.currentTime, c = w?.ctx.currentTime, same = () => cur === x && here() && P.on && !out;
   if (x.path === 'w') {
-    lookT = setTimeout(() => {
-      if (!same() || W !== w || x.el.paused) return;
+    const dead = () => same() && W === w && !x.el.paused;
+    lookT = setTimeout(async () => {
+      if (!dead()) return;
       if (w.ctx.state === 'running' && w.ctx.currentTime > c) { fails = 0; return; }
+      const c1 = w.ctx.currentTime;   // 状態の名前だけがおくれていることもある：時計が進んでいれば、鳴っている（鳴らしなおすと、2回聞こえる）
+      await new Promise((r) => { setTimeout(r, 80); });
+      if (!dead() || w.ctx.currentTime > c1) return;
       if (++fails > 2) tired = true;
       wakeUp(w);
       plain(start ? began : x.el.currentTime);
