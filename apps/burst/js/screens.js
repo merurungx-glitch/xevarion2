@@ -92,7 +92,8 @@
   function drawWorld() {
     const S = MB.Save;
     const made = (w) => MB.LIST[w].filter((id) => MB.STAGES[id] && MB.STAGES[id].no > 0).length;
-    $('wdList').innerHTML = pairBox() + ['garden', 'hourai', 'judge'].map((w) => {   // ★ 2026-12-26 ご提案：滅絶級の2つは、いちばん上に大きく
+    const ord = S.hourai() ? ['hourai', 'garden', 'judge'] : ['garden', 'hourai', 'judge'];   // ★ 2026-12-26 ご提案：蓬莱を庭園の上に。まだ開いていないあいだは、すぐ遊べる庭園が先
+    $('wdList').innerHTML = pairBox() + ord.map((w) => {   // ★ 2026-12-26 ご提案：滅絶級の2つは、いちばん上に大きく
       const d = MB.WORLDS[w], lock = (w === 'hourai' && !S.hourai()) || (w === 'judge' && !S.judge());
       return `<button class="wd wd-${w}${lock ? ' lock' : ''}" data-a="world" data-w="${w}">
         <img class="wd-bn" src="img/bn/${w}.webp" alt="${d.n}">

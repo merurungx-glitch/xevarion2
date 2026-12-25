@@ -379,7 +379,7 @@
     busy = false;
   }
   function questSheet(w) {
-    const tabs = ['garden', 'hourai', 'judge', 'guren', 'ryugu', 'ex'].filter((k) => MB.LIST[k].some((id) => MB.Save.open(id) && !MB.STAGES[id].tut));
+    const tabs = ['hourai', 'garden', 'judge', 'guren', 'ryugu', 'ex'].filter((k) => MB.LIST[k].some((id) => MB.Save.open(id) && !MB.STAGES[id].tut));
     w = w || MB.STAGES[stage()].world;
     UI.sheet(`<h2 class="sh-t">クエストをえらぶ</h2><div class="mq-w">${tabs.map((k) => `<button class="${k === w ? 'on' : ''}" data-a="mWorld" data-w="${k}">${MB.WORLDS[k].n}</button>`).join('')}</div>
       <div class="mq-l">${MB.LIST[w].filter((id) => !MB.STAGES[id].tut && MB.Save.open(id)).map((id) => { const s = MB.STAGES[id]; return `<button class="${id === stage() ? 'on' : ''}" data-a="mSet" data-id="${id}">${elIc(s.el)}<span><small>${MB.WORLDS[s.world].unit(s.no)}・推奨 Lv.${s.rec}</small><b>${esc(s.title)}</b></span>${UI.parts.stars(MB.Save.marks(id))}</button>`; }).join('')}</div>

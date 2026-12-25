@@ -21,7 +21,7 @@ export function paint(pane, force) {
       <div class="b2"><button type="button" class="bt s" data-a="eqSave">${ic('plus')}この形をしまう</button><button type="button" class="bt s" data-a="eqFlat">${ic('undo')}<span>そのままに</span></button></div></section>
       <section class="cd"><h3>${ic('speed')}速さ</h3><div class="chips scr sp">${SPEEDS.map((r) => `<button type="button" data-a="rate" data-k="${r}">${rateT(r)}</button>`).join('')}</div><p class="tip">音の高さは変わりません。</p></section>
       ${P.volOk ? `<section class="cd"><h3>${ic('vol')}音量</h3><input type="range" class="rg" data-v min="0" max="100" aria-label="音量"></section>` : ''}
-      <section class="cd"><div class="ls">${sw(false, 'soft', 'なめらかに止める・始める', '止めるときは、すっと小さく。つづきは、止めた所のほんの少し前から、すっと元の大きさに', 'soft')}</div><p class="tip sf"></p></section>
+      <section class="cd"><div class="ls">${sw(false, 'soft', 'なめらかに止める・始める', '止めるときは、すっと小さく。つづきは、止めた所から、すぐ元の大きさに', 'soft')}</div><p class="tip sf"></p></section>
       <section class="cd"><div class="ls">${sw(false, 'lev', '曲ごとの音量をそろえる', '音が大きすぎる曲・小さすぎる曲だけを、ほかの曲に近づけます。わずかな差と、曲の中の強弱はそのままです', 'lev')}</div><p class="tip lv" aria-live="off"></p></section>
       <section class="cd"><div class="ls"><button type="button" data-a="sleep">${ic('moon')}<span>スリープタイマー<small>時間がたったら、自動で止めます</small></span><em class="slv"></em></button></div></section>
       <section class="cd"><div class="ls">${sw(M.popOn(), 'pop', 'ほかのアプリの中でもプレーヤーを出す', '右下にうかびます。引いて動かしたり、小さくしたりできます', 'note')}</div></section>

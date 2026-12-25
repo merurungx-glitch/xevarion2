@@ -124,20 +124,21 @@ function place(t) {
 export function bake() { const e = $('.bk', el); if (e) e.textContent = P.bake && P.bake.id === M.now()?.id ? `イコライザをかけています ${Math.round(P.bake.p * 100)}%` : ''; }
 
 /** 時間のバー。★ 2026-12-26 ご報告「移動して反映されるまで、少しおくれる」：前は、指を離してから動かしていた
- *  → バーを押した瞬間に動かす。引いているあいだも、指が止まった所で先に動かしておく（離したときには、もうそこが鳴っている）。つまみをつかんだだけでは動かさない */
+ *  → バーを押した瞬間に動かす。引いているあいだも、指が止まった所で先に動かしておく（離したときには、もうそこが鳴っている）。つまみをつかんだだけでは動かさない
+ *  指のわずかなぶれ（5px まで）では、もう一度動かさない（押した所が2回鳴っていた） */
 function seekBar(sk) {
-  let t = 0, sent = -1, did = false, from = 0, t0 = 0, rest = 0;
+  let t = 0, sent = -1, did = false, from = 0, t0 = 0, rest = 0, x0 = 0, drew = false;
   const go = () => { clearTimeout(rest); if (drag && Math.abs(t - sent) > 0.03) { sent = t; did = true; M.seek(t); } };
   const at = (e) => { const r = sk.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (P.dur || 0); };
   sk.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     const k = $('.kn', sk).getBoundingClientRect(), on = Math.abs(e.clientX - (k.left + k.width / 2)) < 18;
-    drag = true; from = M.pos(); t0 = P.on ? Date.now() : 0; sent = -1; did = false;
+    drag = true; x0 = e.clientX; drew = false; from = M.pos(); t0 = P.on ? Date.now() : 0; sent = -1; did = false;
     sk.setPointerCapture(e.pointerId); sk.classList.add('on');
     t = at(e);
     if (on) sent = t; else { place(t); go(); }
   });
-  sk.addEventListener('pointermove', (e) => { if (!drag) return; const x = at(e); if (x === t) return; place((t = x)); clearTimeout(rest); rest = setTimeout(go, 120); });
+  sk.addEventListener('pointermove', (e) => { if (!drag || (!drew && Math.abs(e.clientX - x0) < 5)) return; drew = true; const x = at(e); if (x === t) return; place((t = x)); clearTimeout(rest); rest = setTimeout(go, 120); });
   const up = (e) => {
     if (!drag) return;
     if (e.type === 'pointerup') go();
