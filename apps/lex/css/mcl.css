@@ -492,10 +492,11 @@ sub, sup { font-size: .72em; line-height: 0; }
 .pl-x { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--card); box-shadow: var(--sh); color: var(--sub); flex: 0 0 auto; }
 .pl-prog { flex: 1; min-width: 0; }
 .pl-tt { font-size: .72rem; font-weight: 800; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl-tt > span { display: inline-block; }
-.pl-tt.mv { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8px calc(100% - 8px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 8px calc(100% - 8px), transparent 100%); }
-.pl-tt.mv > span { padding: 0 8px; margin-right: -16px; animation: plMv var(--mt, 8s) ease-in-out 1s infinite alternate; }
-@keyframes plMv { 0%, 14% { transform: none; } 86%, 100% { transform: translateX(calc(var(--mv, 0px) - 8px)); } }
+/* ★ 2026-12-26 入りきらない名前は、同じ名前を2つならべて左へ流しつづける（動かすのは mcl-ui.js の slideTitle） */
+.pl-tt.mv { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+.pl-mq { display: inline-block; vertical-align: top; will-change: transform; }
+.pl-mq > span { display: inline-block; }
+.pl-mq > span + span { margin-left: 44px; }
 .pl-bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 3px; }
 .pl-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #5fd0ff, var(--pri), var(--pri2)); transition: width .4s cubic-bezier(.3, 1, .4, 1); }
 .pl-cnt { font-weight: 900; font-size: 1rem; }
@@ -981,9 +982,6 @@ html:not(.ready) .main { opacity: 0; }
 .gc-calc small { font-size: .62rem; font-weight: 800; margin-left: 1px; color: var(--mute); }
 .gs-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px; font-size: .7rem; font-weight: 800; color: var(--sub); }
 .gs-lg span { display: inline-flex; align-items: center; gap: 4px; }
-.gs-lg .lg-new::before, .gs-lg .lg-mid::before, .gs-lg .lg-done::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #9aa3b8; }
-.gs-lg .lg-mid::before { background: #f08c00; }
-.gs-lg .lg-done::before { background: #12a86b; }
 .gs-lg .lg-calc { color: var(--mute); }
 .gs-lg .lg-calc .di { width: 12px; height: 12px; }
 :root[data-theme="dark"] .gcard.ps-mid { --ps: #ffb347; }
@@ -1382,13 +1380,15 @@ html:not(.ready) .main { opacity: 0; }
 .gc-bar3 i { display: block; height: 100%; transition: width .4s; }
 .gc-bar3 .bm { background: var(--b-mas); }
 .gc-bar3 .bl { background: var(--b-mid); }
-.gc-b small.gc-leg { display: flex; flex-wrap: wrap; gap: 2px 7px; font-size: .63rem; font-weight: 800; color: var(--mute); line-height: 1.25; }
-.gc-leg span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-.gc-leg span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--b-new); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mute) 30%, transparent); }
-.gc-leg .km::before { background: var(--b-mas); box-shadow: none; }
-.gc-leg .kl::before { background: var(--b-mid); box-shadow: none; }
-.gc-leg b { color: var(--ink); font-weight: 900; font-size: .7rem; }
-.gcard.ps-new .gc-leg b { color: var(--mute); }
+.gc-bar3 .bx { background: var(--ng); }   /* ★ 2026-12-26 まちがえた */
+/* ★ 2026-12-26 4つの数は、いつも同じ順・同じ幅の1段（得＝習得・中＝習得中・誤＝まちがえた・未＝未習）。同じ札を、一覧の上の見かた（.gs-lg）でも使う */
+.gcard .gc-b { container-type: inline-size; }
+.gc-b small.gc-leg { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: .16em; max-width: 13rem; margin-top: 1px; font-size: .74rem; font-size: min(.74rem, 9.25cqi); font-weight: 900; color: var(--ink); line-height: 1.3; font-variant-numeric: tabular-nums; }   /* せまいカードでは字ごと小さくして、1段のまま（9.25cqi＝2けたの数が4つでも入る大きさ） */
+.gc-leg span { display: flex; align-items: center; gap: .16em; white-space: nowrap; }
+.gc-leg .z { opacity: .42; }
+.gc-leg i, .gs-lg i { flex: 0 0 auto; display: grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: .4em; font-style: normal; font-size: .84em; font-weight: 900; line-height: 1; color: var(--sub); background: var(--b-new); }
+.km > i { color: #fff; background: var(--b-mas); } .kl > i { color: #4a2f00; background: var(--b-mid); } .kx > i { color: #fff; background: var(--ng); }
+:root[data-theme="dark"] :is(.km, .kx) > i { color: #14202c; }
 /* ④ 絞り込み・並び替えの一覧でもカードの大きさをそろえる（行の高さをそろえ、カードは枠いっぱい・説明は2行まで） */
 .gcards { grid-auto-rows: 1fr; }
 .gcw > .gcard { flex: 1 1 auto; }
@@ -2262,3 +2262,31 @@ body.playing #app, body.playing #app *, body.playing #app *::before, body.playin
 .dg-none { display: flex; align-items: center; gap: 8px; margin: 2px 0 12px; font-size: .86rem; font-weight: 800; color: var(--ok); }
 :root[data-theme="dark"] .dg-cnt .mid, :root[data-theme="dark"] .dg-tag.mid { color: #ffa94d; }
 :root[data-theme="dark"] .dg-tag.mas { color: #ffd43b; }
+
+/* ★★ 2026-12-26 育成素材（完全習得・確認テストのごほうび） */
+.mt { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 800; color: var(--ink); }
+.mt .mt-i { width: 22px; height: 22px; object-fit: contain; flex: 0 0 auto; }
+.mt b { font-size: .9em; font-weight: 900; margin: 0; color: var(--acc); }
+.mt-r { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--line); font-size: .78rem; }
+.mt-w { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mt-w .mt { padding: 4px 10px 4px 6px; border-radius: 99px; font-size: .78rem; background: var(--card); }
+.earn.hasm { flex-wrap: wrap; }
+.earn.hasm > div:first-of-type { flex: 1; min-width: 0; }
+.earn > .mt-w { flex: 0 0 100%; margin-top: 0; justify-content: center; }
+.earn .mt { font-size: .74rem; }
+.earn .mt b { font-size: .8rem; margin: 0; }
+.earn .mt .mt-i { width: 20px; height: 20px; }
+/* 1問ごとの「習得・完全習得・素材」：短い札を1つの枠に */
+.fbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; margin: 0 0 8px; padding: 7px 13px; border-radius: 14px; background: linear-gradient(100deg, rgba(255, 176, 32, .18), rgba(255, 138, 31, .09)); font-size: .78rem; animation: fbIn .4s .1s both; }
+.fs { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 800; color: #a35b00; }
+.fs .di { width: 15px; height: 15px; flex: 0 0 auto; }
+.fs.mas, .fs.day { color: var(--ok); }
+.fs.lv { color: var(--pri); }
+:root[data-theme="dark"] .fs.set { color: #ffcf6a; }
+.fbs .mt .mt-i { width: 20px; height: 20px; }
+.rwc li .mt { flex: 0 0 auto; }
+.rwc li .mt b { flex: none; color: var(--acc); font-weight: 900; }
+.toast.mats { gap: 9px; padding: 8px 16px; font-size: .8rem; }
+.toast.mats .mt-t { white-space: nowrap; }
+.toast.mats .mt { color: #fff; }
+.toast.mats .mt b { color: #ffd98a; }

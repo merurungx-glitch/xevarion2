@@ -9,6 +9,10 @@
 // ・なめらかに止める・始める（★ 2026-12-25 ご要望）：止めるときは 0.45秒で小さくしてから止め、つづきは**押した所の 0.2秒前**から 0.2秒で元の大きさへ＝押した所では、もうフル（前は 0.5秒前から＝「戻りすぎ」・押した所からちょうど＝「そこだけ小さい音しか聞いていない」とのご指摘で、この形にした）。はじめからオン（ご指定）。iPhone では、そのために w の道を通る（閉じると止まった端末では d にもどし、フェードは休む）
 // ・iPhone のロック画面のバー（★ 2026-12-25 ご報告「つぎの曲は効くのに、バーで進められない」）：バーを動かせるかは、WebKit が「いちばん最後に鳴らしはじめたもの」で決める（MediaSessionManagerInterface::computeSupportsSeeking）。
 //   Web Audio は「動かせない」扱い（AudioContext::supportsSeeking = false）→ w の道では、**Web Audio を先に動かしてから <audio> を鳴らす**（wake・run・front）
+// ・★ 2026-12-26 ご報告「止めたのに鳴る・鳴らないときがある・止めてつづけるとずれる」：
+//     止める … つぎの曲を読んでいるあいだに押しても止まる（pause）・読めなかったときに前の曲を鳴らしたままにしない（broken）・画面が閉じているときは、タイマーが動かないことがあるので、小さくせずにすぐ止める
+//     鳴る …… 状態の名前ではなく、時計が進んだかで、音が出ているかを見る（look）。だめなら、その場で d の道にかえる
+//     ずれ …… つづきの場所は、出口のおくれ（イヤホンで 0.2秒くらい）も引いて決める（back）。小さくしている途中に押し直しても、押した所から
 import * as lib from './songs.js';
 import * as db from './db.js';
 import * as loud from './loud.js';
@@ -31,7 +35,8 @@ const AC = () => window.AudioContext || window.webkitAudioContext;
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 P.volOk = !IOS;
 store.define('musicBad', { scope: 'device', sync: false, def: false });   // この端末では、閉じるとその場のイコライザが止まる
-const liveBad = () => !!store.get('musicBad');
+let tired = false, fails = 0;   // この起動のあいだに、Web Audio から何度も音が出なくなった → 終わるまで d の道
+const liveBad = () => tired || !!store.get('musicBad');
 const setBad = (v) => store.set('musicBad', v);
 let enc = false;
 canEncode().then((v) => { enc = v; });
@@ -62,22 +67,43 @@ function mk() {
   a.dataset.magimusic = '';
   document.body.appendChild(a);
   const mine = () => cur && cur.el === a && a.k === cur.k;
-  a.addEventListener('timeupdate', () => { if (mine()) step(a); });
+  a.addEventListener('timeupdate', () => { if (mine() && here()) step(a); });   // here：つぎの曲を読んでいるあいだ、前の曲の場所を入れない
   a.addEventListener('loadedmetadata', () => { if (mine()) { if (seekTo > 0) { a.currentTime = seekTo; seekTo = -1; } dur(a); } });
   a.addEventListener('durationchange', () => { if (mine()) dur(a); });
-  a.addEventListener('playing', () => { if (!mine()) return; errs = 0; P.wait = false; if (out) return; if (!P.on) P.on = true; rise(); session('playback'); state(); });
-  a.addEventListener('waiting', () => { if (mine() && P.on) { P.wait = true; emit('state'); } });
-  a.addEventListener('pause', () => { if (!mine() || a.ended || a.still || a.hold || !a.paused) return; if (P.on) stopped(); });
-  a.addEventListener('ended', () => { if (!mine()) return; if (out) settle(); else ended(); });
-  a.addEventListener('error', () => { if (mine() && a.error) broken(); });
+  a.addEventListener('playing', () => {
+    if (!mine()) return;
+    errs = 0; waits(false);
+    if (out) return;
+    if (!P.on) {
+      if (ms && !(cut && Date.now() - cut < 600000)) { quiet(); return; }   // 自分で止めたあと・10分より長くたってから、端末がひとりでに鳴らしはじめた → 鳴らさない（電話のあとなどの、短いとぎれだけ、つづける）
+      P.on = true; look();
+    }
+    rise(); session('playback'); state();
+  });
+  a.addEventListener('waiting', () => { if (mine() && P.on) waits(true); });
+  a.addEventListener('pause', () => { if (!mine() || a.ended || a.still || a.hold || !a.paused) return; if (P.on) cutBy(Date.now()); });
+  a.addEventListener('ended', () => { if (!mine() || !here()) return; if (out) settle(); else ended(); });
+  a.addEventListener('error', () => { if (mine() && here() && a.error) broken(); });
   return a;
 }
+let waitT = 0;
+/** 待っている印（くるくる）。場所を動かしただけのときの、ごく短い待ちでは出さない */
+function waits(v) { clearTimeout(waitT); if (!v) P.wait = false; else waitT = setTimeout(() => { if (P.on) { P.wait = true; emit('state'); } }, 350); }
 /** ユーザーが押した瞬間に呼ぶ：<audio> と Web Audio を使えるようにする（iPhone は、押したときにしか許してくれない） */
 export function wake() {
   const prime = (a) => { if (a.ok) return; a.ok = true; if (!a.k) { a.src = hush(); a.play().catch(() => {}); } };
   D ||= mk();
   prime(D);
+  if (W?.stuck && cur?.el !== W.el) scrap();   // 音が出なくなっていた → 押したいま、作り直す
   if ((S.set.eqOn || viaW(loud.ups())) && live()) { web(); if (W.ctx.state !== 'running') W.ctx.resume().catch(() => {}); prime(W.el); }
+}
+/** Web Audio を捨てる（つぎに使うときに web() で作り直す） */
+function scrap() {
+  const w = W;
+  W = null;
+  w.el.still = true; w.el.pause(); w.el.k = '';
+  w.el.remove();
+  w.ctx.close().catch(() => {});
 }
 function web() {
   if (W && W.ctx.state !== 'closed') return W;
@@ -234,6 +260,7 @@ async function load(i, { play: go = true, at = 0 } = {}) {
   const my = ++tok;
   settle();
   P.i = i; P.pos = at; P.dur = s.dur; P.ab = null; P.on = go; P.wait = go;
+  hold = -1;
   heard = 0; counted = false;
   let x = nx && nx.k === e.k && nx.v === ver(s) ? nx : null;
   if (x) nx = null;
@@ -242,10 +269,11 @@ async function load(i, { play: go = true, at = 0 } = {}) {
     try { x = await prep(e, s); } catch (er) { if (my === tok) { console.warn('music', er); broken(); } return; }
     if (my !== tok) { drop(x); return; }
   }
-  put(x, go, at, true);
+  put(x, P.on, P.pos, true);   // 読んでいるあいだに止めた・場所を動かしたときは、そのとおりに
 }
 function put(x, go, at, soft) {
   settle();
+  if (x.path === 'w' && W?.stuck) x = { ...x, path: 'd' };   // Web Audio から音が出ない → つぎに押して作り直すまでは、<audio> だけで
   const el = x.path === 'w' ? web().el : (D ||= mk()), old = cur;
   if (old && old.el !== el) { old.el.still = true; old.el.pause(); old.el.k = ''; }
   cur = { ...x, el, lv: loud.gain(lib.get(x.id)) };
@@ -287,10 +315,12 @@ async function again() {
 let runs = 0, goAt = 0;
 /** soft＝とちゅうから始めるときは、だんだん大きく */
 function run(soft) {
+  settle();   // 小さくしている途中に押し直した：押した所から（前は、小さくなりながら進んだぶんだけ、先へずれていた）
   const el = cur.el, x = cur, my = ++runs, t = seekTo > 0 ? seekTo : el.currentTime;
   P.on = true;
+  cut = 0;
   began = t;
-  if (out) { out = null; glide(1, IN); } else glide(soft && el.paused && gentle() && t > 0.3 && (x.path === 'w' || P.volOk) ? 0 : 1, 0);
+  glide(soft && el.paused && gentle() && !document.hidden && t > 0.3 && (x.path === 'w' || P.volOk) ? 0 : 1, 0);   // 画面が閉じているとき（ロック画面から）は、はじめからフルで
   session('playback');
   lib.tell('play');
   const go = () => {
@@ -304,16 +334,23 @@ function run(soft) {
       if (cur !== x || e.name === 'AbortError') return;
       if (e.name === 'NotAllowedError') { stopped(); if (!document.hidden) emit('say', '▶ を押すと鳴ります'); }   // 押さずに鳴らそうとした
     });
+    look(true);
   };
   if (x.path !== 'w' || W.ctx.state === 'running') go();
   else if (document.hidden) { W.ctx.resume().catch(() => {}); go(); }   // 閉じているあいだは、待つと鳴らす機会をのがす
   else { el.hold = true; up(W.ctx).then(go); }
   state();
 }
-function stopped() { P.on = false; P.wait = false; state(); save(); }
+function stopped() { P.on = false; waits(false); if (!out) glide(0, 0); state(); save(); }
+let cut = 0;   // 端末が止めた時刻（自分で止めたときは 0）
+/** 端末が止めた（電話・ほかのアプリの音・イヤホンを外した） */
+function cutBy(t) { if (here()) park(cur.el); stopped(); cut = t; }
+/** 鳴っているものを、その場で止める（知らせは出さない） */
+function quiet() { if (cur) { cur.el.still = true; cur.el.pause(); cur.el.still = false; } }
 function broken() {
   const s = song();
   errs++;
+  if (cur) { quiet(); cur.el.k = ''; }   // 前の曲を止める（鳴ったままになり、止めるボタンも効かなくなっていた）
   emit('say', s ? `「${s.title}」を鳴らせませんでした` : '鳴らせませんでした');
   const i = nextIndex(false);
   if (errs < 4 && P.on && i >= 0 && i !== P.i) load(i); else { stopped(); cur = null; }
@@ -324,19 +361,19 @@ export function play() {
   if (!song()) return;
   if (P.sleep && P.sleep.at && P.sleep.at < Date.now()) P.sleep = null;
   if (!cur || cur.k !== P.q[P.i].k) { load(P.i, { at: P.pos }); return; }
-  if (cur.path === 'w' && W && (W.ctx.state === 'closed' || W.stuck)) { const at = cur.el.currentTime; W.el.k = ''; W.el.remove(); W.ctx.close().catch(() => {}); W = null; cur = null; wake(); load(P.i, { at }); return; }
+  if (cur.path === 'w' && W && (W.ctx.state === 'closed' || W.stuck)) { settle(); const at = cur.el.currentTime; scrap(); cur = null; wake(); load(P.i, { at }); return; }
   if (cur.el.ended && !out) cur.el.currentTime = 0;
   run(true);
-  if (cur.path === 'w') { const w = W; setTimeout(() => { if (W === w && P.on && w.ctx.state !== 'running') w.stuck = true; }, 1500); }   // 電話のあとなどに、もどらなくなった → つぎに押したときに作り直す
 }
 /** 止める。なめらかにするときは、画面はすぐ「止まった」にして、音だけ小さくしてから止める */
 export function pause() {
+  cut = 0;
   if (out) return;
-  const el = cur?.el, t = el ? el.currentTime : 0;
-  if (!el || !P.on || el.paused || seekTo > 0 || !gentle() || !(cur.path === 'w' ? W.ctx.state === 'running' : P.volOk)) { halt(); return; }
-  const b = t - BACK * S.set.rate;   // 小さくなりながら鳴った所を、つぎはフルで聴けるように、ほんの少し前から
-  out = { el, at: Math.max(began <= t ? began : 0, b, 0) };   // 始めた所より前へは行かない（続けて押しても、ずれていかない）
-  P.pos = lastT = out.at;
+  const el = cur?.el;
+  if (!here() || !P.on || el.paused || seekTo > 0 || !gentle() || document.hidden || !(cur.path === 'w' ? W.ctx.state === 'running' : P.volOk)) { halt(); return; }
+  hold = P.pos = el.currentTime;
+  out = { el, at: back(P.pos) };
+  lastT = out.at;
   stopped();
   emit('time');
   glide(0, OUT, settle);
@@ -344,13 +381,27 @@ export function pause() {
 /** すぐ止める */
 function halt() {
   if (out) { settle(); return; }
-  if (cur) { cur.el.still = true; cur.el.pause(); cur.el.still = false; }
+  const was = here() && !cur.el.paused;
+  quiet();
+  if (was) park(cur.el);
   stopped();
 }
 
 // ---------- なめらかに止める・始める ----------
 const OUT = 450, IN = 200, BACK = 0.2;
 let out = null, began = 0, gt = 0, gl = { a: 1, b: 1, t: 0, ms: 0 };
+/** 用意してある音が、いまの曲のものか（つぎの曲を読んでいるあいだは、まだ前の曲） */
+const here = () => !!cur && cur.k === P.q[P.i]?.k;
+/** Web Audio の出口のおくれ（曲の長さで・秒）。イヤホンでは 0.2秒くらいになる。<audio> だけの道は、はじめから数えに入っている */
+const lag = () => (cur?.path === 'w' && W ? Math.min(0.4, W.ctx.outputLatency || W.ctx.baseLatency || 0) * S.set.rate : 0);
+/** t で止めたときの、つづきの場所：耳に届いていた所（おくれのぶん前）の、ほんの少し前＝届いていた所で、もうフル。始めた所より前へは行かない（続けて押しても、ずれていかない） */
+const back = (t) => Math.max(began <= t ? began : 0, t - lag() - BACK * S.set.rate, 0);
+/** すぐに止まったとき（端末が止めた・画面が閉じている）も、つづきの場所に合わせておく */
+function park(el) { if (gentle() && gentleOk() && !(seekTo > 0) && el.readyState > 0 && !el.ended) { hold = P.pos = el.currentTime; el.currentTime = lastT = back(P.pos); emit('time'); } }
+let hold = -1;   // 止めたときに出していた場所
+/** 画面に出す場所：つづきは少し前から鳴るので、追いつくまでは、止めた所のまま（時間や歌詞が、いちどもどって見えないように） */
+const shown = (t) => { if (t < hold && hold - t < 1.3) return hold; hold = -1; return t; };
+export const pos = () => (P.on && here() && !out && !(seekTo > 0) ? shown(cur.el.currentTime) : P.pos);
 const curve = (x) => x * x * (3 - 2 * x);
 /** いまの大きさ（0〜1） */
 const level = () => gl.a + (gl.b - gl.a) * curve(gl.ms ? Math.min(1, (performance.now() - gl.t) / gl.ms) : 1);
@@ -368,8 +419,8 @@ function glide(b, ms, done) {
   volD();
   if (ms) gt = setInterval(() => { volD(); if (performance.now() - gl.t >= ms + (done ? 25 : 0)) { clearInterval(gt); done?.(); } }, 15);
 }
-/** 音が出はじめたら、だんだん大きく */
-const rise = () => { if (gl.b === 0 && !out) glide(1, IN); };
+/** 音が出はじめたら、だんだん大きく（画面が閉じているあいだは、タイマーがおそいので、すぐ） */
+const rise = () => { if (gl.b === 0 && !out) glide(1, document.hidden ? 0 : IN); };
 /** 小さくしている途中なら、そこで止めきる（つぎは、押した所のほんの少し前から） */
 function settle() {
   if (!out) return;
@@ -378,7 +429,7 @@ function settle() {
   clearInterval(gt);
   glide(0, 0);
   el.still = true; el.pause(); el.still = false;
-  if (cur && cur.el === el) { el.currentTime = t; P.pos = lastT = t; }
+  if (cur && cur.el === el) el.currentTime = lastT = t;
 }
 /** いまの場所（秒）。timeupdate を待たない、いちばん新しい数 */
 export const at = () => (cur && !out && cur.k === P.q[P.i]?.k && !(seekTo > 0) ? cur.el.currentTime : P.pos);
@@ -386,14 +437,15 @@ export const toggle = () => (P.on ? pause() : play());
 export function next() { wake(); const i = nextIndex(false); if (i >= 0) load(i, { play: true }); else if (P.q.length) load(0, { play: false }); }
 export function prev() {
   wake();
-  if (at() > 3 || (P.i <= 0 && S.set.rep !== 'all')) { seek(0); if (!P.on) play(); return; }
+  if (at() > 3 || (P.i <= 0 && S.set.rep !== 'all')) { if (here()) { seek(0); if (!P.on) play(); } else load(P.i); return; }
   load(P.i > 0 ? P.i - 1 : P.q.length - 1);
 }
 export function seek(t) {
   settle();
   t = Math.max(0, Math.min(t, Math.max(0, (P.dur || 0) - 0.05)));
   P.pos = lastT = began = t;
-  if (cur) { if (cur.el.readyState >= 1) cur.el.currentTime = t; else seekTo = t; }
+  hold = -1;
+  if (here()) { if (cur.el.readyState >= 1) cur.el.currentTime = t; else seekTo = t; }   // 読んでいるあいだは、load() が P.pos から始める
   place();
   emit('time');
 }
@@ -409,8 +461,9 @@ function ended() {
 function step(el) {
   if (seekTo > 0 || out) return;   // まだ、前の場所へ動かしていない・小さくしている途中
   const t = el.currentTime;
-  if (t > lastT && t - lastT < 2) heard += t - lastT;
-  lastT = P.pos = t;
+  if (t > lastT) { redo = false; if (t - lastT < 2) heard += t - lastT; }
+  lastT = t;
+  P.pos = shown(t);
   if (P.ab && P.ab.b !== null && (t >= P.ab.b || t < P.ab.a - 1)) { el.currentTime = P.ab.a; lastT = P.ab.a; }
   count(false);
   sleepCheck();
@@ -469,26 +522,70 @@ function eqMoved() {
 
 // ---------- 画面を閉じたとき ----------
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hidAt = Date.now(); save(); return; }
+  if (document.hidden) { hidAt = Date.now(); if (out) settle(); save(); return; }   // 小さくしている途中で閉じた：止めきっておく（閉じると、タイマーが止まることがある）
   if (P.on && cur?.path === 'w' && W.ctx.state !== 'running') {
     if (!P.volOk && Date.now() - hidAt > 3000) { setBad(true); again(); emit('state'); } else W.ctx.resume().catch(() => {});   // 閉じているあいだ止められていた（lost() も動けなかった）→ つぎからは d の道
   }
-  if (P.on && cur && cur.el.paused && !cur.el.ended) stopped();
-  if (!P.on) session('auto');   // 止まっているあいだは、ほかのアプリの音の決まり（消音スイッチ）をじゃましない
+  if (P.on && here() && cur.el.paused && !cur.el.ended && !cur.el.hold) cutBy(hidAt);
+  if (P.on) look(); else { session('auto'); check(); }   // auto：止まっているあいだは、ほかのアプリの音の決まり（消音スイッチ）をじゃましない
   emit('track');
 });
 /** その場のイコライザが止められた。すぐ d の道にかえてみて、鳴れば「閉じたから止まった」＝つぎからは曲にかけて鳴らす */
 async function lost() {
-  if (!cur || cur.path !== 'w' || !P.on || W.ctx.state === 'running') return;
-  if (!document.hidden) { W.ctx.resume().catch(() => {}); return; }
-  const soon = Date.now() - hidAt < 6000, at = cur.el.currentTime, k = cur.k, my = ++tok;
-  const x = await db.get('audio', cur.id).catch(() => null);
-  if (!x || my !== tok || !cur || cur.k !== k) return;
-  const c = { ...cur, path: 'd', blob: x, url: URL.createObjectURL(x), v: '' };
-  put(c, true, at);
+  if (!here() || cur.path !== 'w' || !P.on || W.ctx.state === 'running') return;
+  if (!document.hidden) { W.ctx.resume().catch(() => {}); look(); return; }
+  const soon = Date.now() - hidAt < 6000, k = cur.k;
+  if (!(await plain(cur.el.currentTime))) return;
   setTimeout(() => { if (cur?.k === k && cur.path === 'd' && !cur.el.paused && soon) { setBad(true); emit('state'); if (enc) ready(); } }, 1200);
 }
-export const clearBad = () => { setBad(false); eqMoved(); emit('state'); };
+/** いまの曲を、<audio> だけの道で、at から鳴らしなおす。読んでいるあいだに止めたら、鳴らさない */
+async function plain(at) {
+  const k = cur.k, my = ++tok, x = await db.get('audio', cur.id).catch(() => null);
+  if (!x || my !== tok || cur?.k !== k || !P.on) return false;
+  put({ ...cur, path: 'd', blob: x, url: URL.createObjectURL(x), v: '' }, true, at);
+  return true;
+}
+export const clearBad = () => { tired = false; fails = 0; setBad(false); eqMoved(); emit('state'); };
+
+// ---------- ほんとうに音が出ているか（★ 2026-12-26） ----------
+// iPhone の Web Audio は、電話・ほかのアプリ・画面を閉じたあとに、「動いている」と言いながら時計が止まったままのことがある（WebKit の不具合 276016・263627・281955）＝曲は進むのに、音が出ない
+let lookT = 0, stallT = 0, redo = false;
+/** 鳴らしはじめて少ししたら確かめる。start＝押した所から鳴らしなおす（聞こえていなかったので） */
+function look(start) {
+  clearTimeout(lookT);
+  clearTimeout(stallT);
+  if (!cur) return;
+  const x = cur, w = W, t = x.el.currentTime, c = w?.ctx.currentTime, same = () => cur === x && here() && P.on && !out;
+  if (x.path === 'w') {
+    lookT = setTimeout(() => {
+      if (!same() || W !== w || x.el.paused) return;
+      if (w.ctx.state === 'running' && w.ctx.currentTime > c) { fails = 0; return; }
+      if (++fails > 2) tired = true;
+      wakeUp(w);
+      plain(start ? began : x.el.currentTime);
+    }, start && (w.ctx.state !== 'running' || document.hidden) ? 350 : 700);
+  }
+  stallT = setTimeout(() => {   // 曲そのものが進まない：いちど用意しなおす → それでもだめなら、知らせる
+    if (!same() || document.hidden || x.el.currentTime !== t || x.el.seeking) return;
+    if (!redo) { redo = true; again(); } else { redo = false; halt(); emit('say', '音を出せませんでした。アプリをいちど終わらせてから、もう一度ひらいてみてください'); }
+  }, 3500);
+}
+/** 止まった Web Audio を起こす：いちど休ませてから起こすと、もどることが多い。もどらなければ stuck のまま＝つぎに押したときに作り直す */
+async function wakeUp(w) {
+  const wait = (n) => new Promise((r) => { setTimeout(r, n); });
+  w.stuck = true;
+  await Promise.race([w.ctx.suspend().catch(() => {}), wait(250)]);
+  await wait(250);
+  await Promise.race([w.ctx.resume().catch(() => {}), wait(500)]);
+  const c = w.ctx.currentTime;
+  await wait(200);
+  if (w.ctx.state === 'running' && w.ctx.currentTime > c) w.stuck = false;
+}
+/** 止まっているあいだに画面へもどってきた：Web Audio の時計が止まっていたら、いまのうちに起こしておく（つぎに押したとき、すぐ鳴るように） */
+function check() {
+  const w = W, c = w?.ctx.currentTime;
+  if (w && !w.stuck) setTimeout(() => { if (W === w && !P.on && !w.stuck && !(w.ctx.state === 'running' && w.ctx.currentTime > c)) wakeUp(w); }, 500);
+}
 
 // ---------- スリープタイマー ----------
 let slT = 0;

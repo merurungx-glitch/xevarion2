@@ -98,9 +98,9 @@ export async function mount(el, { params, go }) {
     // ★ 2026-12-15 イベントのコイン（アプリで遊ぶ・1日の上限まで）
     // ★ 2026-12-18 レベルアップクリスタルとメインの子の経験値（1日の上限まで）。知らせは1つにまとめる
     const L = level.played(), say = [];
-    if (L?.lvup) say.push(`レベルアップクリスタル +${L.lvup}`);
-    if (L?.skup) say.push(`スキルアップの書 +${L.skup}`);
-    if (L?.exp) say.push(L.to > L.from ? `${chara.byId(L.id).name} Lv.${L.to} に！` : `${chara.byId(L.id).name} 経験値 +${L.exp}`);
+    if (L?.lvup) say.push(`クリスタル +${L.lvup}`);
+    if (L?.skup) say.push(`書 +${L.skup}`);
+    if (L?.exp) say.push(L.to > L.from ? `${chara.byId(L.id).name} Lv.${L.to} に！` : `${chara.byId(L.id).name} EXP +${L.exp}`);
     import('../core/event.js').then((ev) => { const n = ev.appPlayed(); if (n) say.push(`${ev.active()?.coin || 'コイン'} +${n}`); }).catch(() => {}).then(() => { if (say.length) toast(say.join('・'), 3200); });
     halfStamp();
   };
@@ -131,6 +131,7 @@ export async function mount(el, { params, go }) {
   const bridge = makeBridge(a, { exit, ready, go: goTo, done, busy: setBusy, link: link || music, param: params.slice(1) });
   window.X2 = bridge.api;
   if (!a.site && !a.tool) daily.note('app');   // ミッション「アプリで1回あそぶ」（公式サイトは数えない）
+  if (!a.site) store.flag('mflag', 'ap:' + a.id);   // ★ 2026-12-26 実績「アプリめぐり」（はじめてひらいたときだけ書く）
 
   fr.className = 'ah-frame';
   fr.title = a.name;

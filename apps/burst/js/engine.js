@@ -154,6 +154,7 @@ window.MB.DMath = (function (N) {
     // 天秤：p＝左右の皿・plan＝ボスがのせる重り [皿, 重さ]…・d＝左が重いほど大きい・i＝つぎの重り
     G.sc = g.scale ? { p: g.scale.p.map((q) => ({ ...q })), plan: g.scale.plan.map((q) => q.slice()), i: 0, d: 0 } : null;
     if (G.sc) weigh(G);
+    G.zn = g.zone ? { y: g.zone.slice(), i: 0 } : null;   // ★ 2026-12-26 業火・大波の線：1回ごとに、つぎの線へ進む
     G.beat = 0;
     G.al.forEach((a) => { a.eth = 0; });
     G.last = -1;
@@ -175,6 +176,10 @@ window.MB.DMath = (function (N) {
   let main = null;   // 号令のあいだ：はじいた子のショット（ほかの3人を動かしているあいだだけ入る）
   /** 天秤：ボスが、つぎの重りをのせる */
   function weigh(G) { const c = G.sc, [s, w] = c.plan[c.i % c.plan.length]; c.i++; c.d += s ? -w : w; ev(G, 'weigh', { s, w, by: 'boss', x: c.p[s].x, y: c.p[s].y }); }
+  /** ★ 2026-12-26 業火（blaze＝線より上が焼ける）・大波（flood＝線より下がのまれる）の、つぎの線（n＝何回さきか） */
+  const zoneY = (G, k, n) => (G.zn ? G.zn.y[Math.min(G.zn.i + (n || 0), G.zn.y.length - 1)] : k === 'blaze' ? 430 : 530);
+  const inZone = (G, k, a, n) => (k === 'blaze' ? a.y < zoneY(G, k, n) : a.y > zoneY(G, k, n));
+  Eng.zoneY = zoneY; Eng.inZone = inZone;
   /** 番号の封印：もっと小さい番号の敵が、まだいるか */
   const locked = (G, e) => e.od > 0 && G.en.some((q) => q.od > 0 && q.od < e.od && q.hp > 0 && !q.late);
   Eng.locked = locked;
@@ -410,7 +415,7 @@ window.MB.DMath = (function (N) {
       if (has(b, 'adw') || has(b, 'superadw')) {
         if (has(b, 'superadw') && !s.dwB) { s.dwB = true; ev(G, 'up', { i: G.who, w: '攻撃 1.3倍' }); }
         ev(G, 'guard', { x, y });
-      } else if (s.t - s.dwT > 0.08 || s.dwT === 0) { s.dwT = s.t || 0.001; ev(G, 'dw', { x, y }); hurt(G, G.who, stage(G).dw || stage(G).dmg * 1.2, 'dw'); }
+      } else if (s.t - s.dwT > 0.08 || s.dwT === 0) { s.dwT = s.t || 0.001; ev(G, 'dw', { x, y }); hurt(G, G.who, MB.dwOf(stage(G), G.hpMax), 'dw'); }
     }
     if (on(G.gim.slow)) {
       if (has(b, 'aslow') || has(b, 'superaslow')) {
@@ -892,6 +897,7 @@ window.MB.DMath = (function (N) {
     if (k === 'shot') return { i: nearAlly(G, e) };
     if (k === 'call' || k === 'fbd') return { none: true };
     if (k === 'judge') return { half: G.sc ? Math.sign(G.sc.d) : 0 };   // 天秤の重いほうの側（1＝左・-1＝右・0＝つりあい）
+    if (k === 'blaze' || k === 'flood') return { z: zoneY(G, k), up: k === 'blaze' };
     return {};
   };
   function enemyAct(G, q) {
@@ -914,6 +920,10 @@ window.MB.DMath = (function (N) {
       d.half = aim.half; ev(G, 'eatk', d);
       if (d.half) G.al.forEach((a, i) => { if ((a.x < 360) === (d.half > 0)) hurt(G, i, base, q.k, e.el); });
       else { const n = Math.min(e.hp, Math.round(e.max * JUDGE)); e.hp -= n; ev(G, 'refl', { e: q.e, n, x: e.x, y: e.y }); if (e.hp <= 0) ev(G, 'ko', { e: q.e, x: e.x, y: e.y, boss: e.boss }); }
+    } else if (q.k === 'blaze' || q.k === 'flood') { // 業火・大波：線の向こうにいる味方だけが受ける。そのあと、線が進む
+      d.z = aim.z; d.up = aim.up; ev(G, 'eatk', d);
+      G.al.forEach((a, i) => { if (inZone(G, q.k, a)) hurt(G, i, base, q.k, e.el); });
+      if (G.zn) { G.zn.i++; if (G.zn.i < G.zn.y.length) ev(G, 'zone', { z: zoneY(G, q.k), up: aim.up }); }
     } else if (q.k === 'end') { // 終の一撃：受けると負け
       ev(G, 'eatk', d); G.stat.hurt.end = (G.stat.hurt.end || 0) + G.hp; G.hp = 0; G.al.forEach((a, i) => ev(G, 'hurt', { i, n: a.hp, g: 0, kind: 'end', x: a.x, y: a.y }));
     } else if (q.k === 'spread' || q.k === 'doom') { ev(G, 'eatk', d); G.al.forEach((a, i) => hurt(G, i, base, q.k, e.el)); }
@@ -937,7 +947,7 @@ window.MB.DMath = (function (N) {
       if (!alive(e)) { G.q.shift(); return; }
       if (!q.c) { q.c = true; ev(G, 'charge', { e: q.e, k: q.k }); }
       q.t += dt;
-      const big = ['doom', 'end', 'blow', 'crush', 'judge'].includes(q.k), lead = big ? 0.75 : 0.34;
+      const big = ['doom', 'end', 'blow', 'crush', 'judge', 'blaze', 'flood'].includes(q.k), lead = big ? 0.75 : 0.34;
       if (!q.f && q.t >= lead) { q.f = true; enemyAct(G, q); }
       if (q.t >= lead + (big ? 0.75 : 0.4)) { G.q.shift(); if (G.hp <= 0) lose(G); }
       return;
@@ -955,11 +965,12 @@ window.MB.DMath = (function (N) {
     let wt = 0;
     G.en.forEach((e, i) => {
       if (!e.tw || e.hp > 0 || e.late || !G.en.some((m) => m.tw === e.tw && m.hp > 0)) return;
-      e.hp = Math.round(e.max * (stage(G).back || 0.5)); e.ps = 0; e.at.forEach((z) => { z.c = Math.max(1, z.n); });
+      e.hp = Math.round(e.max * (stage(G).waves[G.wave].back || stage(G).back || 0.5)); e.ps = 0; e.at.forEach((z) => { z.c = Math.max(1, z.n); });
       ev(G, 'back', { e: i, x: e.x, y: e.y }); wt = 0.7;
     });
     // 盤がかわる：拍子・動く敵・氷の壁・ルーレット
     G.beat++;
+    if (stage(G).hop && G.en.some((e) => e.bt >= 0 && e.hp > 0 && !e.late) && !G.en.some((e) => e.hp > 0 && !e.late && (e.bt < 0 || G.beat % 2 === e.bt))) G.beat++;   // ★ 2026-12-26 対のクエスト：だれも出てこない拍は、とばす
     let ch = false;
     G.en.forEach((e, i) => {
       if (e.hp <= 0 || e.late) return;

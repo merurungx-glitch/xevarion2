@@ -43,15 +43,14 @@
   /** ★ 2026-12-22 ご提案「クエスト開始時に、クエスト名と全画面で表示される演出」：ボスの絵とクエスト名を画面いっぱいに（押すと、とばせる）。そのあいだ、戦いは始まらない */
   const OPEN = 2.3;
   /** ★ 2026-12-22 ご報告「始まりの演出の絵が荒い」：盤のコマ用（560px）を画面いっぱいにのばしていた → 大きい絵（1254px の -l）を重ねる（読めるまでは下の 560px）。編成の画面で先に読んでおく */
-  const bossesOf = (st) => [...new Set(st.waves.flatMap((w) => w.en).filter((e) => MB.ENEMY[e.k].boss).map((e) => e.k))].slice(-3);
   const warm = {};
-  MB.warmOpen = (id) => { const st = MB.STAGES[id]; return Promise.all(!st ? [] : bossesOf(st).map((k) => { const p = MB.ENEMY[k].pic; if (!warm[p]) { warm[p] = new Image(); warm[p].src = `img/boss/${p}-l.webp`; } return warm[p].decode().catch(() => { delete warm[p]; }); })); };
+  MB.warmOpen = (id) => { const st = MB.STAGES[id]; return Promise.all(!st ? [] : MB.bossesOf(st).map((k) => { const p = MB.ENEMY[k].pic; if (!warm[p]) { warm[p] = new Image(); warm[p].src = `img/boss/${p}-l.webp`; } return warm[p].decode().catch(() => { delete warm[p]; }); })); };
   function opening(st) {
-    const el = $('btOpen'), ks = bossesOf(st), W = MB.WORLDS[st.world], un = W.unit(st.no);
+    const el = $('btOpen'), ks = MB.bossesOf(st), W = MB.WORLDS[st.world], un = W.unit(st.no);
     el.style.setProperty('--el', MB.EL[st.el].col); el.style.setProperty('--lt', MB.EL[st.el].lt);
     el.dataset.n = ks.length;
-    el.innerHTML = `<div class="op-b">${ks.length ? ks.map((k) => `<i style="background-image:url('img/boss/${MB.ENEMY[k].pic}-l.webp'),url('img/boss/${MB.ENEMY[k].pic}.webp')"></i>`).join('') : `<i style="background-image:url('${MB.boardUrl(st)}')"></i>`}</div><div class="op-v"></div>
-      <div class="op-t"><small>${W.n}<u></u>${un}</small><b>${st.title}</b><span class="op-l"></span><p><img src="img/icon/el-${st.el}.webp" alt="">${st.tut ? '練習' : `推奨 Lv.${st.rec}`}<u></u>${st.waves.length} WAVE</p><em>QUEST START</em></div>`;
+    el.innerHTML = `<div class="op-b">${ks.length ? ks.map((k) => `<i data-p="${MB.ENEMY[k].pic}" style="background-image:url('img/boss/${MB.ENEMY[k].pic}-l.webp'),url('img/boss/${MB.ENEMY[k].pic}.webp')"></i>`).join('') : `<i style="background-image:url('${MB.boardUrl(st)}')"></i>`}</div><div class="op-v"></div>
+      <div class="op-t">${W.lv ? `<strong class="op-lv">${W.lv}</strong>` : ''}<small>${W.n}<u></u>${un}</small><b>${st.title}</b><span class="op-l"></span><p><img src="img/icon/el-${st.el}.webp" alt="">${st.tut ? '練習' : `推奨 Lv.${st.rec}`}<u></u>${st.waves.length} WAVE</p><em>QUEST START</em></div>`;
     el.classList.remove('off'); void el.offsetWidth; el.classList.add('on');
     open = OPEN;
     MB.Sound.wave(true);
@@ -110,7 +109,7 @@
       q.classList.toggle('half', r <= 0.5); q.classList.toggle('ko', e.hp <= 0); q.classList.toggle('grd', !!e.sh);   // ★ 12-21 直し：印の名前が板（.sh）と同じで、守りのあいだゲージが消えていた
      
       // 大わざ・終の一撃まで（ボスが2体・3体のときは短く書く）
-      const BIG = { end: ['終の一撃', '終'], doom: ['大わざ', '大'], crush: ['クラッシュ', '割'], judge: ['判決', '判'] };
+      const BIG = { end: ['終の一撃', '終'], doom: ['大わざ', '大'], crush: ['クラッシュ', '割'], judge: ['判決', '判'], blaze: ['業火', '炎'], flood: ['大波', '波'] };
       const d = e.hp > 0 ? e.at.filter((a) => a.k === 'end' || (BIG[a.k] && a.c <= 3)).sort((a, b) => a.c - b.c)[0] : null, nb = bs.length;
       const m = q.querySelector('em'); m.className = d ? d.k : e.sh && e.hp > 0 ? 'grd' : ''; m.textContent = !d ? (e.sh && e.hp > 0 ? (nb > 1 ? '守' : '光の守り') : '') : (nb > 2 ? `${BIG[d.k][1]} ${d.c}` : `${BIG[d.k][0]}${nb > 1 ? '' : 'まで'} ${d.c}`);
       q.querySelector('span').innerHTML = e.hp > 0 ? `${nb < 2 || (nb < 3 && !d) ? `<small>${fmt(e.hp)}</small>` : ''}<b>${Math.ceil(r * 100)}</b>%` : w.en[i].tw && bs.some((x) => x.e.hp > 0) ? 'もどる' : 'KO';
@@ -191,14 +190,14 @@
     fb: ['FULL BURST', '光っている<b>ボールか「FULL BURST」を押して ON</b> にしてから、はじく<br>黄色い<b>「弱」</b>に当てると 2倍'],
     warp: ['ワープ', 'ふれると、<b>べつのうず</b>から出てくる。ねらうと、出る先が光る<br>アンチワープの子は、そのまま進める'],
     grav: ['重力バリア', '紫の輪の中では<b>とてもおそくなる</b><br>アンチ重力バリアの子で飛びこもう'],
-    dw: ['ダメージウォール', 'とげの壁に当たると、<b>HP がへる</b><br>その向きをさけるか、アンチの子で'],
+    dw: ['ダメージウォール', 'とげの壁に1回当たるごとに、<b>HP が {p}% へる</b><br>その向きをさけるか、アンチの子で'],
     flip: ['ウォールチェンジ', '当たった子に<b>壁の色</b>がつき、そのあと<b>壁の色が変わる</b><br>赤＝じかに当てる力 1.5倍<br>青＝LINK SKILL 3倍'],
     doom: ['大わざ', 'とげの星の印は<b>大わざ</b><br>数字が 0 になる前に、ボスをたおそう'],
   };
   function tip(k) {
     const g = MB.GIM[k] || MB.EXTRA[k], t = $('btTip'), x = TIPS[k] || (g && [g.n, g.text]);
     if (!x) return;
-    t.innerHTML = `<b>${x[0]}</b><p>${x[1]}</p>${k === 'pull' ? '<i class="hand"></i>' : k === 'flip' ? MB.flipPic() : ''}`;
+    t.innerHTML = `<b>${x[0]}</b><p>${x[1].replace('{p}', MB.dwPct(MB.STAGES[G.st]))}</p>${k === 'pull' ? '<i class="hand"></i>' : k === 'flip' ? MB.flipPic() : ''}`;
     // 敵と味方に重ならない高さ（上・まん中・下）に出す
     const at = [0.13, 0.36, 0.52, 0.68, 0.87].map((y) => ({ y, n: G.al.reduce((s, a, i) => s + (Math.abs(a.y / 960 - y) < 0.14 ? (i === G.who ? 5 : 2) : 0), 0) + G.en.reduce((s, e) => s + (MB.Engine.alive(e) && Math.abs(e.y / 960 - y) < 0.1 + e.r / 960 ? 2 : 0), 0) }));
     const h = t.offsetHeight / Math.max(1, $('btFrame').clientHeight) / 2 + 0.015;   // わくからはみ出さない（絵つきの説明は高い）
@@ -213,8 +212,8 @@
     if (w.en.some((e) => e.grav)) gim.push('grav');
     gim.push(...MB.extrasOf(w));
     if (w.en.some((e) => (e.at || MB.ENEMY[e.k].at).some((a) => a[0] === 'doom'))) gim.push('doom');
-    ['crush', 'fbd', 'judge'].forEach((q) => { if (w.en.some((e) => (e.at || MB.ENEMY[e.k].at).some((a) => a[0] === q))) gim.push(q); });
-    const k = ['scale', 'chain', 'only', 'order', 'flip', 'cb', ...gim].find((q) => gim.includes(q) && !seen[q]);   // 考え方が変わるしかけを先に
+    ['crush', 'fbd', 'judge', 'blaze', 'flood'].forEach((q) => { if (w.en.some((e) => (e.at || MB.ENEMY[e.k].at).some((a) => a[0] === q))) gim.push(q); });
+    const k = ['blaze', 'flood', 'scale', 'chain', 'only', 'order', 'flip', 'cb', ...gim].find((q) => gim.includes(q) && !seen[q]);   // 考え方が変わるしかけを先に
     if (k) { seen[k] = 1; MB.Save.write(); tip(k); }
   }
   const tipOff = () => $('btTip').classList.remove('on');
@@ -289,9 +288,9 @@
       case 'fbdown': S.barrier(); refresh(); break;
       case 'heal': if (e.n > 0) S.heal(); refresh(); break;
       case 'barrier': S.barrier(); refresh(); break;
-      case 'hurt': S.hurt(['doom', 'end', 'blow', 'crush', 'judge'].includes(e.kind)); refresh(); $('btHp').classList.remove('bad'); void $('btHp').offsetWidth; $('btHp').classList.add('bad'); break;
+      case 'hurt': S.hurt(['doom', 'end', 'blow', 'crush', 'judge', 'blaze', 'flood'].includes(e.kind)); refresh(); $('btHp').classList.remove('bad'); void $('btHp').offsetWidth; $('btHp').classList.add('bad'); break;
       case 'beam': S.beam(); break;
-      case 'eatk': if (e.k === 'laser' || e.k === 'cross') S.beam(); break;
+      case 'eatk': if (e.k === 'laser' || e.k === 'cross') S.beam(); else if (e.k === 'blaze' || e.k === 'flood') S[e.k](); break;
       case 'warp': S.warp(); break;
       case 'mine': S.mine(); break;
       case 'pick': S.pick(); break;

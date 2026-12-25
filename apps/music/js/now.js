@@ -100,10 +100,12 @@ export function mini() {
   $('.pg', mi).style.transform = `scaleX(${P.dur ? Math.min(1, P.pos / P.dur) : 0})`;
 }
 let lastSl = '';
+/** 鳴っているあいだ、時間・バー・歌詞を1秒に8回まで進める（★ 2026-12-26。端末からの知らせは1秒に4回で、歌詞の行や秒の変わり目がおくれて見えた）。省電力のときは、知らせのときだけ */
+setInterval(() => { if (P.on && !P.wait && !drag && !document.hidden && vis() && document.documentElement.dataset.power !== 'saver') time(); }, 125);
 export function time() {
   if (!mi.hidden) { const g = $('.pg', mi); if (g) g.style.transform = `scaleX(${P.dur ? Math.min(1, P.pos / P.dur) : 0})`; }
   if (!vis() || !sig || drag) return;
-  place(P.pos);
+  place(M.pos());
   const t = P.sleep ? sleepT() : '';
   if (t !== lastSl) { lastSl = t; const e = $('.slp', el); if (e) e.textContent = t || 'タイマー'; }
   lyMove();
@@ -112,23 +114,39 @@ function place(t) {
   const sk = $('.sk', el), d = P.dur || 0, p = d ? Math.min(1, t / d) : 0;
   if (!sk) return;
   sk.style.setProperty('--p', p.toFixed(5));
-  sk.setAttribute('aria-valuemax', Math.round(d)); sk.setAttribute('aria-valuenow', Math.round(t)); sk.setAttribute('aria-valuetext', mss(t));
-  const [a, b] = $$('.tm span', el);
-  a.textContent = mss(t); b.textContent = '−' + mss(Math.max(0, d - t));
+  const [a, b] = $$('.tm span', el), ta = mss(t), tb = '−' + mss(Math.max(0, d - t));
+  if (b.textContent !== tb) b.textContent = tb;
+  if (a.textContent !== ta) { a.textContent = ta; sk.setAttribute('aria-valuemax', Math.round(d)); sk.setAttribute('aria-valuenow', Math.round(t)); sk.setAttribute('aria-valuetext', ta); }
   const ab = $('.ab', sk);
   ab.style.left = P.ab && d ? (P.ab.a / d) * 100 + '%' : '0';
   ab.style.width = P.ab && d ? Math.max(0.6, (((P.ab.b ?? t) - P.ab.a) / d) * 100) + '%' : '0';
 }
 export function bake() { const e = $('.bk', el); if (e) e.textContent = P.bake && P.bake.id === M.now()?.id ? `イコライザをかけています ${Math.round(P.bake.p * 100)}%` : ''; }
 
+/** 時間のバー。★ 2026-12-26 ご報告「移動して反映されるまで、少しおくれる」：前は、指を離してから動かしていた
+ *  → バーを押した瞬間に動かす。引いているあいだも、指が止まった所で先に動かしておく（離したときには、もうそこが鳴っている）。つまみをつかんだだけでは動かさない */
 function seekBar(sk) {
-  let t = 0;
+  let t = 0, sent = -1, did = false, from = 0, t0 = 0, rest = 0;
+  const go = () => { clearTimeout(rest); if (drag && Math.abs(t - sent) > 0.03) { sent = t; did = true; M.seek(t); } };
   const at = (e) => { const r = sk.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (P.dur || 0); };
-  sk.addEventListener('pointerdown', (e) => { if (e.button) return; drag = true; sk.setPointerCapture(e.pointerId); sk.classList.add('on'); place((t = at(e))); });
-  sk.addEventListener('pointermove', (e) => { if (drag) place((t = at(e))); });
-  const up = (e) => { if (!drag) return; drag = false; sk.classList.remove('on'); if (e.type === 'pointerup') M.seek(t); else place(P.pos); };
+  sk.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    const k = $('.kn', sk).getBoundingClientRect(), on = Math.abs(e.clientX - (k.left + k.width / 2)) < 18;
+    drag = true; from = M.pos(); t0 = P.on ? Date.now() : 0; sent = -1; did = false;
+    sk.setPointerCapture(e.pointerId); sk.classList.add('on');
+    t = at(e);
+    if (on) sent = t; else { place(t); go(); }
+  });
+  sk.addEventListener('pointermove', (e) => { if (!drag) return; const x = at(e); if (x === t) return; place((t = x)); clearTimeout(rest); rest = setTimeout(go, 120); });
+  const up = (e) => {
+    if (!drag) return;
+    if (e.type === 'pointerup') go();
+    drag = false; clearTimeout(rest); sk.classList.remove('on');
+    if (e.type !== 'pointerup' && did) M.seek(from + (t0 ? ((Date.now() - t0) / 1000) * S.set.rate : 0));   // 端末の操作にとられた（下からのスワイプなど）：もとの場所へ
+    time();
+  };
   sk.addEventListener('pointerup', up); sk.addEventListener('pointercancel', up);
-  sk.addEventListener('keydown', (e) => { const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 30, PageDown: -30 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); M.seek(P.pos + d); } });
+  sk.addEventListener('keydown', (e) => { const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 30, PageDown: -30 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); M.seek(M.pos() + d); } });
 }
 /** 絵：左右にすべらせると前後の曲・下にすべらせると閉じる・押すと歌詞 */
 function swipe(a) {
@@ -161,7 +179,7 @@ function lyMove() {
   const l = M.now()?.ly?.l, b = $('.nw-l', el);
   if (!l || !b || !$('.tmd', b)) return;
   let k = -1;
-  for (let i = 0; i < l.length; i++) if (l[i][0] !== null) { if (l[i][0] <= P.pos + 0.12) k = i; else break; }
+  for (let i = 0; i < l.length; i++) if (l[i][0] !== null) { if (l[i][0] <= M.pos() + 0.12) k = i; else break; }
   const back = hand && Date.now() - hand > 4000;
   if (k === lyAt && !back) return;
   const rows = $('.ln', b).children;

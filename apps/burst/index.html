@@ -20,11 +20,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/burst.css?v=7">
+<link rel="stylesheet" href="css/burst.css?v=8">
 </head>
 <body>
 <!-- ══════════════════════════════════════════════════════════════
-     MagiBurst II（2026-12-18 試用版）＝味方を引っぱってはじき、敵と味方に当てて倒す
+     MagiBurst II（2026-12-18 試用版 → 12-26 に札を外した）＝味方を引っぱってはじき、敵と味方に当てて倒す
      企画と決まりは docs/magiburst2-plan.md。絵は art/magiburst2/ → tools/build_burst.py → img/
      js：data（キャラ・アビリティ）・stages（敵・ステージ）・save（記録）・sound（音）・engine（しくみ）・draw（盤の絵）・hud（戦いの画面）・screens（ほかの画面）・main
      強さを合わせる道具は tools/burst_bench.html（公開されない）
@@ -34,7 +34,6 @@
 <section id="title" class="scr">
   <div class="tt-bg" aria-hidden="true"></div>
   <button class="t-home" data-a="exit" aria-label="XEVARION II へもどる"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>XEVARION II</span></button>
-  <span class="tt-tag">試用版</span>
   <div class="tt-main"><img class="tt-logo" src="img/logo.webp" alt="MagiBurst II"><p class="tt-lead">引っぱって、はじいて、つなげよう</p></div>
   <div class="tt-orbs" id="ttOrbs" aria-hidden="true"></div>
   <div class="tt-btns">
@@ -124,17 +123,17 @@
 <div class="sh" id="sheet" aria-hidden="true"><div class="sh-box scroll" id="shBox"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/data.js?v=4"></script>
-<script src="js/stages.js?v=6"></script>
-<script src="js/save.js?v=4"></script>
-<script src="js/sound.js?v=2"></script>
-<script src="js/engine.js?v=4"></script>
-<script src="js/draw.js?v=4"></script>
-<script src="js/hud.js?v=5"></script>
-<script src="js/screens.js?v=5"></script>
+<script src="js/data.js?v=5"></script>
+<script src="js/stages.js?v=7"></script>
+<script src="js/save.js?v=5"></script>
+<script src="js/sound.js?v=3"></script>
+<script src="js/engine.js?v=5"></script>
+<script src="js/draw.js?v=5"></script>
+<script src="js/hud.js?v=6"></script>
+<script src="js/screens.js?v=6"></script>
 <script src="js/find.js?v=2"></script>
-<script src="js/multi.js?v=3"></script>
+<script src="js/multi.js?v=4"></script>
 <script src="js/intro.js?v=4"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>

@@ -33,14 +33,14 @@ const row = (a) => `
     ${chip(a)}
   </button>`;
 
-export async function mount(el, { go }) {
+export async function mount(el, { go, params = [] }) {
   await loadCSS('portal/apps.css');   // アプリの一覧の見た目（起動では読まない・2026-12-03）
   el.innerHTML = `${decoHTML()}
     ${headHTML('apps')}
     <div class="p-body x-scroll"><div class="ap-list">
       <div class="ap-h">${t('apps.talk')}</div>${APPS.filter((a) => a.tool).map(row).join('')}
       <div class="ap-h">${t('apps.games')}</div>${APPS.filter((a) => !a.tool).map(row).join('')}
-      <div class="ap-h">${t('apps.sitesTitle')}</div>${SITES.map(row).join('')}
+      <div class="ap-h" data-sec="sites">${t('apps.sitesTitle')}</div>${SITES.map(row).join('')}
     </div></div>`;
 
   // MagiDerby の札（portal/derby-sign.js）：発売中・締切間近・結果
@@ -71,5 +71,27 @@ export async function mount(el, { go }) {
       },
     }),
   ];
+  if (params[0] === 'sites') offs.push(toSites(el));
   return () => offs.forEach((f) => f());
+}
+
+/** ★ 2026-12-26 ご指摘「すべて → 公式サイトで一番上のまま」：#/apps/sites は「公式サイト」の見出しを上に合わせて開く。
+ *  いちばん下の節なので、上まで届くだけの余白を下に足す。あとから MagiDerby の札などが入って高さが変わったら、さわられるまでは合わせ直す */
+function toSites(el) {
+  const box = el.querySelector('.p-body'), list = el.querySelector('.ap-list'), h = el.querySelector('[data-sec="sites"]');
+  const base = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+  const fit = () => {
+    list.style.paddingBottom = base + 'px';
+    const top = h.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 6;
+    const lack = top + box.clientHeight - box.scrollHeight;
+    if (lack > 0) list.style.paddingBottom = base + lack + 'px';
+    box.scrollTop = top;
+  };
+  const ro = new ResizeObserver(fit);
+  const stop = () => ro.disconnect();
+  for (const x of el.querySelectorAll('.ap-row')) ro.observe(x);
+  ro.observe(box);
+  for (const e of ['pointerdown', 'wheel', 'keydown', 'touchstart']) box.addEventListener(e, stop, { once: true, passive: true });
+  h.classList.add('hi');
+  return stop;
 }

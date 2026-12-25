@@ -14,7 +14,7 @@
   const UI = MB.UI, Eng = MB.Engine, Play = MB.Play, $ = (id) => document.getElementById(id);
   const { esc, fmt, elIc, gimTag, GI, awkL, mxC, MXG } = UI.parts;
   const RM = () => window.X2.rooms;
-  const VER = `${Eng.VER}.1`;            // しくみの版（ちがう版の人とは始められない）
+  const VER = `${Eng.VER}.2`;            // しくみの版（ちがう版の人とは始められない）。.2＝2026-12-26 ダメージウォールの重さ
   const SHARE = { 1: [2], 2: [2, 2], 3: [2, 1, 1], 4: [1, 1, 1, 1] };   // 人数ごとの、1人の受け持ち（部屋をつくった人が先頭）
   const COL = ['#3b9dff', '#ff5f86', '#1fae6e', '#f0930f'];
   const STAMP = ['よろしく！', 'ナイス！', 'ありがとう', 'まかせて！', 'ごめんね', 'おつかれさま'];
@@ -379,7 +379,7 @@
     busy = false;
   }
   function questSheet(w) {
-    const tabs = ['garden', 'hourai', 'judge', 'ex'].filter((k) => MB.LIST[k].some((id) => MB.Save.open(id) && !MB.STAGES[id].tut));
+    const tabs = ['garden', 'hourai', 'judge', 'guren', 'ryugu', 'ex'].filter((k) => MB.LIST[k].some((id) => MB.Save.open(id) && !MB.STAGES[id].tut));
     w = w || MB.STAGES[stage()].world;
     UI.sheet(`<h2 class="sh-t">クエストをえらぶ</h2><div class="mq-w">${tabs.map((k) => `<button class="${k === w ? 'on' : ''}" data-a="mWorld" data-w="${k}">${MB.WORLDS[k].n}</button>`).join('')}</div>
       <div class="mq-l">${MB.LIST[w].filter((id) => !MB.STAGES[id].tut && MB.Save.open(id)).map((id) => { const s = MB.STAGES[id]; return `<button class="${id === stage() ? 'on' : ''}" data-a="mSet" data-id="${id}">${elIc(s.el)}<span><small>${MB.WORLDS[s.world].unit(s.no)}・推奨 Lv.${s.rec}</small><b>${esc(s.title)}</b></span>${UI.parts.stars(MB.Save.marks(id))}</button>`; }).join('')}</div>

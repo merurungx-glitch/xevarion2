@@ -62,7 +62,7 @@ export async function make(params) {
     presets: songs.presets, eqFor: songs.eqFor, eqSave: songs.eqSave, eqDel: songs.eqDel,
     lyParse: songs.lyParse, lyText: songs.lyText,
     // 鳴らす
-    now: player.song, at: player.at, wake: player.wake, play: player.play, pause: player.pause, toggle: player.toggle, next: player.next, prev: player.prev, seek: player.seek, jump: player.jump,
+    now: player.song, at: player.at, pos: player.pos, wake: player.wake, play: player.play, pause: player.pause, toggle: player.toggle, next: player.next, prev: player.prev, seek: player.seek, jump: player.jump,
     playList: player.playList, shuffle: player.shuffle, queueAdd: player.add, move: player.move, cutOut: player.cutOut, clearNext: player.clearNext, setAB: player.setAB, sleep: player.sleep,
     eqState: player.eqState, clearBad: player.clearBad, gentle: player.gentle, gentleOk: player.gentleOk, levNow: player.levNow, levels: player.levels,
     /** ライブモード：光を音に合わせる（入る・出る／いまの音） */

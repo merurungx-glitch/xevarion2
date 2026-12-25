@@ -57,11 +57,18 @@ window.MB = window.MB || {};
   MB.num = (n, lv, sk) => Math.max(10, Math.round((n / 4) * MB.grow(lv) * MB.skMul(sk) / 10) * 10);
 
   // ── ギミックとアンチアビリティ ──
-  MB.DW_P = 0.03;   // ダメージウォール1回で、推奨 Lv の満タン HP のどれだけへるか
+  /** ダメージウォール1回でへる数＝いまの組の満タン HP の 5%
+      ★ 2026-12-26 ご指摘「ダメージが少ない気がする」：前は「推奨 Lv の HP の 3%」だったので、育った組には 0.9〜2.4% しかなく、アンチのいない組でも全勝だった（tools/burst_bench.js の BENCH.dw で測った）。
+        6% だと、推奨 Lv ちょうどの組が EX アイラで 43% しか勝てない（5% なら 64%）。はじめてとげが出る庭園3 だけは 4%（st.dwP・5% だと、Lv8 の合わない組で勝率 93% → 50%・4% なら 80%） */
+  MB.DW_P = 0.05;
+  MB.dwPct = (st) => Math.round(((st && st.dwP) || MB.DW_P) * 100);
+  MB.dwOf = (st, hpMax) => Math.round((hpMax * MB.dwPct(st)) / 100);
+  /** クエスト情報に出す、ギミックの説明 */
+  MB.gimText = (g, st) => (g === 'dw' ? `1回当たるごとに、HP が ${MB.dwPct(st)}% へる` : MB.GIM[g].text);
   MB.GIM = {
     warp: { n: 'ワープ', anti: ['aw', 'superaw'], text: 'ふれると、べつのうずへ飛ばされる（ねらうと、出る先が光る）' },
     grav: { n: '重力バリア', anti: ['agrav', 'sgrav'], text: 'まわりの輪の中では、とてもおそくなる' },
-    dw: { n: 'ダメージウォール', anti: ['adw', 'superadw'], text: 'この壁に当たるたびに、HP がへる（1回で、満タンのおよそ3%）' },
+    dw: { n: 'ダメージウォール', anti: ['adw', 'superadw'], text: 'この壁に当たるたびに、HP がへる' },
     mine: { n: '地雷', anti: ['ms', 'superms'], text: 'ふれると爆発して、HP がへる' },
     slow: { n: '減速壁', anti: ['aslow', 'superaslow'], text: 'この壁に当たると、半分の速さになる' },
     block: { n: 'ブロック', anti: ['ablock'], text: 'はね返る石の箱（必須ではない）' },

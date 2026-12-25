@@ -54,7 +54,7 @@ function body() {
   const M = daily.missions();
   const wLeft = M.weekly.filter((m) => !m.done).length;
   return `<div class="ms">
-    ${M.ready >= 2 ? `<button type="button" class="x-btn primary block" data-claim-all>${t('ms.recvAll', { n: M.ready })}</button>` : ''}
+    ${M.ready ? `<button type="button" class="x-btn primary block" data-claim-all>${t('ms.recvAll', { n: M.ready })}</button>` : ''}
     <div class="ms-h"><b>${t('ms.today')}</b><small>${t('ms.todayNote')}</small></div>
     ${M.daily.map((m) => row(m, true)).join('')}
     ${allRow(M.dailyAll, t('ms.dailyAll'))}

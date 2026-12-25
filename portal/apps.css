@@ -5,6 +5,7 @@
   .ap-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 1040px; padding: 4px 16px 26px; }
   .ap-h { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: 16px; font-weight: 900; color: var(--text); }
   .ap-h::after { content: ""; flex: 1; height: 4px; border-radius: 9px; background: var(--grad-soft); opacity: .8; }
+  .ap-h.hi { color: var(--accent); }
   .ap-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: var(--shadow); text-align: left; }
   .ap-row .x-appic { width: 54px; height: 54px; border-radius: 16px; flex: none; }
   .ap-row div { flex: 1; min-width: 0; }

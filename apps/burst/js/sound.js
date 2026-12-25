@@ -124,6 +124,33 @@
       sec('Am F Dm E', 'A5 A5 - C6 E6 - A6 - | G6 - F6 E6 C6 - A5 - | F6 - D6 A5 D6 - F6 - | E6 - G#5 B5 E6 - D6 B5'),
       sec('F G Em Am', 'F6 - C6 F6 A6 - G6 F6 | G6 - D6 B5 D6 - G6 - | G6 - E6 B5 E6 - G6 F#6 | E6 - C6 - A5 - . .'),
     ] },
+    // ★ 2026-12-26 紅蓮の祭壇（和太鼓と笛・上へ燃えあがる歌）と 深海の竜宮（ハープと合唱・下へしずむ歌）：対になる2組
+    guren: { bpm: 86, kind: 'koto', pent: [7, 10, 0, 2, 5], sec: [
+      sec('Gm Eb F D', 'D5 - G5 - Bb5 - A5 G5 | G5 - - Eb5 Bb4 - Eb5 - | F5 - A5 - C6 - A5 F5 | F#5 - - - D5 - . .'),
+      sec('Cm Gm Eb D', 'Eb5 - G5 C6 - - Bb5 G5 | D5 - - G5 Bb5 - G5 - | Bb5 - G5 - Eb5 - G5 - | A5 - - F#5 D5 - - .'),
+    ] },
+    gurenB: { bpm: 132, kind: 'taiko', pent: [7, 10, 0, 2, 5], sec: [
+      sec('Gm Eb Cm D', 'D5 - G5 - Bb5 A5 G5 - | G5 - Bb5 - Eb6 D6 Bb5 - | C6 - Eb6 D6 C6 - G5 - | A5 - - F#5 D5 - . .'),
+      sec('Eb F Gm D', 'Bb5 - G5 Bb5 Eb6 - D6 C6 | A5 - C6 - F6 - Eb6 C6 | D6 - Bb5 G5 D6 - G6 - | F#6 - D6 A5 F#5 - A5 -'),
+    ] },
+    gurenBoss: { bpm: 162, kind: 'taikoBoss', pent: [7, 10, 0, 2, 5], sec: [
+      sec('Gm Cm Eb D', 'G5 G5 - Bb5 D6 - C6 Bb5 | C6 - Eb6 C6 G5 - C6 D6 | Eb6 - D6 Bb5 G5 - Bb5 Eb6 | D6 - F#6 - A6 - F#6 D6'),
+      sec('Eb F Gm D', 'G6 - Eb6 Bb5 Eb6 - G6 - | A6 - F6 C6 F6 - A6 - | Bb6 - A6 G6 D6 - G6 - | F#6 - D6 - A5 - . .'),
+      sec('Cm Gm Ab D', 'Eb6 - D6 C6 G5 - C6 Eb6 | D6 - Bb5 G5 D5 - G5 Bb5 | C6 - Ab5 C6 Eb6 - Ab6 - | F#6 - Eb6 D6 A5 - D6 -'),
+    ] },
+    ryugu: { bpm: 82, kind: 'box', pent: [2, 4, 6, 9, 11], sec: [
+      sec('Bm G D A', 'F#6 - B5 - G5 - A5 B5 | B5 - - D6 G5 - D5 - | A5 - F#5 - D5 - F#5 A5 | C#5 - - - E5 - . .'),
+      sec('G A Bm F#m', 'D6 - B5 G5 - - A5 B5 | C#6 - - A5 E5 - A5 - | B5 - - F#5 D5 - F#5 - | C#5 - - - - - . .'),
+    ] },
+    ryuguB: { bpm: 122, kind: 'holy', pent: [2, 4, 6, 9, 11], sec: [
+      sec('Bm G D A', 'F#6 - D6 - B5 C#6 D6 - | D6 - B5 - G5 A5 B5 - | A5 - F#5 G5 A5 - D6 - | C#6 - - E6 A5 - . .'),
+      sec('G A Bm F#m', 'B5 - D6 B5 G5 - A5 B5 | C#6 - A5 - E5 - F#5 A5 | B5 - D6 F#6 D6 - B5 - | C#6 - A5 F#5 C#5 - F#5 -'),
+    ] },
+    ryuguBoss: { bpm: 154, kind: 'holyBoss', pent: [2, 4, 6, 9, 11], sec: [
+      sec('Bm G Em F#', 'B5 B5 - D6 F#6 - E6 D6 | D6 - B5 G5 B5 - D6 G6 | G6 - E6 B5 E6 - G6 - | F#6 - C#6 A#5 C#6 - F#6 -'),
+      sec('G A D F#', 'D6 - G6 - F#6 E6 D6 B5 | E6 - C#6 A5 C#6 - E6 - | F#6 - D6 A5 D6 - F#6 A6 | A#6 - F#6 - C#6 - . .'),
+      sec('Em Bm G F#', 'G6 - F#6 E6 B5 - E6 G6 | F#6 - D6 B5 F#5 - B5 D6 | B5 - G5 B5 D6 - G6 - | F#6 - E6 C#6 A#5 - F#5 -'),
+    ] },
   };
 
   // ── オーケストラ ──（★ 2026-12-21 ご提案「BGM をオーケストラ風に」。はじめに裏で1曲ぶんを組み立てて〔OfflineAudioContext〕、つなぎ目なくくり返す＝戦いのあいだは、音をならすだけで軽い）
@@ -303,6 +330,8 @@
     ready() { if (gate('rdy', 200)) run((t, o) => [784, 1047, 1319].forEach((f, i) => bellN(o, f, t + i * 0.07, 0.3, 0.15))); },
     warp() { run((t, o) => osc(o, 300, t, 0.3, 'sine', 0.24, 0.01, 4)); },
     mine() { run((t, o) => { drum(o, t, 1, 90); noise(o, t, 0.45, 0.45, 'lowpass', 2600, 200); }); },
+    blaze() { run((t, o) => { drum(o, t, 1, 72); drum(o, t + 0.16, 0.7, 60); noise(o, t, 1.1, 0.5, 'bandpass', 260, 2600, 0.7); noise(o, t + 0.1, 0.9, 0.22, 'highpass', 2600, 7000); }); },
+    flood() { run((t, o) => { drum(o, t, 0.8, 58); noise(o, t, 1.4, 0.6, 'lowpass', 300, 2400, 0.6); noise(o, t + 0.45, 0.9, 0.2, 'highpass', 5200, 2600); [523, 392, 294].forEach((f, i) => osc(o, f, t + i * 0.12, 0.5, 'sine', 0.09, 0.03, 0.7)); }); },
     pick() { run((t, o) => bellN(o, 1568, t, 0.16, 0.18)); },
     wave(boss) { run((t, o) => { if (boss) { [0, 0.28, 0.56].forEach((d) => { osc(o, 110, t + d, 0.24, 'sawtooth', 0.2); osc(o, 116.5, t + d, 0.24, 'sawtooth', 0.16); }); } else [523, 784].forEach((f, i) => bellN(o, f, t + i * 0.09, 0.35, 0.16)); }); },
     win() { MB.BGM.stop(0.15); run((t, o) => { [['G4', 0], ['C5', 0.13], ['E5', 0.26], ['G5', 0.39], ['E5', 0.72], ['G5', 0.85], ['C6', 1]].forEach(([n, d]) => { bellN(o, hz(midi(n)), t + d, d === 1 ? 1.4 : 0.4, 0.26); osc(o, hz(midi(n) - 12), t + d, d === 1 ? 1.2 : 0.25, 'sawtooth', 0.05, 0.01); }); drum(o, t, 0.6, 120); drum(o, t + 0.39, 0.6, 120); drum(o, t + 1, 0.9, 90); noise(o, t + 1, 1.2, 0.16, 'highpass', 4500); }); },

@@ -59,6 +59,14 @@
     return M.LVS.filter((v) => g.some((n) => M.lvOf(n) === v)).map((v) => M.LVN[v]).join("・") || "大問";
   }
   const XEVA_IMG = window.X2 ? window.X2.asset("ui/xeva-64.webp") : "";   /* ★ II の XEVA の絵 */
+  /* ★★ 2026-12-26 育成素材の絵と札（数つき）。nm＝名前も出す */
+  const matImg = (f) => window.X2 ? '<img class="mt-i" src="' + window.X2.asset("ui/" + f + "-64.webp") + '" alt="' + M.MAT_NM[f] + '">' : "";
+  const matOne = (f, n, nm, done) => '<span class="mt">' + matImg(f) + (nm ? "<span>" + M.MAT_NM[f] + "</span>" : "") + "<b>×" + n + "</b>" + (done ? "✓" : "") + "</span>";
+  /* 同じ素材はまとめる。list＝[{ f か mat, n }] */
+  function matsHTML(list, nm) {
+    const o = {}; (list || []).forEach((e) => { const f = e.mat || e.f; if (f) o[f] = (o[f] || 0) + e.n; });
+    return Object.keys(M.MAT_NM).filter((f) => o[f]).map((f) => matOne(f, o[f], nm)).join("");
+  }
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = M.esc, fmt = M.fmt;
@@ -216,11 +224,11 @@
   function vib(p) { try { if (M.get().set.vib && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
   /* ── お知らせ・紙ふぶき ── */
-  function toast(html, kind) {
+  function toast(html, kind, ms) {
     const box = $("#toasts"); if (!box) return;
     const t = document.createElement("div"); t.className = "toast " + (kind || ""); t.innerHTML = html;
     box.appendChild(t); requestAnimationFrame(() => t.classList.add("on"));
-    setTimeout(() => { t.classList.remove("on"); setTimeout(() => t.remove(), 400); }, 2600);
+    setTimeout(() => { t.classList.remove("on"); setTimeout(() => t.remove(), 400); }, ms || 2600);
   }
   function confetti(n, x, y) {
     const fx = $("#fx"); if (!fx) return;
@@ -385,12 +393,13 @@
     const R = M.REWARD, m = M.mult();
     const row = (e, t, v) => "<li><span>" + e + "</span><b>" + t + "</b><em>+" + v + "</em></li>";
     /* ★★ 2026-10-31 ご指定「XEVA の入手方法とそれぞれについてアニメーションで分かりやすく」→ 一覧の上に「▶ 動きで見る」（mcl-guide.js） */
-    return '<details class="rwc"><summary>' + ic("gift") + " XEVA のもらい方" + (m > 1 ? '<span class="x2">💜 いまは' + m + "倍</span>" : "") + "</summary>" +
+    return '<details class="rwc"><summary>' + ic("gift") + (window.X2 ? " XEVA・育成素材のもらい方" : " XEVA のもらい方") + (m > 1 ? '<span class="x2">💜 いまは' + m + "倍</span>" : "") + "</summary>" +
       '<ul>' +
       row("🌱", "はじめての学習", R.reg * m) + row("✅", "問題にはじめて正解（1問ごと）", R.first * m) + row("🎯", "今日の目標を達成（毎日）", R.daily * m) +
       row("🏅", "単元マスター（単元の全問を習得）", R.topic * m) + row("🗂️", "問題セットを完全習得（20問以上は2倍）", R.gmaster * m) + row("🎓", "確認テストで全問正解（20問以上は2倍）", R.confirm * m) +
       row("🎲", "ランダム10問で 90%以上・全問正解（何度でも）", R.mix90 * m + "・" + R.mix100 * m) +
-      row("🔥", "7日連続の学習（7日ごと）", R.streak7 * m) + (window.MCLBingo ? row("🧪", "ビンゴのライン・コンプリート（毎月）", "1,200〜12,000") : "") + "</ul><p>習得＝日をあけて2回正解した問題。XEVA は XEVARION II の共通通貨です。</p></details>";
+      row("🔥", "7日連続の学習（7日ごと）", R.streak7 * m) +
+      (window.X2 ? "<li><span>💎</span><b>育成素材：問題セットを完全習得</b>" + matOne("lvup", M.MAT.gm.n) + "</li><li><span>📘</span><b>育成素材：確認テストで全問正解</b>" + matOne("skup", M.MAT.cf.n) + "</li><li><span>🔓</span><b>育成素材：合格したセットが10ふえるごと（いま" + M.passedSets() + "）</b>" + matOne("limsh", M.MAT.ls.n) + "</li>" : "") + (window.MCLBingo ? row("🧪", "ビンゴのライン・コンプリート（毎月）", "1,200〜12,000") : "") + "</ul><p>習得＝日をあけて2回正解した問題。XEVA は XEVARION II の共通通貨です。" + (window.X2 ? "育成素材は1セットにつき1回だけもらえます（合格したセットは、全科目の合計で数えます）。" : "") + "</p></details>";
   }
   function setCards(grp) {
     return Object.keys(D.SETS).filter((k) => D.SETS[k].grp === grp).map((k) => {
@@ -524,12 +533,18 @@
      前のバーは「習得した問題の割合」1本だけを、セットの状態の色（未着手＝灰・習得中＝橙・完全習得＝緑）で塗っていた
      （橙のバーなのに長さは習得の割合で、何の長さか分かりにくかった）。
      → 1本のバーを3色に分ける：<b>習得（緑）</b>＝習得した問題／<b>習得中（橙）</b>＝解いたがまだ習得していない問題／
-       <b>未習（灰）</b>＝まだ解いていない問題。下に3つの数を同じ色の点で。 */
+       <b>未習（灰）</b>＝まだ解いていない問題。下に3つの数を同じ色の点で。
+     ★ 2026-12-26 ご指摘「赤色の未習得（まちがえた）が出ない」→ 前は「習得中」に入れていた、最後にまちがえたままの問題を
+       <b>まちがえた（赤）</b>に分ける（問題の一覧の赤い点と同じ数え方＝M.status の ng）
+     ★ 2026-12-26 ご要望「下の個数と文字をコンパクトに・1段と2段がまざるのは変」→ どのセットも4つの数を同じ順・同じ幅の1段に。
+       名前は1字の札（得・中・誤・未）にして、意味は一覧の上の見かた（legHTML）に1回だけ。0問はうすく出す（場所がずれないように） */
+  const LEG = [["km", "得", "習得"], ["kl", "中", "習得中"], ["kx", "誤", "まちがえた"], ["kn", "未", "未習"]];
+  const legHTML = () => LEG.map((k) => '<span class="' + k[0] + '"><i>' + k[1] + "</i>" + k[2] + "</span>").join("");
   function barHTML(st) {
-    const t = Math.max(1, st.total), m = st.mas, l = Math.max(0, st.seen - st.mas), n = Math.max(0, st.total - st.seen);
+    const t = Math.max(1, st.total), m = st.mas, x = st.ng, l = Math.max(0, st.seen - m - x), n = Math.max(0, st.total - st.seen);
     const w = (v) => (v / t * 100).toFixed(1) + "%";
-    return '<span class="gc-bar3" role="img" aria-label="習得 ' + m + "問・習得中 " + l + "問・未習 " + n + '問"><i class="bm" style="width:' + w(m) + '"></i><i class="bl" style="width:' + w(l) + '"></i></span>' +
-      '<small class="gc-leg"><span class="km">習得 <b>' + m + '</b></span><span class="kl">習得中 <b>' + l + '</b></span><span class="kn">未習 <b>' + n + "</b></span></small>";
+    return '<span class="gc-bar3" role="img" aria-label="習得 ' + m + "問・習得中 " + l + "問・まちがえた " + x + "問・未習 " + n + '問"><i class="bm" style="width:' + w(m) + '"></i><i class="bl" style="width:' + w(l) + '"></i><i class="bx" style="width:' + w(x) + '"></i></span>' +
+      '<small class="gc-leg" aria-hidden="true">' + [m, l, x, n].map((v, i) => '<span class="' + LEG[i][0] + (v ? "" : " z") + '"><i>' + LEG[i][1] + "</i>" + v + "</span>").join("") + "</small>";
   }
   /* ══ ★★ 2026-10-13 ご指定「セットなどを絞り込みボタンを押して絞り込み・並び替えも並び替えボタンを押して選択して」══
      ・タブ（難関／標準／単元別問題）の下に「絞り込み」「並び替え」の2つのボタン。押すと下から選ぶ板が出る
@@ -724,9 +739,9 @@
       ('<div class="gtabs n' + tabs.length + '" role="tablist">' + tabs.map((k) => '<button class="gt' + (kind === k ? " on" : "") + '" role="tab" aria-selected="' + (kind === k) + '" data-a="gkind" data-v="' + k + '" style="--c:' + GK[k].c + '"><span class="gt-i">' + ic(GK[k].ic) + "</span><b>" + GK[k].nm + "</b><small>" + nf(cnt(all.filter((g) => inTab(g, k)))) + "問</small></button>").join("") + "</div>") +
       '<p class="gt-d" style="--c:' + GK[kind].c + '">' + GK[kind].d + "開くと問題の一覧から解けます。ぜんぶ習得したら<b>確認テスト</b>に挑戦しよう。</p>" +
       /* ★★ 2026-10-09b 色と印の見かた（小さく1行） */
-      '<p class="gs-lg"><span class="lg-new">未着手</span><span class="lg-mid">習得中</span><span class="lg-done">完全習得</span>' + (SJ.noCalc ? "" : '<span class="lg-calc">' + ic("calc") + "＝計算問題の数</span>") + '<button class="lg-help" data-a="mhelp">' + ic("help") + "完全習得までの期間</button></p>" +
+      '<p class="gs-lg">' + legHTML() + (SJ.noCalc ? "" : '<span class="lg-calc">' + ic("calc") + "＝計算問題の数</span>") + '<button class="lg-help" data-a="mhelp">' + ic("help") + "完全習得までの期間</button></p>" +
       gsToolsHTML(kind, shown.length) +
-      (rws.length ? '<p class="gs-rw">' + ic("gift") + "<span>完全習得 <b>" + rg("gm") + "</b>・確認テスト（全問正解）<b>" + rg("cf") + "</b> XEVA" + (m > 1 ? "（いまは" + m + "倍）" : "") + "<small>問題数の多いセットほど多くもらえます</small></span></p>"
+      (rws.length ? '<p class="gs-rw">' + ic("gift") + "<span>完全習得 <b>" + rg("gm") + "</b>・確認テスト（全問正解）<b>" + rg("cf") + "</b> XEVA" + (m > 1 ? "（いまは" + m + "倍）" : "") + "<small>問題数の多いセットほど多くもらえます</small>" + (window.X2 ? '<span class="mt-r">育成素材：完全習得 ' + matOne("lvup", M.MAT.gm.n) + "・確認テスト " + matOne("skup", M.MAT.cf.n) + "</span>" : "") + "</span></p>"
         : '<p class="gs-rw view">' + ic("gift") + "<span>このまとまりは並べかえて見るためのものです。ごほうびは<b>" + LV[rlv] + "タブの関連問題</b>（" + (rlv === "o" ? "小問の範囲ごと" : "大問ごと") + "）で受け取れます</span></p>") + body;
   }
   function pgGSet() {
@@ -743,7 +758,7 @@
       '<div class="gh-t"><small>' + head + "</small><h1>" + (g.part ? esc(g.dai) + ' <span class="gh-lb">' + esc(g.lb) + "</span>" : esc(g.nm)) + "</h1>" + (g.part && g.sub ? '<p class="gh-sub">' + esc(g.sub) + "</p>" : "") + "<p>" + (st.cfPass ? "🏅 確認テスト合格ずみ" : st.done ? "🏆 完全習得！確認テストを受けられます" : "あと <b>" + un + "問</b> で完全習得" + (ge.done ? "" : '<span class="gh-eta">（最短' + (ge.days <= 0 ? "で今日" : "あと" + ge.days + "日") + "）</span>")) + (st.acc != null ? "・正答 " + pctTxt(st.acc) : "") + "</p></div></section>" +
       gActsHTML(g, st, rw, m, un, ge, fr) +
       (g.view ? '<p class="gs-rw view">' + ic("gift") + "<span>このまとまりは並べかえて見るためのものです。ごほうびは" + (g.lv && g.lv !== "o" ? LV[g.lv] + "タブの<b>大問ごとの関連問題</b>" : "難関タブの<b>小問の範囲ごとの関連問題</b>") + "で受け取れます</span></p>"
-        : '<p class="gs-rw">' + ic("gift") + "<span>完全習得 <b>+" + rw.gm * m + "</b>" + (st.gm ? " ✓" : "") + "・確認テスト <b>+" + rw.cf * m + "</b>" + (st.cfPass ? " ✓" : "") + " XEVA" + (rw.v > 1 ? "<small>20問以上なので2倍</small>" : "") + "</span></p>") +
+        : '<p class="gs-rw">' + ic("gift") + "<span>完全習得 <b>+" + rw.gm * m + "</b>" + (st.gm ? " ✓" : "") + "・確認テスト <b>+" + rw.cf * m + "</b>" + (st.cfPass ? " ✓" : "") + " XEVA" + (rw.v > 1 ? "<small>20問以上なので2倍</small>" : "") + (window.X2 ? '<span class="mt-r">育成素材：完全習得 ' + matOne("lvup", M.MAT.gm.n, 0, (M.get().rw || {})["mt:gm:" + g.id]) + "・確認テスト " + matOne("skup", M.MAT.cf.n, 0, (M.get().rw || {})["mt:cf:" + g.id]) + "</span>" : "") + "</span></p>") +
       '<h2 class="sec">問題の一覧<small>押すと問題と解説</small></h2><div class="lib-cnt"><span>' + st.total + '問</span><span class="lg-lg"><i class="st-new"></i>未解答<i class="st-ng"></i>まちがえた<i class="st-ok"></i>習得中<i class="st-mas"></i>習得</span></div>' +
       '<details class="mexp"><summary>' + ic("help") + " 習得・完全習得までの流れ（最短で次の日）</summary>" + masterHelpHTML() + "</details>" +
       '<section class="lg glist">' + rows + "</section>" +
@@ -1678,13 +1693,23 @@
     const el = $("#plTime"); if (el) { el.textContent = timeText(); el.classList.toggle("over", P.exam && Date.now() > P.deadline); el.classList.toggle("warn", P.exam && P.deadline - Date.now() < 5 * 60000); }
     if (P.exam && !P.timeUp && Date.now() > P.deadline) { P.timeUp = true; SFX.combo(); openNav("⏰ 目安の時間になりました。このまま続けることもできます。"); }
   }
-  /* ★ 2026-12-18 ご指定「問題中、上の（実行していることの）名前が入りきらないときは、左右にくり返し動かして見えるように」 */
+  /* ★ 2026-12-18 ご指定「問題中、上の（実行していることの）名前が入りきらないときは、動かして見えるように」
+     ★★ 2026-12-26 ご指定「左右に行ったり来たりではなく、音楽アプリのように左へ流れていく形に」（MagiMusic の lib/flow.js と同じ動き）：
+     ・同じ名前を2つならべ、2つ目の頭が1つ目の頭の所に来るまで左へ動かしてくり返す＝つなぎ目がない。1周ごとに、頭が見えるところで少し止まる
+     ・上のバーは、問題ごと・答え合わせごとに作り直す → はじめた時刻（TTL.at）を覚えて、同じ名前なら、つづきの位置から流す（毎回はじめにもどらない）
+     ・入りきる名前は動かさない。省電力と「動きをへらす」のときも動かさず「…」 */
+  const TTL = { key: "", at: 0 };
   function slideTitle() {
-    const el = $("#plTop .pl-tt"); if (!el) return;
-    const s = el.firstElementChild; if (!s) return;
-    const over = Math.ceil(s.offsetWidth - el.clientWidth);
-    el.classList.toggle("mv", over > 2);
-    if (over > 2) { s.style.setProperty("--mv", -over + "px"); s.style.setProperty("--mt", Math.max(5, 3.5 + over / 22).toFixed(1) + "s"); }
+    const el = $("#plTop .pl-tt"), one = el && $("span:not(.pl-mq)", el); if (!one) return;
+    if ($(".pl-mq", el)) el.replaceChildren(one);
+    el.classList.remove("mv");
+    if (el.scrollWidth - el.clientWidth < 3 || document.documentElement.dataset.power === "saver" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("span"), two = one.cloneNode(true), key = el.textContent;
+    box.className = "pl-mq"; two.setAttribute("aria-hidden", "true");
+    box.append(one, two); el.replaceChildren(box); el.classList.add("mv");
+    const d = two.getBoundingClientRect().left - one.getBoundingClientRect().left, wait = 1800, ms = wait + d / 32 * 1000;   /* 1.8秒とまって、1秒に 32px */
+    if (TTL.key !== key) { TTL.key = key; TTL.at = Date.now(); }
+    box.animate([{ transform: "none" }, { transform: "none", offset: wait / ms }, { transform: "translateX(" + -d + "px)" }], { duration: ms, iterations: Infinity }).currentTime = (Date.now() - TTL.at) % ms;
   }
   window.addEventListener("resize", () => { if (P) slideTitle(); });
   /* ★ 2026-12-18 ご報告「キャラがしゃべる表示が中途半端なところで出る」：といているあいだは II の知らせとひとことを待ってもらう（橋の X2.busy） */
@@ -1920,11 +1945,8 @@
       '<div class="fb-t"><b>' + (ok ? OKM[Math.floor(Math.random() * OKM.length)] : giveup ? "答えを確認しよう" : "おしい！") + "</b><p>" +
       (ok ? (P.combo >= 2 ? P.combo + "問連続正解中 🔥" : r && r.first ? "この問題、はじめての正解！" : "よくできました") : "正解は <b>" + M.answerText(q) + "</b>" + yourNum) + "</p></div>" +
       '<div class="fb-g"><span>+' + (r ? r.xp : 0) + " XP</span>" + (gain ? '<span class="xv"><img src="' + XEVA_IMG + '" alt="">+' + gain + "</span>" : "") + "</div></div>" +
-      (r && r.mastered ? '<div class="fbn mas">' + ic("trophy") + "この問題を<b>習得</b>しました！</div>" : "") +
-      (r && r.topicDone ? '<div class="fbn mas">' + ic("trophy") + "単元「" + D.T[q.t].nm + "」をマスター！</div>" : "") +
-      (r && r.daily ? '<div class="fbn day">' + ic("target") + "今日の目標を達成しました！</div>" : "") +
+      fbGot(r) +
       (relAdded ? '<div class="fbn rel">' + ic("atom") + '<span>同じ考え方の<b>類題</b>を、次に1問出します</span><button class="fbx" data-a="relCancel" data-id="' + relAdded + '">取り消す</button></div>' : "") +
-      (r && r.groupDone && r.groupDone.length ? '<div class="fbn mas">' + ic("trophy") + "問題セット「" + esc(r.groupDone.join("」「")) + "」を<b>完全習得</b>！確認テストに挑戦できます</div>" : "") +
       (r && r.wp ? '<div class="fbn wpb">' + wpImg("wpt-i") + "<span><b>＋" + r.wp + " WP</b>（Wisdom Point・完全習得）</span></div>" : "") +
       solHTML(q) +
       (ok ? '<div class="fbact"><button class="chipb" data-a="uns" data-id="' + id + '">' + ic("help") + "<span>自信がない（明日もう一度）</span></button></div>" : "") +
@@ -1933,8 +1955,20 @@
     paintTop();
     if (ok) { const fb = $(".fb"); if (fb) { const rc = fb.getBoundingClientRect(); confetti(P.combo >= 5 ? 34 : 18, rc.left + 44, rc.top + 30); } }
     setTimeout(() => { const fb = $(".fb"); if (fb) fb.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
-    if (r && r.lvUp) setTimeout(() => toast("🎉 レベルアップ！ <b>Lv." + M.level().lv + " " + M.level().title + "</b>", "gold"), 500);
     paintHeader();
+  }
+  /* ★★ 2026-12-26 ご指定「習得しましたや素材の表示をコンパクトに」：習得・完全習得・単元マスター・今日の目標・レベルアップ・育成素材を、
+     短いことばの札にして1つの枠へ（前は1つずつ別の帯・レベルアップは上から重なるトースト）。くわしい中身は結果の画面 */
+  function fbGot(r) {
+    if (!r) return "";
+    const c = (k, i, t) => '<span class="fs ' + k + '">' + ic(i) + t + "</span>", gd = (r.groupDone || []).length, a = [];
+    if (r.mastered) a.push(c("mas", "check", "習得"));
+    if (gd) a.push(c("set", "trophy", "完全習得" + (gd > 1 ? " ×" + gd : "") + "・確認テスト解禁"));
+    if (r.topicDone) a.push(c("set", "medal", "単元マスター"));
+    if (r.daily) a.push(c("day", "target", "今日の目標"));
+    if (r.lvUp) a.push(c("lv", "spark", "Lv." + M.level().lv + " にアップ"));
+    if (r.mats) a.push(matsHTML(r.mats));
+    return a.length ? '<div class="fbs">' + a.join("") + "</div>" : "";
   }
   function next() {
     if (!P || P.report) return;
@@ -1996,11 +2030,12 @@
   }
   function earnHTML(list) {
     if (!list || !list.length) return "";
-    const tot = list.reduce((a, e) => a + e.amt, 0), m = list.some((e) => e.m > 1) ? M.mult() : 1;
+    const tot = list.reduce((a, e) => a + e.amt, 0), m = list.some((e) => e.m > 1) ? M.mult() : 1, mats = matsHTML(list, 1);
+    list = list.filter((e) => e.amt > 0);
     /* 同じ理由はまとめる（「はじめての正解（改題）×9」など） */
     const g = [], at = {};
     list.forEach((e) => { if (at[e.msg] == null) { at[e.msg] = g.length; g.push({ msg: e.msg, amt: 0, n: 0 }); } const o = g[at[e.msg]]; o.amt += e.amt; o.n++; });
-    return '<section class="earn"><img src="' + XEVA_IMG + '" alt=""><div><b>+' + nf(tot) + " XEVA</b>" + (m > 1 ? '<span class="x2">💜 ' + esc(M.evName()) + " " + m + "倍</span>" : "") + "<ul>" + g.map((e) => "<li>" + esc(e.msg) + (e.n > 1 ? " ×" + e.n : "") + " <em>+" + nf(e.amt) + "</em></li>").join("") + "</ul></div></section>";
+    return '<section class="earn' + (mats ? " hasm" : "") + '"><img src="' + XEVA_IMG + '" alt=""><div><b>+' + nf(tot) + " XEVA</b>" + (m > 1 ? '<span class="x2">💜 ' + esc(M.evName()) + " " + m + "倍</span>" : "") + "<ul>" + g.map((e) => "<li>" + esc(e.msg) + (e.n > 1 ? " ×" + e.n : "") + " <em>+" + nf(e.amt) + "</em></li>").join("") + "</ul></div>" + (mats ? '<div class="mt-w">' + mats + "</div>" : "") + "</section>";
   }
   function resMsg(p) { return p >= 1 ? "パーフェクト！文句なし！" : p >= 0.8 ? "すごい！合格ラインだよ！" : p >= 0.6 ? "いい感じ！あと少し！" : p >= 0.4 ? "まちがえた問題は復習に入れたよ。" : "ここからが伸びしろ！解説を読んでみよう。"; }
   function reportShell(title, body, bot) {
@@ -2197,7 +2232,13 @@
     },
     set: (el) => {
       const k = el.dataset.k, raw = el.dataset.v, v = /^-?\d+$/.test(raw) ? Number(raw) : raw;
-      M.setSetting(k, v); applySettings(); openSettings(); if (!P) go(TAB, true);
+      M.setSetting(k, v); applySettings();
+      /* ★ 2026-12-26 ご指摘「設定を変えると画面の上にもどる」：前は板ごと作り直していた → 押した項目の印だけを、その場で切りかえる */
+      $$('#sheet [data-a="set"][data-k="' + k + '"]').forEach((b) => {
+        const sw = b.classList.contains("tg"), on = sw ? !!v : b.dataset.v === raw;
+        b.classList.toggle("on", on); if (sw) b.dataset.v = v ? 0 : 1;
+      });
+      if (!P) go(TAB, true);
     },
     grp: (el) => { UI.grp = Number(el.dataset.v) || 1; try { sessionStorage.setItem("mcl_grp", String(UI.grp)); } catch (e) {} go(TAB, true); },   /* ★★ 2026-10-22 「大問」タブで切りかえ */
     sgrp: (el) => { UI.sgrp = Number(el.dataset.v) || 4; try { sessionStorage.setItem("mcl_sgrp", String(UI.sgrp)); } catch (e) {} go(TAB, true); },
@@ -2244,7 +2285,7 @@
       const rw = M.groupReward(g), m = M.mult();
       sheet('<p class="sh-pre">問題セット</p><h2 class="sh-t">' + ic("undo") + " このセットをリセット</h2><p class=\"sh-sub\"><b>" + esc(g.nm) + "</b>（" + g.ids.length + "問）</p>" +
         '<ul class="rst-l"><li>問題の記録（正解の回数・習得・復習の予定・自信がない）を消して<b>未解答</b>にもどします。</li>' +
-        "<li>もう一度習得すると、<b>完全習得 +" + rw.gm * m + "</b>・<b>確認テスト +" + rw.cf * m + "</b>・<b>はじめての正解</b>" + (g.kind === "r" ? "・<b>単元マスター</b>" : "") + " の XEVA をまたもらえます。</li>" +
+        "<li>もう一度習得すると、<b>完全習得 +" + rw.gm * m + "</b>・<b>確認テスト +" + rw.cf * m + "</b>・<b>はじめての正解</b>" + (g.kind === "r" ? "・<b>単元マスター</b>" : "") + " の XEVA をまたもらえます。</li>" + (window.X2 ? "<li>育成素材は1セットにつき1回だけです（受け取りずみなら、もう一度は出ません）。</li>" : "") +
         "<li>ブックマーク・メモ・持っている XEVA・レベルはそのままです。</li></ul>" +
         '<div class="rst-b"><button class="btn danger wide" data-a="gResetGo" data-g="' + g.id + '">' + ic("undo") + "リセットする</button><button class=\"btn ghost wide\" data-a=\"shclose\">やめる</button></div>");
     },
@@ -2430,7 +2471,24 @@
       /* ★★ 2026-10-20 WP を始める前の学習ぶん（1回だけ） */
       try { const n = M.wpBackfill(); M.takeWp(); if (n) { setTimeout(() => toast(wpImg("wpt-i") + " これまでの学習ぶん ＋" + n + " WP を受け取りました"), 900); if (!P && !sheetOpen()) go(TAB, true); } } catch (e) {}
     };
+    /* ★★ 2026-12-26 育成素材：もう終わらせたセットのぶん。クラウドの最新を読めたあとだけ（読めないときは次にひらいたとき） */
+    let matBusy = false, matOk = false;
+    const catchMats = () => {
+      if (matBusy || matOk || !(window.X2 && window.X2.appData)) return;
+      matBusy = true;
+      window.X2.appData.pull().then((ok) => {
+        matBusy = false; if (!ok) return;
+        matOk = true;
+        M.reload();
+        const g = M.catchUpMats(); if (!g) return;
+        const show = () => P ? setTimeout(show, 1500) : toast('<span class="mt-t">これまでの学習ぶん</span>' + matsHTML(Object.keys(g).filter((f) => g[f]).map((f) => ({ f, n: g[f] }))), "mats", 5000);   /* 問題をといているあいだは待つ */
+        show();
+        if (!P && !sheetOpen()) go(TAB, true);
+      }).catch(() => { matBusy = false; });
+    };
     setTimeout(catchUp, 1800);
+    setTimeout(catchMats, 2400);
+    window.addEventListener("online", () => setTimeout(catchMats, 4000));
     window.addEventListener("xeva:synced", () => setTimeout(catchUp, 300));
     document.documentElement.classList.add("ready");
   }

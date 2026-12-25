@@ -20,7 +20,8 @@
   // 裏に回ったら止める（もどったら続き）
   document.addEventListener('visibilitychange', () => { if (MB.UI.cur() !== 'battle') return; if (document.hidden) MB.Play.pause(true); else { MB.Draw.fresh(MB.Play.state()); if (!MB.UI.sheetOn()) MB.Play.pause(false); } });
   X2.onLeave(() => MB.Save.write());
+  const at = () => { try { return window.parent.location.hash; } catch (e) { return ''; } };
   MB.UI.show('title');
   MB.BGM.stop(0);   // 動画のあいだは、動画の音だけ
-  MB.Intro.play(() => MB.preload(['img/logo.webp']).then(() => X2.ready())).then(() => { if (MB.UI.cur() === 'title') MB.BGM.play('home'); });
+  MB.Intro.play(() => MB.preload(['img/logo.webp']).then(() => X2.ready())).then(() => { if (MB.UI.cur() !== 'title') return; MB.BGM.play('home'); if (/\/burst\/world$/.test(at())) MB.UI.act.play(); });   // ホームの看板（滅絶級の絵）から来たら、クエストをえらぶ画面へ
 })(window.MB);

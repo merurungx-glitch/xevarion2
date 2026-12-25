@@ -37,6 +37,7 @@
   .rk-gold { --rk1: #b57d0e; --rk2: #f6cf5c; --rk3: #c68f16; }
   .rk-gold .pf-rk-b { color: #4d3200; }
   .rk-xeva { --rk1: #22c8ff; --rk2: #9a3dff; --rk3: #e35bff; }
+  .rk-xeva2 { --rk1: #131a52; --rk2: #7a3dff; --rk3: #ffc94a; }   /* ★ 2026-12-26 夜空・紫・金 */
 
   .pf-tabs { position: sticky; top: 0; z-index: 2; box-shadow: 0 4px 12px rgba(110, 100, 220, .12); }
   .pf-tabs button { position: relative; }

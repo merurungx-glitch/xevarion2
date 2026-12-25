@@ -143,6 +143,7 @@
       if (MB.demo) return true;
       if (d.world === 'ex') return MB.Save.ex(st);
       if (d.world === 'judge') return MB.Save.judge();
+      if (MB.WORLDS[d.world].pair && !S.stars[MB.JUDGE_KEY]) return false;   // ★ 2026-12-26 紅蓮の祭壇・深海の竜宮も、蓬莱天宮のあと
       if (d.world === 'hourai' && !S.stars[MB.HOURAI_KEY]) return false;
       const list = MB.LIST[d.world], i = list.indexOf(st);
       if (i <= 0 || d.no <= 1) return true;   // 練習と第1ノ園は、はじめから

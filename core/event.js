@@ -3,7 +3,7 @@
 // ・コインの集め方：ログイン（1日1回）・アプリで遊ぶ（1日の上限あり）・イベントのミッション・MagiCadenza の聖夜ステージ（はじめてのクリア・★3）
 // ・コインの使い道：ルーレットだけ（1回 10枚）。景品は XEVA・💎・🎫
 // ・限定：称号（ミッション「ルーレットを10回」）・アイコンのわく（ミッション「聖夜ステージを★3」）。わくは図鑑のアイコンのまわりに付く（上のバー・メニュー）
-// ・MagiLex：期間中は XEVA が 2倍（apps/lex の mult() が X2.event.lexMul() を読む）
+// ・MagiLex：期間中は XEVA が lexMul 倍（12月 2倍・1月 3倍。apps/lex の mult() が X2.event.lexMul() を読む）
 // ・ホームの飾りは無し（ご回答）
 // ★ キーは起動のとき（boot.js）に登録する（同期の最初の読みこみより前）。画面は portal/event.js
 import * as store from './store.js';
@@ -71,7 +71,7 @@ export const EVENTS = [
     coinBig: 'assets/event/first-sunrise/coin-128.webp',
     banner: 'assets/event/first-sunrise/banner-600.webp',
     bannerBig: 'assets/event/first-sunrise/banner-1200.webp',
-    lexMul: 2,
+    lexMul: 3,                  // ★ 2026-12-26 ご指定「1月のイベントでは3倍に」
     login: 10,
     app: 5, appDay: 20,
     burst: 3,                   // MagiBurst II のクエストを自分でクリアするごとのコイン（1日 burstDay まで）

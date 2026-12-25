@@ -10,7 +10,7 @@ import * as ev from '../core/event.js';   // ★ 2026-12-16 イベントのわ�
 import { ICON, cls } from '../core/wallet.js';
 import * as store from '../core/store.js';
 import * as router from '../core/router.js';
-import { ROUTES } from './routes.js';
+import { ROUTES, APPS } from './routes.js';
 import { ico } from '../ui/icons.js';
 import { esc, fmt, loadCSS } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
@@ -58,16 +58,24 @@ const T = {
   'r.joined': 'はじめた日',
   'r.login': 'ログインした日',
   'r.daily': '今日のミッションを3つとも',
+  'r.week': '今週のミッションを3つとも',
   'r.chars': '持っているキャラ',
   'r.max': '完凸したキャラ',
   'r.bond': 'なかよし度の合計',
   'r.bondTop': 'いちばん高い子',
+  'r.lvSum': 'キャラの Lv の合計',
+  'r.skMax': 'スキルレベルが最大のキャラ',
   'r.pull': 'ガチャをひいた回数',
+  'r.apps': 'ひらいたアプリ',
   'r.lexQ': 'MagiLex　といた問題',
   'r.lexM': 'MagiLex　習得した問題',
   'r.derbyN': 'MagiDerby　買った馬券',
   'r.derbyHit': 'MagiDerby　当たった馬券',
   'r.derbyBig': 'MagiDerby　いちばん大きい払い戻し',
+  'r.burstC': 'MagiBurst II　クリアしたクエスト',
+  'r.burstS': 'MagiBurst II　集めた星',
+  'r.cadC': 'MagiCadenza　クリアしたステージ',
+  'r.cadS': 'MagiCadenza　集めた星',
   'r.party': 'パーティーゲーム　あそんだ回数',
   'r.win': 'パーティーゲーム　1位',
   'r.yacht': 'MagiYacht　最高点（ふつう）',
@@ -153,7 +161,7 @@ export async function mount(el, { params, go }) {
   function achHTML() {
     const all = A.list();
     const ready = all.reduce((s, a) => s + a.ready, 0);
-    return `${ready >= 2 ? `<button type="button" class="x-btn primary block pf-all" data-act="claimAll">${L('claimAll', { n: ready })}</button>` : ''}
+    return `${ready ? `<button type="button" class="x-btn primary block pf-all" data-act="claimAll">${L('claimAll', { n: ready })}</button>` : ''}
       <p class="pf-lead">${L('achLead')}</p>
       ${A.CATS.map((c) => {
         const as = all.filter((a) => a.cat === c.id);
@@ -187,7 +195,7 @@ export async function mount(el, { params, go }) {
   }
 
   // ── 称号 ──
-  const GROUPS = () => [...A.CATS.map((c) => ({ id: c.id, name: c.name })), { id: 'burst', name: 'MagiBurst II' }, { id: 'bond', name: L('tBond') }, { id: 'vet', name: L('tVet') }, { id: 'event', name: L('tEvent') }];
+  const GROUPS = () => [...A.CATS.map((c) => ({ id: c.id, name: c.name })), { id: 'bond', name: L('tBond') }, { id: 'vet', name: L('tVet') }, { id: 'event', name: L('tEvent') }];
   function titleHTML() {
     const all = A.titles();
     const cur = A.current();
@@ -229,15 +237,23 @@ export async function mount(el, { params, go }) {
       [L('r.joined'), A.dateStr(j)],
       [L('r.login'), fmt(S.login) + '日'],
       [L('r.daily'), fmt(S.daily) + '日'],
+      [L('r.week'), fmt(S.week) + '週'],
       [L('r.chars'), `${S.meet} / ${S.charsAll}人`],
       [L('r.max'), fmt(S.max) + '人'],
       [L('r.bond'), `Lv.${fmt(S.bond)}（${L('r.bondTop')} Lv.${S.bondTop || '—'}）`],
+      [L('r.lvSum'), `Lv.${fmt(S.lvSum)}（${L('r.bondTop')} Lv.${S.lvTop || '—'}）`],
+      [L('r.skMax'), fmt(S.skMax) + '人'],
       [L('r.pull'), fmt(S.pull) + '回'],
+      [L('r.apps'), `${S.apps} / ${APPS.length}個`],
       [L('r.lexQ'), fmt(S.lexQ) + '問'],
       [L('r.lexM'), fmt(S.lexM) + '問'],
       [L('r.derbyN'), fmt(S.derbyN) + '枚'],
       [L('r.derbyHit'), fmt(S.derbyHit) + '枚'],
       [L('r.derbyBig'), S.derbyBig ? fmt(S.derbyBig) + ' XEVA' : '—'],
+      [L('r.burstC'), fmt(S.burstC) + '個'],
+      [L('r.burstS'), fmt(S.burstS) + '個'],
+      [L('r.cadC'), fmt(S.cadC) + '個'],
+      [L('r.cadS'), fmt(S.cadS) + '個'],
       [L('r.party'), fmt(S.party) + '回'],
       [L('r.win'), fmt(S.win) + '回'],
       [L('r.yacht'), S.yacht ? fmt(S.yacht) + '点' : '—'],

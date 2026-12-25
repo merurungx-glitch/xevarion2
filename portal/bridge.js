@@ -255,7 +255,7 @@ export function makeBridge(app, { exit, ready, go, done, busy, link, param = [] 
       verify: (id, pass) => party.verify(id, pass),
       recent: () => party.recent().map((r) => ({ ...r, faceSrc: faceSrc(r.face) })),
       forget: (uid) => party.forget(uid),
-      award: (list) => {   // 1回の賞金＝パーティーゲーム1回（ミッション「パーティーゲームで3回」）
+      award: (list) => {   // 1回の賞金＝パーティーゲーム1回（実績「あそんだ回数」）
         daily.note('party');
         if (done) done('party');
         const my = party.me();   // ★ 2026-12-01 段階4：本人が1位なら実績「1位」に1つ（ひとりで遊んだとき〔why が「ひとりで」〕は数えない）

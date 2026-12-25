@@ -71,7 +71,7 @@ addWords({
   'cd.t.level': '育成', 'cd.s.lv': 'レベル', 'cd.toLevel': '育成する（レベル・スキル・凸）',
   'lv.next': 'つぎの Lv まで {n}', 'lv.max': 'レベル最大です', 'lv.bottle': 'レベルアップクリスタル', 'lv.have': '持っている数 {n}個・1個で経験値 {e}',
   'lv.use': '使う数', 'lv.go': '{n}個使ってレベルを上げる', 'lv.go1': '{n}個使う', 'lv.go0': 'レベルアップクリスタルがありません', 'lv.gain': '経験値 +{n}', 'lv.done': 'Lv.{a} → Lv.{b} に上がりました！', 'lv.exp': '経験値 +{n}',
-  'lv.how': '育成アイテムの手に入れ方', 'lv.h.event': 'イベント・MagiBurst II', 'lv.h.eventN': 'ルーレットやクエストのはじめての宝', 'lv.h.play': 'アプリで遊ぶ（MagiLex は10問ごと）', 'lv.h.ms': 'ミッション', 'lv.h.log': 'ログインボーナス', 'lv.h.shop': 'ショップ',
+  'lv.how': '育成アイテムの手に入れ方', 'lv.h.event': 'イベント・MagiBurst II', 'lv.h.eventN': 'ルーレットやクエストのはじめての宝', 'lv.h.play': 'アプリで遊ぶ（MagiLex は10問ごと）', 'lv.h.lex': 'MagiLex で習得', 'lv.h.lexN': '完全習得でクリスタル2個・確認テスト全問正解で書1冊・合格10セットごとにかけら1個', 'lv.h.ms': 'ミッション', 'lv.h.log': 'ログインボーナス', 'lv.h.shop': 'ショップ',
   'lv.h.playN': 'クリスタル 今日 {n} / {m}個・{k}回ごとに書1冊', 'lv.h.msN': '今日の3つ：クリスタル{a}・書{c}<br>今週の3つ：クリスタル{b}・書{d}・かけら{e}', 'lv.h.logN': 'クリスタルは毎日・書は3日目と6日目・かけらは7日目', 'lv.h.shopN': '育成素材セット・限界突破セット',
   'lv.note': 'このレベルは、MagiBurst II・MagiCadenza などのアプリで共通です。クリスタルのほか、バトルに出た子と、アプリで遊んだときのメインの子にも経験値が入ります。',
   // ★ 2026-12-16 詳細のメニューと数字の板
@@ -315,6 +315,7 @@ function detail(el, id, go) {
       ${grow.html(id)}
       <div class="cd-sec cdl-how"><div class="ch-h">${t('lv.how')}</div>
         ${how('lvApps', 'apps', t('lv.h.play'), t('lv.h.playN', { n: d.b * level.PLAY_BOTTLE, m: level.DAY_BOTTLE * level.PLAY_BOTTLE, k: level.DAY_BOOK }))}
+        ${how('lvLex', 'apps', t('lv.h.lex'), t('lv.h.lexN'))}
         ${how('lvMs', 'mission', t('lv.h.ms'), t('lv.h.msN', { a: daily.DAILY_ALL.lvup, b: daily.WEEKLY_ALL.lvup, c: daily.DAILY_ALL.skup, d: daily.WEEKLY_ALL.skup, e: daily.WEEKLY_ALL.limsh }))}
         ${how('lvLog', 'gift', t('lv.h.log'), t('lv.h.logN'))}
         ${how('lvShop', 'shop', t('lv.h.shop'), t('lv.h.shopN'))}
@@ -408,6 +409,7 @@ function detail(el, id, go) {
         if (r.to > r.from) anim(b, [{ scale: 1 }, { scale: 1.25 }, { scale: 1 }], { d: 420 });
       },
       lvApps: () => go('apps'),
+      lvLex: () => go('app/lex'),   // ★ 2026-12-26 MagiLex の育成素材
       lvMs: () => import('./missions.js').then((m) => m.openMissions()),
       lvLog: () => import('./logbo.js').then((m) => m.openLogbo()),
       lvShop: () => go('shop'),

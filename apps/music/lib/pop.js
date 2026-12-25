@@ -1,6 +1,7 @@
 // MagiMusic — ほかのアプリで遊んでいるあいだ、右下にうかぶプレーヤー（★ 2026-12-25 ご要望）
 // ・この起動で1回でも鳴らしたあと、アプリと公式サイトの画面にだけ出る（ホームなどの画面は mini.js・MagiMusic の中は自分のプレーヤー）
-// ・広げた形（open）・小さな丸（min）・かくす（off）。引いて動かせる（左右の端に付く）。形と場所は、この端末で覚える
+// ・広げた形（open）・小さな丸（min）・出さない（off＝「音の設定」のスイッチ）。引いて動かせる（左右の端に付く）。形と場所は、この端末で覚える
+// ・★ 2026-12-26 ✕ は、音楽を止めてからしまう（前は、鳴ったままプレーヤーだけが消えて、止めるボタンがなくなっていた）。つぎに鳴らすと、また出る。鳴らしたままかくすのは、画面の外へ引く
 // ・★ 2026-12-25 ご要望：画面の外へ引くと、端に矢印だけを残してしまえる（t）。矢印を押すと、もとの形でもどる
 // ・★ 2026-12-25 ご要望：絵と曲名を押すと、MagiMusic をひらく（アプリで遊んでいるときは、とじてよいか聞いてから）。MagiMusic の「もどる」で、元のアプリに帰る（portal/app-host.js）
 import { P, on, song, toggle, next, prev, shuffle } from './player.js';
@@ -54,7 +55,7 @@ export function init() {
     if (m === 'open' || m === 'min') put({ m });
     else if (m === 'back') put({ t: 0 });
     else if (m === 'go') jump();
-    else if (m === 'off') { put({ m }); toast('プレーヤーをかくしました。MagiMusic の「音の設定」でもどせます', 3600); }
+    else if (m === 'close') { const was = P.on; if (was) toggle(); seen = false; paint(); toast(was ? '音楽を止めて、プレーヤーをしまいました' : 'プレーヤーをしまいました'); }
   });
   drag();
   on((w) => { if (w === 'time') bar(); else paint(); });
@@ -83,7 +84,7 @@ function paint() {
     const f = el.contains(document.activeElement) && document.activeElement.dataset.m;
     sig = k;
     el.innerHTML = c.t ? `<button type="button" class="mp-k" data-m="back" aria-label="プレーヤーを出す（${esc(s.title)}）">${ic(c.s === 'l' ? 'toR' : 'toL')}</button>` : c.m === 'min' ? `<button type="button" class="mp-m" data-m="open" aria-label="プレーヤーを広げる（${esc(s.title)}）"><img src="${esc(artOf(s))}" alt="" draggable="false"></button>`
-      : `<div class="mp-t"><button type="button" class="mp-o" data-m="go" aria-label="MagiMusic をひらく（${esc(s.title)}）"><i><img src="${esc(artOf(s))}" alt="" draggable="false">${ic('out')}</i><span><b>${esc(s.title)}</b><small>${esc(s.artist || s.album || 'MagiMusic')}</small></span></button>${btn('min', 'min', 'プレーヤーを小さくする', 's')}</button>${btn('off', 'close', 'プレーヤーをかくす', 's')}</button></div>
+      : `<div class="mp-t"><button type="button" class="mp-o" data-m="go" aria-label="MagiMusic をひらく（${esc(s.title)}）"><i><img src="${esc(artOf(s))}" alt="" draggable="false">${ic('out')}</i><span><b>${esc(s.title)}</b><small>${esc(s.artist || s.album || 'MagiMusic')}</small></span></button>${btn('min', 'min', 'プレーヤーを小さくする', 's')}</button>${btn('close', 'close', '音楽を止めて、プレーヤーをしまう', 's')}</button></div>
         <div class="mp-c">${btn('shuf', 'shuf', 'シャッフル', S.set.shuf ? 'on' : '')}</button>${btn('prev', 'prev', '前の曲')}</button>${btn('toggle', P.on ? 'pause' : 'play', P.on ? '一時停止' : '再生', 'p')}</button>${btn('next', 'next', 'つぎの曲')}</button>${btn('rep', 'rep', REP[S.set.rep], S.set.rep !== 'off' ? 'on' : '')}${S.set.rep === 'one' ? '<i>1</i>' : ''}</button></div><i class="mp-g"></i>`;
     flow(el.querySelector('.mp-o b'));
     if (f) (el.querySelector(`[data-m="${f}"]`) || el.querySelector('button')).focus({ preventScroll: true });

@@ -9,7 +9,7 @@
 //     mclaim flags   … 受け取った印 { 'd:<日付>:<id>' ・ 'd:<日付>:all' ・ 'w:<週>:all' }
 //     shopd  flags   … 今日のチケットを買った日 { 'YYYY-MM-DD': true }
 // ・受け取り・買うまえにクラウドの最新を読む（ほかの端末で受け取りずみなら二度もらわない）。書いたらすぐ送る
-// ・「MagiLex で10問」は MagiLex の学習の記録（lex・lexPhy・lexEng・lexJpn の days[今日] の合計＝科目をまたいで数える）
+// ・「MagiLex で10問・50問」は MagiLex の学習の記録（LEX_KEYS の days[日] の合計＝科目をまたいで数える・日付は端末の時計）
 import * as store from './store.js';
 import * as wallet from './wallet.js';
 import * as sync from './sync.js';
@@ -38,7 +38,7 @@ export const DAILY_ALL = { gem: 1, lvup: 8, skup: 1 };
 /** 今週のミッション（月曜〜日曜・3つとも達成で チケット2種類） */
 export const WEEKLY = [
   { id: 'login', name: '5日ログインする', need: 5 },
-  { id: 'party', name: 'パーティーゲームで3回あそぶ', need: 3 },
+  { id: 'lex', name: 'MagiLex で50問とく', need: 50 },   // ★ 2026-12-26 前はパーティーゲーム3回
   { id: 'gacha', name: 'ガチャを10回ひく', need: 10 },
 ];
 export const WEEKLY_ALL = { ticket: 1, ticketS: 1, lvup: 25, skup: 3, limsh: 1 };
@@ -80,8 +80,6 @@ export async function claimLogbo() {
 }
 
 // ── ミッション ──
-/** MagiLex で今日といた数（MagiLex の日付は端末の時計・日本ではふつう JST と同じ） */
-function lexToday(day) { return lexDay(day); }
 function weekDays(week) {
   const start = Date.parse(week.slice(1) + 'T00:00:00Z');
   return Array.from({ length: 7 }, (_, i) => new Date(start + i * 86400000).toISOString().slice(0, 10));
@@ -90,8 +88,8 @@ function weekDays(week) {
 export function missions(t = now()) {
   const day = dayKey(t), week = weekKey(t);
   const mf = flags('mflag'), mc = store.get('mcount') || {}, cl = flags('mclaim'), lb = flags('logbo');
-  const haveD = { app: mf['app:' + day] ? 1 : 0, lex: lexToday(day), talk: mf['talk:' + day] ? 1 : 0 };
-  const haveW = { login: weekDays(week).filter((d) => lb[d]).length, party: Math.max(0, mc['party:' + week] || 0), gacha: Math.max(0, mc['gacha:' + week] || 0) };
+  const haveD = { app: mf['app:' + day] ? 1 : 0, lex: lexDay(day), talk: mf['talk:' + day] ? 1 : 0 };
+  const haveW = { login: weekDays(week).filter((d) => lb[d]).length, lex: week < 'W2027' && mc['party:' + week] > 2 ? 50 : weekDays(week).reduce((s, d) => s + lexDay(d), 0), gacha: Math.max(0, mc['gacha:' + week] || 0) };
   const daily = DAILY.map((m) => {
     const have = Math.min(m.need, haveD[m.id]);
     return { ...m, have, done: have >= m.need, claimed: !!cl[`d:${day}:${m.id}`], key: `d:${day}:${m.id}` };

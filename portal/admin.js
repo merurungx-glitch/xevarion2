@@ -214,6 +214,7 @@ export async function mount(el, { go }) {
       <div class="ad-dl">
         ${row('ログインボーナス', `${days.length} 日${days.length ? `（最後 ${days[days.length - 1].replace(/-/g, '.')}）` : ''}`)}
         ${row('今日のミッション3つとも', `${fmt(S.daily)} 日`)}
+        ${row('今週のミッション3つとも', `${fmt(S.week)} 週`)}
         ${row('ガチャをひいた回数', `${fmt(S.pull)} 回`)}
         ${row('最近出たキャラ', glog.length ? glog.map((x) => `${esc(chara.byId(x.id)?.name || x.id)}${x.pity ? '（天井）' : ''}<small> ${x.at ? dayOf(x.at) : ''}</small>`).join('<br>') : 'なし')}
       </div>
@@ -221,6 +222,8 @@ export async function mount(el, { go }) {
       <div class="ad-dl">
         ${row('MagiLex', `といた問題 ${fmt(S.lexQ)}・習得 ${fmt(S.lexM)}`)}
         ${row('MagiDerby', `的中 ${fmt(S.derbyHit)} 枚・いちばん大きい払い戻し ${fmt(S.derbyBig)} XEVA`)}
+        ${row('MagiBurst II', `クリア ${fmt(S.burstC)} クエスト・星 ${fmt(S.burstS)}`)}
+        ${row('MagiCadenza', `クリア ${fmt(S.cadC)} ステージ・星 ${fmt(S.cadS)}`)}
         ${row('パーティーゲーム', `あそんだ ${fmt(S.party)} 回・1位 ${fmt(S.win)} 回`)}
         ${row('MagiYacht', `最高点 ${fmt(S.yacht)}（1回モード ${fmt(S.yacht1)}）・ヨット ${fmt(S.yachtY)} 回`)}
       </div>

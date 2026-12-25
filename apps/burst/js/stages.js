@@ -22,11 +22,28 @@
     viola: { name: 'ヴィオラ', race: 'ex', r: 112, sq: 32, boss: true, pic: 'viola', at: [['shot', 1, 1, 0.9]] },
     astraea: { name: 'アストレア', race: 'judge', r: 120, sq: 34, boss: true, pic: 'astraea', at: [['laser', 2, 2, 1.3]] },   // ★ 2026-12-21 天界の審判
     aira: { name: 'アイラ', race: 'ex', r: 100, sq: 29, boss: true, pic: 'aira', at: [['spread', 2, 2, 0.8]] },
+    // ★ 2026-12-26 紅蓮の祭壇（guren）⇔ 深海の竜宮（ryugu）：対になる小さな敵6種ずつと、ボス2人ずつ（ユーザーの絵）。大きさと役は、前の6種と同じ
+    hidane: { name: '火だねの子', r: 46, hp: 1, at: [['shot', 3, 3, 1]] },
+    hinoko: { name: '火の粉の鳥', r: 42, hp: 0.8, at: [['spread', 4, 4, 0.5]] },
+    yougan: { name: '溶岩の陸亀', r: 54, hp: 1.7, at: [['ring', 3, 2, 1.2]] },
+    kaja: { name: 'とぐろの火蛇', r: 48, hp: 1.2, at: [['laser', 3, 3, 1.1]] },
+    kouro: { name: '香炉の番人', r: 48, hp: 1, at: [['spread', 3, 3, 0.5]] },
+    kamen: { name: '炎の仮面', r: 44, hp: 0.9, at: [['cross', 4, 3, 1.2]] },
+    shinju: { name: '真珠貝の子', r: 46, hp: 1, at: [['shot', 3, 3, 1]] },
+    kurage: { name: 'くらげの灯', r: 42, hp: 0.8, at: [['spread', 4, 4, 0.5]] },
+    kani: { name: 'さんごの大蟹', r: 54, hp: 1.7, at: [['ring', 3, 2, 1.2]] },
+    tatsu: { name: 'たつの子', r: 48, hp: 1.2, at: [['laser', 3, 3, 1.1]] },
+    chochin: { name: 'ちょうちん魚', r: 44, hp: 0.9, at: [['cross', 4, 3, 1.2]] },
+    tako: { name: 'つぼの蛸', r: 48, hp: 1, at: [['spread', 3, 3, 0.5]] },
+    kagari: { name: 'カガリ', race: 'guren', r: 94, sq: 28, boss: true, pic: 'kagari', at: [['laser', 3, 3, 1.4]] },
+    hibana: { name: 'ヒバナ', race: 'guren', r: 120, sq: 34, boss: true, pic: 'hibana', at: [['cross', 2, 2, 1.3]] },
+    ruka: { name: 'ルカ', race: 'ryugu', r: 94, sq: 28, boss: true, pic: 'ruka', at: [['ring', 3, 3, 1.4]] },
+    mio: { name: 'ミオ', race: 'ryugu', r: 120, sq: 34, boss: true, pic: 'mio', at: [['spread', 2, 2, 0.9]] },
   };
   const SQ = 48;   // 石だたみにのった敵（四角）の、半分の大きさ
   MB.ATK = {
     shot: { n: '1人をねらう' }, spread: { n: 'みんなを攻撃' }, laser: { n: 'レーザー' }, cross: { n: '十字の光' }, ring: { n: 'まわりを攻撃' },
-    call: { n: '仲間を呼びもどす' }, blow: { n: '吹きとばし' }, doom: { n: '大わざ' }, crush: { n: 'クラッシュ' }, fbd: { n: 'FB 遅延' }, judge: { n: '判決' }, end: { n: '終の一撃' },
+    call: { n: '仲間を呼びもどす' }, blow: { n: '吹きとばし' }, doom: { n: '大わざ' }, crush: { n: 'クラッシュ' }, fbd: { n: 'FB 遅延' }, judge: { n: '判決' }, end: { n: '終の一撃' }, blaze: { n: '業火' }, flood: { n: '大波' },
   };
   /** ボスのこうげきの組 */
   const AT = {
@@ -45,6 +62,19 @@
     y5: [['laser', 2, 2, 1.4], ['crush', 7, 7, 0]], s5: [['cross', 3, 3, 1.4], ['fbd', 4, 4, 0]], y6: [['laser', 2, 2, 1.4], ['fbd', 6, 5, 0], ['end', 13, 13, 1]],
     h3: [['cross', 3, 3, 1.4], ['spread', 3, 2, 1], ['crush', 6, 6, 0], ['fbd', 5, 4, 0]], h4: [['laser', 2, 2, 1.5], ['spread', 3, 3, 1.1], ['blow', 5, 5, 1.1], ['crush', 8, 8, 0], ['doom', 7, 7, 3], ['end', 15, 15, 1]],
     j9: [['fbd', 3, 3, 0]], j0: [['judge', 3, 3, 1.6]], j1: [['laser', 3, 2, 1.3], ['judge', 3, 3, 1.8]], j2: [['laser', 2, 2, 1.3], ['judge', 3, 3, 2], ['doom', 9, 9, 2.6], ['end', 18, 18, 1]],
+    // ★ 2026-12-26 紅蓮の祭壇 ⇔ 深海の竜宮：同じ所は、同じ拍で来る（紅蓮＝まっすぐな光・業火 ⇔ 竜宮＝まわりとみんなへ広がる水・大波）。b1・f1＝線を呼ぶ小さな敵・c1＝呼びもどす小さな敵・q1・q2＝吹きとばす小さな敵・w1＝ボスのそばの亀と蟹（弱め）・w2＝下で待つ亀（強め）
+    b1: [['blaze', 3, 3, 1.5]], f1: [['flood', 3, 3, 1.5]], c1: [['call', 4, 4, 0]], w1: [['ring', 4, 4, 0.5]], w2: [['ring', 3, 3, 1.3]], q1: [['blow', 5, 4, 0.7]], q2: [['blow', 6, 6, 0.6]],
+    k1: [['laser', 3, 3, 1.4], ['blaze', 4, 4, 1.6]], k2: [['laser', 2, 2, 1.3], ['blaze', 3, 3, 1.6], ['doom', 8, 8, 2.6]],
+    r1: [['ring', 3, 3, 1.1], ['flood', 4, 4, 1.4]], r2: [['spread', 2, 2, 0.35], ['flood', 3, 3, 1.3], ['doom', 8, 8, 2.6]],
+    k3: [['laser', 1, 1, 1.5], ['spread', 2, 2, 0.8]], i1: [['cross', 1, 1, 1.5], ['blaze', 2, 2, 1.6]], i2: [['laser', 1, 1, 1.7], ['doom', 4, 4, 2.6]], k4: [['spread', 1, 1, 0.9], ['blaze', 2, 2, 1.6]],
+    r3: [['ring', 1, 1, 1.1], ['spread', 2, 2, 0.8]], m1: [['spread', 1, 1, 0.4], ['flood', 2, 2, 1.6]], m2: [['spread', 1, 1, 0.3], ['doom', 5, 5, 2.6]], r4: [['ring', 2, 1, 0.8], ['flood', 2, 2, 1.5]],
+    k5: [['laser', 2, 2, 1.3], ['blaze', 4, 4, 1.6], ['blow', 5, 5, 0.8]], i3: [['laser', 2, 2, 1.1], ['blaze', 3, 3, 1.5], ['blow', 5, 5, 0.7], ['doom', 9, 9, 2.6]],
+    r5: [['ring', 2, 2, 1.3], ['flood', 3, 3, 1.6], ['blow', 6, 6, 0.7]], m3: [['spread', 2, 2, 0.7], ['flood', 3, 3, 1.6], ['blow', 6, 6, 0.7], ['doom', 10, 10, 2.6]],   // 大波 → 吹きとばし の順（つぎの大波まで3ターンある）
+    i4: [['ring', 3, 3, 1.4], ['spread', 3, 2, 0.9], ['crush', 6, 6, 0]], k6: [['laser', 2, 2, 1.3], ['crush', 8, 8, 0]], i5: [['cross', 3, 3, 1.4], ['blaze', 4, 4, 1.6], ['doom', 9, 9, 2.6]],
+    m4: [['ring', 3, 3, 1.4], ['call', 4, 4, 0], ['fbd', 5, 5, 0]], r6: [['ring', 2, 2, 1.2], ['call', 5, 5, 0]], m5: [['spread', 3, 3, 0.9], ['flood', 4, 4, 1.6], ['doom', 9, 9, 2.6]],
+    k7: [['laser', 2, 2, 1.3], ['blaze', 3, 3, 1.6], ['blow', 5, 5, 0.8]], k8: [['laser', 1, 1, 1.2], ['fbd', 3, 3, 0]], i6: [['cross', 1, 1, 1.2], ['blaze', 2, 2, 1.6]],
+    r7: [['ring', 2, 2, 0.8], ['flood', 3, 3, 1.5], ['blow', 6, 6, 0.6]], r8: [['ring', 1, 1, 0.6], ['fbd', 3, 3, 0]], m6: [['spread', 1, 1, 0.35], ['flood', 2, 2, 1.4]],
+    i7: [['laser', 2, 2, 1.4], ['blaze', 3, 3, 1.6], ['crush', 8, 8, 0], ['doom', 7, 7, 3], ['end', 15, 15, 1]], m7: [['spread', 2, 2, 0.45], ['flood', 3, 3, 1.4], ['crush', 8, 8, 0], ['doom', 7, 7, 3], ['end', 15, 15, 1]],
     a1: [['spread', 2, 2, 0.8], ['cross', 3, 3, 1.3]], a2: [['spread', 2, 2, 0.9], ['cross', 3, 3, 1.4], ['call', 5, 5, 0], ['doom', 7, 7, 3]],
   };
 
@@ -73,6 +103,8 @@
     crush: { n: 'クラッシュ', text: 'HP が2割まで削られる（たおれはしない）。すぐあとの攻撃にそなえて、回復を残しておく' },
     fbd: { n: 'FB 遅延', text: '4人の FULL BURST が、2ターンのびる。たまったら、その前に使おう' },
     move: { n: '舞うボス', text: 'ボスが1ターンごとに動く。つぎの場所は、光で見える' },
+    blaze: { n: '業火', text: '数字が 0 になると、線より上にいる味方だけが焼かれる。1回ごとに、線が下へおりてくる。線より下で止まるか、呼んでいる敵を先にたおす' },
+    flood: { n: '大波', text: '数字が 0 になると、線より下にいる味方だけがのまれる。1回ごとに、線が上へあがってくる。線より上で止まるか、呼んでいる敵を先にたおす' },
   };
 
   // ── 世界 ──
@@ -80,6 +112,9 @@
     garden: { n: '幽冥の庭園', en: 'GARDEN', sub: '月の夜の花園・やさしい', lead: '味方に当ててつなぐ。LINK SKILL が 1.5倍', direct: 1, link: 1.5, unit: (i) => (i ? `第${i}ノ園` : '練習') },
     hourai: { n: '蓬莱の九重', en: 'HOURAI', sub: '金の雲の都・難しい', lead: 'どこへはじくか。じかに当てるダメージが 2倍・LINK SKILL は半分', direct: 2, link: 0.5, unit: (i) => (i > 10 ? ['蓬莱仙苑', '蓬莱月宮', '蓬莱神域', '蓬莱天界', '蓬莱神天'][i - 11] : i === 10 ? '蓬莱天宮' : `第${'一二三四五六七八九'[i - 1]}重`) },
     judge: { n: '天界の審判', en: 'JUDGMENT', sub: '1つだけの、考えて解くクエスト', lead: '天秤がつりあった回だけ、ダメージが通る。じかに当てるダメージが 1.5倍', direct: 1.5, link: 1, unit: () => '最後の審判' },
+    // ★ 2026-12-26 ご指定：対になる滅絶級の5つずつ。倍率と、線の向きと、始まる場所がさかさ（pair＝対の世界・lv＝札）
+    guren: { n: '紅蓮の祭壇', en: 'GUREN', sub: '滅絶級・深海の竜宮と対になる5つ', lead: '業火の線より下で止まり、じかに当てて焼きつくす。じかに当てるダメージが 2倍・LINK SKILL は半分', direct: 2, link: 0.5, pair: 'ryugu', lv: '滅絶級', unit: (i) => `${'一二三四五'[i - 1]}ノ焔` },
+    ryugu: { n: '深海の竜宮', en: 'RYUGU', sub: '滅絶級・紅蓮の祭壇と対になる5つ', lead: '大波の線より上で止まり、味方にふれてつなぐ。LINK SKILL が 2倍・じかに当てるダメージは半分', direct: 0.5, link: 2, pair: 'guren', lv: '滅絶級', unit: (i) => `${'一二三四五'[i - 1]}ノ潮` },
     ex: { n: 'EXTRA', en: 'EXTRA', sub: '庭園と蓬莱の最後のクエストのあとに現れる', lead: 'Lv60 でも難しい強敵。じかに当てるダメージが 1.5倍', direct: 1.5, link: 1, unit: () => 'EX' },
   };
 
@@ -103,7 +138,7 @@
   const seg = (s) => s.split(/\s+/).map((q) => { const c = /^[rb]/.test(q[1]) ? q[1] : '', [a, b] = q.slice(c ? 2 : 1).split('-').map(Number); return { s: q[0], a, b, ...(c ? { c: c === 'r' ? 'red' : 'blue' } : {}) }; });
   const rect = (s) => s.split(',').map((q) => { const [x, y, w, h, g] = q.trim().split(/\s+/).map(Number); return { x, y, w, h, ...(g == null ? {} : { g }) }; });
   const scale = (s) => { const [p, q] = s.split('|'); return { p: pts(p), plan: q.trim().split(/\s+/).map((x) => [x[0] === 'R' ? 1 : 0, Number(x[1])]) }; };   // '左の皿, 右の皿 | L1 L2 R1 R2'
-  const READ = { cb: seg, scale, warps: pts, mines: pts, balls: pts, boxes: pts, orbs: pts, dw: seg, slow: seg, tint: seg, blocks: rect, ice: rect };
+  const READ = { cb: seg, scale, zone: (s) => s.trim().split(/\s+/).map(Number), warps: pts, mines: pts, balls: pts, boxes: pts, orbs: pts, dw: seg, slow: seg, tint: seg, blocks: rect, ice: rect };
   const ST = MB.STAGES = {};
   const EASE = 0.92;   // ★ 2026-12-21 FULL BURST を1〜2ターンおそくして、エーテルがそのターンだけになったぶん、敵の攻撃を 8% ひかえめに（勝てるわりあいは前と同じくらい）
   /** ステージを足す：o＝数字と題・waves＝[敵, しかけ, { ボスのこうげきの組, al, … }] */
@@ -125,8 +160,8 @@
         const k = (b < nb ? 0.62 : 1) / [1, 1, 1.8025009252216604, 2.5442106516410505, 3.249009585424942][boss.length];   // 前の回は 0.62倍・何体かいるときは、合わせて1体より少し多いくらいに分ける
         boss.forEach((e) => { e.hp = (e.hp || 1) * k; const a = x && x[e.k]; if (a) e.at = AT[a]; e.at = (e.at || MB.ENEMY[e.k].at).map((q) => (q[0] === 'doom' ? [q[0], q[1], q[2], +(q[3] * dm).toFixed(3)] : q)); });   // dm＝大わざの重さ（★ 2026-12-19 ご指定：推奨 Lv の満タン HP の約8割。同じターンに2体が使うときは合計で。計算は tools/burst_doom.js）
       }
-      if (x) w.en.forEach((e) => { if (!MB.ENEMY[e.k].boss && x[e.k]) e.at = AT[x[e.k]]; });   // 小さな敵の、とくべつなこうげき
-      if (x) ['al', 'tip', 'fbFull'].forEach((q) => { if (x[q]) w[q] = x[q]; });
+      if (x) w.en.forEach((e) => { if (!MB.ENEMY[e.k].boss && x[e.k]) e.at = AT[x[e.k]]; if (x.hs) e.hp = (e.hp || 1) * x.hs; });   // 小さな敵の、とくべつなこうげき・hs＝その WAVE の HP の倍率（長さを合わせる）
+      if (x) ['al', 'tip', 'fbFull', 'back'].forEach((q) => { if (x[q]) w[q] = x[q]; });
       return w;
     });
   }
@@ -153,7 +188,7 @@
     ['noctilia 360 290 g78 w0 k90, moth 116 180, moth 604 180, bud 130 470, bud 590 470', null, { noctilia: 'n1' }],
     ['noctilia 486 280 g70 w180 k180, golem 190 230 g60, moth 190 430, bud 360 540', null, { noctilia: 'n2' }],
   ]);
-  add('garden-3', { title: 'とげの生け垣', rec: 10, el: 'terra', need: 'dw', hpB: 75000, hpM: 6400, dmg: 420, dm: 0.810, par: 17, exp: 300, xeva: 600 }, [
+  add('garden-3', { title: 'とげの生け垣', rec: 10, el: 'terra', need: 'dw', dwP: 0.04, hpB: 75000, hpM: 6400, dmg: 420, dm: 0.810, par: 17, exp: 300, xeva: 600 }, [
     ['bud 160 260, golem 360 220, bud 560 260, moth 360 400, moth 360 100', { dw: 'L380-800' }],
     ['moth 150 230, bud 280 390, bud 440 390, moth 570 230, golem 360 790 s', { dw: 'R160-640' }],
     ['golem 230 300 s, golem 418 300 s, bud 570 180, bud 580 430, moth 130 150', { dw: 'L420-820 R420-820' }],
@@ -331,6 +366,83 @@
     ['astraea 360 260 w0 k90, golem 118 230 s t1, golem 602 230 s t1, cloud 220 470, cloud 500 470', { scale: '116 570, 604 570 | L1 L2 R1 R2', mines: '360 470, 200 670, 520 670' }, { astraea: 'j2' }],
   ]);
 
+  // ── 紅蓮の祭壇 ⇔ 深海の竜宮 ──（★ 2026-12-26 ご指定「対になる5つずつ・滅絶級の超高難易度・思考力」「今までのギミックを最大限に生かして」）
+  //   ★ 同じ日のご指定：敵は盤の下の方にも同じように・高いダメージと高い HP・置き方はどのクエストとも重ねない（BENCH.same と BENCH.low で確かめる）・天秤は使わない
+  //   同じ番号どうしが対：考え方と拍が対・倍率は じか⇔LINK。主役は今までのギミックの組み合わせで、新しいのは 業火⇔大波（線）だけ。竜宮は、味方が上から始まる
+  //   一＝連鎖の印（その回にためる）⇔ 光の守り（割って、3ターンの窓）／二＝かたい殻と霧の体が入れかわる（壁の色を、残す ⇔ 読む）／三＝まわる弱点と吹きとばし（下で亀が待つ・石の壁 ⇔ 下に大波が来る・氷の道）／四＝同時に ⇔ 順番に／五＝四・一・三・二 の順に1つずつ、さいごに ぜんぶ
+  //   線を呼ぶのは、香炉（蛸）だけ＝先にたおせば止まる。香炉は線の向こう（紅蓮＝上・竜宮＝下）、番をする亀（蟹）は線のこちらがわにもいる
+  const UP = [[130, 160], [283, 98], [437, 98], [590, 160]];   // 竜宮：味方は上から
+  add('guren-1', { title: '火渡りの参道', rec: 60, el: 'terra', need: 'dw', hpB: 1000000, hpM: 36000, dmg: 2140, dm: 0.638, par: 30, exp: 5200, xeva: 5500, first: { gem: 20, lvup: 10 }, think: '奥の香炉が、3ターンごとに業火を呼ぶ。線より下で止まるか、先にたおすか。上から下まで続く亀のすきまに入ると、連鎖の印で 3倍までのびる' }, [
+    ['kouro 590 110, yougan 168 230 s C, yougan 360 230 s C, yougan 360 430 s C, yougan 552 430 s C, yougan 168 640 s C, yougan 360 640 s C, kaja 572 640', { dw: 'L300-560 R520-760', zone: '330 450 570 690' }, { kouro: 'b1', hs: 0.9 }],
+    ['yougan 168 180 s C, yougan 360 180 s C, yougan 552 180 s C, kouro 360 390, kamen 168 420, kamen 552 420, yougan 168 690 s C t1, yougan 552 690 s C t1', { dw: 'T60-660', zone: '330 470 620' }, { kouro: 'b1', yougan: 'w1', hs: 1.15 }],
+    ['yougan 360 292 s C t1, yougan 360 480 s C t1, yougan 360 668 s C t1, kouro 130 120, kaja 590 120, hinoko 250 850, kamen 560 830, hidane 120 600', { dw: 'L640-900 R300-560', zone: '380 500 620' }, { kouro: 'b1', hs: 1.5 }],
+    ['kagari 200 220 w90 k90 C m200:220:520:390:200:560:520:730, yougan 434 220 s t1, yougan 286 390 s t1, yougan 434 560 s t1, yougan 286 730 s t1', { dw: 'T60-660 L700-900', zone: '330 440 550 660' }, { kagari: 'k1', yougan: 'w1', hs: 1.4 }],
+    ['kagari 210 240 w0 k90 C m210:240:510:240:510:700:210:700, yougan 210 470 s t1, yougan 510 470 s t1, yougan 360 90 s t1, yougan 360 850 s t1, kaja 360 470', { dw: 'L60-300 R640-900 T500-680', zone: '340 460 580 700' }, { kagari: 'k2', yougan: 'w1', hs: 1.78 }],
+  ]);
+  add('ryugu-1', { title: 'みちてくる渚', rec: 60, el: 'terra', need: 'mine', hpB: 800000, hpM: 36000, dmg: 1240, dm: 1.101, par: 30, exp: 5200, xeva: 5500, first: { gem: 20, lvup: 10 }, think: '底の蛸が、3ターンごとに大波を呼ぶ。線より上で止まるか、先にたおすか。エーテルを拾って守りを割り、もどるまでの3ターンに LINK SKILL を集める' }, [
+    ['shinju 90 420, tatsu 190 590, kani 330 700 s S, tatsu 465 580, shinju 560 410, tako 610 800 S, kurage 120 810, kurage 345 340', { orbs: '330 575, 540 690', mines: '220 440, 445 440, 230 810', zone: '680 560 440 330' }, { tako: 'f1', al: UP, hs: 1.07 }],
+    ['kurage 100 300, kurage 620 300, kani 360 420 s, chochin 130 540, chochin 590 540, kani 260 690 s S, kani 460 690 s S, tako 360 860 S', { orbs: '120 720, 600 720, 360 560', mines: '240 340, 480 340, 360 250', zone: '650 530 410' }, { tako: 'f1', hs: 1.25 }],
+    ['kani 168 230 s t1, kani 360 230 s t1, chochin 480 380, tatsu 360 520, chochin 230 640, kani 360 800 s t2, kani 552 800 s t2, tako 120 820 S', { orbs: '600 300, 120 680', mines: '180 440, 550 600, 580 130', zone: '700 560 420' }, { tako: 'f1', hs: 1.5 }],
+    ['ruka 360 250 w270 k-90 S3 m360:250:594:640:126:640, kani 360 640 s t1, kani 126 380 s t1, kani 594 380 s t1, kani 360 860 s t1', { orbs: '240 440, 480 440', mines: '126 860, 594 860, 360 440', zone: '620 520 420 320' }, { ruka: 'r1', kani: 'w1', hs: 0.68 }],
+    ['ruka 150 710 w0 k-90 S3 m150:710:150:250:570:710:570:250, kani 150 480 s t1, kani 570 480 s t1, kani 360 360 s t1, kani 360 600 s t1', { orbs: '260 480, 460 480, 360 210, 360 760', mines: '360 480, 360 870, 360 110', zone: '620 500 380 260' }, { ruka: 'r2', kani: 'w1', hs: 0.77 }],
+  ]);
+  add('guren-2', { title: 'ふたえの舞殿', rec: 60, el: 'nova', need: 'mine', hop: true, hpB: 1000000, hpM: 36000, dmg: 2730, dm: 0.505, par: 32, exp: 5600, xeva: 6000, first: { gem: 20, lvup: 10 }, think: '1ターンごとに、かたい殻（じかだけ通る）と 霧の体（LINK だけ通る）が入れかわる。壁の色は当たるたびに変わる。つぎの番のために、何色を残すか' }, [
+    ['yougan 360 160 s D b0, kaja 160 560 D b0, kaja 560 560 D b0, kouro 360 690 K b1 h0.6, kouro 160 290 K b1 h0.6, kouro 560 290 K b1 h0.6', { tint: 'Lr80-700 Rb80-700', flip: true, mines: '360 420, 110 700, 610 700' }, { hs: 0.93 }],
+    ['yougan 168 240 s D t1 b0, yougan 168 460 s K t1 b0 h0.5, kaja 168 700 D b0, yougan 552 260 s K t2 b1 h0.5, yougan 552 480 s D t2 b1, kaja 552 720 K b1 h0.6, kouro 360 130, hinoko 360 600', { tint: 'Lb80-880 Rr80-880', flip: true, mines: '360 360, 360 480, 360 800' }, { hs: 0.6 }],
+    ['kaja 360 220 K b0 h0.6, kamen 360 480 K b0 h0.6, kaja 360 750 K b0 h0.6, yougan 150 330 s D b1, yougan 570 330 s D b1, yougan 150 640 s D b1, yougan 570 640 s D b1, hinoko 220 120, hinoko 500 860', { tint: 'Tr80-640 Bb80-640', flip: true, mines: '250 480, 470 480, 600 130' }, { hs: 0.98 }],
+    ['kagari 510 230 w90 k90 D b0, hibana 230 640 w0 k-90 K b1 h0.6, kamen 130 220, kamen 600 640, kouro 350 420, hinoko 480 840', { tint: 'Lr80-640 Rb80-640', flip: true, mines: '330 150, 560 460, 110 440', zone: '360 480 600' }, { kagari: 'k3', hibana: 'i1', hs: 0.65 }],
+    ['hibana 360 240 w0 k90 D b0, kagari 360 700 w180 k-90 K b1 h0.6, kaja 130 520 K b0 h0.6, kaja 590 520 K b0 h0.6, kaja 130 250 D b1, kaja 590 250 D b1, hidane 130 820', { tint: 'Lr80-640 Rr80-640 Tb80-640', flip: true, mines: '360 480, 590 780, 230 440', zone: '430 540 660' }, { hibana: 'i2', kagari: 'k4', hs: 0.67 }],
+  ]);
+  add('ryugu-2', { title: 'うたかたの回廊', rec: 60, el: 'void', need: 'dw', hop: true, hpB: 900000, hpM: 36000, dmg: 1300, dm: 1.06, par: 30, exp: 5600, xeva: 6000, first: { gem: 20, lvup: 10 }, think: '1ターンごとに、霧の体（LINK だけ通る）と かたい殻（じかだけ通る）が入れかわる。色の壁も、1ターンごとに となりへ移る。つぎの番に、どの壁が何色か' }, [
+    ['tatsu 360 280 K b0, kani 130 510 s K b0, kani 590 510 s K b0, tatsu 360 820 K b0, chochin 240 680 D b1 h0.4, chochin 480 680 D b1 h0.4, tako 360 430 D b1 h0.4', { tint: 'Lb80-640 Rr80-640', spin: true, dw: 'L680-900 R680-900' }, { al: UP, hs: 1.08 }],
+    ['kani 240 230 s K t1 b0, kani 480 730 s D t1 b0 h0.3, kani 600 380 s D t2 b1 h0.3, kani 120 590 s K t2 b1, tatsu 360 480, kurage 600 150, kurage 220 840', { tint: 'Lr80-640 Rb80-640', spin: true, dw: 'T60-400 B320-660' }, { hs: 1.02 }],
+    ['tatsu 270 170 D b0 h0.4, kani 140 370 s D b0 h0.4, kani 140 590 s D b0 h0.4, tatsu 270 790 D b0 h0.4, tatsu 450 170 K b1, kani 580 370 s K b1, kani 580 590 s K b1, tatsu 450 790 K b1, kurage 360 480', { tint: 'Tb80-640 Br80-640', spin: true, dw: 'L300-660 R300-660' }, { hs: 1.45 }],
+    ['ruka 170 500 w270 k-90 K b0, mio 550 530 w270 k90 D b1 h0.4, chochin 360 230, tako 360 840, kurage 110 200, chochin 110 760, kurage 600 820', { tint: 'Lb80-640 Rr80-640', spin: true, dw: 'L680-900 R680-900', zone: '720 600 480' }, { ruka: 'r3', mio: 'm1', hs: 0.84 }],
+    ['mio 360 490 w0 k-90 K b0, ruka 360 490 w180 k90 D b1 h0.4, tatsu 120 320 D b0 h0.4, tatsu 600 660 D b0 h0.4, tatsu 600 320 K b1, tatsu 120 660 K b1, tako 360 830', { tint: 'Lb80-640 Rr80-640', spin: true, dw: 'T200-520 B80-640', zone: '640 510 380' }, { mio: 'm2', ruka: 'r4', hs: 0.82 }],
+  ]);
+  add('guren-3', { title: '吹きおろす火門', rec: 60, el: 'void', need: 'slow', hpB: 1000000, hpM: 36000, dmg: 1340, dm: 1.028, par: 30, exp: 6000, xeva: 6500, first: { gem: 25, lvup: 10 }, think: '弱点は1ターンごとに90度まわる。弱点がすきまを向く番に、そこへ入れるか。吹きとばされる先の下では、亀がまわりを焼こうと待っている。先に下をかたづけるか、門を破るか' }, [
+    ['kouro 360 110, yougan 168 320 s w0 k90, yougan 552 320 s w180 k90, kaja 360 400 w90 k90, hidane 110 540, hidane 610 540, yougan 266 690 s w270 k90, yougan 454 690 s w90 k90', { slow: 'L620-900 R620-900', blocks: '210 500 90 34, 420 500 90 34', zone: '330 450 580' }, { kouro: 'b1', yougan: 'w2', hs: 1.65 }],
+    ['kamen 360 120, kouro 170 150, kaja 360 310 w90 k90, yougan 360 500 s w0 k90, yougan 168 560 s w0 k90, yougan 552 560 s w180 k90, yougan 360 750 s w270 k90, hinoko 600 220', { slow: 'T60-660', blocks: '220 660 60 34, 440 660 60 34', zone: '360 480 620' }, { kouro: 'b1', kamen: 'q1', yougan: 'w2', hs: 1.45 }],
+    ['yougan 168 200 s w90 k90, kaja 340 310 w180 k90, yougan 480 480 s w180 k90, kaja 340 650 w180 k90, yougan 168 760 s w270 k90, kouro 600 180, kamen 600 780, hidane 150 480', { slow: 'R300-660', blocks: '560 330 100 34, 560 600 100 34', zone: '360 500 640' }, { kouro: 'b1', kamen: 'q1', yougan: 'w2', hs: 2.5 }],
+    ['kagari 360 320 w90 k90, yougan 126 320 s t1, yougan 594 320 s t1, yougan 360 554 s t1, kaja 190 790 w0 k90, kaja 530 790 w180 k90', { slow: 'T60-660 L700-900 R700-900', blocks: '60 560 150 34, 510 560 150 34', zone: '380 500 640' }, { kagari: 'k5', yougan: 'w1', kaja: 'w2', hs: 0.83 }],
+    ['hibana 360 600 w0 k90, yougan 100 600 s t1, yougan 620 600 s t1, yougan 360 340 s t1, yougan 360 860 s t1, kaja 130 180, kaja 590 180', { slow: 'L700-900 R700-900 T60-660', blocks: '170 400 90 34, 460 400 90 34', zone: '330 440 550' }, { hibana: 'i3', yougan: 'w1', hs: 1 }],
+  ]);
+  add('ryugu-3', { title: '凍れる水鏡', rec: 60, el: 'nova', need: 'slow', hpB: 1000000, hpM: 36000, dmg: 2140, dm: 0.644, par: 32, exp: 6000, xeva: 6500, first: { gem: 25, lvup: 10 }, think: '弱点は1ターンごとに90度まわり、氷の道は代わる代わる開く。みんなが下へ吹きとばされた3ターンあとに、大波が来る。だれから上へもどすか' }, [
+    ['tatsu 120 300 w0 k-90, shinju 330 300, kani 360 500 s w90 k-90, kurage 590 330, kurage 130 560, tatsu 600 620 w180 k-90, shinju 430 770, tako 150 820', { ice: '50 650 210 34 0, 450 440 210 34 1', slow: 'L60-300 R60-300', zone: '680 560 440' }, { tako: 'f1', al: UP, hs: 1.07 }],
+    ['tako 590 820, chochin 130 200, tatsu 130 420 w0 k-90, kani 130 660 s w0 k-90, kani 300 400 s w90 k-90, kani 430 590 s w270 k-90, tatsu 590 280 w180 k-90, tatsu 590 540 w180 k-90', { ice: '230 760 210 34 0, 330 210 200 34 1', slow: 'B60-660', zone: '700 570 440' }, { tako: 'f1', chochin: 'q2', hs: 0.89 }],
+    ['tako 360 850, kani 360 210 s w90 k-90, tatsu 210 340 w0 k-90, tatsu 510 340 w180 k-90, chochin 360 460, tatsu 210 600 w0 k-90, tatsu 510 600 w180 k-90, kani 360 700 s w270 k-90', { ice: '50 440 130 34 0, 540 440 130 34 1', slow: 'L60-300 R60-300', zone: '760 600 460' }, { tako: 'f1', chochin: 'q2', hs: 1.8 }],
+    ['ruka 530 480 w180 k-90, kani 296 480 s t1, kani 530 246 s t1, kani 530 714 s t1, tatsu 120 280, tatsu 120 690, chochin 300 850', { ice: '60 460 130 34 0, 230 610 180 34 1', slow: 'B60-660 L60-240', zone: '660 540 420' }, { ruka: 'r5', kani: 'w1', hs: 0.42 }],
+    ['mio 270 380 w0 k-90, kani 530 380 s t1, kani 270 640 s t1, kani 270 120 s t1, tatsu 590 630, tatsu 560 830, chochin 110 830', { ice: '400 530 260 34 0, 60 730 160 34 1', slow: 'L60-240 R60-240 T400-660', zone: '700 570 440' }, { mio: 'm3', kani: 'w1', hs: 0.62 }],
+  ]);
+  add('guren-4', { title: '三つ子の燭台', rec: 60, el: 'tide', need: 'warp', hpB: 1000000, hpM: 36000, dmg: 1950, dm: 0.733, par: 32, exp: 6500, xeva: 7000, first: { gem: 25, lvup: 10 }, think: '鎖の敵は、同じショットで ぜんぶたおさないと もどってくる。盤の上と下にはなれた3つを、金の壁で力をためて一度に。ボスの2人も、HP をそろえて いっしょに' }, [
+    ['kaja 360 190 t1, kaja 130 650 t1, kaja 590 650 t1, kamen 360 530, hidane 220 390, hidane 500 390', { cb: 'L100-560 R100-560', warps: '110 250, 610 250' }, { hs: 2.05 }],
+    ['kaja 100 460 t1, kaja 290 130 t1, kaja 620 290 t1, yougan 410 400 s c w270 k90 t2, yougan 410 630 s c w90 k90 t2, kouro 210 620, hidane 190 840, hidane 600 760', { cb: 'T80-640 L540-880', warps: '130 260, 480 180, 580 540' }, { hs: 2.1 }],
+    ['kaja 260 240 t1, kaja 260 480 t1, kaja 260 730 t1, yougan 530 350 s t2, yougan 530 610 s t2, kamen 110 360, kamen 110 610, hinoko 560 850', { cb: 'L80-860 R80-860', warps: '590 130, 400 850' }, { hs: 2.05 }],
+    ['hibana 470 330 w90 k90 c, yougan 470 590 s, yougan 210 330 s, kaja 110 170 t1, kaja 110 500 t1, kaja 110 820 t1, kaja 590 800', { cb: 'L540-880 R540-880', warps: '260 640, 330 800' }, { hibana: 'i4', hs: 1.55 }],
+    ['kagari 560 200 w0 k90 c t1, hibana 530 510 w180 k-90 c t1, kaja 130 250 t2, kaja 130 560 t2, kaja 200 810 t2', { cb: 'L80-860 R80-860', warps: '340 130, 440 780', zone: '340 470 600 720' }, { kagari: 'k6', hibana: 'i5', back: 0.35, hs: 1.4 }],
+  ]);
+  add('ryugu-4', { title: '数え潮の階', rec: 60, el: 'flare', need: 'warp', hpB: 900000, hpM: 30000, dmg: 1300, dm: 1.06, par: 32, exp: 6500, xeva: 7000, first: { gem: 25, lvup: 10 }, think: '番号の小さい順にたおすと、封印がとける。呼びもどされると、また1から。階をどちらへ下りるか、つぎの番号へ先に味方を送っておく' }, [
+    ['tatsu 130 320 o1, kani 290 450 s o2, tatsu 440 580 o3, kani 590 710 s o4, chochin 580 340, shinju 130 730, shinju 330 820', { warps: '110 550, 610 540' }, { chochin: 'c1', al: UP, hs: 0.63 }],
+    ['kani 360 230 s o4, kani 250 420 s o2, kani 470 420 s o3, tatsu 130 640 o1, tatsu 590 640 o1, tako 360 700, kurage 360 860', { warps: '110 250, 610 250, 360 560' }, { tako: 'c1', hs: 0.64 }],
+    ['tatsu 100 380 o1, kani 180 640 s o2, kani 360 770 s o3, kani 540 640 s o4, shinju 620 380, tako 360 440, kurage 360 190', { warps: '240 240, 480 240' }, { tako: 'c1', hs: 0.72 }],
+    ['mio 240 690 w270 k-90 o4, kani 500 690 s o3, tatsu 560 220 o1, tatsu 130 300 o2, shinju 600 470, kurage 340 400, shinju 610 850', { warps: '350 180, 420 540' }, { mio: 'm4', hs: 0.35 }],
+    ['ruka 180 750 w0 k-90 o4, mio 500 720 w180 k90 o5, tatsu 130 500 o1, kani 320 380 s o2, tatsu 520 250 o3, kurage 180 200', { warps: '560 480, 340 160', zone: '720 580 440 300' }, { ruka: 'r6', mio: 'm5', hs: 0.37 }],
+  ]);
+  add('guren-5', { title: '紅蓮の御座', rec: 60, el: 'flare', need: 'grav', hop: true, hpB: 1100000, hpM: 36000, dmg: 1950, dm: 0.633, par: 33, exp: 8000, xeva: 9000, first: { gem: 40, lvup: 15 }, back: 0.4, ttl: '鳳凰をしずめた人', think: '同時に・業火・吹きおろし・色の壁。4つの焔の考え方が1つずつ来て、さいごにヒバナが ぜんぶを重ねる。15ターンで終の一撃' }, [
+    ['kaja 140 160 t1 g44, kaja 600 430 t1 g44, kaja 230 790 t1 g44, kamen 470 660, hidane 330 390, hinoko 90 510, hinoko 520 160', { cb: 'L300-700 R300-700' }, { hs: 1.43 }],
+    ['kouro 360 120, yougan 266 390 s C g40, yougan 454 390 s C, yougan 266 580 s C, yougan 454 580 s C g40, kaja 100 270, kaja 620 720, hinoko 620 260, hinoko 100 760', { zone: '360 470 590' }, { kouro: 'b1', hs: 0.72 }],
+    ['kagari 360 440 w270 k90 g50, yougan 360 206 s t1, yougan 594 440 s t1, kaja 120 210, kaja 120 600, yougan 270 760 s, yougan 458 760 s, hinoko 620 700', { blocks: '60 380 110 34, 500 580 110 34', zone: '330 460 590' }, { kagari: 'k7', yougan: 'w1', hs: 0.52 }],
+    ['kagari 190 230 w90 k90 D b0 g50, hibana 510 250 w90 k-90 K b1 h0.6, kouro 360 470, kamen 120 570, kamen 600 570, yougan 360 710 s, hinoko 150 800, hinoko 570 800', { tint: 'Lr80-640 Rb80-640', flip: true, zone: '380 480 600' }, { kagari: 'k8', hibana: 'i6', hs: 0.42 }],
+    ['hibana 360 230 w0 k90 C g40 m360:230:360:490:360:740, yougan 100 230 s t1, yougan 100 490 s t2, yougan 620 490 s t2, yougan 620 740 s t1, kaja 600 160, kaja 120 800', { cb: 'L600-900 R600-900', zone: '340 460 580 700' }, { hibana: 'i7', yougan: 'w1', hs: 1 }],
+  ]);
+  add('ryugu-5', { title: '深淵の御座', rec: 60, el: 'tide', need: 'grav', hop: true, hpB: 900000, hpM: 30000, dmg: 1270, dm: 0.993, par: 32, exp: 8000, xeva: 9000, first: { gem: 40, lvup: 15 }, back: 0.4, ttl: '竜をしずめた人', think: '順番に・大波・氷の道・めぐる色の壁。4つの潮の考え方が1つずつ来て、さいごにミオが ぜんぶを重ねる。15ターンで終の一撃' }, [
+    ['tatsu 360 510 o1 g44, tatsu 520 390 o2 g44, kani 230 320 s o3, kani 190 690 s o4, chochin 550 740, shinju 90 500', null, { chochin: 'c1', al: UP, hs: 0.78 }],
+    ['tako 600 820 S, kani 266 310 s S, kani 454 310 s, tatsu 168 520, kani 360 520 s g40, tatsu 552 520, kani 266 740 s, kani 454 740 s S', { orbs: '360 410, 360 640', zone: '680 560 430' }, { tako: 'f1', hs: 1.32 }],
+    ['ruka 210 250 w0 k-90 g50, kani 444 250 s t1, kani 210 484 s t1, tatsu 590 460, tatsu 380 660, shinju 130 740, kurage 590 780', { ice: '300 370 180 34 0, 60 590 200 34 1', zone: '680 560 440' }, { ruka: 'r7', kani: 'w1', hs: 0.52 }],
+    ['ruka 180 270 w270 k-90 K b0 g50, mio 510 650 w270 k90 D b1 h0.4, chochin 590 300, tako 330 500, chochin 120 660, kurage 400 160, kurage 250 840', { tint: 'Lb80-640 Rr80-640', spin: true, zone: '700 580 460' }, { ruka: 'r8', mio: 'm6', hs: 0.84 }],
+    ['mio 170 650 w0 k-90 S3 g40 m170:650:550:650:360:290, kani 170 390 s t1, kani 550 390 s t1, kani 360 560 s t2, kani 360 850 s t2', { orbs: '100 230, 620 230, 360 460', zone: '720 600 480 360' }, { mio: 'm7', kani: 'w1', hs: 0.49 }],
+  ]);
+
   // ── EX ──（庭園 第10ノ園・蓬莱天宮をクリアすると 20%・★ 12-21 ご指定 イベントのあいだは 40%）
   add('ex-shion', { title: '月下の氷牢', rec: 60, el: 'tide', need: 'warp', hpB: 390000, hpM: 19000, dmg: 980, dm: 0.776, par: 24, exp: 4500, xeva: 5000, first: { gem: 40, lvup: 10 }, back: 0.6, board: 'ex-shion', ttl: '氷牢をとかした人' }, [
     ['lamp 180 230, lamp 540 230, golem 360 230 s, cloud 360 400, bell 130 420, bell 590 420', { warps: '110 620, 610 620', ice: '60 520 250 34 0, 410 520 250 34 1' }],
@@ -351,15 +463,16 @@
     ['aira 360 236 w0 k90 m360:236:502:430:218:430, golem 122 180 s b0, golem 598 180 s b1, lamp 130 620 b1, lamp 590 620 b0, bell 360 640', { dw: 'L60-500 R60-500' }, { aira: 'a2' }],
   ]);
 
-  // 受ける数字の大きさを、その推奨Lv の4人の HP に合わせる（花の風船・ダメージウォール・地雷）
+  // 受ける数字の大きさを、その推奨Lv の4人の HP に合わせる（花の風船・地雷）。ダメージウォールは data.js の MB.dwOf（いまの組の満タン HP の割合）
   Object.values(ST).forEach((st) => {
     const hp = 4160 * MB.grow(st.rec);
-    if (st.dw == null) st.dw = Math.round(hp * MB.DW_P);   // ★ 2026-12-22 ご指摘「推奨レベルが高いクエストだと、ほぼダメージを受けない」：0.9% → 3%（どのクエストでも、推奨 Lv の満タン HP に対して同じ重さ）
     if (st.mine == null) st.mine = Math.round(hp * 0.026);
     st.waves.forEach((w) => (w.gim.balls || []).forEach((b) => { b.n = Math.round((hp * 0.07) / 10) * 10; }));
   });
 
-  MB.LIST = { garden: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `garden-${i}`), hourai: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((i) => `hourai-${i}`), judge: ['judge-1'], ex: ['ex-shion', 'ex-viola', 'ex-aira'] };
+  MB.LIST = { garden: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `garden-${i}`), hourai: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((i) => `hourai-${i}`), judge: ['judge-1'], guren: [1, 2, 3, 4, 5].map((i) => `guren-${i}`), ryugu: [1, 2, 3, 4, 5].map((i) => `ryugu-${i}`), ex: ['ex-shion', 'ex-viola', 'ex-aira'] };
+  /** 対になるクエスト（紅蓮の祭壇 ⇔ 深海の竜宮の、同じ番号）。ほかは '' */
+  MB.pairOf = (id) => { const s = ST[id], p = s && MB.WORLDS[s.world].pair; return p ? `${p}-${s.no}` : ''; };
   /** EX が現れる割合と、いま開いているイベント → { p, ev:'聖夜祭'|'' }（★ 2026-12-21 ご指定「イベント中は上げて」） */
   MB.exRate = () => {
     let e = '';
@@ -372,17 +485,17 @@
   /** 題の上に小さく出す名前（「蓬莱の九重　蓬莱仙苑」） */
   MB.areaName = (id) => { const s = ST[id], w = MB.WORLDS[s.world]; return s.world === 'judge' ? w.n : s.world === 'ex' ? 'EX クエスト' : `${w.n}　${w.unit(s.no)}`; };
   /** やさしい順（毎月のごほうび＝save.js の month が使う） */
-  MB.RANK = [...MB.LIST.garden.slice(1), ...MB.LIST.hourai.slice(0, 10), ...MB.LIST.ex, ...MB.LIST.hourai.slice(10), ...MB.LIST.judge];
+  MB.RANK = [...MB.LIST.garden.slice(1), ...MB.LIST.hourai.slice(0, 10), ...MB.LIST.ex, ...MB.LIST.hourai.slice(10), ...MB.LIST.judge, ...MB.LIST.guren.flatMap((id, i) => [id, MB.LIST.ryugu[i]])];
   /** 蓬莱は、庭園の第3ノ園をクリアすると開く */
   MB.HOURAI_KEY = 'garden-3';
-  /** 天界の審判は、蓬莱天宮をクリアすると開く */
+  /** 天界の審判と、紅蓮の祭壇・深海の竜宮は、蓬莱天宮をクリアすると開く */
   MB.JUDGE_KEY = 'hourai-10';
   const FIRST = { garden: (n) => (n < 6 ? { gem: 5, lvup: 1 } : { gem: 10, lvup: 2 }), hourai: (n) => (n < 6 ? { gem: 10, lvup: 2 } : { gem: 15, lvup: 3 }) };
   /** はじめてのクリアのごほうび */
   MB.firstOf = (st) => st.first || FIRST[st.world](st.no);
   MB.STAR3 = { gem: 5 };   // はじめての★3
   /** ★ 2026-12-21 クエストの宝（1クエスト1回・自分でクリアしたとき。前にクリアした人も、もう1回勝てばもらえる）：スキルアップの書・限界突破のかけら */
-  MB.treasureOf = (st) => (st.world === 'ex' ? { limsh: 2 } : st.world === 'judge' ? { skup: 5, limsh: 5 } : st.no > 10 ? { skup: st.no === 15 ? 5 : 3, limsh: st.no === 15 ? 3 : 2 } : !(st.no > 0) ? null : st.world === 'hourai' ? (st.no === 10 ? { skup: 3, limsh: 2 } : { skup: st.no < 6 ? 2 : 3 }) : st.no === 10 ? { skup: 2, limsh: 1 } : { skup: st.no < 6 ? 1 : 2 });
+  MB.treasureOf = (st) => (st.world === 'ex' ? { limsh: 2 } : st.world === 'judge' ? { skup: 5, limsh: 5 } : MB.WORLDS[st.world].pair ? (st.no === 5 ? { skup: 5, limsh: 5 } : { skup: 3, limsh: 2 }) : st.no > 10 ? { skup: st.no === 15 ? 5 : 3, limsh: st.no === 15 ? 3 : 2 } : !(st.no > 0) ? null : st.world === 'hourai' ? (st.no === 10 ? { skup: 3, limsh: 2 } : { skup: st.no < 6 ? 2 : 3 }) : st.no === 10 ? { skup: 2, limsh: 1 } : { skup: st.no < 6 ? 1 : 2 });
   MB.SKIP_MAX = 3;
 
   /** 敵のステータス（ステージの数字から） */
@@ -390,6 +503,21 @@
     const E = MB.ENEMY[d.k], r = d.r || E.r;
     const hp = Math.round((E.boss ? st.hpB * (d.hp || 1) : st.hpM * E.hp * (d.hp || 1)) / 10) * 10;
     return { hp, atk: st.dmg, r, q: d.sq || E.sq || r };
+  };
+  /** ★ 2026-12-26 ご指定「クエスト開始のボスの絵は、最強格が真ん中に」：絵に出すボス（3人まで）を、いちばん強い子がまん中になる並びで
+      強さの順：さいごの WAVE に出る → そのときの HP → とくべつな技（終の一撃・大わざ・クラッシュ）を持つ → 合計の HP → あとから出る。2人のときは、出てくる順のまま（どのクエストも HP が同じ） */
+  const TOPAT = { end: 3, doom: 2, crush: 1 };
+  MB.bossesOf = function (st) {
+    const m = new Map();
+    st.waves.forEach((w, i) => w.en.forEach((e) => {
+      const E = MB.ENEMY[e.k];
+      if (!E.boss) return;
+      const q = m.get(e.k) || { k: e.k, n: m.size, sum: 0 };
+      q.w = i; q.hp = MB.enemyStat(st, e).hp; q.sum += q.hp; q.at = Math.max(0, ...(e.at || E.at).map((a) => TOPAT[a[0]] || 0));
+      m.set(e.k, q);
+    }));
+    const l = [...m.values()].sort((a, b) => b.w - a.w || b.hp - a.hp || b.at - a.at || b.sum - a.sum || b.n - a.n).slice(0, 3);
+    return (l.length > 2 ? [l[1], l[0], l[2]] : l.sort((a, b) => a.n - b.n)).map((q) => q.k);
   };
   /** ステージに出るギミックの種類（アンチアビリティがあるもの） */
   MB.gimsOf = function (st) {

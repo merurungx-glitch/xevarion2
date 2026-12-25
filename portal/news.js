@@ -39,6 +39,7 @@ addWords({
   'news.act.link': 'MagiLink をひらく',
   'news.act.derby': 'MagiDerby をひらく',
   'news.act.music': 'MagiMusic をひらく',
+  'news.act.burst': 'MagiBurst II をひらく', 'news.act.lex': 'MagiLex をひらく',
 });
 
 store.define('newsRemote', { scope: 'device', sync: false }); // ②の写し（この端末だけ）
@@ -47,7 +48,7 @@ export const TABS = ['news', 'update'];   // 中身の種類＝この板のタ�
 // ★ 2026-12-17 ご指定「ホームのお知らせのボタンでデベロッパーノートもみられるように」：板の3つ目のタブ（中身は portal/devnotes.js の一覧・手紙は上にひらく）
 //   ★ 同じ日のご指定「お知らせのボタンを押すと、デベロッパーノートがはじめに開くように」：いちばん左・開いたときはこのタブ
 const BOARD = ['notes', ...TABS];
-const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install', 'mail', 'profile', 'shop', 'event', 'half', 'link', 'derby', 'music'];   // ★ 2026-12-24 link・derby＝そのアプリをひらく　★ 2026-12-17 half＝HALF ANNIVERSARY の特設ページ（#/half）
+const ACTS = ['gacha', 'missions', 'logbo', 'veteran', 'install', 'mail', 'profile', 'shop', 'event', 'half', 'link', 'derby', 'music', 'burst', 'lex'];   // ★ 2026-12-24 link・derby＝そのアプリをひらく　★ 2026-12-17 half＝HALF ANNIVERSARY の特設ページ（#/half）
    // ★ 2026-12-15 event＝月替わりのイベント（#/event）   // ★ 2026-12-01 profile＝ID カード（プロフィール）   // install＝アプリとして入れる（2026-11-28）・mail＝メール（2026-11-30 誕生日）
 const subs = new Set();
 let remote = null;
@@ -174,7 +175,7 @@ export async function openNews(tab = 'notes') {
     else if (a === 'install') import('./install.js').then((m) => m.openInstall());
     else if (a === 'mail') import('./mail.js').then((m) => m.openMail());
     else if (a === 'profile' || a === 'shop' || a === 'event' || a === 'half') { sheet.close(null); router.go(a); }
-    else if (a === 'link' || a === 'derby' || a === 'music') { sheet.close(null); router.go('app/' + a); }
+    else if (a === 'link' || a === 'derby' || a === 'music' || a === 'burst' || a === 'lex') { sheet.close(null); router.go('app/' + a + (a === 'burst' ? '/world' : '')); }
   });
   // ②が届いたとき・特典を受け取ったときに描きなおす（読んだ印の変化では描きなおさない）
   const onItems = () => { paint(); readAll(); };

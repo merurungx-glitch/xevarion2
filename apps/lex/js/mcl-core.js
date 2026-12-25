@@ -109,6 +109,72 @@
   }
   function takeEarned() { return _earned.splice(0, _earned.length); }
 
+  /* ══ ★★ 2026-12-26 育成素材（ご指定「MagiLex で習得したときに、XEVA のほかに素材も」）══
+     ・問題セットの完全習得 … レベルアップクリスタル 2／確認テスト（全問正解）… スキルアップの書 1（どちらもセットごとに1回だけ）
+     ・確認テストに合格したセットが 10 ふえるごと（科目の合計）… 限界突破のかけら 1
+     ★ 印は rw["mt:gm:<セット>"]・["mt:cf:<セット>"]（科目の記録）と rw["mt:ls:<何こめ>"]（化学の記録に置く＝科目をまたいで1つ）。
+       セットをリセットしても消さない＝XEVA は取り直せるが、素材は1回だけ。名前がどの端末でも同じなので、2台で付けても重なるだけ
+     ★ イベントの倍率（mult）はかけない（XEVA だけ）
+     ★ もう終わらせたセットのぶんは catchUpMats がまとめて渡す。クラウドの最新を読めたあとだけ（mcl-ui.js の boot）＝ほかの端末で受け取ったぶんを二度渡さない */
+  const MAT = { gm: { f: "lvup", n: 2 }, cf: { f: "skup", n: 1 }, ls: { f: "limsh", n: 1, per: 10 } };
+  const MAT_NM = { lvup: "レベルアップクリスタル", skup: "スキルアップの書", limsh: "限界突破のかけら" };
+  const MAT_CAP = { lvup: 50, skup: 10, limsh: 5 };   /* X2.earn の1回の上限（portal/bridge.js の EARN_CAP）。多いときは分けて渡す */
+  function giveMat(f, n) { for (let r = n; r > 0; r -= MAT_CAP[f]) { try { window.X2.earn({ [f]: Math.min(r, MAT_CAP[f]) }, "MagiLex 育成素材"); } catch (e) {} } }
+  /* 完全習得・確認テストのその場で（mut の中・s を渡す）。戻り値＝もらった素材 { f, n } か null */
+  function payMat(s, kind, g) {
+    const mk = "mt:" + kind + ":" + g.id;
+    if (!window.X2 || g.view || s.rw[mk]) return null;
+    s.rw[mk] = Date.now();
+    const m = { f: MAT[kind].f, n: MAT[kind].n };
+    giveMat(m.f, m.n); _earned.push({ amt: 0, mat: m.f, n: m.n, msg: "", m: 1 });
+    return m;
+  }
+  const cfCount = (rw) => Object.keys(rw || {}).filter((k) => k.slice(0, 6) === "mt:cf:").length;
+  /* 確認テストに合格したセットの数（科目の合計） */
+  function passedSets() {
+    let n = cfCount(get().rw);
+    ((window.MCL_SUBJ && window.MCL_SUBJ.LIST) || []).forEach((x) => {
+      if (x.id === SJ.id || !AD0) return;
+      try { const ad = x.sub ? AD0.sub(x.sub) : AD0, r = ad && JSON.parse(ad.load() || "null"); if (r) n += cfCount(r.rw); } catch (e) {}
+    });
+    return n;
+  }
+  /* 10セットごとの限界突破のかけら。印は化学の記録に。★ mut の外で呼ぶ（化学の記録を書きかえるため）。戻り値＝もらった数 */
+  function payShards(quiet) {
+    if (!window.X2) return 0;
+    const want = Math.floor(passedSets() / MAT.ls.per); let n = 0;
+    if (!want) return 0;
+    const lack = (rw) => { const a = []; for (let k = 1; k <= want; k++) if (!(rw || {})["mt:ls:" + k]) a.push("mt:ls:" + k); return a; };
+    if (!SHARED) {
+      if (!lack(get().rw).length) return 0;
+      mut((s) => { const a = lack(s.rw); a.forEach((k) => { s.rw[k] = Date.now(); }); n = a.length; });
+    } else {
+      try {
+        let m = JSON.parse(readMain() || "null");
+        if (!m || typeof m !== "object" || Array.isArray(m)) m = { v: 1 };
+        if (!m.rw || typeof m.rw !== "object" || Array.isArray(m.rw)) m.rw = {};
+        const a = lack(m.rw); if (!a.length) return 0;
+        a.forEach((k) => { m.rw[k] = Date.now(); }); m.at = Date.now();
+        const j = JSON.stringify(m);
+        if (AD0) AD0.save(j); else localStorage.setItem(LOCAL0, j);
+        n = a.length;
+      } catch (e) { return 0; }
+    }
+    n *= MAT.ls.n; giveMat(MAT.ls.f, n);
+    if (n && !quiet) _earned.push({ amt: 0, mat: MAT.ls.f, n, msg: "", m: 1 });
+    return n;
+  }
+  /* 素材を入れる前に終わらせていたセットのぶん。渡すものが無いときは書かない。戻り値＝{ lvup, skup, limsh } か null */
+  function catchUpMats() {
+    if (!window.X2) return null;
+    const got = { lvup: 0, skup: 0, limsh: 0 };
+    const need = (s) => { const a = []; groups().forEach((g) => { if (!g.view) ["gm", "cf"].forEach((k) => { if (!s.rw["mt:" + k + ":" + g.id] && gotMark(s, k, g)) a.push([k, g.id]); }); }); return a; };
+    if (need(get()).length) mut((s) => { need(s).forEach(([k, id]) => { s.rw["mt:" + k + ":" + id] = Date.now(); got[MAT[k].f] += MAT[k].n; }); });
+    giveMat("lvup", got.lvup); giveMat("skup", got.skup);
+    got.limsh = payShards(true);
+    return got.lvup || got.skup || got.limsh ? got : null;
+  }
+
   /* ══ ★★ 2026-10-20 Wisdom Point（WP）— MagiLex の KP のような、MagiChemLex のポイント（ご指定）══
      ・ためかた：問題セットの<b>完全習得 +5</b>／<b>確認テスト（全問正解）+10</b>（どちらも XEVA のごほうびと同じ「はじめての1回」）
      ・交換（mcl-ui.js の WP 交換所）：5WP → 💱両替チケット／10WP → 🎫フェスガチャチケット／100WP → 選べるSSRキャラ確定チケット
@@ -483,10 +549,10 @@
     return false;
   }
   function groupStat(g) {
-    const s = get(); let seen = 0, mas = 0, ok = 0, n = 0;
-    g.ids.forEach((id) => { const r = s.q[id]; if (r && r.n) { seen++; ok += r.ok || 0; n += r.n || 0; } if (isMas(s, id)) mas++; });
+    const s = get(); let seen = 0, mas = 0, ok = 0, n = 0, ng = 0;   /* ng＝最後にまちがえたままの問題（status の ng と同じ・★ 2026-12-26） */
+    g.ids.forEach((id) => { const r = s.q[id]; if (r && r.n) { seen++; ok += r.ok || 0; n += r.n || 0; if (!r.last) ng++; } if (isMas(s, id)) mas++; });
     const cfs = s.cf || {}, og = oldGid(g);
-    return { total: g.ids.length, seen, mas, acc: n ? ok / n : null, n, done: mas === g.ids.length, gm: gotMark(s, "gm", g), cfPass: gotMark(s, "cf", g), cf: cfs[g.id] || (og && cfs[og]) || null };
+    return { total: g.ids.length, seen, mas, ng, acc: n ? ok / n : null, n, done: mas === g.ids.length, gm: gotMark(s, "gm", g), cfPass: gotMark(s, "cf", g), cf: cfs[g.id] || (og && cfs[og]) || null };
   }
   /* ★★ 2026-10-07 分けたセットは<b>大問ぶんのごほうびを問題数で分ける</b>（10円単位）。合計は分ける前と同じ
      ★★ 2026-10-30 ご指定「難関問題の獲得できる XEVA の数を標準や基礎と統一」→ 分けたセット（難関の小問の範囲）も
@@ -546,7 +612,7 @@
       if (ok) groupsOf(id).forEach((g) => {
         if (g.view) return;
         const mk = "gm:" + g.id;
-        if (!gotMark(s, "gm", g) && g.ids.every((x) => isMas(s, x))) { if (g.part && g.parentN) s.rw["gmd:" + g.id] = Date.now(); earnOnce(s, mk, groupReward(g).gm, "問題セット「" + g.nm + "」完全習得"); res.groupDone = (res.groupDone || []).concat([g.nm]); s.xp += 80; res.wp = (res.wp || 0) + wpEarn(s, "gm", g.id, "「" + g.nm + "」完全習得"); }
+        if (!gotMark(s, "gm", g) && g.ids.every((x) => isMas(s, x))) { if (g.part && g.parentN) s.rw["gmd:" + g.id] = Date.now(); earnOnce(s, mk, groupReward(g).gm, "問題セット「" + g.nm + "」完全習得"); res.groupDone = (res.groupDone || []).concat([g.nm]); s.xp += 80; res.wp = (res.wp || 0) + wpEarn(s, "gm", g.id, "「" + g.nm + "」完全習得"); const mt = payMat(s, "gm", g); if (mt) res.mats = (res.mats || []).concat([mt]); }
       });
       const goal = Number(s.set.goal) || 10;
       if (s.days[td] >= goal && !s.rw["daily:" + td]) { earnOnce(s, "daily:" + td, REWARD.daily, "今日の目標 " + goal + "問 達成"); res.daily = true; }
@@ -587,8 +653,9 @@
       c.n = (c.n || 0) + 1; c.best = Math.max(c.best || 0, total ? score / total : 0); c.at = Date.now();
       if (out.pass && !c.pass) c.pass = Date.now();
       s.xp = (s.xp || 0) + 20 + score * 2;
-      if (out.pass && !g.view && !gotMark(s, "cf", g)) { if (g.part && g.parentN) s.rw["cfd:" + gid] = Date.now(); out.got = earnOnce(s, "cf:" + gid, groupReward(g).cf, "確認テスト「" + g.nm + "」全問正解"); out.first = true; out.wp = wpEarn(s, "cf", gid, "確認テスト「" + g.nm + "」"); }
+      if (out.pass && !g.view && !gotMark(s, "cf", g)) { if (g.part && g.parentN) s.rw["cfd:" + gid] = Date.now(); out.got = earnOnce(s, "cf:" + gid, groupReward(g).cf, "確認テスト「" + g.nm + "」全問正解"); out.first = true; out.wp = wpEarn(s, "cf", gid, "確認テスト「" + g.nm + "」"); const mt = payMat(s, "cf", g); if (mt) out.mats = [mt]; }
     });
+    if (out.first) { const n = payShards(); if (n) out.mats = (out.mats || []).concat([{ f: MAT.ls.f, n }]); }   /* 合格したセットが10ふえるごと */
     return out;
   }
   /* ★★ 2026-10-06c ランダム10問（MagiLex のミックス問題と同じ：90%以上・全問正解で<b>毎回</b>もらえる） */
@@ -814,7 +881,7 @@
 
   window.MCL = Object.assign(window.MCL || {}, {
     KEY, REWARD, IV, DAY, get, reload, save, mut, today, dayStart, SJ,
-    mult, evName, balance, earn, takeEarned,
+    mult, evName, balance, earn, takeEarned, MAT, MAT_NM, passedSets, catchUpMats,
     chem, fmt, fmtOpt, plain, esc, parseNum, judge, judgeNum, answerText,
     rec, status, isDue, idsOf, topicStat, fieldStat, totals, dueList, wrongList, unsureList, bmList, dueForecast,
     streak, bestStreak, todayCount, level, answer, finishSet, bestRun, setUns, toggleBm, setMemo, markPad, setCombo, setSetting, resetAll, resetGroup, resetExam, masterEta,

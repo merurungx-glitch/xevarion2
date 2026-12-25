@@ -16,9 +16,11 @@
     hourai: { edge: '#ffe08a', page: '#3a1410' },
     ex: { edge: '#ff9ab0', page: '#16040c' },
     judge: { edge: '#ffeaa0', page: '#3a2f5c' },
+    guren: { edge: '#ffb878', page: '#2a0a12' },   // ★ 2026-12-26 紅蓮の祭壇・深海の竜宮
+    ryugu: { edge: '#b4f4ff', page: '#06263f' },
   };
   // ボスのわく（四角）：外の線・わくの色の上下
-  const FRAME = { nether: ['#1c1240', ['#f1e8ff', '#b79bff', '#5a3bb8']], hourai: ['#2a1608', ['#fff2b8', '#e9ac3a', '#8a5210']], ex: ['#1a0208', ['#ffd2dc', '#e0355a', '#5a0a20']], judge: ['#4a3510', ['#ffffff', '#ffe6a0', '#b98a2a']] };
+  const FRAME = { nether: ['#1c1240', ['#f1e8ff', '#b79bff', '#5a3bb8']], hourai: ['#2a1608', ['#fff2b8', '#e9ac3a', '#8a5210']], ex: ['#1a0208', ['#ffd2dc', '#e0355a', '#5a0a20']], judge: ['#4a3510', ['#ffffff', '#ffe6a0', '#b98a2a']], guren: ['#1c0504', ['#ffe9b0', '#e8622c', '#6e1408']], ryugu: ['#04162e', ['#f6fdff', '#63cfe2', '#1b4f92']] };
 
   // ── 絵の読みこみ ──
   MB.preload = (list) => Promise.all(list.map((u) => {
@@ -180,6 +182,7 @@
       case 'cb': ring(e.x, e.y, 10, 90 + e.n * 10, '#ffd24a', 0.4, 12); burst(e.x, e.y, 8 + e.n * 2, '#ffe9a0', { k: 'star', v: 280, d: 0.6, r: 9 }); say(`COUNT ${e.n}　+${Math.round(MB.CB_UP * e.n * 100)}%`, G.al[e.i].x, G.al[e.i].y - 60, 22 + e.n, '#fff3b0', '#9a5a00', 0.8); break;
       case 'weigh': ring(e.x, e.y, 70, 30, e.by === 'boss' ? '#d9b8ff' : '#ffe9a0', 0.45, 8); say(`＋${e.w}`, e.x, e.y - 44, 32, '#fff', e.by === 'boss' ? '#5a2bc4' : '#9a5a00', 0.9); break;
       case 'open': FLASH = { col: '#fff2b0', t: 0, d: 0.35, a: 0.45 }; ring(W / 2, e.y - 200, 30, 620, '#ffe9a0', 0.7, 26); say('天秤がつりあった！', W / 2, e.y - 60, 40, '#fff', '#9a5a00', 1.2); SHK = 14; break;
+      case 'zone': say(e.up ? '業火の線が おりてくる' : '大波の線が あがってくる', W / 2, e.z + (e.up ? 34 : -34), 30, '#fff', e.up ? '#a8320a' : '#0f56a8', 1.3, 8); break;
       case 'refl': num(e.x, e.y, e.n, { size: 48, fill: '#ffe14d', line: '#9a5a00', d: 1.1 }); say('判決が返った！', e.x, e.y - 70, 32, '#fff', '#9a5a00', 1.2); ring(e.x, e.y, 20, 260, '#ffe9a0', 0.6, 20); if (v) v.hit = 1; SHK = 18; break;
       case 'fbdown': say(`FB ＋${e.n}`, G.al[e.i].x, G.al[e.i].y - 44, 23, '#e9dcff', '#5a2bc4', 1); burst(G.al[e.i].x, G.al[e.i].y, 8, '#b48bff', { v: 160, g: 160, d: 0.8 }); break;
       case 'bubble': burst(e.x, e.y, 14, '#9fdcff', { k: 'bub', v: 240, g: -120, d: 0.9, r: 10 }); break;
@@ -227,6 +230,7 @@
     else if (e.k === 'crush') { FLASH = { col: '#ff5a2a', t: 0, d: 0.5, a: 0.55 }; SHK = 34; for (let i = 0; i < 9; i++) EA.push({ k: 'crack', x: W / 2, y: 600, a: (i / 9) * TAU + 0.3, t: 0, d: 0.7, col: '#ff6a3d', lt: '#fff' }); ring(W / 2, 600, 30, 620, '#ff9b5c', 0.6, 30); }
     else if (e.k === 'fbd') { ring(e.x, e.y, 40, 900, '#b48bff', 0.8, 16); G.al.forEach((a) => EA.push({ k: 'clock', x: a.x, y: a.y, t: 0, d: 0.9, col: '#b48bff', lt: '#fff' })); }
     else if (e.k === 'judge') { FLASH = { col: '#fff2b0', t: 0, d: 0.5, a: 0.5 }; SHK = 24; if (e.half) for (let i = 0; i < 6; i++) EA.push({ k: 'wind', x: (e.half > 0 ? L + 30 : 390) + i * 56, y: T - (i % 3) * 80, t: 0, d: 0.6, col: '#ffd24a', lt: '#ffe9a0' }); }
+    else if (e.k === 'blaze' || e.k === 'flood') { FLASH = { col: e.up ? '#ff6a2a' : '#4fc8ff', t: 0, d: 0.5, a: 0.42 }; SHK = 30; EA.push({ k: 'zone', up: e.up, z: e.z, t: 0, d: 0.85 }); }
     else if (e.k === 'doom') { FLASH = { col, t: 0, d: 0.7, a: 0.65 }; SHK = 30; ring(e.x, e.y, 40, 900, lt, 0.8, 40); ring(e.x, e.y, 20, 700, '#fff', 0.7, 16); }
     else if (e.k === 'ring') { EA.push({ k: 'disc', x: e.x, y: e.y, r: e.r, q: G.en[e.e].q + e.r - G.en[e.e].r, t: 0, d: 0.42, col, lt }); SHK = Math.max(SHK, 10); }
     else (e.ln || []).forEach(([a, len]) => EA.push({ k: 'ray', x: e.x, y: e.y, a, len, t: 0, d: 0.42, col, lt }));
@@ -401,6 +405,8 @@
     else if (k === 'crush') { c.moveTo(x - s * 0.8, y - s * 0.7); c.lineTo(x - s * 0.1, y - s * 0.1); c.lineTo(x - s * 0.35, y + s * 0.2); c.lineTo(x + s * 0.7, y + s * 0.8); c.moveTo(x + s * 0.1, y - s * 0.8); c.lineTo(x + s * 0.75, y - s * 0.1); c.stroke(); }
     else if (k === 'fbd') { circ(c, x, y, s * 0.72); c.stroke(); c.beginPath(); c.moveTo(x, y - s * 0.4); c.lineTo(x, y); c.lineTo(x + s * 0.32, y + s * 0.18); c.stroke(); }
     else if (k === 'judge') { c.moveTo(x, y - s * 0.8); c.lineTo(x, y + s * 0.8); c.moveTo(x - s * 0.8, y - s * 0.45); c.lineTo(x + s * 0.8, y - s * 0.45); c.moveTo(x - s * 0.95, y + s * 0.2); c.quadraticCurveTo(x - s * 0.65, y + s * 0.65, x - s * 0.35, y + s * 0.2); c.moveTo(x + s * 0.35, y + s * 0.2); c.quadraticCurveTo(x + s * 0.65, y + s * 0.65, x + s * 0.95, y + s * 0.2); c.stroke(); }
+    else if (k === 'blaze') { c.moveTo(x, y - s * 1.05); c.quadraticCurveTo(x + s * 0.95, y - s * 0.1, x + s * 0.6, y + s * 0.6); c.quadraticCurveTo(x, y + s * 1.2, x - s * 0.6, y + s * 0.6); c.quadraticCurveTo(x - s * 0.95, y, x - s * 0.35, y - s * 0.35); c.quadraticCurveTo(x - s * 0.2, y - s * 0.05, x, y - s * 1.05); c.fill(); }
+    else if (k === 'flood') { for (let i = 0; i < 2; i++) { const q = y - s * 0.3 + i * s * 0.75; c.moveTo(x - s, q); c.quadraticCurveTo(x - s * 0.5, q - s * 0.7, x, q); c.quadraticCurveTo(x + s * 0.5, q + s * 0.7, x + s, q); } c.stroke(); }
     else if (k === 'end') { c.moveTo(x - s * 0.65, y - s * 0.65); c.lineTo(x + s * 0.65, y + s * 0.65); c.moveTo(x + s * 0.65, y - s * 0.65); c.lineTo(x - s * 0.65, y + s * 0.65); c.stroke(); }
     else { star(c, x, y, s * 0.95, 8, 0.45, now * 2); c.fill(); }
   }
@@ -498,6 +504,42 @@
       circ(c, p.x, p.y, 8); c.fillStyle = b ? '#ff5b4a' : '#8a2626'; c.fill(); if (b) lit(p.x, p.y, 22, '#ff5b4a', 0.7);
     });
     g.balls.forEach((p) => { if (!p.on) return; const y = p.y + Math.sin(now * 2 + p.x) * 4; lit(p.x, y, 40, '#7dffb0', 0.5); circ(c, p.x, y, GEO.BALL_R); c.fillStyle = 'rgba(200,255,220,.8)'; c.fill(); c.strokeStyle = '#2bbf70'; c.lineWidth = 4; c.stroke(); text('+', p.x, y, 34, '#12935a'); });
+  }
+
+  /** ★ 2026-12-26 業火・大波の線：線の向こう側をぬって、ふちに炎（波）を立てる。あと何回かの数字と、つぎの線（うすい点線）。数字がへるほど、こくなる */
+  function drawZone(G) {
+    if (G.phase === 'win' || G.phase === 'lose') return;
+    let k = '', n = 99;
+    G.en.forEach((e) => { if (e.hp <= 0 || e.late) return; e.at.forEach((q) => { if (q.k !== 'blaze' && q.k !== 'flood') return; const m = q.c + (e.hid ? 1 : 0); if (m < n) { n = m; k = q.k; } }); });
+    if (!k) return;
+    const up = k === 'blaze', y = MB.Engine.zoneY(G, k), y2 = MB.Engine.zoneY(G, k, 1), hot = n <= 1, z = 0.5 + 0.5 * Math.sin(now * (hot ? 7 : 2.6)), al = hot ? 0.5 + z * 0.16 : n === 2 ? 0.42 : n === 3 ? 0.33 : 0.24, wall = up ? T : B, s = up ? 1 : -1;
+    const col = up ? ['255,86,24', '255,196,92', '#ff7a2e', '#ffe9a8'] : ['26,120,232', '120,226,255', '#3aa8ff', '#e2fbff'];
+    const g = c.createLinearGradient(0, wall, 0, y); g.addColorStop(0, `rgba(${col[0]},${al * 0.75})`); g.addColorStop(0.6, `rgba(${col[0]},${al * 0.6})`); g.addColorStop(1, `rgba(${col[1]},${al})`);
+    c.fillStyle = g; c.fillRect(L, Math.min(wall, y), R - L, Math.abs(y - wall));
+    // ふち：線から上へ立つ炎の舌／線の上へもり上がる波がしら
+    const t = saver() ? 0 : now, hh = hot ? 1.3 : 1, N = 13, wd = (R - L) / N;
+    for (let q = 0; q < 2; q++) {
+      const top = up ? y - (q ? 34 : 66) * hh : y - 16 * hh, gr = c.createLinearGradient(0, top, 0, up ? y : y + 54);
+      c.beginPath(); c.moveTo(L, y);
+      if (up) {
+        gr.addColorStop(0, q ? 'rgba(255,214,110,.15)' : 'rgba(255,70,20,.1)'); gr.addColorStop(1, q ? 'rgba(255,242,190,.95)' : 'rgba(255,120,36,.95)');
+        for (let i = 0; i < N; i++) { const x = L + wd * i, h = (q ? 30 : 60) * hh * (0.74 + 0.26 * Math.sin(t * 5 + i * 2.3 + q * 1.4)), tip = x + wd * (0.5 + 0.16 * Math.sin(t * 3 + i * 1.9 + q)); c.quadraticCurveTo(x + wd * 0.1, y - h * 0.4, tip, y - h); c.quadraticCurveTo(x + wd * 0.9, y - h * 0.4, x + wd, y); }
+      } else {
+        gr.addColorStop(0, q ? 'rgba(236,253,255,.95)' : 'rgba(120,214,255,.9)'); gr.addColorStop(1, 'rgba(30,120,230,0)');
+        for (let x = L; x <= R; x += 9) c.lineTo(Math.min(x, R), y - (Math.sin(x * 0.034 + t * 2.6 + q * 1.8) * 8 + (q ? 2 : 9)) * hh);
+        c.lineTo(R, y + 54); c.lineTo(L, y + 54);
+      }
+      c.closePath(); c.globalAlpha = Math.min(1, 0.5 + al); c.fillStyle = gr; c.fill();
+    }
+    c.globalAlpha = 1; c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.strokeStyle = 'rgba(16,4,20,.6)'; c.lineWidth = 7; c.stroke(); c.strokeStyle = col[3]; c.lineWidth = 3; c.stroke();
+    if (y2 !== y) { c.setLineDash([14, 14]); c.lineDashOffset = -t * 24; c.globalAlpha = 0.5; c.strokeStyle = col[3]; c.lineWidth = 3; c.beginPath(); c.moveTo(L, y2); c.lineTo(R, y2); c.stroke(); c.setLineDash([]); c.globalAlpha = 0.75; text('つぎの線', R - 46, y2 + s * 14, 15, '#fff', up ? '#7a2408' : '#0d4a8a', 5); c.globalAlpha = 1; }
+    if (G.phase === 'move') return;
+    // 札：業火まで あと n
+    const w = 148, py = y + s * 26 - 16, at = [L + 10, R - w - 10, W / 2 - w / 2, 180, W - 180 - w], bar = [...G.gim.ice, ...G.gim.blocks],   // 敵・氷の道・石の壁と重ならない所
+      foe = (x) => G.en.every((e) => !MB.Engine.alive(e) || MB.Engine.sd(e, Math.max(x, Math.min(x + w, e.x)), py + 16) > 20), px = at.find((x) => foe(x) && bar.every((b) => x + w < b.x || x > b.x + b.w || py + 32 < b.y || py > b.y + b.h)) || at.find(foe) || L + 10; rr(c, px, py, w, 32, 16); c.fillStyle = hot ? '#c2183a' : up ? 'rgba(122,30,6,.92)' : 'rgba(8,62,130,.92)'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke();
+    atkIcon(k, px + 20, py + 16, 9); text(`${MB.ATK[k].n}まで`, px + 70, py + 17, 19, '#fff'); text(String(n), px + 128, py + 17, 27, '#ffe14d');
+    // 線の向こうにいる味方
+    if (n <= 3) G.al.forEach((a) => { if (!MB.Engine.inZone(G, k, a)) return; const bx = a.x + BR * 0.8, by = a.y + BR * 0.72; circ(c, bx, by, 14 + (hot ? z * 3 : 0)); c.fillStyle = up ? '#d63a10' : '#1766c4'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); });
   }
 
   /** 天秤：左右の皿・いまのかたむき・つぎの3つの重り */
@@ -643,10 +685,10 @@
     // 行動までのターン（ボス＝コマの下の中・小さな敵＝頭の上）
     const n = e.at.length, gap = 54;
     e.at.forEach((q, k) => {
-      const px = x + (k - (n - 1) / 2) * gap, py = E.boss ? y + e.r - 30 : y - e.r - (sq ? 2 : 12), hot = q.c <= 1, z = hot ? 1 + 0.1 * Math.sin(now * 10) : 1, big = ['doom', 'end', 'crush', 'judge'].includes(q.k);
+      const px = x + (k - (n - 1) / 2) * gap, py = E.boss ? y + e.r - 30 : y - e.r - (sq ? 2 : 12), hot = q.c <= 1, z = hot ? 1 + 0.1 * Math.sin(now * 10) : 1, big = ['doom', 'end', 'crush', 'judge', 'blaze', 'flood'].includes(q.k);
       c.save(); c.translate(px, py); c.scale(z, z);
       c.fillStyle = 'rgba(8,10,40,.5)'; rr(c, -24, -13, 48, 30, 15); c.fill();
-      c.fillStyle = hot ? '#e0243c' : q.k === 'end' ? '#1a0a12' : q.k === 'crush' ? '#a8400a' : q.k === 'judge' ? '#9a6a00' : big || q.k === 'fbd' ? '#6a2bd0' : '#2b3580'; rr(c, -24, -16, 48, 30, 15); c.fill(); c.strokeStyle = q.k === 'end' ? '#ff5b7a' : '#fff'; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = hot ? '#e0243c' : q.k === 'end' ? '#1a0a12' : q.k === 'crush' ? '#a8400a' : q.k === 'judge' ? '#9a6a00' : q.k === 'blaze' ? '#b83a08' : q.k === 'flood' ? '#0f62b8' : big || q.k === 'fbd' ? '#6a2bd0' : '#2b3580'; rr(c, -24, -16, 48, 30, 15); c.fill(); c.strokeStyle = q.k === 'end' ? '#ff5b7a' : '#fff'; c.lineWidth = 2.5; c.stroke();
       atkIcon(q.k, -10, -1, 9); text(String(q.c), 11, 0, 22, hot ? '#ffe14d' : '#fff');
       c.restore();
     });
@@ -664,6 +706,7 @@
         if (m.dirs) m.dirs.forEach((t) => { const len = MB.Engine.toWall(e.x, e.y, t); c.save(); c.translate(e.x, e.y); c.rotate(t); c.fillRect(0, -GEO.LASER_W, len, GEO.LASER_W * 2); c.restore(); });
         else if (m.r) { shape(c, e, e.x, e.y, m.r - e.r); c.fill(); c.strokeStyle = `rgba(255,90,110,${a + 0.3})`; c.lineWidth = 3; c.stroke(); }
         else if (m.half != null) { if (m.half) { c.fillRect(m.half > 0 ? L : W / 2, T, W / 2 - L, B - T); text('判決', m.half > 0 ? 190 : 530, 730, 34, '#fff', '#b01c34', 8); } else text('つりあい：判決はボスに返る', W / 2, 700, 28, '#fff3b0', '#9a5a00', 7); }
+        else if (m.z != null) G.al.forEach((x, k) => { if (m.up ? x.y < m.z : x.y > m.z) mark.add(k); });
         else if (m.i != null) mark.add(m.i);
         else if (!m.none) G.al.forEach((x, k) => mark.add(k));
       });
@@ -826,6 +869,18 @@
       else if (f.k === 'crack') { const r = 80 + p * 620; c.globalAlpha = 1 - p; c.strokeStyle = f.col; c.lineWidth = 12 * (1 - p) + 2; c.lineJoin = 'round'; c.beginPath(); c.moveTo(f.x, f.y); for (let k = 1; k < 7; k++) { const q = (r * k) / 6, a = f.a + (k % 2 ? 0.12 : -0.12); c.lineTo(f.x + Math.cos(a) * q, f.y + Math.sin(a) * q); } c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.globalAlpha = 1; }
       else if (f.k === 'clock') { c.globalAlpha = Math.sin(p * Math.PI); circ(c, f.x, f.y, BR + 14); c.strokeStyle = f.col; c.lineWidth = 6; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; const a = -Math.PI / 2 - p * TAU * 2; c.beginPath(); c.moveTo(f.x, f.y); c.lineTo(f.x + Math.cos(a) * 34, f.y + Math.sin(a) * 34); c.moveTo(f.x, f.y); c.lineTo(f.x + Math.cos(a / 6) * 22, f.y + Math.sin(a / 6) * 22); c.stroke(); c.globalAlpha = 1; }
       else if (f.k === 'disc') { c.globalAlpha = 1 - p; { const z = Math.min(1, p * 2.4), r = f.r * z; rr(c, f.x - r, f.y - r, r * 2, r * 2, Math.min(r, f.q * z)); } c.fillStyle = f.col; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 8; c.stroke(); c.globalAlpha = 1; }
+      else if (f.k === 'zone') {   // 業火＝上から炎の幕／大波＝下から波
+        const q = Math.min(1, p * 2.6), al = p > 0.6 ? (1 - p) / 0.4 : 1, wall = f.up ? T : B, y = wall + (f.z - wall) * q, s = f.up ? 1 : -1, C = f.up ? ['#fff3c0', '#ffae3a', '#e0340c'] : ['#f2feff', '#6fd6ff', '#1566c8'];
+        c.save(); c.beginPath(); c.rect(L, T, R - L, B - T); c.clip(); c.globalAlpha = al * 0.92;
+        for (let k = 0; k < 3; k++) {
+          const d = (2 - k) * 24 * s; c.beginPath(); c.moveTo(L, wall);
+          if (f.up) for (let i = 0; i <= 18; i++) { const x = L + ((R - L) * i) / 18; c.lineTo(x, y + d + (i % 2 ? 46 + 26 * Math.sin(now * 13 + i * 2.1 + k) : -12)); }
+          else for (let x = L; x <= R; x += 14) c.lineTo(x, y + d - Math.sin(x * 0.026 + now * 10 + k * 1.5) * 20);
+          c.lineTo(R, wall); c.closePath(); c.fillStyle = C[2 - k]; c.globalAlpha = al * [0.55, 0.6, 0.42][k]; c.fill();
+        }
+        c.restore(); c.globalAlpha = 1;
+        if (Math.random() < 0.8) burst(L + Math.random() * (R - L), y, 2, f.up ? '#ffb35c' : '#d8f7ff', { k: f.up ? 'dot' : 'bub', v: 240, g: f.up ? 60 : -160, d: 0.6, r: 10 });
+      }
       else if (f.k === 'wind') { const y = f.y + p * 1100; c.globalAlpha = Math.sin(p * Math.PI) * 0.85; c.strokeStyle = f.lt; c.lineWidth = 7; c.beginPath(); c.moveTo(f.x, y); c.lineTo(f.x, y + 150); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); c.globalAlpha = 1; }
       else { const w = GEO.LASER_W * 2 * (p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85); c.save(); c.translate(f.x, f.y); c.rotate(f.a); c.strokeStyle = f.col; c.lineWidth = w * 1.3; c.globalAlpha = 0.75; c.beginPath(); c.moveTo(0, 0); c.lineTo(f.len, 0); c.stroke(); c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = w * 0.5; c.stroke(); c.restore(); }
     }
@@ -899,6 +954,7 @@
     if (SHK > 0.3) { sx = (Math.random() - 0.5) * SHK; sy = (Math.random() - 0.5) * SHK; SHK *= Math.pow(0.0025, dt); if (saver()) sx = sy = 0; }
     c.save(); c.translate(sx, sy);
     if (floor) c.drawImage(floor, 0, 0, W, H); else { const im = pic(boardUrl(MB.STAGES[G.st])); if (im) c.drawImage(im, 0, 0, W, H); }
+    drawZone(G);
     drawGim(G);
     if (G.phase === 'aim') drawDanger(G);
     drawMarks(G);

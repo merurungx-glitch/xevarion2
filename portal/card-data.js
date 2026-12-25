@@ -27,7 +27,7 @@ export async function cardData() {
     ach: [A.gotCount(), A.TOTAL],
     recs: [
       { app: 'lex', label: 'MagiLex', value: fmt(S.lexQ) + '問' },
-      { app: 'yacht', label: 'MagiYacht 最高', value: S.yacht ? fmt(S.yacht) + '点' : '—' },
+      { app: 'burst', label: 'MagiBurst II', value: '★ ' + fmt(S.burstS) },   // ★ 2026-12-26 ご指定：MagiYacht の最高点 → 集めた星
       { app: 'derby', label: 'MagiDerby 的中', value: fmt(S.derbyHit) + '枚' },
     ],
     coll: chara.list().map((c) => ({ id: c.id, own: chara.owned(c.id), max: chara.isMax(c.id) })),
@@ -45,10 +45,10 @@ export function safeCard(d, who) {
   const rk = A.RANKS.find((r) => r.id === d.rank?.id) || A.RANKS[0];
   return {
     name: who.real || who.id, id: who.id, vet: d.vet === true,
-    title: d.title && s(d.title.name, 24) ? { name: s(d.title.name, 24), r: /^[bsgrhv]$/.test(d.title.r) ? d.title.r : 'b' } : null,
+    title: d.title && s(d.title.name, 24) ? { name: s(d.title.name, 24), r: /^[bsgrhve]$/.test(d.title.r) ? d.title.r : 'b' } : null,
     rank: rk, partner: p && { id: p.id, name: p.name, el: p.el }, icon: ic && { id: ic.id, max: d.icon.max === true },
     joined: /^[\d.\/-]{4,12}$/.test(d.joined) ? d.joined : '—', login: num(d.login), chars: two(d.chars), ach: two(d.ach),
-    recs: (Array.isArray(d.recs) ? d.recs : []).filter((r) => r && ['lex', 'yacht', 'derby'].includes(r.app)).slice(0, 3).map((r) => ({ app: r.app, label: s(r.label, 20), value: s(r.value, 14) })),
+    recs: (Array.isArray(d.recs) ? d.recs : []).filter((r) => r && ['lex', 'burst', 'yacht', 'derby'].includes(r.app)).slice(0, 3).map((r) => ({ app: r.app, label: s(r.label, 20), value: s(r.value, 14) })),
     coll: (Array.isArray(d.coll) ? d.coll : []).filter(ch).slice(0, 40).map((c) => ({ id: c.id, own: c.own === true, max: c.max === true })),
   };
 }

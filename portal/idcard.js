@@ -1,6 +1,7 @@
 // XEVARION II — ID カード（★ 2026-12-01 段階4・第7回の N2「パートナー・称号・遊んだ記録をまとめた自分のカード。画像で保存して見せられる」）
 //
 // ・1枚の絵（canvas 900×1400＝ガチャのピックアップのカードと同じ 9:14 の縦長）に描く。画面に出すのも保存するのも同じ絵（見たまま保存できる）
+// ・★ 2026-12-26 ご指定：持っている子は2段（1段だと13人で小さすぎた）。そのぶん、まん中から下を 40 上へつめた
 // ・上：メインの子の絵（LD なしの banner-940）・ロゴ・カードのランク／まん中：アイコン・名前・ID・称号／下：記録・アプリの記録・持っている子
 // ・ふちの色＝カードのランク（受け取った実績の段の数：core/achieve.js の RANKS）。地の差し色＝メインの子の属性
 // ・字は端末の字（字体のファイルは持たない＝tokens.css と同じ並び）
@@ -21,8 +22,9 @@ const FRAME = {
   silver: { c: ['#87919f', '#f3f6fb', '#9aa4b4'], ink: '#3d4660' },
   gold: { c: ['#b57d0e', '#ffe38f', '#c68f16'], ink: '#5a3a00' },
   xeva: { c: ['#22e4ff', '#3a6bff', '#9a3dff', '#e35bff'], ink: '#fff' },
+  xeva2: { c: ['#131a52', '#3a4bd8', '#9a3dff', '#ffd970', '#7a3dff', '#131a52'], ink: '#fff' },   // ★ 2026-12-26 いちばん上（夜空・紫・金）
 };
-/** 称号の札の色（b 銅・s 銀・g 金・r 虹・h 親友・v 初代） */
+/** 称号の札の色（b 銅・s 銀・g 金・r 虹・h 親友・v 初代・e イベントの限定） */
 const RARE = {
   b: { c: ['#9c5f2d', '#dba06a'], ink: '#fff' },
   s: { c: ['#7d889c', '#b8c2d3'], ink: '#fff' },
@@ -30,6 +32,7 @@ const RARE = {
   r: { c: ['#22c8ff', '#3a6bff', '#9a3dff', '#e35bff'], ink: '#fff' },
   h: { c: ['#ff8cc0', '#ff4f93'], ink: '#fff' },
   v: { c: ['#26305c', '#3d4f99'], ink: '#ffd970' },
+  e: { c: ['#8a1c2f', '#d4394f'], ink: '#fff' },   // ★ 2026-12-26 なかったので銅の色になっていた（profile.css の .r-e と同じ）
 };
 
 const cache = new Map();
@@ -114,7 +117,7 @@ export async function draw(d) {
   rr(ctx, 0, 0, W, H, 58);
   ctx.fillStyle = grad(ctx, 0, 0, W, H, fr.c);
   ctx.fill();
-  if (d.rank?.id === 'xeva' || d.rank?.id === 'gold') {   // ふちの光の筋
+  if (['gold', 'xeva', 'xeva2'].includes(d.rank?.id)) {   // ふちの光の筋
     ctx.save();
     rr(ctx, 0, 0, W, H, 58);
     ctx.clip();
@@ -132,20 +135,20 @@ export async function draw(d) {
   ctx.fillRect(B, B, IW, IH);
 
   // ── 上：メインの子の絵 ──
-  const AH = 760;
+  const AH = 720;
   ctx.fillStyle = grad(ctx, 0, B, 0, AH, ['#9fc6ff', '#d9d2ff']);
   ctx.fillRect(B, B, IW, AH - B);
-  if (art) cover(ctx, art, B, B, IW, AH - B, 0.5, 0.06);   // 絵は AH（760）まで＝下の白にとかしたところで終わる
+  if (art) cover(ctx, art, B, B, IW, AH - B, 0.5, 0.06);   // 絵は AH まで＝下の白にとかしたところで終わる
   // 属性の色のやわらかい光（右下のパートナーの名前のうしろ）→ 上は暗く（ロゴを読みやすく）→ 下は白へ（字の地・光ごと白にとかす）
-  const glow = ctx.createRadialGradient(W - 120, 600, 10, W - 120, 600, 300);
+  const glow = ctx.createRadialGradient(W - 120, 560, 10, W - 120, 560, 300);
   glow.addColorStop(0, elc + '55');
   glow.addColorStop(1, elc + '00');
   ctx.fillStyle = glow;
   ctx.fillRect(B, 300, IW, AH - 300);
   ctx.fillStyle = grad(ctx, 0, B, 0, B + 220, ['rgba(12,16,48,.55)', 'rgba(12,16,48,0)']);
   ctx.fillRect(B, B, IW, 220);
-  ctx.fillStyle = grad(ctx, 0, 430, 0, AH, ['rgba(255,255,255,0)', 'rgba(255,255,255,.72)', '#ffffff']);
-  ctx.fillRect(B, 430, IW, AH - 430);
+  ctx.fillStyle = grad(ctx, 0, 390, 0, AH, ['rgba(255,255,255,0)', 'rgba(255,255,255,.72)', '#ffffff']);
+  ctx.fillRect(B, 390, IW, AH - 390);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(B, AH - 1, IW, 12);
 
@@ -179,23 +182,23 @@ export async function draw(d) {
     ctx.textAlign = 'right';
     ctx.fillStyle = elc;
     ctx.font = `800 21px ${DISP}`;
-    spaced(ctx, 'MY PARTNER', W - 56, 584, 5, 'right');
+    spaced(ctx, 'MY PARTNER', W - 56, 544, 5, 'right');
     ctx.fillStyle = INK;
     ctx.font = `900 44px ${JA}`;
-    ctx.fillText(fit(ctx, d.partner.name, 420), W - 56, 634);
+    ctx.fillText(fit(ctx, d.partner.name, 420), W - 56, 594);
     const en = (chara.ELEMENTS[d.partner.el]?.en) || '';
     ctx.font = `800 19px ${DISP}`;
     const ew = spacedWidth(ctx, en, 3) + 26;
-    rr(ctx, W - 56 - ew, 650, ew, 34, 17);
+    rr(ctx, W - 56 - ew, 610, ew, 34, 17);
     ctx.fillStyle = elc;
     ctx.fill();
     ctx.fillStyle = '#fff';
-    spaced(ctx, en, W - 56 - ew / 2, 674, 3, 'center');
+    spaced(ctx, en, W - 56 - ew / 2, 634, 3, 'center');
     ctx.textAlign = 'left';
   }
 
   // ── まん中：アイコン・名前・ID・称号 ──
-  const FX = 46, FY = 690, FS = 160;
+  const FX = 46, FY = 650, FS = 160;
   ctx.save();
   ctx.shadowColor = 'rgba(90,80,200,.3)';
   ctx.shadowBlur = 18;
@@ -219,23 +222,23 @@ export async function draw(d) {
   const NX = FX + FS + 34;
   ctx.fillStyle = INK;
   ctx.font = `900 58px ${JA}`;
-  ctx.fillText(fit(ctx, d.name, W - NX - 50), NX, 768);
+  ctx.fillText(fit(ctx, d.name, W - NX - 50), NX, 728);
   ctx.font = `700 27px ${EN}`;
   ctx.fillStyle = INK2;
   const idText = 'ID ' + (d.id || '');
-  ctx.fillText(idText, NX, 812);
+  ctx.fillText(idText, NX, 772);
   if (d.vet) {   // 「初代」の印
     const ix = NX + ctx.measureText(idText).width + 16;
     ctx.font = `900 20px ${JA}`;
     const vw = ctx.measureText('初代').width + 24;
-    rr(ctx, ix, 788, vw, 32, 9);
-    ctx.fillStyle = grad(ctx, ix, 788, ix + vw, 820, ['#26305c', '#3d4f99']);
+    rr(ctx, ix, 748, vw, 32, 9);
+    ctx.fillStyle = grad(ctx, ix, 748, ix + vw, 780, ['#26305c', '#3d4f99']);
     ctx.fill();
     ctx.fillStyle = '#ffd970';
-    ctx.fillText('初代', ix + 12, 812);
+    ctx.fillText('初代', ix + 12, 772);
   }
   // 称号
-  const TY = 832;
+  const TY = 792;
   if (d.title) {
     const rc = RARE[d.title.r] || RARE.b;
     ctx.font = `900 30px ${JA}`;
@@ -262,7 +265,7 @@ export async function draw(d) {
   }
 
   // ── 記録（4つ）──
-  const SY = 908, SH = 122;
+  const SY = 868, SH = 112;
   panel(ctx, 40, SY, W - 80, SH);
   const cells = [
     ['はじめた日', d.joined || '—', true],
@@ -273,19 +276,19 @@ export async function draw(d) {
   const cw = (W - 80) / cells.length;
   cells.forEach(([label, val, small], i) => {
     const cx = 40 + cw * i + cw / 2;
-    if (i) { ctx.fillStyle = '#e6e2f7'; ctx.fillRect(40 + cw * i, SY + 26, 2, SH - 52); }
+    if (i) { ctx.fillStyle = '#e6e2f7'; ctx.fillRect(40 + cw * i, SY + 24, 2, SH - 48); }
     ctx.textAlign = 'center';
     ctx.fillStyle = INK;
     ctx.font = `800 ${small ? 34 : 46}px ${DISP}`;
-    ctx.fillText(fit(ctx, val, cw - 16), cx, SY + (small ? 64 : 68));
+    ctx.fillText(fit(ctx, val, cw - 16), cx, SY + (small ? 60 : 64));
     ctx.fillStyle = INK3;
     ctx.font = `700 22px ${JA}`;
-    ctx.fillText(label, cx, SY + 100);
+    ctx.fillText(label, cx, SY + 94);
     ctx.textAlign = 'left';
   });
 
   // ── アプリの記録（3つ）──
-  const RY = 1048, RH = 108;
+  const RY = 994, RH = 100;
   const rw = (W - 80 - 24) / 3;
   d.recs.forEach((r, i) => {
     const x = 40 + i * (rw + 12);
@@ -293,29 +296,29 @@ export async function draw(d) {
     const ic = appIco[i];
     if (ic) {
       ctx.save();
-      rr(ctx, x + 16, RY + 20, 68, 68, 18);
+      rr(ctx, x + 16, RY + 16, 68, 68, 18);
       ctx.clip();
-      ctx.drawImage(ic, x + 16, RY + 20, 68, 68);
+      ctx.drawImage(ic, x + 16, RY + 16, 68, 68);
       ctx.restore();
     }
     ctx.fillStyle = INK3;
     ctx.font = `700 20px ${JA}`;
-    ctx.fillText(fit(ctx, r.label, rw - 112), x + 98, RY + 44);
+    ctx.fillText(fit(ctx, r.label, rw - 112), x + 98, RY + 40);
     ctx.fillStyle = INK;
     ctx.font = `800 34px ${DISP}`;
-    ctx.fillText(fit(ctx, r.value, rw - 112), x + 98, RY + 86);
+    ctx.fillText(fit(ctx, r.value, rw - 112), x + 98, RY + 82);
   });
 
-  // ── 持っている子 ──
-  const CY = 1180;
+  // ── 持っている子（2段）──
+  const CY = 1116;
   ctx.fillStyle = INK3;
   ctx.font = `800 20px ${DISP}`;
   spaced(ctx, 'COLLECTION', 46, CY + 8, 6);
-  const n = d.coll.length, gap = 14;
-  const cs = Math.min(88, Math.floor((W - 92 - gap * (n - 1)) / n));
-  const x0 = (W - (cs * n + gap * (n - 1))) / 2;
+  const n = d.coll.length, gap = 14, per = n > 7 ? Math.ceil(n / 2) : n;
+  const cs = Math.min(84, Math.floor((W - 92 - gap * (per - 1)) / per));
   d.coll.forEach((c, i) => {
-    const x = x0 + i * (cs + gap), y = CY + 24;
+    const k = Math.floor(i / per), m = Math.min(per, n - k * per);   // k 段目に m 人（段ごとに、まん中へ）
+    const x = (W - (cs * m + gap * (m - 1))) / 2 + (i % per) * (cs + gap), y = CY + 22 + k * (cs + 12);
     ctx.save();
     rr(ctx, x, y, cs, cs, cs * 0.3);
     ctx.clip();

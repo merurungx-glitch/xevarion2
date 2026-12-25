@@ -47,6 +47,7 @@ addWords({
   'home.bbOn': '開催中',
   'home.bbHalf': '半周年キャンペーン',
   'home.bbEv': 'イベント開催中',
+  'home.bbDoom': '滅絶級クエスト',
   'home.days': '{n}日',
   'home.hours': '{n}時間',
   'bond.bdChip': '今日は{name}の誕生日',
@@ -80,7 +81,9 @@ export async function mount(el, { go }) {
   const bbText = (g) => (g.kind === 'fest' ? t('home.bbFest', { t: leftOf(g) }) : newChars(g).length ? t('home.bbNew') : t('home.bbOn'));
   // ★ 2026-12-18 ご指定「左上のバナーにイベントやハーフアニバーサリーの画像も」：看板＝ガチャ1つ目 → 半周年 → イベント → のこりのガチャ（押すと、出ている絵の画面へ）
   const bb = gs.map((g) => ({ img: g.bannerSmall, name: g.name, tx: () => bbText(g), to: 'gacha/' + g.id }));
-  bb.splice(1, 0, ...(ev.halfOpen() ? [{ img: ev.HALF.banner, name: 'HALF ANNIVERSARY', tx: () => t('home.bbHalf'), to: 'half' }] : []),
+  // ★ 2026-12-26 ご提案：MagiBurst II の新しい滅絶級クエスト2つも（1月31日まで・押すと MagiBurst II のクエストをえらぶ画面へ）
+  const doom = Date.now() < Date.parse('2027-02-01T00:00:00+09:00') ? [['guren', '紅蓮の祭壇'], ['ryugu', '深海の竜宮']].map(([k, n]) => ({ img: `assets/event/doom26/${k}-600.webp`, name: `MagiBurst II ${n}`, tx: () => t('home.bbDoom'), to: 'app/burst/world' })) : [];
+  bb.splice(1, 0, ...doom, ...(ev.halfOpen() ? [{ img: ev.HALF.banner, name: 'HALF ANNIVERSARY', tx: () => t('home.bbHalf'), to: 'half' }] : []),
     ...(evNow ? [{ img: evNow.banner, name: evNow.name, tx: () => t('home.bbEv'), to: 'event' }] : []));
   el.innerHTML = `
     <div class="hm-scene">
@@ -417,9 +420,34 @@ export async function mount(el, { go }) {
     if (p && hb) hb.innerHTML = bondHTML(p);
   };
 
+  // ★ 2026-12-26 左上の名前と ID を、いつも最後まで出す（スマホの縦）：入りきらないときだけ字を小さく。称号の札は、空いているほうの行へ
+  const who = q('.hm-top .p-who'), tb = (k) => who.querySelector(`[data-tb="${k}"]`);
+  const [tbName, tbId, tbTtl, tbVet] = ['name', 'id', 'ttl', 'vet'].map(tb), rows = [tbName.parentNode, tbId.parentNode];
+  const fitTop = () => {
+    let row = 0;
+    for (const x of [tbName, tbId]) x.style.fontSize = '';
+    tbTtl.style.display = '';
+    const W = who.clientWidth;
+    if (W && matchMedia('(max-width: 699px) and (orientation: portrait)').matches) {
+      const fit = (x, room, min) => {   // 字の幅は大きさにきっちり比例しないので、入るまで少しずつ
+        for (let s = parseFloat(getComputedStyle(x).fontSize), w; s > min && (w = Math.max(x.scrollWidth, x.offsetWidth)) > room;) x.style.fontSize = (s = Math.max(min, Math.min(s - 0.2, (s * room) / w))) + 'px';
+      };
+      const v = tbVet.hidden ? 0 : tbVet.offsetWidth + 5;
+      fit(tbName, W, 10);
+      fit(tbId, W - v, 7.5);
+      const n = tbName.offsetWidth, i = tbId.offsetWidth;
+      const room = [W - n - 5, W - v - i - 5];
+      if (tbTtl.scrollWidth > room[0] && room[1] > room[0]) row = 1;
+      if (room[row] < 34) tbTtl.style.display = 'none';
+    }
+    if (tbTtl.parentNode !== rows[row]) rows[row].append(tbTtl);
+  };
+  const topRO = new ResizeObserver(fitTop);
+
   const offs = [
     bond.onChange(paintBond),
     bindTopbar(q('.hm-top')),
+    () => topRO.disconnect(),
     chara.onChange(paint),
     onSign(paintDerby),
     onCount(paintLink),
@@ -446,7 +474,7 @@ export async function mount(el, { go }) {
         if (appById(b.dataset.id)?.path) go('app/' + b.dataset.id);
         else toast(t('soon', { name: b.dataset.name }));
       },
-      sites() { go('apps'); },
+      sites() { go('apps/sites'); },
       // ★ 2026-12-25 ご指定（相談ボード第11回の C）：スマホは5つ＋「すべて」。押すと、列の上に全部のアプリの板（札・未読の数は、いまの列の写し）
       all() {
         const apps = [...dock.querySelectorAll('.hm-app:not(.hm-all)')];
@@ -463,6 +491,7 @@ export async function mount(el, { go }) {
       lobbySet() { import('./lobbyset.js').then((m) => m.openLobbySet()); },
     }),
   ];
+  for (const x of [who, tbName, tbId, tbTtl, tbVet]) topRO.observe(x);
   return () => {
     gone = true;
     live?.destroy();
