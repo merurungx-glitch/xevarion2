@@ -479,6 +479,13 @@
      ★ 同期（xeva-cloud の mergeDerby）は open ＜ ready ＜ 確認ずみ の順に強い＝ほかの端末で確認ずみの券は、こちらで二度払い戻さない。
        確認の前に、オンラインならクラウドの最新を取りこむ（II：X2.appData.pull。初代は XevaCloud.pullNow）。
      ★ 古い版の端末は st="open" の券だけを精算するので、ready の券には手を出さない。 */
+  /* ★ 2026-12-28 年が変わると、一覧（index.json）は新しい年のレースに入れかわる。前の年に買った馬券のレースは、券に書いてある日時と
+     レースのデータ（race/<id>.json＝年が変わっても残る）から1行を作り、精算と「レースの結果を見る」に使う。
+     前は、年内に結果を確かめていない券が「結果待ち」のまま残る所だった */
+  B.rowOf = function (tk) {
+    const q = N.peekRace(tk.rid) || {};
+    return { rid: tk.rid, nm: tk.nm, date: tk.date, post: q.post || tk.post, place: tk.place, surf: tk.surf, dist: tk.dist, cond: q.cond || "", rule: q.rule || "", n: q.heads, st: q.result ? "result" : "draw", lost: 1 };
+  };
   let settling = false;
   B.settle = async function () {
     if (settling) return [];
@@ -489,6 +496,7 @@
       let idx; try { idx = await N.index(); } catch (e) { return []; }
       const byRid = {}; N.allRaces(idx).forEach((r) => { if (r.rid) byRid[r.rid] = r; });   /* ★★ 2026-11-30 注目馬のレースも */
       const t0 = B.clock.now();
+      open.forEach((tk) => { if (!byRid[tk.rid] && t0 >= N.postAt(tk) + 10 * 60000) byRid[tk.rid] = Object.assign(B.rowOf(tk), { st: "result" }); });
       const due = open.filter((tk) => { const r = byRid[tk.rid]; return r && r.st === "result" && t0 >= N.payAt(r); });
       if (!due.length) return [];
       /* 計算はオンラインのときだけ：サーバーの時刻で「次の日の 0:00」を確かめ、ほかの端末の券を先に取りこむ */
@@ -497,7 +505,7 @@
       const races = {};
       for (const tk of due) {
         if (races[tk.rid]) continue;
-        try { races[tk.rid] = await N.race(tk.rid, true, !!byRid[tk.rid].part); } catch (e) {}   /* ★★ 2026-10-26 途中の結果は取り直す */
+        try { races[tk.rid] = await N.race(tk.rid, !byRid[tk.rid].lost, !!byRid[tk.rid].part); } catch (e) {}   /* ★★ 2026-10-26 途中の結果は取り直す */
       }
       const s = B.load(), done = [], now = B.clock.now();
       Object.keys(s.tk).forEach((id) => {

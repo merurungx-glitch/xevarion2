@@ -103,6 +103,9 @@ export function tickets() {
   }
   return recTk;
 }
+// ★ 2026-12-28 年が変わると、一覧は新しい年のレースに入れかわる → 一覧に無い（前の年の）券は、先取りした控えに全頭の結果があれば「結果が出た」とみなす（md-bet.js の B.settle と同じ）
+const fin = new Set();
+const done = (rid) => { if (!fin.has(rid)) { const d = cget('race/' + rid + '.json')?.data; if (d?.result && !partial(d)) fin.add(rid); } return fin.has(rid); };
 /** 結果が出て、まだ確かめていない馬券の数。tk＝記録の馬券・index＝derby/index.json */
 export function resultsOf(tk, index) {
   if (!tk || typeof tk !== 'object') return 0;
@@ -112,7 +115,7 @@ export function resultsOf(tk, index) {
   for (const k of Object.values(tk)) {
     if (!k) continue;
     if (k.st === 'ready') n++;
-    else if (k.st === 'open' && byRid[k.rid] && byRid[k.rid].st === 'result') n++;
+    else if (k.st === 'open' && (byRid[k.rid] ? byRid[k.rid].st === 'result' : done(k.rid))) n++;
   }
   return n;
 }
@@ -205,7 +208,7 @@ function wanted(index, tk, t) {
   const out = new Map();
   const by = {};
   for (const r of allRaces(index)) if (r && r.rid) by[r.rid] = r;
-  if (tk) for (const k of Object.values(tk)) if (k && k.rid && (k.st === 'open' || k.st === 'ready')) out.set(k.rid, by[k.rid]?.st === 'result');
+  if (tk) for (const k of Object.values(tk)) if (k && k.rid && (k.st === 'open' || k.st === 'ready')) out.set(k.rid, by[k.rid] ? by[k.rid].st === 'result' : done(k.rid));
   for (const r of Object.values(by)) {
     if (!r.date) continue;
     const d0 = dayAt(r.date);

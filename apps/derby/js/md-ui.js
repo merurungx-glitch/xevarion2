@@ -35,7 +35,8 @@
     const r = N.allRaces(U.idx).find((x) => x.rid === rid);   /* ★★ 2026-11-30 注目馬のレース（follow）も */
     if (r) return r;
     for (const y of Object.keys(U.arch)) { const a = (U.arch[y].races || []).find((x) => x.rid === rid); if (a) return a; }
-    return null;
+    const t = U.idx && Object.values(B.load().tk).find((x) => x && x.rid === rid);   /* ★ 2026-12-28 前の年に買った馬券のレース（一覧は新しい年） */
+    return t && now() > N.postAt(t) ? B.rowOf(t) : null;
   }
   /* ★★ 2026-11-02 ご指定「それぞれの GⅠ レースで自分の買った馬券と払い戻しなどの結果を合計で」：馬券の合計
      n＝枚数・cost＝買った額（全部）・pay＝払戻（返還をふくむ）・pend＝結果待ち／未確認の枚数・pl＝確定した券の収支（払戻 − 買った額） */
