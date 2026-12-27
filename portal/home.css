@@ -16,7 +16,6 @@
     background: conic-gradient(from 168deg at 78% 6%, transparent 0 8deg, rgba(255, 255, 255, .75) 12deg, transparent 17deg 25deg, rgba(255, 255, 255, .5) 29deg, transparent 37deg 45deg, rgba(255, 255, 255, .65) 50deg, transparent 58deg 66deg, rgba(255, 255, 255, .4) 72deg, transparent 80deg);
     animation: hm-sway 13s ease-in-out infinite alternate; }
   @keyframes hm-sway { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
-  .hm-tint { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s; }
   .hm-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .hm-stage { position: absolute; left: -16%; right: -16%; top: calc(var(--st) + 62px); bottom: 20px; cursor: pointer; transition: filter 1s;
     transform: translate3d(calc(var(--px) * 7px), calc(var(--py) * 3px), 0); -webkit-tap-highlight-color: transparent; }
@@ -30,17 +29,22 @@
   .hm-sc.b { bottom: 0; height: 360px; background: radial-gradient(96% 46% at 0 62%, rgba(10, 22, 96, .78), rgba(16, 32, 116, .42) 48%, rgba(30, 50, 150, 0) 76%), linear-gradient(0deg, rgba(14, 28, 110, .62) 32%, rgba(22, 40, 130, .16) 58%, rgba(40, 60, 170, 0)); }
   .hm-sc.l { display: none; }
 
-  /* 朝・夕方・夜（home.js が端末の時計で data-time に入れる） */
-  .hm[data-time="eve"] .hm-tint { opacity: 1; mix-blend-mode: multiply; background: linear-gradient(180deg, #6a4bb0 0, #e8745f 46%, #ffb066 62%, #b26a7a 100%); }
-  .hm[data-time="eve"] .hm-sun { background: radial-gradient(60% 26% at 60% 45%, rgba(255, 190, 110, .95), rgba(255, 120, 60, 0) 70%); }
-  .hm[data-time="eve"] .hm-rays { opacity: .35; }
-  .hm[data-time="eve"] .hm-stage { filter: sepia(.2) saturate(1.12) brightness(.97); }
-  .hm[data-time="eve"] .hm-bg::after { opacity: .4; }
-  .hm[data-time="night"] .hm-tint { opacity: .88; mix-blend-mode: multiply; background: linear-gradient(180deg, #16246f 0, #2c429f 46%, #4d63bd 70%, #33459a 100%); }
-  .hm[data-time="night"] .hm-sun { background: radial-gradient(30% 14% at 20% 11.5%, rgba(255, 214, 140, 1), rgba(255, 170, 80, 0) 72%), radial-gradient(1.4px 1.4px at 46% 8%, #fff 60%, transparent), radial-gradient(1.2px 1.2px at 60% 16%, #fff 60%, transparent), radial-gradient(1.6px 1.6px at 72% 7%, #fff 60%, transparent), radial-gradient(1.1px 1.1px at 54% 22%, #fff 60%, transparent), radial-gradient(1.3px 1.3px at 84% 19%, #fff 60%, transparent), radial-gradient(1px 1px at 66% 27%, #fff 60%, transparent); }
-  .hm[data-time="night"] .hm-rays { opacity: 0; }
+  /* 時間帯（portal/scene-bg.js が data-time に入れる）。★ 2026-12-28 5つとも、いただいた絵のまま（色を重ねない）。キャラだけ、景色の明るさに少し合わせる
+     昼だけ：光のすじと、まぶしい空／日の出：太陽〔--sx --sy〕のまわりをやわらかく光らせる */
+  .hm { --sx: 60%; --sy: 42%; }
+  .hm.ny { --sx: 55%; --sy: 33%; }
+  .hm:is([data-time="dawn"], [data-time="eve"], [data-time="night"]) .hm-sun { background: none; }
+  .hm:not([data-time="day"]) .hm-rays { opacity: 0; }
+  .hm[data-time="dawn"] .hm-bg::after { opacity: .22; }
+  .hm[data-time="dawn"] .hm-stage { filter: brightness(.95) saturate(.98); }
+  .hm[data-time="sunrise"] .hm-sun { background: radial-gradient(44% 16% at var(--sx) var(--sy), rgba(255, 226, 170, .7), rgba(255, 190, 120, 0) 72%); }
+  .hm[data-time="sunrise"] .hm-bg::after { opacity: .34; }
+  .hm[data-time="sunrise"] .hm-stage { filter: sepia(.07) saturate(1.05); }
+  .hm[data-time="eve"] .hm-bg::after { opacity: .2; }
+  .hm[data-time="eve"] .hm-stage { filter: sepia(.12) saturate(1.06) brightness(.97); }
+  .hm[data-time="night"] .hm-bg::after { opacity: .1; }
   .hm[data-time="night"] .hm-stage { filter: brightness(.88) saturate(.95); }
-  .hm[data-time="night"] .hm-bg::after { opacity: .18; }
+  @media (min-width: 1024px) and (orientation: landscape), (min-width: 1200px) { .hm { --sx: 42%; --sy: 43%; } .hm.ny { --sx: 40%; --sy: 44%; } }
 
   /* ===== ふちのもの ===== */
   .hm-hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
@@ -148,9 +152,8 @@
   .hm-med em[hidden] { display: none; }
 
   /* ひとこと（押したとき・あいさつ） */
-  .hm-say { position: absolute; left: 14px; bottom: 300px; z-index: 4; max-width: min(270px, 100% - 90px); padding: 10px 15px 11px; border-radius: 16px 16px 16px 4px; pointer-events: none;   /* bottom は home.js が名前のすぐ上に決める */
-    background: rgba(255, 255, 255, .95); color: #17265f; font-size: 13px; line-height: 1.6; font-weight: 700; box-shadow: 0 10px 26px rgba(6, 18, 90, .32), 0 0 0 1.5px var(--gold);
-    opacity: 0; transform: translateY(6px) scale(.96); transition: opacity .35s, transform .35s cubic-bezier(.2, .9, .2, 1.2); }
+  .hm-say { position: absolute; left: 14px; bottom: 300px; z-index: 4; width: max-content; max-width: min(286px, 100% - 78px); font-size: 14px; pointer-events: none;   /* bottom は home.js が名前のすぐ上に決める。形と色は ui/say.js（★ 2026-12-28） */
+    opacity: 0; transform: translateY(6px) scale(.96); transform-origin: 60% 0; transition: opacity .35s, transform .35s cubic-bezier(.2, .9, .2, 1.2); }
   .hm-say.on { opacity: 1; transform: none; }
   .hm .bd-gain { z-index: 9; }
 
@@ -289,7 +292,7 @@
     .hm-med .d { width: 32px; height: 32px; border-radius: 11px; }
     .hm-med .d .x-i { width: 18px; height: 18px; }
     .hm-med .tx { font-size: 9.5px; line-height: 12px; }
-    .hm-say { left: 30px; max-width: 380px; font-size: 15px; }
+    .hm-say { left: 30px; max-width: 420px; font-size: 17px; }
     .hm-nm { left: 34px; right: 30px; bottom: 160px; }
     .hm-nm .l b { font-size: 52px; }
     .hm-nm .l b span { font-size: 22px; }
@@ -358,7 +361,7 @@
     .hm-med .tx { max-width: 100%; margin: 0; padding: 0; background: none; box-shadow: none; text-shadow: none; font-size: 15px; line-height: 1.3; }
     .hm-med .tx u { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; text-decoration: none; font-size: 11.5px; font-weight: 600; color: #c6d4ff; }
     .hm-med em { position: static; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10.5px; line-height: 17px; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(160, 0, 60, .4); }
-    .hm-say { left: 40px; max-width: min(300px, 24vw); font-size: 15px; }
+    .hm-say { left: 40px; max-width: min(340px, 26vw); font-size: 16px; }
     .hm-nm { left: 44px; right: auto; bottom: 178px; display: block; }
     .hm-nm .l b { flex-direction: column; align-items: flex-start; gap: 0; font-size: 30px; letter-spacing: .1em; }
     .hm-nm .l b span { order: -1; margin-left: -4px; font: 600 86px/.9 var(--font-en); letter-spacing: .02em; color: rgba(255, 255, 255, .96); }

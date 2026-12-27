@@ -14,14 +14,18 @@ import * as router from '../core/router.js';
 import { ROUTES } from './routes.js';
 import * as bond from '../core/bond.js';
 import { gainFx, emote } from './bond-ui.js';
+import { sayHTML } from '../ui/say.js';   // セリフの吹き出し（<x-say>）
+import { sceneNow, swapPic } from './scene-bg.js';   // ★ 2026-12-28 時間帯とお正月の景色（ホームと同じ）
+import * as prefs from '../core/prefs.js';
 
 // この画面だけの言葉（起動で読む core/i18n.js には入れない＝開いたときに読む）
 addWords({
   'lobby.tap': 'タップで話す',
   'lobby.lock': 'まだ会っていない子です（ガチャで会えます）',
+  'lobby.info': 'キャラ詳細',
 });
 
-const BG = 'assets/lobby/terrace-940.webp';
+const LAND = matchMedia('(orientation: landscape) and (min-width: 700px)');   // 横長の絵を使う幅（下の夜のテラスと同じ）
 // ★ 2026-12-15 美月（クリスマス）の LIVE β は夜のテラス（縦＝940・横＝1672。lobby.css の .lb-night）
 
 export async function mount(el, { params, go }) {
@@ -43,15 +47,22 @@ export async function mount(el, { params, go }) {
   const night = id.endsWith('-xmas');   // ★ 2026-12-22 クリスマスの3人とも夜のテラス
   el.classList.toggle('lb-night', night);
   el.innerHTML = `
-    <div class="lb-stage"${night ? '' : ` style="background-image:url(${BG})"`}><img class="still" src="${chara.art(id, 'full-1024')}" alt="${esc(c.name)}"></div>
+    ${night ? '' : '<div class="lb-bg"><img alt="" decoding="async"></div>'}<div class="lb-stage"><img class="still" src="${chara.art(id, 'full-1024')}" alt="${esc(c.name)}"></div>
     <div class="lb-top">
       <button type="button" data-back aria-label="${t('btn.back')}">${ico('back')}</button>
       <b>${esc(c.name)}${bond.isBirthday(id) ? ' <i class="lb-cake" role="img" aria-label="誕生日">🎂</i>' : ''}</b>
       ${chara.ART_WIP.has(id) ? `<em class="wip">${chara.WIP_LABEL}</em>` : ''}<em class="lvb" hidden>LIVE β</em>
+      <button type="button" class="lb-info" data-info>${t('lobby.info')}${ico('next')}</button>
     </div>
-    <div class="lb-bubble" aria-live="polite"><small>${esc(c.name)}</small><span></span></div>
+    <x-say class="lb-bubble" tail="top" at=".6" aria-live="polite"></x-say>
     <div class="lb-hint">${t('lobby.tap')}</div>`;
   const stage = el.querySelector('.lb-stage');
+  const bg = el.querySelector('.lb-bg');
+  const paintBg = () => { if (!bg) return; const w = LAND.matches, s = sceneNow(w); el.dataset.time = s.time; el.classList.toggle('ny', s.ny); swapPic(bg, s.src, w); };
+  paintBg();
+  const bgT = bg ? setInterval(paintBg, 60e3) : 0;
+  LAND.addEventListener('change', paintBg);
+  const offDay = prefs.on('homeDay', paintBg);
   const bubble = el.querySelector('.lb-bubble');
   let live = null, gone = false, hideT = 0;
   // ★ 2026-12-24 ご報告「ロビーでたまにキャラが出ない」：大きい絵（full-1672）が届くまで何も出ず、読めないと出ないままだった
@@ -68,7 +79,7 @@ export async function mount(el, { params, go }) {
   }).catch((e) => console.warn('live', e));
 
   const say = (text) => {
-    bubble.querySelector('span').textContent = text || bond.talkLine(id);
+    bubble.innerHTML = sayHTML(text || bond.talkLine(id));
     bubble.classList.add('show');
     clearTimeout(hideT);
     hideT = setTimeout(() => bubble.classList.remove('show'), 5200);
@@ -76,6 +87,7 @@ export async function mount(el, { params, go }) {
   let mo = 'wave', talkN = 0;
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-back]')) { back(); return; }
+    if (e.target.closest('[data-info]')) { go('chara/' + id); return; }   // ★ 2026-12-28 ホームのサブからロビーへ来るようになったので、ここからキャラ詳細へ
     const r = bond.talk(id);
     let line = '';
     if (live && live.hitAt(e.clientX, e.clientY)) {
@@ -92,5 +104,5 @@ export async function mount(el, { params, go }) {
   });
   // はじめに1回あいさつ（時間・季節・誕生日）
   const helloT = setTimeout(() => { live?.cue('welcome'); say(bond.greetLine(id, { main: chara.partner()?.id === id })); }, 700);   // ★ 2026-12-14 美月（LIVE β）は「おかえり」の仕草
-  return () => { gone = true; clearTimeout(hideT); clearTimeout(helloT); live?.destroy(); };
+  return () => { gone = true; clearTimeout(hideT); clearTimeout(helloT); clearInterval(bgT); LAND.removeEventListener('change', paintBg); offDay(); live?.destroy(); };
 }

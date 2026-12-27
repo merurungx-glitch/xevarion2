@@ -75,23 +75,19 @@ export async function mount(el, { go, params = [] }) {
   return () => offs.forEach((f) => f());
 }
 
-/** ★ 2026-12-26 ご指摘「すべて → 公式サイトで一番上のまま」：#/apps/sites は「公式サイト」の見出しを上に合わせて開く。
- *  いちばん下の節なので、上まで届くだけの余白を下に足す。あとから MagiDerby の札などが入って高さが変わったら、さわられるまでは合わせ直す */
+/** #/apps/sites：いつもの一覧のまま「公式サイト」の所まで送り、2つの行を少しのあいだ光らせる。
+ *  ★ 2026-12-26 ご指摘「すべて → 公式サイトで一番上のまま」→ 見出しを画面の上に合わせるため、下に余白を足していた
+ *  ★ 2026-12-28 ご指摘「公式サイトだけになっている」→ 余白はやめて、一覧のいちばん下（ふだんの位置）まで。
+ *    あとから MagiDerby の札などが入って高さが変わったら、さわられるまでは合わせ直す */
 function toSites(el) {
-  const box = el.querySelector('.p-body'), list = el.querySelector('.ap-list'), h = el.querySelector('[data-sec="sites"]');
-  const base = parseFloat(getComputedStyle(list).paddingBottom) || 0;
-  const fit = () => {
-    list.style.paddingBottom = base + 'px';
-    const top = h.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 6;
-    const lack = top + box.clientHeight - box.scrollHeight;
-    if (lack > 0) list.style.paddingBottom = base + lack + 'px';
-    box.scrollTop = top;
-  };
+  const box = el.querySelector('.p-body'), h = el.querySelector('[data-sec="sites"]');
+  const fit = () => { box.scrollTop += h.getBoundingClientRect().top - box.getBoundingClientRect().top - 6; };   // 行きすぎるぶんは、ブラウザがいちばん下で止める
   const ro = new ResizeObserver(fit);
   const stop = () => ro.disconnect();
   for (const x of el.querySelectorAll('.ap-row')) ro.observe(x);
   ro.observe(box);
   for (const e of ['pointerdown', 'wheel', 'keydown', 'touchstart']) box.addEventListener(e, stop, { once: true, passive: true });
   h.classList.add('hi');
+  for (const s of SITES) el.querySelector(`.ap-row[data-id="${s.id}"]`)?.classList.add('hi');
   return stop;
 }

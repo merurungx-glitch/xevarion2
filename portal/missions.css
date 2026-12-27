@@ -23,6 +23,12 @@
   .ms-st.left { font-size: 11.5px; font-weight: 800; color: var(--text-3); white-space: nowrap; }
   .ms-hint { margin: -2px 2px 8px; font-size: 11.5px; line-height: 1.5; color: var(--text-3); font-weight: 700; }
   .ms-all { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 4px; border-radius: 14px; background: linear-gradient(90deg, #efeaff, #ffeefe); font-size: 12.5px; font-weight: 900; color: #1d1d1f; }
-  .ms-all > span:first-child { flex: 1; }
+  .ms-all > b { flex: 1; white-space: nowrap; }
+  .ms-rws { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  /* ★ 2026-12-28 スマホ：1段目＝題と「受け取る／あと n つ」・2段目＝ごほうび（題が縦に細くならない） */
+  @media (max-width: 560px) {
+    .ms-all { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; }
+    .ms-all > .ms-rws { grid-row: 2; grid-column: 1 / -1; }
+  }
   :root[data-theme="dark"] .ms-all { background: linear-gradient(90deg, #2a2350, #3a1f3d); color: var(--text); }
 }

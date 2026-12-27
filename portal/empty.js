@@ -4,6 +4,7 @@
 //   美月:Christmas・愛菜:Christmas はもとの子の話し方
 import * as chara from '../core/chara.js';
 import { esc } from '../ui/dom.js';
+import { sayHTML } from '../ui/say.js';   // セリフの吹き出し（<x-say>）
 
 const LINES = {
   mail: {
@@ -75,5 +76,5 @@ export function emptyHTML(kind, note = '') {
   const line = (LINES[kind] || {})[base];
   const t = note ? `<p class="x-empty-t">${esc(note)}</p>` : '';
   if (!p || !line) return t || '';
-  return `<div class="x-empty" role="status"><img src="${chara.art(p.id, 'face-96')}" alt=""><div><small>${esc(p.name)}</small><p>${esc(line)}</p></div></div>${t}`;
+  return `<div class="x-empty" role="status"><img src="${chara.art(p.id, 'face-96')}" alt="${esc(p.name)}"><x-say tail="left" at=".62">${sayHTML(line)}</x-say></div>${t}`;
 }

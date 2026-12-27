@@ -32,7 +32,14 @@
   .lb.lb-night { background: #141a3c; }
   .lb.lb-night .lb-stage { background-color: #141a3c; background-image: url(../assets/lobby/xmas-night-940.webp); }
   @media (orientation: landscape) and (min-width: 700px) { .lb.lb-night .lb-stage { background-image: url(../assets/lobby/xmas-night-wide-1672.webp); } }
-  .lb-stage { position: absolute; inset: 0; background: #cfe3ff center / cover no-repeat; overflow: hidden; }
+  .lb-stage { position: absolute; inset: 0; background: center / cover no-repeat; overflow: hidden; }
+  /* ★ 2026-12-28 景色（ホームと同じ絵と時間帯・portal/scene-bg.js） */
+  .lb-bg { position: absolute; inset: 0; overflow: hidden; background: #cfe3ff; }
+  .lb-bg img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  .lb[data-time="dawn"] .lb-stage { filter: brightness(.95) saturate(.98); }
+  .lb[data-time="sunrise"] .lb-stage { filter: sepia(.07) saturate(1.05); }
+  .lb[data-time="eve"] .lb-stage { filter: sepia(.12) saturate(1.06) brightness(.97); }
+  .lb[data-time="night"] .lb-stage { filter: brightness(.9) saturate(.95); }
   .lb-stage .still { position: absolute; left: 50%; top: 70px; height: 118%; width: auto; max-width: none; translate: -50% 0; }   /* 動くキャラ（live.js）が位置を決めるまでの仮の位置（★ 2026-12-24） */
 
   .lb-top { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: calc(var(--st) + 10px) 12px 30px; display: flex; align-items: center; gap: 10px; background: linear-gradient(rgba(30, 40, 100, .42), transparent); color: #fff; }
@@ -41,9 +48,11 @@
   .lb-top .lvb[hidden] { display: none; }
   .lb-top .wip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; font-style: normal; line-height: 1.6; color: #fff; background: rgba(70, 72, 96, .82); }   /* ★ 12-17 試用版の絵 */
   .lb-top b { font-size: 18px; font-weight: 900; letter-spacing: .06em; text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
-  .lb-bubble { position: absolute; left: 50%; bottom: calc(var(--sb) + 64px); translate: -50% 0; z-index: 3; width: min(86vw, 420px); background: rgba(255, 255, 255, .95); color: #151a33; border-radius: 18px; padding: 14px 16px; font-size: 15px; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); opacity: 0; transition: opacity var(--dur); }
-  .lb-bubble.show { opacity: 1; }
-  .lb-bubble small { display: block; font-size: 11px; color: #8a92b2; margin-bottom: 4px; font-weight: 800; }
+  /* ★ 2026-12-28 セリフの吹き出し（形と色は ui/say.js）。名前は左上に出ているので、中には書かない */
+  .lb-bubble { position: absolute; left: 50%; bottom: calc(var(--sb) + 58px); translate: -50% 0; z-index: 3; width: max-content; min-width: min(60vw, 240px); max-width: min(88vw, 25em); font-size: 16px; opacity: 0; transform: translateY(6px) scale(.97); transition: opacity var(--dur), transform .35s cubic-bezier(.2, .9, .2, 1.2); }
+  .lb-bubble.show { opacity: 1; transform: none; }
+  .lb-top .lb-info { width: auto; height: 34px; margin-left: auto; padding: 0 8px 0 14px; border-radius: 99px; display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 800; }
+  .lb-top .lb-info .x-i { width: 16px; height: 16px; }
   .lb-hint { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 22px); z-index: 3; text-align: center; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
 
   .lb-cake { font-style: normal; }

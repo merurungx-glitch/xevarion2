@@ -1,19 +1,31 @@
 // XEVARION II — ホームの大きなレースの飾り（★ 2026-12-24 ご指定「有馬記念が近いので豪華な感じでホームに表示」）
 // ・のぼり旗：画面の左に、金のふちの幕。縦書きのレース名・レースの日までの残り・当日は発走の時刻・終わったら勝ち馬。押すと MagiDerby のそのレース
 // ・告知：馬券を買えるようになってはじめてホームをひらいたとき、MagiDerby のレース名の演出（apps/derby/js/md-intro.js）を1回だけ
-// ・出すのは GP の表にあるレースだけ。レースの前の水曜 0:00 から、次の日の終わりまで（次の大きなレースがあれば、レースの日の次の日からそちら）
+// ・★ 2026-12-28 ご指定「GⅠ の旗と、はじめに流れる演出を、現在のまま今後も継続」→ 一覧にある GⅠ すべてで出す（前は有馬記念と東京大賞典だけだった）
+//   レースの前の水曜 0:00 から、次の日の終わりまで。重なるときは、きょうのレース → 大きいほう（big）→ 日の近いほう
 import * as store from '../core/store.js';
 import * as chara from '../core/chara.js';
 import { serverNow } from '../core/clock.js';
 import { esc, loadCSS } from '../ui/dom.js';
-import { onSign, index, allRaces } from './derby-sign.js';
+import { onSign, index, SHORT } from './derby-sign.js';
 
 store.define('gpSeen', { user: false, def: [] });   // 告知を見たレース（この端末）
 
-const GP = {   // c＝幕の色3つ・en＝英語・no＝2026年の回
-  有馬記念: { c: ['#a3122f', '#6b0619', '#2c020b'], en: 'THE GRAND PRIX', no: 71 },
-  東京大賞典: { c: ['#1f3a9a', '#101f63', '#050a2b'], en: 'TOKYO DAISHOTEN', no: 72 },
+const GP = {   // [幕の色（1つなら、下の2つの色は作る）, 英語, 2026年の回（md-intro.js の ED と同じ・天皇賞は1年に2回進む）]
+  フェブラリーステークス: ['#2a62ae', 'FEBRUARY STAKES', 43], 高松宮記念: ['#7431a8', 'TAKAMATSUNOMIYA', 56], 大阪杯: ['#b8471c', 'OSAKA HAI', 70],
+  桜花賞: ['#cf437c', 'OKA SHO', 86], 皐月賞: ['#2d8a42', 'SATSUKI SHO', 86], '天皇賞（春）': ['#5c2ca0', 'TENNO SHO SPRING', 173], NHKマイルカップ: ['#1b7da6', 'NHK MILE CUP', 31],
+  ヴィクトリアマイル: ['#b43a70', 'VICTORIA MILE', 21], 優駿牝馬: ['#238a70', 'JAPANESE OAKS', 87], 東京優駿: ['#0f7040', 'JAPANESE DERBY', 93, 1], 安田記念: ['#23688a', 'YASUDA KINEN', 76],
+  宝塚記念: ['#b3661c', 'TAKARAZUKA KINEN', 67], スプリンターズステークス: ['#c03a2c', 'SPRINTERS STAKES', 60], 秋華賞: ['#b24d1e', 'SHUKA SHO', 31], 菊花賞: ['#a2751a', 'KIKUKA SHO', 87],
+  '天皇賞（秋）': ['#5c2ca0', 'TENNO SHO AUTUMN', 174], エリザベス女王杯: ['#8c2c8a', 'QUEEN ELIZABETH II', 51], マイルチャンピオンシップ: ['#a63f2c', 'MILE CHAMPIONSHIP', 43],
+  ジャパンカップ: ['#1d419e', 'JAPAN CUP', 46, 1], チャンピオンズカップ: ['#8c5e1e', 'CHAMPIONS CUP', 27], 阪神ジュベナイルフィリーズ: ['#c44a7e', 'HANSHIN JUVENILE', 78],
+  朝日杯フューチュリティステークス: ['#2a5db4', 'ASAHI HAI FUTURITY', 78], ホープフルステークス: ['#1c7d9e', 'HOPEFUL STAKES', 43],
+  有馬記念: [['#a3122f', '#6b0619', '#2c020b'], 'THE GRAND PRIX', 71, 1], 東京大賞典: [['#1f3a9a', '#101f63', '#050a2b'], 'TOKYO DAISHOTEN', 72],
 };
+/** そのレースの飾り → { c（幕の色3つ）, en, no（第◯回・わからなければ 0）, big, cell（たて書きのマス。英字は1マスに） }。表に無い GⅠ は MagiDerby の緑で、回と英語は出さない */
+function look(r) {
+  const [c, en, no, big] = GP[r.nm] || ['#0f6b45', '', 0], dark = (k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  return { c: Array.isArray(c) ? c : [c, dark(.62), dark(.26)], en, big: big || 0, cell: (SHORT[r.nm] || r.nm).match(/[A-Z]+|./gu).slice(0, 9), no: no ? no + (r.date.slice(0, 4) - 2026) * (/^天皇賞/.test(r.nm) ? 2 : 1) : 0 };
+}
 const JST = 9 * 36e5, DAY = 864e5;
 const day0 = (date) => { const d = String(date).split('-').map(Number); return Date.UTC(d[0], d[1] - 1, d[2]) - JST; };
 const wdOf = (date) => new Date(day0(date) + JST).getUTCDay();
@@ -21,9 +33,10 @@ const postAt = (r) => { const p = String(r.post || '15:40').split(':').map(Numbe
 
 /** いま出すレース → { r, st:'soon'|'sale'|'today'|'run'|'done', left } か null */
 export function pick(idx, t) {
-  const L = allRaces(idx).filter((r) => r && GP[r.nm] && r.date).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const L = [...((idx && idx.races) || []), ...((idx && idx.old) || [])].filter((r) => r && r.nm && r.date).sort((a, b) => (a.date < b.date ? -1 : 1));   // GⅠ だけ（注目馬の新馬戦などは入れない）
   const open = (r) => { const wd = wdOf(r.date); return day0(r.date) - (((wd - 3 + 7) % 7) || 7) * DAY; };
-  const r = L.find((x) => t >= open(x) && t < day0(x.date) + DAY) || L.filter((x) => t >= day0(x.date) + DAY && t < day0(x.date) + 2 * DAY).pop();
+  const now = L.filter((x) => t >= open(x) && t < day0(x.date) + DAY);
+  const r = now.find((x) => t >= day0(x.date)) || now.sort((a, b) => look(b).big - look(a).big)[0] || L.filter((x) => t >= day0(x.date) + DAY && t < day0(x.date) + 2 * DAY).pop();
   if (!r) return null;
   const left = Math.round((day0(r.date) - Math.floor((t + JST) / DAY) * DAY + JST) / DAY);
   const can = r.rid && (r.st === 'entry' || r.st === 'draw');
@@ -35,7 +48,7 @@ function font() {   // 縦書きの金の字（明朝）。使う字だけ読む
   if (document.getElementById('gp-font')) return;
   const l = document.createElement('link');
   l.id = 'gp-font'; l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&display=swap&text=' + encodeURIComponent([...new Set(Object.keys(GP).join('') + '第回0123456789GI')].join(''));
+  l.href = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&display=swap&text=' + encodeURIComponent([...new Set(Object.keys(GP).map((k) => SHORT[k] || k).join('') + '第回0123456789GI')].join(''));
   document.head.appendChild(l);
 }
 
@@ -80,14 +93,15 @@ export function mountGp(hud, { go }) {
   const paint = () => {
     const p = now = pick(index(), serverNow());
     if (!p) { show(false); sig = ''; return; }
-    const { r, st, left } = p, g = GP[r.nm], d = r.date.split('-').map(Number);
+    const { r, st, left } = p, g = look(r), d = r.date.split('-').map(Number);
     const s = [r.nm, st, left, r.win && r.win.nm, r.post].join();
     if (s === sig) return;
     sig = s;
     font();
     loadCSS('portal/gp.css').then(() => { if (!dead && now) show(true); });
     ['--g1', '--g2', '--g3'].forEach((k, i) => el.style.setProperty(k, g.c[i]));
-    el.style.setProperty('--n', [...r.nm].length);
+    el.style.setProperty('--n', Math.max(3, g.cell.length));
+    el.style.setProperty('--m', Math.max(3, g.cell.reduce((s, c) => s + (/[A-Z]/.test(c) ? c.length * .8 : 1), 0)));   // 小さな画面の横書き（英字は1マスに2字入る）
     const day = `${d[1]}/${d[2]}<i>${'日月火水木金土'[wdOf(r.date)]}</i>`;
     const foot = st === 'done' ? `<small>優勝</small><b class="w">${esc(r.win.nm)}</b>`
       : st === 'run' ? '<small>発走</small><b>結果待ち</b>'
@@ -103,9 +117,9 @@ export function mountGp(hud, { go }) {
           <path d="M14 15 21 6l6 8 5-12 5 12 6-8 7 9-3 11H17Z" fill="url(#gpG)"/><circle cx="32" cy="2.6" r="2.4" fill="#fff6cf"/><circle cx="21" cy="6" r="2" fill="#fff6cf"/><circle cx="43" cy="6" r="2" fill="#fff6cf"/>
           <path d="M9 18c-5 8-2 18 8 23M55 18c5 8 2 18-8 23" fill="none" stroke="url(#gpG)" stroke-width="2"/><path d="M8 21c-5 0-6-4-6-6 4 0 6 2 6 6ZM7 28c-5 1-7-2-7-4 4-1 6 1 7 4ZM10 35c-5 2-8 0-9-2 4-2 7-1 9 2ZM56 21c5 0 6-4 6-6-4 0-6 2-6 6ZM57 28c5 1 7-2 7-4-4-1-6 1-7 4ZM54 35c5 2 8 0 9-2-4-2-7-1-9 2Z" fill="url(#gpG)"/>
           <text x="32" y="41" text-anchor="middle" fill="url(#gpG)" font-size="15" font-weight="800">GI</text></svg></span>
-        <small class="gp-no">第${g.no + d[0] - 2026}回</small>
-        <b class="gp-nm">${[...r.nm].map((c, i) => `<i style="--i:${i}">${esc(c)}</i>`).join('')}</b>
-        <small class="gp-en">${g.en}</small>
+        ${g.no > 0 ? `<small class="gp-no">第${g.no}回</small>` : ''}
+        <b class="gp-nm">${g.cell.map((c, i) => `<i${/[A-Z]/.test(c) ? ` class="az" style="--l:${c.length};` : /[ァ-ヶー・]/.test(c) ? ' class="kn" style="' : ' style="'}--i:${i}">${esc(c)}</i>`).join('')}</b>
+        ${g.en ? `<small class="gp-en"${g.en.length > 14 ? ' style="letter-spacing:.01em"' : ''}>${g.en}</small>` : ''}
         <span class="gp-dt">${day}</span><span class="gp-ft">${foot}</span></span></span>
       <span class="gp-sp">${'<i></i>'.repeat(7)}</span>`;
     fit();

@@ -106,6 +106,8 @@
   }
   /* レースの日で、発走の前後（発売中〜結果待ち）ならライブのボタンを大きく */
   function liveDay(r, st) { return r && N.ymd(now()) === r.date && (st === "sale" || st === "closed" || st === "run" || st === "wait"); }
+  /* ★ 2026-12-28 オッズはいつも小数1けた（4 → 4.0） */
+  const o1 = (v) => { const n = Number(v); return n > 0 ? n.toFixed(1) : esc(v); };
   function topPicks(r, race, k) {
     if (!race) return "";
     const ents = N.runners(race).filter((e) => !e.cx);
@@ -113,7 +115,7 @@
     if (!rows.length) return "";
     const kind = race.odds && race.odds.kind;
     return '<div class="picks"><div class="picks-h">' + esc(N.oddsKindNm[kind] || "オッズ") + (race.odds && race.odds.at ? "<small>" + esc(String(race.odds.at).slice(5, 16)) + " 時点</small>" : "") + "</div>" +
-      rows.map((x) => '<div class="pk">' + (x.e.no ? noChip(x.e.no, x.e.waku) : '<b class="no dim">–</b>') + '<span class="pk-nm">' + esc(x.e.nm) + '<small>' + esc(x.e.j || "") + '</small></span><span class="pk-o"><b>' + esc(x.o[0]) + "</b><small>" + esc(x.o[1]) + "人気</small></span></div>").join("") + "</div>";
+      rows.map((x) => '<div class="pk">' + (x.e.no ? noChip(x.e.no, x.e.waku) : '<b class="no dim">–</b>') + '<span class="pk-nm">' + esc(x.e.nm) + '<small>' + esc(x.e.j || "") + '</small></span><span class="pk-o"><b>' + o1(x.o[0]) + "</b><small>" + esc(x.o[1]) + "人気</small></span></div>").join("") + "</div>";
   }
   function heroHTML(r) {
     if (!r) return "";
@@ -745,7 +747,7 @@
         '<span class="er-sa">' + esc(e.sa || "") + "<small>" + esc(e.kg || "") + "</small></span>" +
         '<span class="er-j">' + esc(e.j || "") + "<small>" + esc((e.trb ? e.trb.slice(0, 1) + "・" : "") + (e.tr || "")) + "</small></span>" +
         '<span class="er-bw">' + esc(bw.replace(/\(.*$/, "")) + "<small>" + esc((bw.match(/\(.*\)/) || [""])[0]) + "</small></span>" +
-        '<span class="er-o">' + (o ? "<b>" + esc(o[0]) + "</b><small>" + esc(o[1]) + "人気</small>" : "<b>–</b>") + "</span></div>";
+        '<span class="er-o">' + (o ? "<b>" + o1(o[0]) + "</b><small>" + esc(o[1]) + "人気</small>" : "<b>–</b>") + "</span></div>";
     }).join("") + "</div>";
     h += '<p class="sm pad">印（◎○▲△☆）は自分用のメモです（この端末とアカウントに保存）。馬名を押すとプロフィール・血統・近走が見られます。</p>';
     return h;
@@ -801,11 +803,11 @@
       h += '<div class="tbl-wrap"><table class="tbl odds"><thead><tr><th>馬</th><th>馬名</th><th>単勝</th><th>複勝</th><th>人気</th></tr></thead><tbody>' +
         ents.filter((e) => !e.cx).map((e) => {
           const o = N.winOdds(race, e), p = N.placeOdds(race, e);
-          let pc = p ? esc(p[0]) + "–" + esc(p[1]) : "–", pcl = "num";
+          let pc = p ? o1(p[0]) + "–" + o1(p[1]) : "–", pcl = "num";
           if (!p && X && X.E && X.E.place) { const q = X.E.place[String(X.noOf[e.hid])]; if (q) { pc = q[0].toFixed(1) + "–" + q[1].toFixed(1); pcl = "num est"; estUsed = true; } }
-          return "<tr><td>" + (e.no ? noChip(e.no, e.waku) : "–") + "</td><td>" + esc(e.nm) + '</td><td class="num">' + (o ? esc(o[0]) : "–") + '</td><td class="' + pcl + '">' + pc + '</td><td class="num">' + (o ? esc(o[1]) : "") + "</td></tr>";
+          return "<tr><td>" + (e.no ? noChip(e.no, e.waku) : "–") + "</td><td>" + esc(e.nm) + '</td><td class="num">' + (o ? o1(o[0]) : "–") + '</td><td class="' + pcl + '">' + pc + '</td><td class="num">' + (o ? esc(o[1]) : "") + "</td></tr>";
         }).join("") + "</tbody></table></div>";
-      if (estUsed) h += '<p class="sm pad est-note">複勝の<i>斜体</i>は' + estNote(X.E) + "。" + (N.isNar(r.rid) ? "主催者" : "JRA") + " の発売が始まると本物のオッズに切りかわります。</p>";
+      if (estUsed) h += '<p class="sm pad est-note">複勝の<i>斜体</i>は' + estNote(X.E) + "。" + (N.isNar(r.rid) ? "主催者の" : "JRA の") + "発売が始まると本物のオッズに切りかわります。</p>";
       return h;
     }
     /* ★★ 2026-10-27 ご報告「単勝・複勝以外のオッズが表示されない」：本物（odds/<id>.json）が無い券種は、単勝オッズからの試算（B.est）を出す。
@@ -824,7 +826,7 @@
     h += '<div class="oaxis"><span>軸：</span><button data-oax="0" class="' + (!ax ? "on" : "") + '">人気順</button>' + (T.frame ? [1, 2, 3, 4, 5, 6, 7, 8].filter((w) => ents.some((e) => e.waku === w)) : ents.filter((e) => !e.cx && e.no).map((e) => e.no)).map((n) => '<button data-oax="' + n + '" class="' + (ax === n ? "on" : "") + '">' + chip(n) + "</button>").join("") + "</div>";
     const L = rows.filter((x) => !ax || x.slice(0, T.n).indexOf(ax) >= 0).slice(0, ax ? 400 : 60);
     h += '<p class="sm pad' + (real ? "" : " est-note") + '">' + (real ? esc(N.oddsKindNm[src.kind] || "") + (src.at ? "・" + esc(src.at) + " 時点" : "") : estNote(src)) + "・" + (ax ? "その馬を含む組み合わせ" : "人気の上位60") +
-      (real ? "" : "<br>" + (N.isNar(r.rid) ? "主催者" : "JRA") + " の発売が始まると本物のオッズに切りかわります（払い戻しはいつも確定の払戻金）") + "</p>";
+      (real ? "" : "<br>" + (N.isNar(r.rid) ? "主催者の" : "JRA の") + "発売が始まると本物のオッズに切りかわります（払い戻しはいつも確定の払戻金）") + "</p>";
     h += '<div class="olist' + (real ? "" : " est") + (pre ? " pre" : "") + '">' + L.map((x) => {
       const c = x.slice(0, T.n), o = U.otype === "wide" ? x[T.n].toFixed(1) + "–" + x[T.n + 1].toFixed(1) : x[T.n].toFixed(1), pop = x[x.length - 1];
       return '<div class="oi"><span class="oi-c">' + c.map((n, i) => (i ? '<em>' + (T.ord ? "→" : "-") + "</em>" : "") + chip(n)).join("") + '</span><b class="oi-o">' + esc(o) + '</b><small class="oi-p">' + esc(pop) + "人気</small></div>";

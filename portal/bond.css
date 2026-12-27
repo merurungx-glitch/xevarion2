@@ -2,14 +2,12 @@
    起動を軽くするため portal.css から分けた（2026-12-03）。その画面・板を開くときに loadCSS で読む */
 @layer portal {
   /* アプリで応援：上に小さくひとこと（押せない・2.5秒） */
-  .bd-cheer { --c: var(--accent); position: fixed; left: 50%; top: calc(var(--st) + 8px); z-index: 9000; display: flex; align-items: center; gap: 8px; max-width: min(92vw, 440px); padding: 5px 14px 5px 5px; border-radius: 99px;
-    background: rgba(255, 255, 255, .95); color: #26305c; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, #fff), 0 8px 22px rgba(20, 20, 60, .28); pointer-events: none;
+  .bd-cheer { --c: var(--accent); position: fixed; left: 50%; top: calc(var(--st) + 8px); z-index: 9000; display: flex; align-items: center; gap: 16px; width: max-content; max-width: min(94vw, 460px); pointer-events: none;
     opacity: 0; transform: translate(-50%, -14px); transition: opacity .28s, transform .38s var(--ease); }
   .bd-cheer.on { opacity: 1; transform: translate(-50%, 0); }
   .bd-cheer.flare { --c: var(--flare); } .bd-cheer.tide { --c: var(--tide); } .bd-cheer.terra { --c: var(--terra); } .bd-cheer.nova { --c: var(--nova); } .bd-cheer.void { --c: var(--void); }
-  .bd-cheer img { flex: none; width: 34px; min-width: 34px; height: 34px; min-height: 34px; border-radius: var(--r-face); object-fit: cover; background: color-mix(in srgb, var(--c) 25%, #fff); }
-  .bd-cheer span { min-width: 0; font-size: 13px; font-weight: 800; line-height: 1.35; }
-  .bd-cheer b { display: block; font-size: 10.5px; font-weight: 900; color: var(--c); }
+  .bd-cheer img { flex: none; width: 42px; min-width: 42px; height: 42px; min-height: 42px; border-radius: var(--r-face); object-fit: cover; background: color-mix(in srgb, var(--c) 25%, #fff); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px color-mix(in srgb, var(--c) 60%, #fff), 0 6px 16px rgba(20, 20, 60, .3); }
+  .bd-cheer x-say { --say-bg: rgba(255, 255, 255, .94); min-width: 0; padding: .55em 1.2em .6em 1.3em; font-size: 13.5px; line-height: 1.4; }   /* アプリの上に出るので、少しこい白 */
 
   /* 図鑑：FRIENDSHIP・PROFILE */
   .bd-card, .bd-prof { padding: 12px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow); }

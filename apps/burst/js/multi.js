@@ -14,7 +14,7 @@
   const UI = MB.UI, Eng = MB.Engine, Play = MB.Play, $ = (id) => document.getElementById(id);
   const { esc, fmt, elIc, gimTag, GI, awkL, mxC, MXG } = UI.parts;
   const RM = () => window.X2.rooms;
-  const VER = `${Eng.VER}.2`;            // しくみの版（ちがう版の人とは始められない）。.2＝2026-12-26 ダメージウォールの重さ
+  const VER = `${Eng.VER}.3`;            // しくみの版（ちがう版の人とは始められない）。.2＝2026-12-26 ダメージウォールの重さ・.3＝2026-12-28 はさまり方と敵の置き場所
   const SHARE = { 1: [2], 2: [2, 2], 3: [2, 1, 1], 4: [1, 1, 1, 1] };   // 人数ごとの、1人の受け持ち（部屋をつくった人が先頭）
   const COL = ['#3b9dff', '#ff5f86', '#1fae6e', '#f0930f'];
   const STAMP = ['よろしく！', 'ナイス！', 'ありがとう', 'まかせて！', 'ごめんね', 'おつかれさま'];

@@ -94,6 +94,13 @@ export const EVENT_MAILS = [
     body: 'XEVARION は 6/13 の誕生から半年をむかえました。いつも遊んでくださって、本当にありがとうございます。\n感謝の気持ちをこめて、みなさんへ 💎300・🎫10・10,000 XEVA をお届けします。\n特設ページでは、記念ログインボーナスとスタンプラリーも開催中です（1/12 まで）。\n受け取り期限は 1/12（火）23:59 です。\nNGX × ISHIDA Production',
     items: { xeva: 10000, gem: 300, ticket: 10 },
   },
+  // ★ 2026-12-28 ご指定「1/1の0:00に新年として豪華な配布を」（ジェムは「少し多すぎ？」で 500 → 300）：時刻になったら、自動でとどく（新春のごあいさつ＝portal/newyear.js のおわりでも受け取れる）
+  {
+    id: 'newyear27', at: jst('2027-01-01 00:00'), until: jst('2027-02-01 00:00'),
+    title: 'お年玉 2027',
+    body: 'あけましておめでとうございます。\n昨年は XEVARION II で遊んでくださって、本当にありがとうございました。\n新しい年のはじまりに、みなさんへ 💎300・🎫20・20,270 XEVA と、育成アイテム（レベルアップクリスタル100・スキルアップの書10・限界突破の星1）をお届けします。\n今年も、どうぞよろしくお願いします。\n受け取り期限は 1/31（日）23:59 です。\nNGX × ISHIDA Production',
+    items: { xeva: 20270, gem: 300, ticket: 20, lvup: 100, skup: 10, limup: 1 },
+  },
 ];
 function eventMails(now) {
   return EVENT_MAILS.filter((m) => now >= m.at && (!m.until || now < m.until))

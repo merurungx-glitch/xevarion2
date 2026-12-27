@@ -436,7 +436,7 @@
       '<div class="hero-t"><p class="hello">' + greet() + "！</p><h1>" + SJ.hero + "</h1>" +
       '<div class="lvl"><span class="lv-b">Lv.' + lv.lv + "</span><b>" + lv.title + '</b></div><div class="xpbar"><i style="width:' + (lv.cur / lv.need * 100).toFixed(1) + '%"></i></div><small class="xp-t">次のレベルまで ' + (lv.need - lv.cur) + " XP</small></div>" +
       /* ★★ 2026-10-09 ナビ（マスコット）をタップ → ナビえらび。下に小さく「ナビをかえる」 */
-      '<div class="hero-m"><button class="hero-nv" data-a="navPick" aria-label="ナビゲーターをかえる">' + F.mascot(mood) + '</button><div class="bubble">' + msg + '</div><button class="nv-chg" data-a="navPick">' + ic("spark") + "ナビをかえる</button></div></section>" +
+      '<div class="hero-m"><button class="hero-nv" data-a="navPick" aria-label="ナビゲーターをかえる">' + F.mascot(mood) + '</button><x-say class="bubble" tail="bottom" at=".56">' + msg + '</x-say><button class="nv-chg" data-a="navPick">' + ic("spark") + "ナビをかえる</button></div></section>" +
       /* ★ 2026-12-15 ご指定「こんばんはのブロックと UPDATE のブロックの間がいい」：イベントのバナー（XEVA 2倍） */
       evBanner() +
       /* ★★ 2026-12-17 苦手診断 β（化学だけ・D.DIAG があるとき）。★ 2026-12-18 ご指定「ボタンのデザインを変えて、あそんで覚えるの上に」 */

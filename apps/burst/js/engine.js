@@ -56,9 +56,11 @@ window.MB.DMath = (function (N) {
   MB.GEO = { PLATE, WARP_R, MINE_R, BALL_R, RING_R, LASER_W, ORB_R, BOX, CORE };
   const GUARD = 0.1;         // 守りのある敵に通るダメージ
   const RUB = 0.988;         // 敵ではね返るたびに、少しだけおそくなる（すきまに入りっぱなしにならないように）
-  // ★ 2026-12-22 ご指定「どの角度から入っても、できるだけ抜けずに挟まれるように」：せまいすきま（敵と敵・敵と壁・敵とブロック）ではね返ったら、
-  //   横へ流れる分をへらして、面にまっすぐな向きへ直す（速さはそのまま）。NIP_W＝向かいの面までの、球が動ける長さがこれより短いとき。NIP_T 秒はさまったら、もとの向きへ抜けていく
-  const NIP_W = 86, NIP_T = 0.45;
+  // ★ 2026-12-22 ご指定「どの角度から入っても、できるだけ抜けずに挟まれるように」・★ 2026-12-28 ご報告「挟まれないことがある」→ 作り直し（下の「はさまり」）
+  //   ★ 同じ日のご指定「挟まって倒せるくらいにしたいので、当たる回数は多めでよい」→ 小さな敵どうし・小さな敵と壁なら、どちらかをたおすまで続ける（長くても NIP_S 秒）
+  //   NIP_W＝向かいの面までの、球が動ける長さがこれより短い所を「すきま」とみる・ボスがいるすきまは、NIP_T 秒と NIP_N 回はさまったら（長くても NIP_L 秒）、入ってきた向きへ抜ける
+  //   NIP_M＝口の角に当たったときに中へ引きこむ、ずれの長さ・NIP_C＝どこにもふれずに通りぬけるだけのときもはさまる、すきまの長さ
+  const NIP_W = 112, NIP_T = 0.45, NIP_N = 14, NIP_L = 1, NIP_S = 1.4, NIP_M = 38, NIP_C = 96;
   const RUN = 4000;          // 助走ブーストM：この長さ（px）走ると 2倍
   const CD = 0.04;           // 同じ敵に続けて当たるときの、いちばん短い間
   const hyp = Math.hypot;
@@ -328,8 +330,8 @@ window.MB.DMath = (function (N) {
     if (fb) { a.fb = a.fbM; a.fbU = true; G.phase = 'cut'; G.wait = 1.0; ev(G, 'cut', { i: G.who }); } else launch(G);
     return true;
   };
-  /** 1人ぶんのショット。n0・nt＝はさまり始めた時と、さいごにはさまった時・ins と cds＝敵ごとの「いま通りぬけ中」「続けて当たるまでの間」・sb＝もう出した SUB LINK */
-  const shotOf = (i, ang, fb) => ({ o: i, ang, fb, vx: 0, vy: 0, on: true, walls: 0, hits: 0, dmg: 0, tl: [], lk: [], sb: [], n0: 0, nt: -1, ins: {}, cds: {}, first: -1, cId: -1, cN: 0, dr: 0, dwB: false, grU: false, slU: false, bub: false, mul: 1, tint: '', rays: 0, tc: false, t: 0, wz: -1, dwT: 0, dist: 0, up: 0, cb: 0, cbN: {}, ch: {}, open: false, pl: [false, false], pin: [false, false] });
+  /** 1人ぶんのショット。n0・nt＝はさまり始めた時と、さいごにはさまった時・nk＝そのすきま・nd＝抜けていく向き・nc＝はさまってから当たった回数・ins と cds＝敵ごとの「いま通りぬけ中」「続けて当たるまでの間」・sb＝もう出した SUB LINK */
+  const shotOf = (i, ang, fb) => ({ o: i, ang, fb, vx: 0, vy: 0, on: true, walls: 0, hits: 0, dmg: 0, tl: [], lk: [], sb: [], n0: 0, nt: -1, nk: '', nd: 0, nc: 0, ins: {}, cds: {}, first: -1, cId: -1, cN: 0, dr: 0, dwB: false, grU: false, slU: false, bub: false, mul: 1, tint: '', rays: 0, tc: false, t: 0, wz: -1, dwT: 0, dist: 0, up: 0, cb: 0, cbN: {}, ch: {}, open: false, pl: [false, false], pin: [false, false] });
   function ready(G, ang, fb) {
     const a = G.al[G.who];
     G.sh = shotOf(G.who, ang, fb);
@@ -390,25 +392,92 @@ window.MB.DMath = (function (N) {
     s.vx *= nv / v; s.vy *= nv / v;
   }
 
-  /** はさまり：敵 me（壁・ブロックは -1）の面 (nx, ny) ではね返ったあとに呼ぶ */
-  function nip(G, nx, ny, me) {
-    const s = G.sh, b = G.al[G.who], x = b.x + nx * NIP_W, y = b.y + ny * NIP_W;
-    let g = G.en.some((e, i) => { if (i === me || !alive(e) || sd(e, x, y) >= BR) return false; const [ex, ey] = nrm(e, b.x, b.y); return ex * nx + ey * ny < -0.85; });
-    if (!g && me >= 0) g = (nx < -0.9 && x < L + BR) || (nx > 0.9 && x > R - BR) || (ny < -0.9 && y < T + BR) || (ny > 0.9 && y > B - BR) || solids(G).some((q) => { const p = near(q, x, y); return hyp(x - p.x, y - p.y) < BR; });
-    if (!g) return;
-    if (s.nt < 0 || s.t - s.nt > 0.15) { s.n0 = s.t; ev(G, 'nip', { i: G.who, x: b.x, y: b.y }); }
-    s.nt = s.t;
-    const v = hyp(s.vx, s.vy), d = s.vx * nx + s.vy * ny, tx = s.vx - d * nx, ty = s.vy - d * ny, m = hyp(tx, ty), r = m / (v || 1);
-    if (r < 0.001) return;
-    const k = s.t - s.n0 < NIP_T ? (r < 0.03 ? r : Math.max(0.03, Math.min(r * 0.5, 0.4))) : Math.min(0.75, Math.max(r, 0.03) * 1.5), f = Math.sqrt(1 - k * k) * v;
-    s.vx = nx * f + (tx / m) * k * v; s.vy = ny * f + (ty / m) * k * v;
+  // ── はさまり ──
+  // ・敵も壁も石も「四角のしん（半分の大きさ hx・hy）＋角の丸み q」→ 1つの式で、2つの面のすきま（面にまっすぐな向き・球が動ける長さ・向きあっている はば）が出る
+  // ・すきまの面ではね返ったら、向かいの面の、向きあっている はばの中へ打ち返す（丸い敵どうしでも、横へこぼれない）。NIP_T 秒たったら、入ってきた向きへ抜けていく
+  // ・口の角に当たったとき（nip の NIP_M）と、どこにもふれずに通りぬけるだけのとき（slip）も、中へ引きこむ
+  const WALLS = { L: { k: 'L', x: L - 2000, y: H / 2, hx: 2000, hy: 4000, q: 0 }, R: { k: 'R', x: R + 2000, y: H / 2, hx: 2000, hy: 4000, q: 0 }, T: { k: 'T', x: W / 2, y: T - 2000, hx: 4000, hy: 2000, q: 0 }, B: { k: 'B', x: W / 2, y: B + 2000, hx: 4000, hy: 2000, q: 0 } };
+  const body = (e, i) => ({ k: 'e' + i, b: e.boss, x: e.x, y: e.y, hx: e.r - e.q, hy: e.r - e.q, q: e.q });
+  const slab = (q) => ({ k: 's' + q.x + '.' + q.y, x: q.x + q.w / 2, y: q.y + q.h / 2, hx: q.w / 2, hy: q.h / 2, q: 0 });
+  /** 面 a から面 b を見たすきま → { ux, uy（b への向き）, px, py（通り道の向き）, T（球が動ける長さ）, lo, hi（向きあっている はば。通り道の目もり）, f（b にふれる所。ux・uy の目もり） } */
+  function slit(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, gx = Math.abs(dx) - a.hx - b.hx, gy = Math.abs(dy) - a.hy - b.hy, sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+    if (gx <= 0 && gy <= 0) return null;
+    let ux = sx, uy = 0, px = 0, py = 1, d = gx, lo, hi;
+    if (gx > 0 && gy > 0) { d = hyp(gx, gy); ux = (sx * gx) / d; uy = (sy * gy) / d; px = -uy; py = ux; lo = hi = (a.x + sx * a.hx) * px + (a.y + sy * a.hy) * py; }
+    else if (gx > 0) { lo = Math.max(a.y - a.hy, b.y - b.hy); hi = Math.min(a.y + a.hy, b.y + b.hy); }
+    else { ux = 0; uy = sy; px = 1; py = 0; d = gy; lo = Math.max(a.x - a.hx, b.x - b.hx); hi = Math.min(a.x + a.hx, b.x + b.hx); }
+    return { ux, uy, px, py, T: d - a.q - b.q - BR * 2, lo, hi, f: b.x * ux + b.y * uy - b.hx * Math.abs(ux) - b.hy * Math.abs(uy) - b.q - BR };
+  }
+  /** 面 a の向かいになれる面（敵のほか、a が敵なら壁と石も）。すりぬける子には、石は入れない */
+  function facing(G, a) {
+    const l = [];
+    G.en.forEach((e, i) => { if (alive(e) && a.k !== 'e' + i) l.push(body(e, i)); });
+    if (a.k[0] === 'e') { l.push(WALLS.L, WALLS.R, WALLS.T, WALLS.B); if (!has(G.al[G.who], 'ablock')) G.gim.blocks.concat(G.gim.ice.filter((q) => q.g === G.beat % 2)).forEach((q) => l.push(slab(q))); }
+    return l;
+  }
+  /** 面 a（球の所の外向き nx, ny）ではね返ったあとの、はさまり。(ox, oy)＝当たる前の向き・st＝いままでのはさまり { k, d, t（秒）, n（回） } → { k, dx, dy（新しい向き）, d（抜けていく向き）, len（向かいの面にふれるまで） } か null */
+  function nipTo(G, a, x, y, nx, ny, ox, oy, st) {
+    let z = null, top = -1e9;
+    facing(G, a).forEach((b) => {
+      const g = slit(a, b);
+      if (!g || g.T < 0 || g.T > NIP_W) return;
+      const n = nx * g.ux + ny * g.uy, c = x * g.px + y * g.py, off = c < g.lo ? g.lo - c : c > g.hi ? c - g.hi : 0;
+      if (n < 0.7 || off > NIP_M || n * 100 - g.T <= top) return;
+      const k = a.k < b.k ? a.k + b.k : b.k + a.k, w = ox * g.px + oy * g.py, on = st && st.k === k;
+      const out = on && (a.b || b.b ? (st.t >= NIP_T && st.n >= NIP_N) || st.t > NIP_L : st.t > NIP_S);   // もう抜けるところか
+      if (off > 24 && (on ? out : w * (c > g.hi ? 1 : -1) > -0.12)) return;   // 外へ出ていくところは、引きもどさない
+      top = n * 100 - g.T; z = { g, c, k, w, on, out };
+    });
+    if (!z) return null;
+    const { g, c, w } = z, d = z.on ? st.d : w < 0 ? -1 : 1, t = Math.max(3, g.f - x * g.ux - y * g.uy), q = Math.min(12, (g.hi - g.lo) / 2);
+    const p = z.out ? d * Math.max(t * 1.2, 14) : clamp(c + d * Math.min(t * 0.4, 10), g.lo + q, g.hi - q) - c, m = hyp(t, p);
+    return { k: z.k, d, len: m, dx: (g.ux * t + g.px * p) / m, dy: (g.uy * t + g.py * p) / m };
+  }
+  /** はね返ったあとに呼ぶ。a＝その面・(ox, oy)＝当たる前の速さ */
+  function nip(G, a, nx, ny, ox, oy) {
+    const s = G.sh, b = G.al[G.who], v = hyp(s.vx, s.vy) || 1, o = hyp(ox, oy) || 1, old = s.nt >= 0 && s.t - s.nt < Math.max(0.15, 180 / v);
+    if (b.ty !== 'bounce') {   // 通りぬける子は、はさまらない。壁のすぐ前に敵がいるときだけ、そちらへ少し寄せる（前からの動き）
+      const x = b.x + nx * 86, y = b.y + ny * 86, d = s.vx * nx + s.vy * ny, tx = s.vx - d * nx, ty = s.vy - d * ny, m = hyp(tx, ty), k = Math.max(0.03, Math.min((m / v) * 0.5, 0.4)), f = Math.sqrt(1 - k * k) * v;
+      if (m / v > 0.03 && G.en.some((e) => alive(e) && sd(e, x, y) < BR)) { s.vx = nx * f + (tx / m) * k * v; s.vy = ny * f + (ty / m) * k * v; }
+      return;
+    }
+    const z = nipTo(G, a, b.x, b.y, nx, ny, ox / o, oy / o, old ? { k: s.nk, d: s.nd, t: s.t - s.n0, n: s.nc } : null);
+    if (!z) return;
+    if (s.nk !== z.k || !old) { s.n0 = s.t; s.nk = z.k; s.nd = z.d; s.nc = 0; ev(G, 'nip', { i: G.who, x: b.x, y: b.y }); }
+    s.nt = s.t; s.nc++;
+    s.vx = z.dx * v; s.vy = z.dy * v;
+  }
+  /** せまいすきまの中を、どちらの面にもふれずに通りぬけるところか → 少しだけ曲げて、向かいあう面のどちらかにふれさせる { k, dx, dy, d } か null。(ox, oy)＝いまの向き */
+  function slip(G, x, y, ox, oy) {
+    const l = [];
+    G.en.forEach((e, i) => { if (alive(e) && sd(e, x, y) < BR + NIP_C) l.push(body(e, i)); });
+    if (!l.length) return null;
+    for (let i = 0; i < l.length; i++) {
+      const wl = [];
+      if (x < L + BR + NIP_C) wl.push(WALLS.L); if (x > R - BR - NIP_C) wl.push(WALLS.R); if (y < T + BR + NIP_C) wl.push(WALLS.T); if (y > B - BR - NIP_C) wl.push(WALLS.B);
+      if (!has(G.al[G.who], 'ablock')) G.gim.blocks.concat(G.gim.ice.filter((q) => q.g === G.beat % 2)).forEach((q) => { const p = near(q, x, y); if (hyp(x - p.x, y - p.y) < BR + NIP_C) wl.push(slab(q)); });
+      for (const o of l.slice(i + 1).concat(wl)) {
+        const a = l[i], g = slit(a, o);
+        if (!g || g.T < 0 || g.T > NIP_C) continue;
+        const c = x * g.px + y * g.py, p = ox * g.px + oy * g.py, w = p < 0 ? -1 : 1, u = ox * g.ux + oy * g.uy;
+        if (c < g.lo - 5 || c > g.hi + 5) continue;
+        const to = g.f - x * g.ux - y * g.uy, bk = g.T - to, len = (w > 0 ? g.hi - c : c - g.lo) + 22;   // to・bk＝o の面・a の面まで・len＝口を出るまで
+        if (to < -2 || bk < -2 || (u > 0 ? to : bk) * Math.abs(p) <= Math.abs(u) * len) continue;   // このまま進めばふれる
+        // 曲げる角度が小さいほうの面へ
+        const h1 = to + 242 / (o.q + BR) + 2, h2 = bk + 242 / (a.q + BR) + 2, m1 = hyp(h1, len), m2 = hyp(h2, len);   // 242＝22²÷2：丸い面は、口のほうで少し引っこむ
+        const q = (h1 * u + len * Math.abs(p)) / m1 > (-h2 * u + len * Math.abs(p)) / m2, h = q ? h1 : -h2, m = q ? m1 : m2;
+        return { k: a.k < o.k ? a.k + o.k : o.k + a.k, d: w, len: m, dx: (g.ux * h + g.px * w * len) / m, dy: (g.uy * h + g.py * w * len) / m };
+      }
+    }
+    return null;
   }
 
-  function wallHit(G, side, pos, x, y) {
+  function wallHit(G, side, pos, x, y, ox, oy) {
     const s = G.sh, b = G.al[G.who];
     s.walls++;
     ev(G, 'wall', { s: side, x, y });
-    nip(G, side === 'L' ? 1 : side === 'R' ? -1 : 0, side === 'T' ? 1 : side === 'B' ? -1 : 0, -1);
+    nip(G, WALLS[side], side === 'L' ? 1 : side === 'R' ? -1 : 0, side === 'T' ? 1 : side === 'B' ? -1 : 0, ox, oy);
     if (s.free) return;   // 号令で走る3人は、ギミックの壁を受けない
     const on = (l) => l.some((q) => q.s === side && pos >= q.a && pos <= q.b);
     if (on(G.gim.dw)) {
@@ -476,10 +545,12 @@ window.MB.DMath = (function (N) {
   /** 当たり（壁・ブロック・敵・味方・地雷・ワープ・風船） */
   function touch(G, dt) {
     const s = G.sh, b = G.al[G.who];
-    if (b.x < L + BR) { b.x = L + BR; s.vx = Math.abs(s.vx); wallHit(G, 'L', b.y, L, b.y); }
-    else if (b.x > R - BR) { b.x = R - BR; s.vx = -Math.abs(s.vx); wallHit(G, 'R', b.y, R, b.y); }
-    if (b.y < T + BR) { b.y = T + BR; s.vy = Math.abs(s.vy); wallHit(G, 'T', b.x, b.x, T); }
-    else if (b.y > B - BR) { b.y = B - BR; s.vy = -Math.abs(s.vy); wallHit(G, 'B', b.x, b.x, B); }
+    let ox = s.vx, oy = s.vy;   // 当たる前の速さ（はさまりが見る）
+    if (b.x < L + BR) { b.x = L + BR; s.vx = Math.abs(s.vx); wallHit(G, 'L', b.y, L, b.y, ox, oy); }
+    else if (b.x > R - BR) { b.x = R - BR; s.vx = -Math.abs(s.vx); wallHit(G, 'R', b.y, R, b.y, ox, oy); }
+    ox = s.vx; oy = s.vy;
+    if (b.y < T + BR) { b.y = T + BR; s.vy = Math.abs(s.vy); wallHit(G, 'T', b.x, b.x, T, ox, oy); }
+    else if (b.y > B - BR) { b.y = B - BR; s.vy = -Math.abs(s.vy); wallHit(G, 'B', b.x, b.x, B, ox, oy); }
 
     const pass = has(b, 'ablock');
     if (!pass || G.gim.boxes.length) {
@@ -491,7 +562,7 @@ window.MB.DMath = (function (N) {
         if (d > 0.01) { nx = dx / d; ny = dy / d; } else { nx = 0; ny = 1; }
         b.x = p.x + nx * (BR + 0.1); b.y = p.y + ny * (BR + 0.1);
         const dot = s.vx * nx + s.vy * ny;
-        if (dot < 0) { s.vx -= 2 * dot * nx; s.vy -= 2 * dot * ny; nip(G, nx, ny, -1); ev(G, 'block', { x: p.x, y: p.y }); ray(G); }
+        if (dot < 0) { ox = s.vx; oy = s.vy; s.vx -= 2 * dot * nx; s.vy -= 2 * dot * ny; if (!q.box) nip(G, slab(q), nx, ny, ox, oy); ev(G, 'block', { x: p.x, y: p.y }); ray(G); }
       }
     }
 
@@ -505,8 +576,8 @@ window.MB.DMath = (function (N) {
       if (b.ty === 'bounce') {
         const px = b.x - nx * d, py = b.y - ny * d;   // ふれた所
         b.x += nx * (BR + 0.1 - d); b.y += ny * (BR + 0.1 - d);
-        const dot = s.vx * nx + s.vy * ny;
-        if (dot < 0) { s.vx = (s.vx - 2 * dot * nx) * RUB; s.vy = (s.vy - 2 * dot * ny) * RUB; nip(G, nx, ny, i); }
+        const dot = s.vx * nx + s.vy * ny, f = s.cds[i] > 0 ? 1 : RUB;   // おそくなるのは、当たったと数えるときだけ（せまいすきまで、すぐ止まらないように）
+        if (dot < 0) { ox = s.vx; oy = s.vy; s.vx = (s.vx - 2 * dot * nx) * f; s.vy = (s.vy - 2 * dot * ny) * f; nip(G, body(e, i), nx, ny, ox, oy); }
         if (!(s.cds[i] > 0)) { s.cds[i] = CD; meet(G, i, weakAt(e, nx, ny, px, py), px, py); ray(G); }
       } else if (!s.ins[i]) {
         s.ins[i] = true;
@@ -522,6 +593,10 @@ window.MB.DMath = (function (N) {
         s.vx *= 0.985; s.vy *= 0.985;
         ray(G);
       }
+    }
+    if (b.ty === 'bounce' && (s.nt < 0 || s.t - s.nt > 0.1)) {
+      const v = hyp(s.vx, s.vy) || 1, z = slip(G, b.x, b.y, s.vx / v, s.vy / v);
+      if (z && !(s.nk === z.k && s.nt >= 0 && s.t - s.nt < 0.6)) { s.n0 = s.nt = s.t; s.nk = z.k; s.nd = z.d; s.nc = 0; s.vx = z.dx * v; s.vy = z.dy * v; ev(G, 'nip', { i: G.who, x: b.x, y: b.y }); }
     }
 
     for (let j = 0; j < G.al.length; j++) {
@@ -1028,27 +1103,30 @@ window.MB.DMath = (function (N) {
     let x = b.x, y = b.y, vx = Math.cos(ang), vy = Math.sin(ang);
     const o = { x, y, hit: '' };
     const sol = solids(G), warpOn = G.gim.warps.length > 1 && !has(b, 'aw') && !has(b, 'superaw');
+    let on = null, far = 230;   // 当たった面・2本めの線の長さ（はさまる所では、向かいの面まで）
+    const into = (a, nx, ny, ax, ay) => { const z = b.ty === 'bounce' && nipTo(G, a, x, y, nx, ny, ax, ay, null); if (z) { vx = z.dx; vy = z.dy; far = z.len; } };
     for (let n = 0; n < 400; n++) {
       x += vx * 4; y += vy * 4;
       let nx = 0, ny = 0;
       if (x < L + BR) { x = L + BR; nx = 1; } else if (x > R - BR) { x = R - BR; nx = -1; }
       if (y < T + BR) { y = T + BR; ny = 1; } else if (y > B - BR) { y = B - BR; ny = -1; }
-      if (nx || ny) { o.hit = 'wall'; if (nx) vx = Math.abs(vx) * nx; if (ny) vy = Math.abs(vy) * ny; break; }
+      if (nx || ny) { o.hit = 'wall'; const ax = vx, ay = vy; if (nx) vx = Math.abs(vx) * nx; if (ny) vy = Math.abs(vy) * ny; if (!(nx && ny)) into(WALLS[nx > 0 ? 'L' : nx < 0 ? 'R' : ny > 0 ? 'T' : 'B'], nx, ny, ax, ay); break; }
       if (!has(b, 'ablock')) {
         for (const q of sol) {
           const p = near(q, x, y), dx = x - p.x, dy = y - p.y, d = hyp(dx, dy);
-          if (d < BR) { nx = d > 0.01 ? dx / d : 0; ny = d > 0.01 ? dy / d : 1; o.hit = 'block'; break; }
+          if (d < BR) { nx = d > 0.01 ? dx / d : 0; ny = d > 0.01 ? dy / d : 1; o.hit = 'block'; on = q.box ? null : slab(q); break; }
         }
       }
       if (!o.hit && b.ty === 'bounce') {
-        for (const e of G.en) { if (!alive(e)) continue; if (sd(e, x, y) < BR) { [nx, ny] = nrm(e, x, y); o.hit = 'enemy'; break; } }
+        for (let i = 0; i < G.en.length; i++) { const e = G.en[i]; if (!alive(e)) continue; if (sd(e, x, y) < BR) { [nx, ny] = nrm(e, x, y); o.hit = 'enemy'; on = body(e, i); break; } }
+        if (!o.hit) { const z = slip(G, x, y, vx, vy); if (z) { vx = z.dx; vy = z.dy; far = z.len; o.hit = 'enemy'; break; } }
       }
-      if (o.hit) { const dot = vx * nx + vy * ny; if (dot < 0) { vx -= 2 * dot * nx; vy -= 2 * dot * ny; } break; }
+      if (o.hit) { const dot = vx * nx + vy * ny, ax = vx, ay = vy; if (dot < 0) { vx -= 2 * dot * nx; vy -= 2 * dot * ny; if (on) into(on, nx, ny, ax, ay); } break; }
       if (warpOn) { const k = G.gim.warps.findIndex((w) => hyp(x - w.x, y - w.y) < WARP_R + BR * 0.2); if (k >= 0) { o.hit = 'warp'; o.wp = k; break; } }
     }
     o.x1 = x; o.y1 = y;
     if (o.hit && o.hit !== 'warp') {
-      const len = Math.min(230, toWall(x, y, Math.atan2(vy, vx)));
+      const len = Math.min(far, toWall(x, y, Math.atan2(vy, vx)));
       o.x2 = clamp(x + vx * len, L + BR, R - BR); o.y2 = clamp(y + vy * len, T + BR, B - BR);
     }
     return o;

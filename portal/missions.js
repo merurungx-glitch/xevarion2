@@ -48,7 +48,8 @@ function allRow(a, text, left = 0) {
   const tail = a.claimed ? `<span class="ms-st got">${t('ms.got')}</span>`
     : a.done ? `<button type="button" class="x-btn primary small" data-claim="${a.key}">${t('ms.recv')}</button>`
       : left ? `<span class="ms-st left">${t('ms.weekLeft', { n: left })}</span>` : '';
-  return `<div class="ms-all${a.done ? ' done' : ''}"><span>${text}</span>${reward(a.items)}${tail}</div>`;
+  // ★ 2026-12-28 ご指摘「スマホで『今週の3つとも達成』が縦に並ぶ」：ごほうびの種類がふえて、題の幅が足りなくなっていた → せまい画面では、ごほうびを2段目に
+  return `<div class="ms-all${a.done ? ' done' : ''}"><b>${text}</b><span class="ms-rws">${reward(a.items)}</span>${tail}</div>`;
 }
 function body() {
   const M = daily.missions();

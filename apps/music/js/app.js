@@ -103,7 +103,30 @@ function closeView(quiet) { if (!view) return; endSel(); shut(vlay); view = vlay
 export const openList = (id) => { if (tab !== 'pl') setTab('pl'); into('list', id); };
 
 // ---------- 何曲かまとめて ----------
-function startSel(id) { if (sel) return; sel = new Set(id ? [id] : []); sellay = layer(() => endSel()); navigator.vibrate?.(12); paint(true); }
+// ★ 2026-12-28 ご指定「追加したい前後を押しても、それらを全部追加できるように」：「ここからここまで」＝はじめの曲と終わりの曲を押すと、あいだも全部えらぶ
+//   （ライブラリの「まとめてえらぶ」と、プレイリストの「曲を足す」で同じ）。PC の Shift＋クリックと長押しは、さいごに押した曲からそこまで
+const range = () => ({ on: false, a: null, last: null });   // on＝範囲でえらぶ最中・a＝はじめの曲・last＝さいごに押した曲
+let rg = range();
+/** a と b のあいだ（一覧の順・どちらを先に押してもよい）を全部えらぶ。番号は上から順 */
+function span(set, ids, a, b) {
+  let i = ids.indexOf(a), j = ids.indexOf(b);
+  if (i < 0 || j < 0) { set.add(b); return; }
+  if (i > j) [i, j] = [j, i];
+  const l = ids.slice(i, j + 1);
+  for (const x of l) set.delete(x);
+  for (const x of l) set.add(x);
+}
+/** 曲を1つ押した。ids＝一覧に出ている曲（えらべるものだけ）・far＝Shift か長押し */
+function tapSel(set, r, ids, id, far) {
+  const a = r.on ? r.a : far && set.has(r.last) ? r.last : null;
+  if (a && a !== id) { span(set, ids, a, id); r.on = false; r.a = null; r.last = id; navigator.vibrate?.(12); return; }
+  if (r.on && !a) { set.add(id); r.a = r.last = id; return; }
+  r.a = null;
+  if (set.delete(id)) r.last = null; else { set.add(id); r.last = id; }
+}
+const rangeBtn = (r) => `<button type="button" class="hani${r.on ? ' on' : ''}" data-a="range" aria-pressed="${r.on}">${ic('span')}<span>${!r.on ? 'ここからここまで、まとめてえらぶ' : r.a ? '終わりの曲を押してください' : 'はじめの曲を押してください'}</span>${r.on ? ic('close') : ''}</button>`;
+const flip = (r) => { r.on = !r.on; r.a = null; };
+function startSel(id) { if (sel) return; rg = range(); rg.last = id || null; sel = new Set(id ? [id] : []); sellay = layer(() => endSel()); navigator.vibrate?.(12); paint(true); }
 function endSel() { if (!sel) return; sel = null; if (sellay) shut(sellay); sellay = null; paint(true); }
 function selBar() {
   const b = $('#selbar');
@@ -111,7 +134,7 @@ function selBar() {
   root.classList.toggle('selm', !!sel);
   if (!sel) { b.innerHTML = ''; return; }
   const n = sel.size, dis = n ? '' : 'disabled';
-  b.innerHTML = `<div class="sb1"><button type="button" class="bt s m" data-a="selEnd">やめる</button><b>${n}曲</b><button type="button" class="bt s m" data-a="selAll">${n && n === shown().length ? '全部はずす' : '全部えらぶ'}</button></div><div class="sb2">${[['selPlay', 'play', '流す'], ['selSoon', 'soon', 'つぎに'], ['selList', 'list', 'リストへ'], ['selEdit', 'pen', '直す'], ['selBeam', 'beam', '端末へ'], ['selDel', 'bin', '消す']].map(([a, i, t]) => `<button type="button" data-a="${a}" ${dis}>${ic(i)}${t}</button>`).join('')}</div>`;
+  b.innerHTML = `${rangeBtn(rg)}<div class="sb1"><button type="button" class="bt s m" data-a="selEnd">やめる</button><b>${n}曲</b><button type="button" class="bt s m" data-a="selAll">${n && n === shown().length ? '全部はずす' : '全部えらぶ'}</button></div><div class="sb2">${[['selPlay', 'play', '流す'], ['selSoon', 'soon', 'つぎに'], ['selList', 'list', 'リストへ'], ['selEdit', 'pen', '直す'], ['selBeam', 'beam', '端末へ'], ['selDel', 'bin', '消す']].map(([a, i, t]) => `<button type="button" data-a="${a}" ${dis}>${ic(i)}${t}</button>`).join('')}</div>`;
 }
 /** えらんだ曲（★ 2026-12-25 押した順。前は一覧の順だった） */
 const picked = () => [...sel].filter((i) => M.song(i));
@@ -162,10 +185,12 @@ export const ACT = {
   exit, more: () => snd.moreSheet(), toAdd: () => setTab('add'), up: () => backTop(),
   part(b) { part = b.dataset.k; q = ''; paint(true); pane.scrollTop = 0; }, into: (b) => into(b.dataset.t, b.dataset.k),
   async sort() { const v = await pick('並べ方', Object.entries(SORT).map(([k, t]) => ({ t, v: k, on: S.set.sort === k }))); if (v) { M.set({ sort: v }); paint(true); } },
-  song(b) {
+  range() { flip(rg); selBar(); },
+  song(b, e) {
     const l = shown(), i = +b.dataset.i, s = l[i];
     if (!s) return;
-    if (sel) { if (!sel.delete(s.id)) sel.add(s.id); paint(true); return; }
+    if (sel) { tapSel(sel, rg, l.map((y) => y.id), s.id, e?.shiftKey); paint(true); return; }
+    if (e?.shiftKey) { startSel(s.id); return; }
     if (M.now()?.id === s.id && P.on) { now.open(); return; }
     playSongs(l, { at: i });
   },
@@ -186,14 +211,19 @@ export const ACT = {
   listPic: () => listPicSheet(view.key),
   selBeam() { const l = picked(); if (l.length) { endSel(); beamSheet({ ids: l, name: `えらんだ${l.length}曲` }); } },
   listFill() {
-    const x = M.list(view.key), on = new Set();
-    let k = '';
-    const s = sheet('曲を足す', `<label class="find">${ic('find')}<input type="search" placeholder="さがす" autocomplete="off" aria-label="曲をさがす"></label><div class="rows"></div>`, { cls: 'tall foot' });
+    const x = M.list(view.key), on = new Set(), r = range();
+    let k = '', ids = [];
+    const s = sheet('曲を足す', `<label class="find">${ic('find')}<input type="search" placeholder="さがす" autocomplete="off" aria-label="曲をさがす"></label><div class="hanis"></div><div class="rows"></div>`, { cls: 'tall foot' });
     s.el.insertAdjacentHTML('beforeend', '<div class="sh-f"><button type="button" class="bt p w" disabled>曲をえらんでください</button></div>');
-    const f = () => { const no = new Map([...on].map((id, i) => [id, i + 1])), t = fold(k), l = M.all().filter((y) => fold([y.title, y.kana, y.artist, y.album].join(' ')).includes(t)).sort(by.new); $('.rows', s.body).innerHTML = l.map((y) => { const has = x.songs.includes(y.id); return `<div class="row${on.has(y.id) ? ' sel' : ''}"><button type="button" class="hit" data-k="${y.id}" ${has ? 'disabled' : ''} aria-pressed="${on.has(y.id)}">${num(no.get(y.id))}<span class="aw">${img(y)}</span><span class="tx"><b>${esc(y.title)}</b><small>${has ? '入っています' : esc(y.artist || '情報なし')}</small></span></button></div>`; }).join('') || '<p class="tip">見つかりませんでした</p>'; const b = $('.sh-f .bt', s.el); b.disabled = !on.size; b.textContent = on.size ? `${on.size}曲を足す${on.size > 1 ? '（番号の順）' : ''}` : '曲をえらんでください'; };
+    const f = () => { const no = new Map([...on].map((id, i) => [id, i + 1])), t = fold(k), l = M.all().filter((y) => fold([y.title, y.kana, y.artist, y.album].join(' ')).includes(t)).sort(by.new); ids = l.filter((y) => !x.songs.includes(y.id)).map((y) => y.id); const full = ids.length > 0 && ids.every((i) => on.has(i)); $('.hanis', s.body).innerHTML = ids.length > 1 ? `${rangeBtn(r).replace('data-a="range"', 'data-rg="1"')}<button type="button" class="bt s m" data-rg="all">${full ? '全部はずす' : '全部えらぶ'}</button>` : ''; $('.rows', s.body).innerHTML = l.map((y) => { const has = x.songs.includes(y.id); return `<div class="row${on.has(y.id) ? ' sel' : ''}"><button type="button" class="hit" data-k="${y.id}" ${has ? 'disabled' : ''} aria-pressed="${on.has(y.id)}">${num(no.get(y.id))}<span class="aw">${img(y)}</span><span class="tx"><b>${esc(y.title)}</b><small>${has ? '入っています' : esc(y.artist || '情報なし')}</small></span></button></div>`; }).join('') || '<p class="tip">見つかりませんでした</p>'; const b = $('.sh-f .bt', s.el); b.disabled = !on.size; b.textContent = on.size ? `${on.size}曲を足す${on.size > 1 ? '（番号の順）' : ''}` : '曲をえらんでください'; };
     f();
     $('input', s.body).addEventListener('input', (e) => { k = e.target.value; f(); });
-    s.body.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { if (!on.delete(b.dataset.k)) on.add(b.dataset.k); f(); } });
+    s.body.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-k]'), g = e.target.closest('[data-rg]')?.dataset.rg;
+      if (g === 'all') { const full = ids.every((i) => on.has(i)); for (const i of ids) if (full) on.delete(i); else on.add(i); r.on = false; r.a = null; } else if (g) flip(r); else if (b) tapSel(on, r, ids, b.dataset.k, e.shiftKey); else return;
+      f();
+    });
+    onHold(s.body, '[data-k]', (b) => { tapSel(on, r, ids, b.dataset.k, true); f(); });
     $('.sh-f .bt', s.el).addEventListener('click', async () => { s.close(); try { await M.listAdd(x.id, [...on]); } catch (e) { oops(e); } });
   },
   selEnd: () => backTop(), selAll() { const l = shown(); if (sel.size === l.length) sel.clear(); else l.forEach((s) => sel.add(s.id)); paint(true); },
@@ -210,8 +240,14 @@ document.addEventListener('click', (e) => {
 pane.addEventListener('input', (e) => { if (e.target.matches('[data-q]')) { q = e.target.value; paint(); } });
 // 長押し・右クリックで、まとめてえらぶ／メニュー
 let lp = 0, lx = 0, ly = 0;
-pane.addEventListener('pointerdown', (e) => { const b = e.target.closest('.hit[data-a="song"]'); if (!b || sel || e.button) return; lx = e.clientX; ly = e.clientY; clearTimeout(lp); lp = setTimeout(() => { lp = -1; startSel(shown()[+b.dataset.i]?.id); }, 480); });
-pane.addEventListener('pointermove', (e) => { if (lp > 0 && Math.hypot(e.clientX - lx, e.clientY - ly) > 10) { clearTimeout(lp); lp = 0; } });
+function onHold(el, what, fn) {
+  el.addEventListener('pointerdown', (e) => { const b = e.target.closest(what); if (!b || b.disabled || e.button) return; lx = e.clientX; ly = e.clientY; clearTimeout(lp); lp = setTimeout(() => { lp = -1; fn(b); }, 480); });
+  el.addEventListener('pointermove', (e) => { if (lp > 0 && Math.hypot(e.clientX - lx, e.clientY - ly) > 10) { clearTimeout(lp); lp = 0; } });
+}
+onHold(pane, '.hit[data-a="song"]', (b) => {
+  const l = shown(), id = l[+b.dataset.i]?.id;
+  if (!sel) startSel(id); else if (id) { tapSel(sel, rg, l.map((s) => s.id), id, true); paint(true); }
+});
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (lp > 0) clearTimeout(lp); if (lp > 0) lp = 0; });
 addEventListener('click', (e) => { if (lp === -1) { lp = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', (e) => { const r = e.target.closest('.row[data-id]'); if (e.target.closest('input,textarea')) return; e.preventDefault(); if (r && FINE.matches && !sel) songMenu($('.mo', r) || r, M.song(r.dataset.id)); });

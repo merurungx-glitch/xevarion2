@@ -6,6 +6,8 @@
   .ap-h { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: 16px; font-weight: 900; color: var(--text); }
   .ap-h::after { content: ""; flex: 1; height: 4px; border-radius: 9px; background: var(--grad-soft); opacity: .8; }
   .ap-h.hi { color: var(--accent); }
+  .ap-row.hi { animation: ap-hi 1.9s .35s ease-out; }   /* ★ 2026-12-28 ホームの「公式サイト」から来たとき */
+  @keyframes ap-hi { 0%, 60% { box-shadow: 0 0 0 3px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); } }
   .ap-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 20px; box-shadow: var(--shadow); text-align: left; }
   .ap-row .x-appic { width: 54px; height: 54px; border-radius: 16px; flex: none; }
   .ap-row div { flex: 1; min-width: 0; }

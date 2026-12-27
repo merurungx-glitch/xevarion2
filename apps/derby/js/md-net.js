@@ -18,8 +18,12 @@
 
   N.base = function () {
     try { const o = localStorage.getItem("x2a.derby.base"); if (o) return String(o).replace(/\/?$/, "/"); } catch (e) {}
-    return D.DATA_DEFAULT;
+    return N.full() ? N.narBase() : D.DATA_DEFAULT;
   };
+  /* ★ 2026-12-28 ご要望「ほかの GⅠ のデータ取得も、開発のPCへ移したい」：開発のPCの置き場（DATA_NAR）の index.json に full（JRA のぶんも全部そろった印）があれば、
+     一覧・レース・オッズ・勝負服・過去の年を、ぜんぶそちらから読む。印が無いあいだは、いままでどおり → 取るPCを切りかえるときに、アプリの版を上げなくてよい（portal/derby-sign.js も同じ） */
+  let fullOn = null;
+  N.full = () => { if (fullOn == null) { const n = N.peek("nar.json"); fullOn = !!(n && n.full); } return fullOn; };
   /* ★ 2026-12-24 東京大賞典：地方競馬のレース（race_id の5〜6けた目＝競馬場の番号が 11 から・JRA は 01〜10）は、別の置き場から読む */
   N.narBase = function () {
     try { const o = localStorage.getItem("x2a.derby.nar"); if (o) return String(o).replace(/\/?$/, "/"); } catch (e) {}
@@ -76,6 +80,7 @@
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
         mem.set(name, { at: Date.now(), data: j });
+        if (name === "nar.json") fullOn = !!j.full;
         if (persist) cset(name, { at: Date.now(), data: j });
         N.online = true;
         return j;
@@ -95,6 +100,7 @@
   /* ★ 2026-12-24 JRA の GⅠ の一覧に、地方競馬の一覧（nar.json＝derby-nar の index.json）を日付の順に入れる。
      読めない・まだ無いときは JRA だけ。前の年のレースは old（一覧には出さない・馬券の精算で探すとき＝N.allRaces にだけ入る） */
   N.withNar = function (j, n) {
+    if (n && n.full) return Object.assign({}, n, { sig: "f/" + n.at });   /* 開発のPCの一覧だけで足りる */
     const L = ((n && n.races) || []).filter((r) => r && r.nm && r.date);
     if (!j || !j.races || !L.length) return j;
     const y = (r) => String(r.date).slice(0, 4) === String(j.year);
@@ -104,8 +110,10 @@
   N.sig = (x) => (x ? x.sig || String(x.at) : "");
   N.index = async function (force) {
     const t = force ? 0 : 60000;
-    const [j, n] = await Promise.all([getJSON("index.json", t, true), getJSON("nar.json", t, true).catch(() => null)]);
-    return N.withNar(j, n);
+    const n = getJSON("nar.json", t, true).catch(() => null);
+    if (N.full()) { const f = await n; if (f && f.full) return N.withNar(null, f); }
+    const j = await getJSON("index.json", t, true);
+    return N.withNar(j, await n);
   };
   /* ★★ 2026-10-26 結果が途中（速報で上位だけ）の控えは「確定した控え」として使わない（全頭そろうまで読み直す） */
   N.race = (rid, final, force) => getJSON("race/" + rid + ".json", force ? 0 : final ? 1e13 : 60000, true, final ? (d) => !!(d && d.result && !N.partial(d)) : null);

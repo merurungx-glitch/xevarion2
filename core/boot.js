@@ -130,6 +130,7 @@ account.start().then(() => {
   // ★ 2026-11-30 段階3：なかよし度の Lv が上がったときの知らせ（Lv.10 は手紙）
   import('../portal/bond-ui.js').then((m) => m.init()).catch((e) => console.warn('bond-ui', e));
   import('../portal/link-sign.js').then((m) => m.init()).catch((e) => console.warn('link', e));   // ★ 12-24 MagiLink の未読と知らせ
+  import('../ui/tap.js').catch((e) => console.warn('tap', e));   // ★ 2026-12-28 ボタンの音（メニューの「音」）
   // ★ 2026-12-01 ⑥：運営の名簿（dir/<uid>）に自分の行を書く
   import('./dir.js').then((m) => m.start()).catch((e) => console.warn('dir', e));
 });

@@ -19,6 +19,7 @@ const NAR_CACHE = 'x2a.derby.c:nar.json';
 const narBase = () => { try { const o = localStorage.getItem('x2a.derby.nar'); if (o) return String(o).replace(/\/?$/, '/'); } catch {} return NAR_URL; };
 const isNar = (rid) => Number(String(rid || '').slice(4, 6)) > 10;
 export function withNar(j, n) {
+  if (n && n.full) return n;   // ★ 2026-12-28 開発のPCの一覧に JRA のぶんもそろっている（取るPCを切りかえたあと）→ それだけを使う（md-net.js の N.full と同じ）
   const L = ((n && n.races) || []).filter((r) => r && r.nm && r.date);
   if (!j || !L.length) return j;
   const y = (r) => String(r.date).slice(0, 4) === String(j.year);
@@ -34,7 +35,7 @@ async function fetchNar() {
 const SOON = 6 * 3600000;      // 締切まで6時間を切ったら「締切間近」
 const EVERY = 10 * 60000;      // 一覧を読みなおす間（10分）
 const JST = 9 * 3600000;
-const SHORT = {
+export const SHORT = {
   '優駿牝馬': 'オークス', '東京優駿': '日本ダービー', '天皇賞（春）': '天皇賞・春', '天皇賞（秋）': '天皇賞・秋',
   'フェブラリーステークス': 'フェブラリーS', 'スプリンターズステークス': 'スプリンターズS', 'マイルチャンピオンシップ': 'マイルCS',
   'ジャパンカップ': 'ジャパンC', 'チャンピオンズカップ': 'チャンピオンズC', '阪神ジュベナイルフィリーズ': '阪神JF',
@@ -61,8 +62,8 @@ async function refresh(force) {
   if (navigator.onLine === false || document.hidden) return;
   lastFetch = Date.now();
   try {
-    const [r, n] = await Promise.all([fetch(IDX_URL + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' }), fetchNar()]);
-    if (r.ok) {
+    const [r, n] = await Promise.all([fetch(IDX_URL + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' }).catch(() => null), fetchNar()]);
+    if (n && n.full) { idx = n; cset('nar.json', n); } else if (r && r.ok) {
       const j = await r.json();
       if (j && Array.isArray(j.races)) idx = withNar(j, n || cget('nar.json')?.data);
     }
@@ -73,7 +74,7 @@ async function refresh(force) {
 /** GⅠ（races）と注目馬のレース（follow・★ 2026-11-30 ご指定「レジューノワールが出場するレースも購入できるように」） */
 export const allRaces = (index) => [...((index && index.races) || []), ...((index && index.follow) || []), ...((index && index.old) || [])];
 /** いま手元にある一覧（ホームの大きなレースの飾り＝portal/gp.js が使う） */
-export const index = () => idx;
+export const index = () => { if (!idx) fromCache(); return idx; };
 
 /** 発売中の GⅠ・注目馬のレース（無ければ null）。index＝derby/index.json・t＝いまの時刻（ms） */
 export function saleOf(index, t) {
@@ -93,7 +94,7 @@ export function saleOf(index, t) {
 let recStr;
 let recTk = null;
 /** 馬券（記録 derby の tk）。同じ記録なら読みなおさない */
-function tickets() {
+export function tickets() {
   let s = null;
   try { s = store.get('derby'); } catch { return null; }
   if (s !== recStr) {
@@ -170,7 +171,7 @@ let pfStarted = false;
 
 const base = () => {
   try { const o = localStorage.getItem('x2a.derby.base'); if (o) return String(o).replace(/\/?$/, '/'); } catch {}
-  return IDX_URL.replace(/index\.json$/, '');
+  return cget('nar.json')?.data?.full ? narBase() : IDX_URL.replace(/index\.json$/, '');   // full＝JRA のぶんも開発のPCの置き場から
 };
 function cget(k) { try { const r = localStorage.getItem(CK + k); return r ? JSON.parse(r) : null; } catch { return null; } }
 function cMake(need, keep) {

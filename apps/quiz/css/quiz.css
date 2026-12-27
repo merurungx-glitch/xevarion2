@@ -821,14 +821,13 @@ body.xos-nomotion .bg-rays,body.xos-nomotion .lg-q,body.xos-nomotion .lg-spk pat
 /* ══════════════════════════════════════════════════════════════
    ★★ 2026-11-08 司会キャラ（quiz-host.js）
    ══════════════════════════════════════════════════════════════ */
-.mh{position:fixed;z-index:58;top:calc(var(--safet) + 58px);right:var(--pr);display:flex;flex-direction:row-reverse;align-items:flex-start;gap:7px;max-width:min(380px,calc(100vw - 24px));pointer-events:auto;opacity:0;transform:translateY(-10px) scale(.96);transition:opacity .22s,transform .26s var(--spring),visibility 0s .26s;visibility:hidden}
+.mh{position:fixed;z-index:58;top:calc(var(--safet) + 58px);right:var(--pr);display:flex;flex-direction:row-reverse;align-items:center;gap:17px;max-width:min(380px,calc(100vw - 24px));pointer-events:auto;opacity:0;transform:translateY(-10px) scale(.96);transition:opacity .22s,transform .26s var(--spring),visibility 0s .26s;visibility:hidden}
 .mh.on{opacity:1;transform:none;visibility:visible;transition:opacity .22s,transform .26s var(--spring)}
 .mh-fw{flex:none}
 .mh-f{position:relative;display:grid;place-items:center;flex:none;border-radius:50%;background-color:var(--c);background-repeat:no-repeat;border:3px solid #fff;box-shadow:0 0 0 2px var(--c),0 6px 16px rgba(30,0,80,.35);overflow:hidden}
 .mh-f i{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:900;font-size:18px;z-index:-1}
-.mh-b{position:relative;min-width:0;padding:8px 13px 9px;border-radius:16px 4px 16px 16px;background:#fff;color:var(--ink);box-shadow:0 8px 22px rgba(30,0,80,.32);border:2px solid var(--c)}
-.mh-n{display:block;font-size:11px;font-weight:900;color:var(--c);line-height:1.2;margin-bottom:1px}
-.mh-t{display:block;font-size:14px;font-weight:800;line-height:1.55}
+.mh-b{--say-bg:rgba(255,255,255,.94);min-width:0;padding:.7em 1.3em .75em 1.35em;font-size:14px}   /* ★ 2026-12-28 形と色は ui/say.js */
+.mh-t{display:block}
 body[data-scr="title"] .mh,body[data-scr="setup"] .mh,body[data-scr="records"] .mh{top:auto;bottom:calc(var(--safeb) + 18px)}
 @media (min-width:900px){.mh{top:calc(var(--safet) + 64px)}}
 /* カットイン（押しても下のボタンに届く） */

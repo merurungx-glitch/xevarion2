@@ -48,6 +48,10 @@ for (const id of ['takina', 'chihiro', 'mana-xmas', 'yuduki-xmas', 'yuduki']) RI
 const IDLE_MS = 3 * 60000;   // さわらないで動かしつづける長さ（★ 2026-11-30 1分 → 3分）
 const reduced = () => { try { return power.shortFx() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
+// ★ 2026-12-28 全画面の演出（新春のごあいさつ）のあいだ、下にいる動くキャラを休ませる。返す関数でもどす
+let covers = 0;
+export function cover() { covers++; let on = true; return () => { if (on) { on = false; covers--; } }; }
+
 class Live {
   constructor(stage, id, o) {
     this.stage = stage; this.id = id; this.def = RIGS[id]; this.rig = this.def.rig; this.opts = o;
@@ -298,6 +302,7 @@ class Live {
 
   /* 舞台のどこに映すか：panel＝頭〜腰の下（ホームの板）／normal＝頭〜ひざ／up＝頭〜すそ／full＝足もとまで */
   layout() {
+    if (this.opts.free) return;   // ★ 2026-12-28 置き場所は呼ぶ側が決める（place）
     const st = this.stage.getBoundingClientRect();
     if (!st.width || !st.height) return;
     const r = this.rig, v = this.view;
@@ -312,6 +317,13 @@ class Live {
     // 止めた絵（img.still）も同じ大きさ・位置に（動き出す前・省電力・WebGL が使えないときも、映り方がそろう）
     const still = this.stage.querySelector('img.still');
     if (still) Object.assign(still.style, { left: this.frameTo.ox + 'px', top: this.frameTo.oy + 'px', width: RIG_SIZE[0] * s + 'px', height: 'auto', translate: 'none' });
+  }
+
+  /** ★ 2026-12-28 置き場所をそのまま決める（opts.free のとき・毎コマ呼んでよい）：s＝元の絵 1px が何px か・ox, oy＝絵の左上（舞台の中の px）。
+   *  止めた絵は、CSS で幅を元の絵の大きさ（941px）・transform-origin を左上にしておく */
+  place(s, ox, oy) {
+    this.frame = this.frameTo = { s, ox, oy };
+    if (!this.shownLive) { const im = this.stage.querySelector('img.still'); if (im) im.style.transform = `translate(${ox}px,${oy}px) scale(${s})`; }
   }
 
   /** 1コマ描く。描けたら true（舞台の大きさがまだ 0・映す位置が決まっていない・GL が失われた → false） */
@@ -436,7 +448,7 @@ class Live {
 
   // ★ 2026-11-30 ご報告「ホームのパートナーの動くキャラが表示されないことがある」：さわらずに見ているだけで1分たつと止まる（止めた絵）のも
   //   「動かない」と見えていた → 止まるまでを3分に（電池のための決まりは残す・押せばすぐ動き出す）
-  canRun() { return !this.dead && this.on && this.visible && !document.hidden && power.idleMs() < IDLE_MS; }
+  canRun() { return !this.dead && this.on && this.visible && !document.hidden && power.idleMs() < IDLE_MS && (!covers || !!this.opts.free); }
 
   /** ★ 2026-12-01 ③：裏に回った・画面の外に出た → すぐ止めた絵にもどす（もどったときは、確かめてから canvas を見せる） */
   toStill() { this.showLive(false); this.needProbe = true; }
@@ -620,6 +632,13 @@ export function mountLive(stage, id, opts = {}) {
     poke: (ms) => L.poke(ms),
     motion: (k) => L.motion(k),
     cue: (k) => L.cue(k),
+    // ★ 2026-12-28 新春のごあいさつ：好きな言葉を話す・表情・目線・置き場所（opts.free）。新しい動きが使えないときは、うなずくだけ
+    talk: (beats, o) => { if (L.rich) L.rich.talk(beats, o); else L.poke(beats.length ? beats[beats.length - 1][0] * 1000 : 0); },
+    mood: (m) => L.rich?.mood(m),
+    quiet: () => L.rich?.quiet(),
+    look: (x, y) => L.rich?.look(x, y),
+    place: (s, ox, oy) => L.place(s, ox, oy),
+    shown: () => !!L.shownLive,
     isRich: () => !!L.rich,
     hitAt: (x, y) => L.hitAt(x, y),
     setView(v) { L.view = v; L.layout(); },

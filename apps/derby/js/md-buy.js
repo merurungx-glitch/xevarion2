@@ -9,6 +9,10 @@
      PC（幅 900 以上）は、左に①②・右に③をいつも並べる。
    ・買い方（ボックス・ながし・フォーメーション）は言葉をやさしく：えらぶだけ／軸をきめる／列ごとに。中身は md-bet の B.expand のまま。
    ・えらんだものは、この端末に残る（x2a.derby.draft）＝閉じても、発売の前に作っておいても消えない。
+     ★ 2026-12-28 ご指摘「単勝に固定される？（② 馬 から始まる？）」：前は券種を押しただけでも残り、つぎに開くと②から始まっていた
+       → 開くときは、いつも①券種から。馬まで選んであったときだけ、①の上に「前回のつづき」の札（S.hold）を出して、つづけるか消すかをえらべる。
+     ★ 2026-12-28 ご指定「まちがえて閉じてしまったとき、途中のものは維持しても良いかも」：馬（組）を選んであって 15分以内に開きなおしたときは、
+       閉じたときと同じ段（② か ③）から、そのまま続ける（上に「さっきの続きです」と「はじめから」＝S.cont）。15分をすぎたら、いままでどおり①と「前回のつづき」。
    ・枠順の発表前は仮の番号（N.betRace）で買う。発表されて番号が変わったら、残しておいた買い目は使えないので消して知らせる。
    ============================================================ */
 (function () {
@@ -63,7 +67,7 @@
     if (S.sort === "mark") return L.sort((a, b) => (MK[mk[a.hid] || ""] - MK[mk[b.hid] || ""]) || popOf(a) - popOf(b));
     return L.sort((a, b) => popOf(a) - popOf(b) || a.no - b.no);
   }
-  const o1 = (v) => (v >= 100 ? fmt(v) : Number(v).toFixed(1));
+  const o1 = (v) => (v >= 1000 ? fmt(v) : Number(v).toFixed(1));
   const oStr = (o) => (Array.isArray(o) ? o1(o[0]) + "〜" + o1(o[1]) : o1(o));
   /* その券種の、人気の順の組み合わせ：[{ c, o, est, pop }]（本物が無ければ単勝からの試算） */
   function popRows(type) {
@@ -129,11 +133,15 @@
   const colNm = (T) => (S.how === "one" || T.n === 1 ? ["えらぶ"] : S.how === "nag" ? ["軸", "相手"] : T.ord ? ["1着", "2着", "3着"].slice(0, T.n) : [1, 2, 3].slice(0, T.n).map((x) => (T.frame ? x + "つ目" : x + "頭目")));
 
   /* ══════════ 残しておく（この端末） ══════════ */
+  const SEL = ["type", "how", "cols", "view", "combos", "u", "zoro"];
+  const hasSel = (x) => !!(x && B.TYPE[x.type] && ((x.cols || []).some((c) => c.length) || (x.combos || []).length));   /* 馬（組）を1つでも選んでいるか */
+  const selOf = (x) => { const o = {}; SEL.forEach((k) => { if (x[k] != null) o[k] = x[k]; }); return o; };
   const sig = (race) => (race.pre ? "p" : "d") + ":" + N.runners(race).filter((e) => !e.cx && e.no).map((e) => e.no + "." + e.hid).join(",");
   function save() {
     if (!S) return;
     const m = drafts(); delete m[S.rid];
-    if (S.type || S.cart.length) m[S.rid] = { at: Date.now(), sig: sig(S.race), type: S.type, how: S.how, cols: S.cols, view: S.view, combos: S.combos, u: S.u, zoro: S.zoro, cart: S.cart, step: S.step };
+    const own = hasSel(S), x = own ? S : S.hold, t = Date.now();
+    if (x || S.cart.length) m[S.rid] = Object.assign({ at: t, t: x && !own ? S.holdT || 0 : t, step: S.step, sig: sig(S.race), cart: S.cart }, x ? selOf(x) : {});   /* t＝さいごに、えらんだ画面を開いていた時刻 */
     Object.keys(m).sort((a, b) => m[b].at - m[a].at).slice(4).forEach((k) => { delete m[k]; });   /* 新しい4レースぶんまで */
     try { if (Object.keys(m).length) localStorage.setItem(DRAFT, JSON.stringify(m)); else localStorage.removeItem(DRAFT); } catch (e) {}
   }
@@ -141,9 +149,22 @@
   function restore() {
     const d = drafts()[S.rid];
     if (!d) return;
-    if (d.sig !== sig(S.race)) { if ((d.cart || []).length || d.type) UI.toast("出走馬や枠順が変わったので、作りかけの買い目を消しました"); return; }
-    ["type", "how", "cols", "view", "combos", "u", "zoro", "cart", "step"].forEach((k) => { if (d[k] != null) S[k] = d[k]; });
-    if (!B.TYPE[S.type]) { S.type = null; S.step = 1; }
+    if (d.sig !== sig(S.race)) { if ((d.cart || []).length || hasSel(d)) UI.toast("出走馬や枠順が変わったので、作りかけの買い目を消しました"); return; }
+    if (Array.isArray(d.cart)) S.cart = d.cart;
+    const soon = Date.now() - (d.t || 0) < SOON, sel = hasSel(d);
+    if (soon && (sel || S.cart.length)) { if (sel) Object.assign(S, selOf(d)); S.step = d.step === 3 ? 3 : sel ? 2 : 1; S.cont = sel || S.step === 3; }   /* さっき閉じたばかり＝同じ所から */
+    else if (sel) { S.hold = selOf(d); S.holdT = d.t || 0; }
+  }
+  const SOON = 15 * 60000;
+  /* 前回のつづき（①の上の札）：券種・えらんだ馬・点数 */
+  function holdHTML() {
+    const x = S.hold; if (!x) return "";
+    const T = B.TYPE[x.type], mine = selOf(S);
+    Object.assign(S, x);
+    const n = pts(linesNow());
+    Object.assign(S, { type: null }, mine);
+    const nos = Array.from(new Set([].concat.apply([], x.view === "pop" ? x.combos.map((k) => k.split(",").map(Number)) : x.cols)));
+    return '<div class="bp-hold" style="--tc:' + col(x.type) + '"><small>前回のつづきがあります</small><p>' + tag(x.type) + "<span>" + nos.slice(0, 5).map((no) => (T.frame ? UI.wakuChip(no) : chip(no) + "<u>" + esc(nmOf(no)) + "</u>")).join("") + (nos.length > 5 ? "<s>ほか " + (nos.length - 5) + "</s>" : "") + "</span><b>" + (n ? n + "点" : "えらびかけ") + '</b></p><nav><button data-b="drop">消す</button><button data-b="resume">つづきから ›</button></nav></div>';
   }
 
   /* ══════════ 開く・閉じる ══════════ */
@@ -156,14 +177,19 @@
     B.fixAll(rid, race);
     race = N.betRace(race);
     let sort = "pop"; try { sort = localStorage.getItem(SORT) || "pop"; } catch (e) {}
-    S = { rid: rid, race: race, ex: UI.U.rid === rid && !race.pre ? UI.U.ex : null, type: null, how: "one", cols: [[], [], []], view: "horse", combos: [], hf: 0, sort: sort, det: {}, zoro: false, u: 0, cart: [], step: 1, dtk: null, more: 40, busy: false };
+    S = { rid: rid, race: race, ex: UI.U.rid === rid && !race.pre ? UI.U.ex : null, type: null, how: "one", cols: [[], [], []], view: "horse", combos: [], hf: 0, sort: sort, det: {}, zoro: false, u: 0, cart: [], step: 1, hold: null, holdT: 0, cont: false, dtk: null, more: 40, busy: false };
     restore();
-    UI.openSheet('<div class="bp" id="bp"><header class="bp-hd" id="bpHd"></header><nav class="bp-st" id="bpSt" aria-label="買う手順"></nav><div class="bp-main"><div class="bp-l" id="bpL"><section id="bp1"></section><section id="bp2"></section></div><div class="bp-r" id="bpR"><section id="bp3"></section></div></div><footer class="bp-ft" id="bpFt"></footer><div class="bp-cf" id="bpCf" hidden></div></div>', "buy");
+    UI.openSheet('<div class="bp" id="bp"><header class="bp-hd" id="bpHd"></header><nav class="bp-st" id="bpSt" aria-label="買う手順"></nav><div class="bp-ct" id="bpRs" hidden><span>さっきの続きです</span><button data-b="fresh">はじめから</button></div><div class="bp-main"><div class="bp-l" id="bpL"><section id="bp1"></section><section id="bp2"></section></div><div class="bp-r" id="bpR"><section id="bp3"></section></div></div><footer class="bp-ft" id="bpFt"></footer><div class="bp-cf" id="bpCf" hidden></div></div>', "buy");
     $("#bp").addEventListener("click", onClick);
     paint();
     if (!race.pre) N.odds(rid).then((ex) => { if (S && S.rid === rid) { S.ex = ex; UI.auto("buy", repaint); } }).catch(() => {});
   }
-  function closed() { if (S) { save(); S = null; } }
+  function closed() {
+    if (!S) return;
+    save();
+    if (hasSel(S) || S.cart.length) UI.toast("えらんだ馬券は残してあります。開きなおすと、続きから買えます");
+    S = null;
+  }
   /* 端末の「もどる」：確認 → ③ → ② → ① の順にもどる。もどれたら true */
   function back() {
     if (!S) return false;
@@ -185,6 +211,7 @@
     const r = UI.raceOf(S.rid), t = now(), st = N.status(r, t), T = T0();
     if (!T && !S.cart.length) S.step = 1; else if (!T && S.step === 2) S.step = 1;
     box.dataset.step = S.step;
+    $("#bpRs").hidden = !S.cont;
     box.style.setProperty("--tc", T ? col(S.type) : "#0f5a35");
     $("#bpHd").innerHTML = '<button class="bp-x" data-b="close" aria-label="とじる">✕</button><div class="bp-rn"><b>' + esc(D.shortName(r.nm)) + "</b><small>" + esc(N.dateStr(r.date)) + " " + esc(r.post) + " 発走・" + esc(r.place) + " " + esc((r.surf || "") + (r.dist || "")) + "m・" + ents().length + "頭</small></div>" +
       '<div class="bp-cd">' + (st === "sale" ? "<small>締切まで</small><b data-cd=\"" + N.closeAt(r) + '">' + N.left(N.closeAt(r) - t) + "</b>" : st === "pre" || st === "entry" || st === "gap" ? "<small>発売まで</small><b data-cd=\"" + (N.nextSaleAt(r, t) || N.saleAt(r)) + '">' + N.left((N.nextSaleAt(r, t) || N.saleAt(r)) - t) + "</b>" : "<b>発売終了</b>") + "</div>";
@@ -200,7 +227,7 @@
   function paint1(T) {
     const g = [["1頭をえらぶ", 1], ["2頭をえらぶ", 2], ["3頭をえらぶ", 3]];
     const dia = (x) => { const y = TY[x.k]; return '<span class="bp-dia">' + y.b.split("").map((c, i) => (i && y.j ? "<s>" + y.j + "</s>" : "") + '<i class="' + c + '">' + (c === "h" ? (i ? "" : "どれか") : i + 1) + "</i>").join("") + "</span>"; };
-    $("#bp1").innerHTML = '<h3 class="bp-h">券種をえらぶ<button data-b="types">？ くわしく</button></h3>' + g.map((q) => '<div class="bp-tg"><h4>' + q[0] + '</h4><div class="bp-ts">' + B.TYPES.filter((x) => x.n === q[1]).map((x) => {
+    $("#bp1").innerHTML = holdHTML() + '<h3 class="bp-h">券種をえらぶ<button data-b="types">？ くわしく</button></h3>' + g.map((q) => '<div class="bp-tg"><h4>' + q[0] + '</h4><div class="bp-ts">' + B.TYPES.filter((x) => x.n === q[1]).map((x) => {
       const off = S.race.pre && x.frame, top = off ? null : popRows(x.k)[0];
       return '<button data-b="type" data-k="' + x.k + '" class="' + (S.type === x.k ? "on" : "") + '" style="--c:' + col(x.k) + '"' + (off ? " disabled" : "") + "><b>" + x.nm + "</b>" + dia(x) + "<span>" + TY[x.k].s + "</span>" +
         "<small>" + (off ? "枠順が出てから買えます" : top ? "いちばん人気で " + oStr(top.o) + "倍" : "オッズはまだありません") + "</small></button>";
@@ -233,7 +260,7 @@
         cn.map((x, i) => '<button class="bp-ck' + (on[i] ? " on" : "") + '" data-b="pick" data-c="' + i + '" data-n="' + e.no + '" aria-pressed="' + on[i] + '" aria-label="' + esc(e.nm) + " を" + x + 'に"><i></i></button>').join("") +
         (S.det[e.hid] ? detHTML(e, hi, o) : "") + "</div>";
     }).join("") + "</div>";
-    h += '<p class="bp-sm">' + (kind ? esc(N.oddsKindNm[kind] || "オッズ") + (S.race.odds.at ? "（" + esc(String(S.race.odds.at).slice(5, 16)) + " 時点）" : "") + "。" : "オッズはまだ出ていません。") + (kind === "yoso" ? "JRA の発売が始まると、本物のオッズに切りかわります。" : "") + "払い戻しは、確定した実際の払戻金どおりです。</p>";
+    h += '<p class="bp-sm">' + (kind ? esc(N.oddsKindNm[kind] || "オッズ") + (S.race.odds.at ? "（" + esc(String(S.race.odds.at).slice(5, 16)) + " 時点）" : "") + "。" : "オッズはまだ出ていません。") + (kind === "yoso" ? (N.isNar(S.rid) ? "主催者の" : "JRA の") + "発売が始まると、本物のオッズに切りかわります。" : "") + "払い戻しは、確定した実際の払戻金どおりです。</p>";
     el.innerHTML = h;
   }
   /* 1頭のくわしい情報 */
@@ -388,13 +415,17 @@
     const b = ev.target.closest("[data-b]"); if (!b || !S || b.disabled) return;
     ev.stopPropagation();   /* md-ui の document の操作には渡さない */
     const d = b.dataset, k = d.b;
-    if (k === "close") { const keep = S.cart.length || S.cols.some((c) => c.length) || S.combos.length; UI.closeSheet(); if (keep) UI.toast("買い目は、この端末に残しました"); return; }
+    if (k === "close") { UI.closeSheet(); return; }
+    if (k === "fresh") { S.cont = false; S.type = null; clearSel(); S.cart = []; S.view = "horse"; S.how = "one"; S.u = 0; S.dtk = null; go(1); return; }
+    S.cont = false;   /* 何か押した＝「さっきの続きです」はもう出さない */
     if (k === "types") { if (window.MD_HELP) window.MD_HELP.open("types"); return; }
     if (k === "cfBack") { const el = $("#bpCf"); if (S.busy) return; el.hidden = true; el.innerHTML = ""; return; }
     if (k === "confirm") { confirmBox(); return; }
     if (k === "buy") { buy(); return; }
     if (k === "step") { go(Number(d.n), true); return; }
     if (k === "type") { setType(d.k); return; }
+    if (k === "resume") { if (S.hold) { Object.assign(S, S.hold); S.hold = null; go(2); } return; }
+    if (k === "drop") { S.hold = null; paint(); return; }
     if (k === "view") { S.view = d.v; S.more = 40; }
     else if (k === "how") { if (S.how !== d.v) { const p = Array.from(new Set([].concat.apply([], S.cols))); S.how = d.v; clearSel(); if (d.v === "one") S.cols[0] = p; } }
     else if (k === "sort") { S.sort = d.v; try { localStorage.setItem(SORT, d.v); } catch (e) {} }
@@ -422,6 +453,7 @@
       go(3); return;
     }
     else return;
+    if (S.hold && hasSel(S)) S.hold = null;   /* 新しくえらびはじめた＝前回のつづきは、もう出さない */
     paint();
   }
   /* 発売・締切が変わったとき（md-ui の tick から）・PC とスマホの幅が変わったとき */

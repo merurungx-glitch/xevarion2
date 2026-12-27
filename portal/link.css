@@ -14,6 +14,7 @@
   .lk-ban > img.ap { width: 24px; height: 24px; border-radius: 7px; align-self: flex-start; }
   .lk-ban span { flex: 1; min-width: 0; }
   .lk-ban b, .lk-ban small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lk-ban.note small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }   /* 時刻の通知（毎日の受け取り忘れなど）は、文を切らない */
   .lk-ban b { font-size: 14px; font-weight: 900; line-height: 1.4; }
   .lk-ban small { font-size: 13px; color: #5f6896; line-height: 1.45; }
   html.x2-full .lk-ban { position: absolute; }

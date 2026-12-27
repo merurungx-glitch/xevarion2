@@ -163,11 +163,8 @@ sub, sup { font-size: .72em; line-height: 0; }
 @media (max-width: 420px) { .hero { padding: 16px 14px 16px 16px; } .hero h1 { font-size: 1.22rem; } .hero-m { width: 116px; } .bubble { font-size: .7rem; } }
 .hero-m .mascot { width: 84px; height: 88px; animation: bob 3s ease-in-out infinite; filter: drop-shadow(0 6px 10px rgba(0, 0, 40, .25)); }
 @keyframes bob { 50% { transform: translateY(-5px) rotate(-2deg); } }
-.bubble { order: -1; position: relative; background: #fff; color: var(--ink); font-size: .74rem; line-height: 1.45; padding: 8px 10px; border-radius: 14px; margin-bottom: 8px; box-shadow: 0 6px 16px rgba(0, 0, 40, .18); text-align: center; }
-.bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
-.bubble b { color: var(--pri); }
-:root[data-theme="dark"] .bubble { background: #232b55; color: var(--ink); }
-:root[data-theme="dark"] .bubble::after { border-top-color: #232b55; }
+.bubble { --say-bg: rgba(255, 255, 255, .92); order: -1; font-size: .74rem; padding: .7em 1em .75em 1.05em; margin-bottom: 16px; }   /* ★ 2026-12-28 本体と同じ吹き出し（形と色は ../../ui/say.js） */
+.bubble b { color: #d8431f; }
 .today { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
 .td { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px 10px; background: var(--card); border-radius: 18px; box-shadow: var(--sh); text-align: center; }
 .td > span { font-size: .74rem; color: var(--sub); font-weight: 800; }

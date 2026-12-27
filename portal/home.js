@@ -3,7 +3,7 @@
 //   iPhone：上＝自分の札・お金／左＝ガチャの看板・季節と誕生日の札／右＝ショップ・ミッション・メール・お知らせ（丸いメダル・数の札）／
 //          下＝名前・なかよし度・サブ2人・ロビー設定・ロビー → アプリの列（ロゴの輪と同じ色の弧）→ 下のタブ
 //   iPad 縦：同じ並びを大きく／PC・iPad 横：いただいた横長の背景（ロビー背景横）・左下に大きな名前・右の列に看板と4つの札（説明つき）・下にアプリの板
-//   朝・夕方・夜で光が変わる（端末の時計）・花びらが舞う（portal/drift.js・省電力では止まる）・PC はマウスで景色が少し動く
+//   夜明け前・日の出・昼・夕方・夜で景色が変わる（★ 2026-12-28 いただいた絵・portal/scene-bg.js。「いつも昼」の設定あり）・花びらが舞う（portal/drift.js・省電力では止まる）・PC はマウスで景色が少し動く
 //   （前の E2 BLOOM POSTER＝3人の絵を斜めに重ねたポスター〔2026-11-24〜12-09〕はやめた）
 // ★ 絵の決まり：パートナーは portal/live.js で動く（見えていない・3分さわらない・アプリ中・省電力では止まる）。サブの2人は顔
 import { t, addWords } from '../core/i18n.js';
@@ -26,7 +26,12 @@ import * as mail from '../core/mail.js';
 import * as bond from '../core/bond.js';
 import { heartsHTML, gainFx } from './bond-ui.js';
 import { drift } from './drift.js';
+import { sceneNow, swapPic, UME } from './scene-bg.js';   // ★ 2026-12-28 時間帯とお正月の景色
+import * as prefs from '../core/prefs.js';
+import * as store from '../core/store.js';
+import { serverNow } from '../core/clock.js';
 import { openSheet } from '../ui/sheet.js';
+import { sayHTML } from '../ui/say.js';   // セリフの吹き出し（<x-say>）
 
 /* ★ 2026-12-10 ご指定「ホームの表示されている5つのアプリで MagiChainParty の場所を MagiYacht と交換」：
    ホームのアプリの列だけの並び（アプリの画面などの並びは routes.js の APPS のまま）。ここに無いアプリ（あとで足したもの）は後ろに APPS の順で */
@@ -64,18 +69,15 @@ addWords({
 
 /** PC・iPad 横（左のメニューの形と同じ幅の決まり＝ui/components.css） */
 const WIDE = matchMedia('(min-width: 1024px) and (orientation: landscape), (min-width: 1200px)');
-/** 朝（5〜15時）・夕方（16〜18時）・夜（19〜4時）＝端末の時計 */
-const timeOf = () => { const h = new Date().getHours(); return h >= 5 && h < 16 ? 'day' : h < 19 && h >= 16 ? 'eve' : 'night'; };
 /** 期間限定のガチャの残り（「16日」「5時間」） */
 function leftOf(g) {
   const ms = lastMinute(g) - Date.now();
   return ms >= 864e5 ? t('home.days', { n: Math.floor(ms / 864e5) }) : t('home.hours', { n: Math.max(1, Math.ceil(ms / 36e5)) });
 }
 
-export async function mount(el, { go }) {
+export async function mount(el, { go, params }) {
   await loadCSS('portal/home.css');
   el.classList.add('hm');
-  el.dataset.time = timeOf();
   const gs = activeGachas();   // いまひけるガチャ（期間限定が先）＝看板
   const evNow = ev.active();   // ★ 2026-12-15 月替わりのイベント（右の列に「イベント」・ログインのコイン）
   const bbText = (g) => (g.kind === 'fest' ? t('home.bbFest', { t: leftOf(g) }) : newChars(g).length ? t('home.bbNew') : t('home.bbOn'));
@@ -88,7 +90,7 @@ export async function mount(el, { go }) {
   el.innerHTML = `
     <div class="hm-scene">
       <div class="hm-bg"><img alt="" decoding="async"></div>
-      <i class="hm-sun"></i><i class="hm-rays"></i><i class="hm-tint"></i>
+      <i class="hm-sun"></i><i class="hm-rays"></i>
       <canvas class="hm-fx"></canvas>
       <div class="hm-stage"></div>
       <div class="hm-fg"><img alt="" decoding="async"></div>
@@ -108,7 +110,7 @@ export async function mount(el, { go }) {
         <button type="button" data-act="mail"><span class="d">${ico('mail')}</span><span class="tx">${t('ml.title')}<u data-ml></u></span><em data-mln hidden></em></button>
         <button type="button" data-act="news"><span class="d">${ico('bell')}</span><span class="tx">${t('news.title')}<u data-nw></u></span><em data-nwn hidden>${t('news.new')}</em></button>
       </nav>
-      <div class="hm-say" aria-live="polite"></div>
+      <x-say class="hm-say" tail="top" aria-live="polite"></x-say>
       <div class="hm-nm"></div>
       <div class="hm-con"><i class="hm-cons"></i><div class="hm-dock">
         ${homeApps().map((a) => `<button type="button" class="hm-app" data-act="app" data-id="${a.id}" data-name="${esc(a.name)}"><span class="ic"><img src="assets/apps/${a.id}-192.webp" alt="" decoding="async"></span><b>${esc((a.short || a.name).replace('Magi', ''))}</b>${a.trial || a.mark ? `<i class="ap-trial${a.mark ? ' mk' : ''}">${a.mark || t('app.trial')}</i>` : ''}</button>`).join('')}
@@ -132,10 +134,12 @@ export async function mount(el, { go }) {
   const tabbar = document.getElementById('tabbar');
   tabbar?.classList.add('hm-flat');
 
-  // 背景：iPhone・iPad 縦＝テラスの縦の絵／PC・iPad 横＝いただいた横長の絵（使わない方は読まない）
+  // 背景：iPhone・iPad 縦＝縦の絵／PC・iPad 横＝横長の絵（使わない絵は読まない）
   const paintBg = () => {
-    const src = WIDE.matches ? 'assets/lobby/terrace-wide-1672.webp' : 'assets/lobby/terrace-940.webp';
-    for (const im of el.querySelectorAll('.hm-bg img, .hm-fg img')) if (im.getAttribute('src') !== src) im.src = src;
+    const w = WIDE.matches, s = sceneNow(w);
+    el.dataset.time = s.time;
+    el.classList.toggle('ny', s.ny);
+    for (const box of el.querySelectorAll('.hm-bg, .hm-fg')) swapPic(box, s.src, w);
   };
   paintBg();
 
@@ -221,12 +225,13 @@ export async function mount(el, { go }) {
     q('.hm-bb')?.setAttribute('aria-label', bb[bbI].name);
   }, 4600) : 0;
 
-  // 朝・夕方・夜（1分ごとに見る）
-  const timeT = setInterval(() => { el.dataset.time = timeOf(); }, 60e3);
+  // 時間帯（1分ごとに見る）
+  const timeT = setInterval(() => { paintBg(); nyLate(); }, 60e3);
 
   // 舞う花びら（うしろ・手前）
   const fxs = el.querySelectorAll('.hm-fx');
-  const offFx = [drift(fxs[0], { n: WIDE.matches ? 22 : 12 }), drift(fxs[1], { n: WIDE.matches ? 8 : 5, near: true })];
+  const petals = el.classList.contains('ny') ? { colors: UME } : {};   // お正月は、梅の花びら
+  const offFx = [drift(fxs[0], { n: WIDE.matches ? 22 : 12, ...petals }), drift(fxs[1], { n: WIDE.matches ? 8 : 5, near: true, ...petals })];
 
   // PC：マウスで景色が少し動く（--px・--py に -1〜1。省電力・動きを減らすでは動かさない）。動かすのはマウスが動いてから止まるまでだけ
   let tx = 0, ty = 0, px = 0, py = 0, offPar = null;
@@ -363,14 +368,41 @@ export async function mount(el, { go }) {
     N.refresh();
   }).catch((e) => console.warn('news', e));
 
+  // ★ 2026-12-28 ご依頼「新年を迎えて始めのときに、たきなと千尋の新春のごあいさつ」（portal/newyear.js・1/1 0:00〜1/31・アカウントごとに1回）
+  // ・年が明けて、はじめてホームを開いたとき → 見おわったら、いつものログインボーナスへ
+  // ・ホームを開いたまま年をこした・裏からもどった → その場で。おわったらホームを開きなおす（新しいガチャの看板・イベント・ログインボーナスを出す）
+  const NY = ['2027-01-01', '2027-02-01'].map((d) => Date.parse(d + 'T00:00:00+09:00'));
+  const nyDue = () => { const n = serverNow(); return n >= NY[0] && n < NY[1] && !store.get('evGot')['ny27:seen']; };
+  let nyOn = false;
+  const newYear = async () => {
+    if (nyOn || !nyDue()) return false;
+    nyOn = true;
+    try { const m = await import('./newyear.js'); if (gone) return false; await m.play(); return true; } catch (e) { console.warn('newyear', e); return false; } finally { nyOn = false; }
+  };
+  const nyLate = () => {
+    if (gone || !first || nyOn || document.hidden || !nyDue() || document.querySelector('.x-sheet, .fx-intro, .dn-ov, .fx-get, dialog[open]')) return;
+    paintBg();
+    newYear().then((ok) => { if (ok && !gone) go('home'); });
+  };
+  const nyLeft = NY[0] - serverNow(), nyT = nyLeft > 0 && nyLeft < 2e9 ? setTimeout(nyLate, nyLeft + 40) : 0;
+  let first = false;   // はじめの流れ（下の lbT）が始まった
+
   // ログインボーナス：その日はじめてホームを開いたとき（画面が出てから少しして）
   // → そのあと（受け取った GET! のカードも終わってから）、まだ読んでいないデベロッパーノートがあれば手紙をひらく（★ 第7回 DN1：更新のあとに1回）
   const lbT = setTimeout(() => {
-    const lb = openLogbo({ auto: true });
-    Promise.resolve(lb && lb.done)
-      .then(() => new Promise((r) => setTimeout(r, lb ? 420 : 0)))
-      .then(() => (gone ? null : gp?.announce()))   // ★ 2026-12-24 大きなレースの告知（1つのレースに1回）
-      .then(() => (gone ? null : import('./devnotes.js')))
+    first = true;
+    newYear()
+      .then(async () => {
+        const lb = gone ? null : openLogbo({ auto: true });
+        if (lb) { await lb.done; await new Promise((r) => setTimeout(r, 420)); }
+      })
+      .then(() => {   // ★ 2026-12-28 通知を押してひらいた（#/home/mail・#/home/missions）→ その板をひらく（告知と手紙は、つぎの回に）
+        if (gone || !(params[0] === 'mail' || params[0] === 'missions')) return false;
+        history.replaceState(null, '', '#/home');
+        if (params[0] === 'mail') import('./mail.js').then((m) => m.openMail()); else openMissions();
+        return true;
+      })
+      .then(async (hit) => { if (gone || hit) return null; await gp?.announce(); return gone ? null : import('./devnotes.js'); })   // announce＝★ 2026-12-24 大きなレースの告知（1つのレースに1回）
       .then((D) => { if (D && !gone) D.autoOpen(); })
       .catch((e) => console.warn('devnotes', e));
   }, 700);
@@ -381,9 +413,12 @@ export async function mount(el, { go }) {
   function placeSay() {   // ★ 2026-12-24 「LIVE β」の札があとから出て名前が伸びたときも、置きなおす
     const n = nmEl.firstElementChild?.getBoundingClientRect();
     if (n?.height) say.style.bottom = Math.round(el.getBoundingClientRect().bottom - n.top + 10) + 'px';
+    // ★ 2026-12-28 しっぽは、パートナーのほうへ（箱の右寄り）
+    const s = stage.getBoundingClientRect(), w = say.offsetWidth;
+    if (w) say.setAttribute('at', Math.min(0.84, Math.max(0.3, (s.left + s.width / 2 - el.getBoundingClientRect().left - say.offsetLeft) / w)).toFixed(2));
   }
   const speak = (text, ms) => {
-    say.textContent = text;
+    say.innerHTML = sayHTML(text);
     placeSay();
     say.classList.add('on');
     clearTimeout(hideT);
@@ -445,6 +480,8 @@ export async function mount(el, { go }) {
   const topRO = new ResizeObserver(fitTop);
 
   const offs = [
+    prefs.on('homeDay', paintBg),
+    power.onVisible((v) => { if (v) setTimeout(nyLate, 600); }),
     bond.onChange(paintBond),
     bindTopbar(q('.hm-top')),
     () => topRO.disconnect(),
@@ -460,7 +497,7 @@ export async function mount(el, { go }) {
     bindActs(el, {
       other(b) {
         const id = b.dataset.id;
-        if (chara.owned(id)) { go('chara/' + id); return; }
+        if (chara.owned(id)) { go('lobby/' + id); return; }   // ★ 2026-12-28 ご指定「サブ1・サブ2を押したら、その子のロビーへ」（前はキャラの詳細。詳細はロビーの右上から）
         const g = gachaOf(id);   // ★ 2026-11-29 まだ会っていない子は、その子が出るガチャへ
         go(g ? 'gacha/' + g.id : 'gacha');
       },
@@ -500,7 +537,7 @@ export async function mount(el, { go }) {
     gp?.off();
     offFx.forEach((f) => f());
     stopPar();
-    clearTimeout(hideT); clearTimeout(lbT); clearTimeout(greetT);
+    clearTimeout(hideT); clearTimeout(lbT); clearTimeout(greetT); clearTimeout(nyT);
     clearInterval(bbT); clearInterval(timeT);
     el.removeEventListener('pointermove', onMove);
     removeEventListener('resize', onResize);

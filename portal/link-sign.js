@@ -74,18 +74,18 @@ function paint() {
 let ban = null, banT = 0;
 function banner(x, text) {
   ban?.remove();
-  const b = (ban = document.createElement('button'));
+  const b = (ban = document.createElement('button')), note = x.kind === 'note';   // note＝時刻の通知（portal/note-plan.js）
   b.type = 'button';
-  b.className = 'lk-ban';
+  b.className = 'lk-ban' + (note ? ' note' : '');
   const src = x.face && chara.byId(x.face) ? chara.art(x.face, 'face-96') : '';
-  b.innerHTML = `${src ? `<img src="${src}" alt="">` : `<i class="lk-ini">${esc([...x.name][0] || '?')}</i>`}<span><b>${esc(x.name)}</b><small>${esc(text)}</small></span><img class="ap" src="assets/apps/link-96.webp" alt="MagiLink">`;
-  b.addEventListener('click', () => { hide(); openTalk(x.kind === 'msg' ? x.peer : ''); });
+  b.innerHTML = `${src ? `<img src="${src}" alt="">` : `<i class="lk-ini">${esc([...x.name][0] || '?')}</i>`}<span><b>${esc(x.name)}</b><small>${esc(text)}</small></span>${note ? '' : '<img class="ap" src="assets/apps/link-96.webp" alt="MagiLink">'}`;
+  b.addEventListener('click', () => { hide(); if (note) openNote(x.go); else openTalk(x.kind === 'msg' ? x.peer : ''); });
   document.body.appendChild(b);
   void b.offsetWidth;
   b.classList.add('show');
   const hide = () => { clearTimeout(banT); b.classList.remove('show'); setTimeout(() => b.remove(), 260); };
   clearTimeout(banT);
-  banT = setTimeout(hide, 4600);
+  banT = setTimeout(hide, note ? 7000 : 4600);
 }
 // 演出・起動のロゴ・ロード中は、じゃまをしない（終わってから、いちばん新しいものを1つだけ出す）
 const BUSY = '.gx, .g1i, .fx-intro, .fx-load, .fx-get';
@@ -104,26 +104,44 @@ function tell(x, text) {
     return;
   }
   // ほかのアプリで遊んでいるとき＝名前だけ（1台を囲むゲームで、メッセージの中身がみんなに見えないように）
+  if (router.currentName() === 'app' && !opener && x.kind === 'note') { toast(`${x.name}：${text}`, 4200); return; }
   if (router.currentName() === 'app' && !opener) { toast(`MagiLink：${x.name} ${x.kind === 'fan' ? 'があなたをフォローしました' : 'からメッセージ'}`, 3200); return; }
   if (x.kind === 'msg' && sees?.()) return;   // 一覧を見ているとき＝一覧のほうが動くので、札は出さない
   banner(x, text);
 }
-const noteOn = () => 'Notification' in window && Notification.permission === 'granted' && !!store.get('linkNote');
-async function osNote(x, text) {
-  const opt = { body: text, tag: 'x2link-' + x.peer, renotify: true, icon: new URL('assets/apps/link-192.webp', document.baseURI).href, badge: new URL('assets/ui/note-badge.png', document.baseURI).href, data: { u: x.kind === 'msg' ? x.peer : '' } };
+/** 端末の通知を1つ出す → 出せたら true。onTap＝Service Worker がない手元の版だけで使う */
+async function osShow(title, opt, onTap) {
   try {
     const reg = await nav.serviceWorker?.getRegistration?.();
-    if (reg && reg.active) { await reg.showNotification(x.name, opt); return; }
+    if (reg && reg.active) { await reg.showNotification(title, opt); return true; }
   } catch { /* 下へ */ }
   try {
-    const n = new Notification(x.name, opt);
-    n.onclick = () => { n.close(); window.focus(); openTalk(opt.data.u); };
-  } catch (e) { console.warn('link: 通知を出せませんでした', e?.message); }
+    const n = new Notification(title, opt);
+    n.onclick = () => { n.close(); window.focus(); onTap(); };
+    return true;
+  } catch (e) { console.warn('通知を出せませんでした', e?.message); return false; }
 }
+const abs = (p) => new URL(p, document.baseURI).href;
+const noteOn = () => 'Notification' in window && Notification.permission === 'granted' && !!store.get('linkNote');
+function osNote(x, text) {
+  const u = x.kind === 'msg' ? x.peer : '';
+  return osShow(x.name, { body: text, tag: 'x2link-' + x.peer, renotify: true, icon: abs('assets/apps/link-192.webp'), badge: abs('assets/ui/note-badge.png'), data: { u } }, () => openTalk(u));
+}
+const away = () => document.hidden || (FINE.matches && !document.hasFocus());
+
+// ---- 時刻の通知（★ 2026-12-28・予定は portal/note-plan.js・x＝{ k 種類, n 見出し, b 文, g ひらく画面, i 絵の子 }） ----
+/** ひらいてよい画面の書き方（Service Worker の NOTE_GO と同じ） */
+const NOTE_GO = /^[a-z]{2,10}(\/[A-Za-z0-9_-]{1,24}){0,2}$/;
+function openNote(g) {
+  while (closeTop());
+  document.querySelector('.dn-ov [data-dn-x]')?.click();
+  router.go(NOTE_GO.test(g) ? g : 'home');
+}
+const noteCard = (x) => tell({ kind: 'note', name: x.n, face: x.i, go: x.g }, String(x.b).split('\n').join('　'));
+const osPlan = (x) => osShow(x.n, { body: x.b, tag: 'x2note-' + x.k, renotify: true, icon: x.i && chara.byId(x.i) ? abs(chara.art(x.i, 'face-256')) : abs('assets/brand/icon-192.png'), badge: abs('assets/ui/note-badge.png'), data: { g: x.g } }, () => openNote(x.g));
 function arrive(x) {
   const text = x.kind === 'fan' ? (x.both ? 'フォローが返ってきました。メッセージを送り合えます' : 'あなたをフォローしました') : textOf(x);
-  const away = document.hidden || (FINE.matches && !document.hasFocus());
-  if (away && noteOn()) {
+  if (away() && noteOn()) {
     // メッセージは、送信役からの通知が来る端末ではそちらに任せる（両方で出すと、音が2回鳴る）。フォローの知らせは送信役からは来ない
     if (!(x.kind === 'msg' && push.conf().on && push.canPush())) osNote(x, text);
     if (document.hidden) return;
@@ -165,7 +183,7 @@ export function init() {
     if (what === 'pref') push.refresh(mutes()).catch(() => {});
   });
   link.onNews(arrive);
-  nav.serviceWorker?.addEventListener?.('message', (e) => { const d = e.data || {}; if (d.t === 'link-open') openTalk(/^[A-Za-z0-9_-]{4,64}$/.test(d.u) ? d.u : ''); if (d.t === 'link-pushed') again(2500); });
+  nav.serviceWorker?.addEventListener?.('message', (e) => { const d = e.data || {}; if (d.t === 'link-open') openTalk(/^[A-Za-z0-9_-]{4,64}$/.test(d.u) ? d.u : ''); if (d.t === 'link-pushed') again(2500); if (d.t === 'note-open') openNote(d.g); if (d.t === 'note-pushed' && d.d) noteCard(d.d); });
   // 見えたとき＝つながり直して新しい数が届くのを少し待つ（古い 0 で、まだ読んでいない印を消さない）。かくれるとき＝いまの数を置いていく
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { seenAt = Date.now(); again(1500); } else if (seenAt && Date.now() - seenAt > 4000 && link.state() === 'ok') { clearTimeout(againT); shown = ''; paint(); }
@@ -173,4 +191,6 @@ export function init() {
   const who = (u) => { if (u) { link.start(u); setTimeout(() => { if (account.current()?.uid === u.uid) ready().catch(() => {}); }, 12000); } else { link.stop(); shown = ''; paint(); } };
   account.onChange(who);
   if (account.current()) who(account.current());
+  // ★ 2026-12-28 時刻の通知（毎日の受け取り忘れ・イベント・MagiDerby など）
+  import('./note-plan.js').then((m) => m.init({ show: (n) => (away() ? osPlan(n) : noteCard(n)), osShow: osPlan })).catch((e) => console.warn('note-plan', e));
 }

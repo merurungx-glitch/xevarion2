@@ -40,7 +40,7 @@ export async function openNotify(onDone) {
     b.disabled = true;
     if (k === 'on') toast((await notes.turnOn()) ? '通知をオンにしました' : '通知は許可されませんでした');
     if (k === 'off') { await notes.turnOff(); toast('この端末の通知をオフにしました'); }
-    if (k === 'body') { push.setBody(!push.conf().body); await push.refresh(); }
+    if (k === 'body') { push.setBody(!push.conf().body); await notes.ready(); }   // ★ 2026-12-28 push.refresh() だと、ミュートした相手が送信役から消えていた
     if (k === 'inst') { s.close(); (await import('./install.js')).openInstall(); return; }
     paint();
     onDone?.();

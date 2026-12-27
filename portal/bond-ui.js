@@ -9,6 +9,7 @@ import * as router from '../core/router.js';
 import { esc, loadCSS } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { openSheet } from '../ui/sheet.js';
+import { sayHTML } from '../ui/say.js';   // セリフの吹き出し（<x-say>）
 
 export const CSS = 'portal/bond.css';   // 応援・手紙・誕生日・図鑑の FRIENDSHIP の見た目（開くときに読む）
 
@@ -66,7 +67,7 @@ export async function cheer(kind, appId) {
   }
   const c = chara.byId(L.id);
   cheerEl.className = 'bd-cheer ' + (c ? c.el : '');
-  cheerEl.innerHTML = `<img src="${chara.art(L.id, 'face-96')}" alt=""><span><b>${esc(c?.base ? chara.byId(c.base)?.name || L.name : L.name)}</b>${esc(L.text)}</span>`;
+  cheerEl.innerHTML = `<img src="${chara.art(L.id, 'face-96')}" alt="${esc(c?.base ? chara.byId(c.base)?.name || L.name : L.name)}"><x-say tail="left" at=".5">${sayHTML(L.text)}</x-say>`;   // ★ 2026-12-28 新しい吹き出し
   cheerEl.classList.remove('on');
   void cheerEl.offsetWidth;   // もう一度アニメーションさせる
   cheerEl.classList.add('on');

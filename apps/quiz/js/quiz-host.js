@@ -400,7 +400,7 @@
     if (box && document.body.contains(box)) return box;
     box = document.createElement("div");
     box.id = "mqHost"; box.className = "mh"; box.setAttribute("aria-live", "polite");
-    box.innerHTML = '<span class="mh-fw"></span><div class="mh-b"><b class="mh-n"></b><span class="mh-t"></span></div>';
+    box.innerHTML = '<span class="mh-fw"></span><x-say class="mh-b" tail="right" at=".4"><span class="mh-t"></span></x-say>';   /* ★ 2026-12-28 本体と同じ吹き出し（ui/say.js）。だれが話しているかは顔でわかる */
     box.addEventListener("click", () => hide());
     document.body.appendChild(box);
     return box;
@@ -417,8 +417,9 @@
     const b = ensure();
     b.style.setProperty("--c", c.color);
     b.querySelector(".mh-fw").innerHTML = faceHTML(c, 52);
-    b.querySelector(".mh-n").textContent = c.name;
-    b.querySelector(".mh-t").textContent = tx;
+    b.querySelector(".mh-fw").setAttribute("aria-label", c.name);
+    const say = window.customElements && customElements.get("x-say");
+    if (say && say.html) b.querySelector(".mh-t").innerHTML = say.html(tx); else b.querySelector(".mh-t").textContent = tx;   /* 言葉のとちゅうで改行しない */
     b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
     clearTimeout(hideT);
     hideT = setTimeout(hide, o.ms || Math.min(5200, 1900 + tx.length * 55));
