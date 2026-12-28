@@ -322,7 +322,17 @@ main{max-width:860px;margin:0 auto;padding:4px 12px calc(28px + var(--safe-b))}
 .pnm{display:inline-block;font-style:normal;font-weight:800;font-size:11.5px;line-height:1.2;padding:2px 6px;border-radius:7px;background:#eef0f4;color:#334;border:1px dashed #b6bcc8;white-space:nowrap}
 .tbl.odds td.est{font-style:italic;color:#9a6b00}
 .est-note{color:#7a5a00}
-.oi-p{font-size:10px;color:var(--sub);width:40px;text-align:right}
+.oi-p{font-size:10px;color:var(--sub);min-width:34px;text-align:right;white-space:nowrap}
+/* ★ 2026-12-28 倍率と人気をひとまとめに。3連複・3連単は「5人／気」と割れ、ワイドは札の外へはみ出していた → この3つと、馬の名前で出すとき（枠順の発表前）は、倍率の下に人気 */
+.oi-r{display:flex;align-items:center;gap:6px;flex:none}
+.olist.st .oi-r{flex-direction:column;align-items:flex-end;gap:2px}
+.olist.st .oi-o,.olist.st .oi-p{line-height:1.05}
+.olist.st .oi-p{min-width:0}
+.oi-o.ln{font-size:13.5px}   /* けたの多い倍率（3連単の 128888.3 など） */
+.oi-o.ln2{font-size:11px}
+/* 枠順の発表前の3頭の組：馬の名前が3つ並ぶ幅をとる */
+.olist.pre.n3{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr))}
+@media (max-width:359px){.olist.pre.n3 .pnm{font-size:10px;padding:2px 4px}}
 .tbl.odds td:first-child{width:36px}
 /* コース */
 .course-cv{width:100%;height:230px;display:block;background:linear-gradient(180deg,#f6fbf7,#eaf4ec);border-radius:14px}

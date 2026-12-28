@@ -828,9 +828,9 @@
     const L = rows.filter((x) => !ax || x.slice(0, T.n).indexOf(ax) >= 0).slice(0, ax ? 400 : 60);
     h += '<p class="sm pad' + (real ? "" : " est-note") + '">' + (real ? esc(N.oddsKindNm[src.kind] || "") + (src.at ? "・" + esc(src.at) + " 時点" : "") : estNote(src)) + "・" + (ax ? "その馬を含む組み合わせ" : "人気の上位60") +
       (real ? "" : "<br>" + (N.isNar(r.rid) ? "主催者の" : "JRA の") + "発売が始まると本物のオッズに切りかわります（払い戻しはいつも確定の払戻金）") + "</p>";
-    h += '<div class="olist' + (real ? "" : " est") + (pre ? " pre" : "") + '">' + L.map((x) => {
-      const c = x.slice(0, T.n), o = U.otype === "wide" ? x[T.n].toFixed(1) + "–" + x[T.n + 1].toFixed(1) : x[T.n].toFixed(1), pop = x[x.length - 1];
-      return '<div class="oi"><span class="oi-c">' + c.map((n, i) => (i ? '<em>' + (T.ord ? "→" : "-") + "</em>" : "") + chip(n)).join("") + '</span><b class="oi-o">' + esc(o) + '</b><small class="oi-p">' + esc(pop) + "人気</small></div>";
+    h += '<div class="olist' + (real ? "" : " est") + (pre ? " pre" : "") + (T.n > 2 ? " st n3" : pre || U.otype === "wide" ? " st" : "") + '">' + L.map((x) => {
+      const c = x.slice(0, T.n), o = U.otype === "wide" ? x[T.n].toFixed(1) + "–" + x[T.n + 1].toFixed(1) : x[T.n].toFixed(1), pop = x[x.length - 1], len = o.length - (U.otype === "wide" ? 4 : 0);
+      return '<div class="oi"><span class="oi-c">' + c.map((n, i) => (i ? '<em>' + (T.ord ? "→" : "-") + "</em>" : "") + chip(n)).join("") + '</span><span class="oi-r"><b class="oi-o' + (len > 8 ? " ln2" : len > 6 ? " ln" : "") + '">' + esc(o) + '</b><small class="oi-p">' + esc(pop) + "人気</small></span></div>";
     }).join("") + "</div>";
     return h;
   }
