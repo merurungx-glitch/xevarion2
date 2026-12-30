@@ -260,9 +260,11 @@
   /* 3分使わなければ手ばなす（スマホのメモリのため）。つぎに押されたら、また用意する */
   function keep() { clearTimeout(G.t); G.t = setTimeout(() => (cur ? keep() : drop()), 18e4); }
   function drop() { clearTimeout(G.t); const p = G.p; G.p = null; G.s = null; if (p) p.then((s) => { if (s) s.dispose(); }); Snd.drop(); }
+  const musicOn = () => { try { return Array.from(window.parent.document.querySelectorAll("audio[data-magimusic]")).some((a) => !a.paused && !a.ended); } catch (e) { return false; } };
   const Snd = {
     ctx: null, buf: null, off: 0.25, p: null, src: null, g: null, now: null,
-    on() { return get(SKEY) !== 0; },
+    q: false,   /* この回だけ音なしで始める（★ 2026-12-30 MagiMusic で曲を聞いているあいだ・右上のボタンで出せる） */
+    on() { return !this.q && get(SKEY) !== 0; },
     /** ブラウザは、押されたその場でないと音を出させない → play() の頭で呼ぶ */
     unlock() {
       if (!this.on()) return;
@@ -326,7 +328,7 @@
     sb.type = "button"; sb.className = "g1i-snd"; sb.innerHTML = SPK;
     const look = () => { const on = Snd.on(); sb.classList.toggle("off", !on); sb.setAttribute("aria-label", on ? "音を消す" : "音を出す"); };
     look(); el.appendChild(sb);
-    sb.addEventListener("click", (e) => { e.stopPropagation(); put(SKEY, Snd.on() ? 0 : 1); look(); if (Snd.on()) { Snd.unlock(); Snd.start(t); } else Snd.stop(0.1); });
+    sb.addEventListener("click", (e) => { e.stopPropagation(); const v = Snd.on() ? 0 : 1; Snd.q = false; put(SKEY, v); look(); if (Snd.on()) { Snd.unlock(); Snd.start(t); } else Snd.stop(0.1); });
     Snd.now = () => t; Snd.start(t);
     const onRs = () => { dirty = true; };
     addEventListener("resize", onRs);
@@ -369,6 +371,7 @@
     const sale = opt.sale || null;
     if (cur) close(true);
     const w3 = can3D(), wait3 = w3 ? warm() : null;
+    Snd.q = musicOn();
     if (w3) Snd.unlock();
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nm = r.nm, inf = D.info ? D.info(nm) : {};

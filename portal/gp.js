@@ -140,7 +140,7 @@ export function mountGp(hud, { go }) {
       if (seen.includes(key) || document.querySelector('.x-sheet, dialog[open]')) return;
       font();
       if (!window.MD_INTRO) {
-        await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'apps/derby/js/md-intro.js?v=5'; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }).catch(() => {});
+        await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'apps/derby/js/md-intro.js?v=6'; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }).catch(() => {});
       }
       if (dead || !window.MD_INTRO) return;
       await Promise.race([window.MD_INTRO.warm(), new Promise((r) => setTimeout(r, 6000))]);   // 3D の用意（できなければ、いままでの演出になる）

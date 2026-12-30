@@ -94,6 +94,7 @@ const R = {
   power: { ic: 'bolt', c: C.orange, t: '動作モード', kw: 'どうさもーど でんち 電池 バッテリー 省電力 高画質 バランス 軽くする 重い カクつく fps 発熱', v: () => POWER[power.setting()], page: 'power' },
   look: { ic: 'nova', c: C.indigo, t: '画面の見た目', kw: 'がめんのみため せってい dark ダークモード 色 テーマ 明るい 暗い 背景 昼 夜', v: () => THEME[power.theme()], page: 'look' },
   sound: { ic: 'sound', c: C.pink, t: '音', kw: 'おと サウンド 効果音 ボタン タップ 音量 消音', v: () => (prefs.tap().on ? kindName() : 'オフ'), page: 'sound' },
+  guide: { ic: 'info', c: C.teal, t: 'はじめのご案内', s: '誕生日・お知らせ・ボタンの音を、順番にえらびます', kw: 'へるぷ ヘルプ 使い方 説明 チュートリアル 最初 誕生日 通知 タップ音', act: 'guide' },
   notify: { ic: 'bell', c: C.red, t: '通知', kw: 'つうち プッシュ お知らせ リマインダー 端末 バッジ', page: 'notify' },
   // この端末
   install: { ic: 'install', c: C.sky, t: 'アプリとして入れる', kw: 'いれる ホーム画面に追加 インストール アイコン 全画面 PWA', v: () => (install.standalone() ? '入っています' : '入れ方'), act: 'install' },
@@ -121,6 +122,7 @@ const R = {
   homeDay: { p: 'look', t: 'ホームをいつも昼の明るさに', s: 'オフのときは、端末の時計に合わせて、夜明け前・日の出・昼・夕方・夜と変わります', kw: 'はいけい ひる 背景 固定 明るい 夜 昼 ロビー 景色', sw: prefs.homeDay, act: 'homeDay' },
   shortFx: { p: 'look', t: '演出を短くする', s: 'ガチャなどの演出を短い版にします', kw: 'えんしゅつ スキップ ガチャ 早送り アニメーション', sw: () => !!store.get('shortFx'), act: 'shortFx' },
   tap: { p: 'sound', t: 'ボタンの音', s: 'ボタンを押したときに、小さな音を鳴らします', kw: 'ぼたんのおと タップ音 効果音 クリック 消す', sw: () => prefs.tap().on, act: 'tap' },
+  hush: { p: 'sound', t: 'MagiMusic を聞くときは、ゲームの曲を消す', s: 'MagiBurst II などの曲だけを止めます。効果音は、そのまま鳴ります', kw: 'びーじーえむ BGM 音楽 マギミュージック 曲 きょく 消す かさなる', sw: () => prefs.hush(), act: 'hush' },
   tapKind: { p: 'sound', t: '音の種類', kw: 'クリスタル ポップ オルゴール ウッド' },
   tapVol: { p: 'sound', t: '音の大きさ', kw: 'おんりょう 音量 ボリューム' },
   syncNow: { p: 'state', t: 'いま同期する', s: 'ほかの端末との記録を、いま合わせます', kw: 'どうき 引きつぎ クラウド 保存', v: syncText, act: 'syncNow' },
@@ -134,7 +136,7 @@ const R = {
 const ROOT = [
   ['お知らせ・メール', ['news', 'mail', 'notes', 'code']],
   ['お財布・毎日', ['wallet', 'missions', 'logbo', 'memory']],
-  ['設定', ['power', 'look', 'sound', 'notify']],
+  ['設定', ['power', 'look', 'sound', 'notify', 'guide']],
   ['この端末', ['install', 'device', 'state']],
   ['運営', ['admin']],
   ['', ['dev']],
@@ -196,7 +198,8 @@ const BODY = {
     const c = prefs.tap();
     return `${group(['tap'])}${c.on ? `<h2 class="mn-h">${R.tapKind.t}</h2>${picks('tapKind', c.kind, snd.KINDS.map(([k, n]) => [k, n, { crystal: 'すきとおった、短い音', pop: '丸くて、はずむ音', melody: '押すたびに、音が1つずつ進みます', wood: '木をたたいたような、かるい音' }[k]]), ' data-mute')}
       <div class="mn-g" data-r="tapVol" data-mute><div class="mn-b"><b>${R.tapVol.t}</b>${seg('tapVol', c.vol, Object.entries(VOLS))}</div></div>` : ''}
-      ${note(`${c.on ? 'えらぶと、ためしに鳴ります。' : 'オンにすると、音の種類と大きさを選べます。'}アプリの中と、MagiMusic で曲を流しているあいだは鳴りません。iPhone は、消音モードのときも鳴りません。`)}`;
+      ${note(`${c.on ? 'えらぶと、ためしに鳴ります。' : 'オンにすると、音の種類と大きさを選べます。'}アプリの中と、MagiMusic で曲を流しているあいだは鳴りません。iPhone は、消音モードのときも鳴りません。`)}
+      <h2 class="mn-h">アプリの曲</h2>${group(['hush'])}${note('MagiMusic で曲を流しながら、ゲームで遊べます。MagiMusic を止めると、ゲームの曲にもどります。')}`;
   },
   state: () => {
     const b = startupBytes();
@@ -366,6 +369,7 @@ export async function mount(el, { params, go }) {
       setTimeout(() => s.el.querySelector('[data-f="old"] input')?.focus(), 300);
     },
     install() { import('./install.js').then((m) => m.openInstall()); },
+    guide() { import('./guide.js').then((m) => m.play({ again: true })).then(paint); },   // ★ 2026-12-30
     device() { import('./device.js').then((m) => m.openDevice()); },
     shop() { go('shop'); },
     exchange() { import('./wallet-sheet.js').then((m) => m.openWallet({ only: true })); },
@@ -379,6 +383,7 @@ export async function mount(el, { params, go }) {
     admin() { go('admin'); },
     homeDay() { prefs.setHomeDay(!prefs.homeDay()); paint(); },
     shortFx() { power.setShortFx(!store.get('shortFx')); paint(); },
+    hush() { prefs.setHush(!prefs.hush()); paint(); },
     tap() { prefs.setTap({ on: !prefs.tap().on }); if (prefs.tap().on) snd.play('on'); paint(); },
     async syncNow() {
       toast('同期しています…');

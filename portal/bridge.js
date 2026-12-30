@@ -37,6 +37,7 @@
 //                         get → { n:{ s, at }|null, h:…, cached }・submit → { best, rec（自分の点で更新した）} か null。名前は core/tops.js の TOPS だけ（いまは MagiLex の lexRoute）
 //   X2.link               ★ 2026-12-24 MagiLink だけ：トーク・友だち・ID カード（portal/link-api.js）。ほかのアプリでは null
 //   X2.music              ★ 2026-12-24 MagiMusic だけ：曲・鳴らす・取りこむ（src/apps/music/lib/api.js）。ほかのアプリでは null
+//   X2.bgm.hush / on(fn)  ★ 2026-12-30 MagiMusic の曲が鳴っているあいだは、ゲームの曲（BGM）を消す：hush＝いま消すか・on(fn)＝変わったとき（core/bgm.js）。効果音は消さない
 //   X2.power.mode() / profile() / onChange(fn)
 //   X2.rooms              部屋（別々の端末で1つの部屋に入る）：create(opts)・join(code)・watchRoom/watchState/watchConnected(cb)・
 //                         setReady・setOptions・startGame(state, slots)・pushState・finish（終わりの印・ホスト）・leave・forget（部屋が消えたとき：書かずに手を放す）・awardOnce・isHost・myUid・code・inRoom
@@ -54,6 +55,7 @@ import * as daily from '../core/daily.js';
 import * as level from '../core/level.js';   // ★ 2026-12-18 キャラのレベル（アプリで共通）
 import * as achKeys from '../core/achieve-keys.js';
 import * as ev from '../core/event.js';   // ★ 2026-12-15 月替わりのイベント
+import * as bgm from '../core/bgm.js';    // ★ 2026-12-30 MagiMusic の曲が鳴っているあいだ、ゲームの曲を消す
 import { toast } from '../ui/toast.js';
 
 /** アプリのごほうび（X2.earn）の1回の上限（まちがいで大きな数を入れないように）。アプリごとに広げるときは routes.js の APPS の earnCap */
@@ -267,6 +269,10 @@ export function makeBridge(app, { exit, ready, go, done, busy, link, param = [] 
     tops: Object.freeze({
       get: (name) => import('../core/tops.js').then((m) => m.get(app.id, String(name || ''))).catch(() => null),
       submit: (name, mode, score) => import('../core/tops.js').then((m) => m.submit(app.id, String(name || ''), String(mode || ''), score)).catch(() => null),
+    }),
+    bgm: Object.freeze({
+      get hush() { return bgm.hush(); },
+      on(fn) { const off = bgm.onChange(fn); offs.push(off); return off; },
     }),
     power: Object.freeze({
       mode: () => power.currentMode(),

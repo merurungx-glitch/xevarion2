@@ -153,7 +153,7 @@
     if (name === B.cur && B.timer) return;
     bgmStop();
     B.cur = name || "";
-    if (!name || !opt.bgm || !opt.se && !opt.bgm) return;
+    if (!name || !opt.bgm || X2.bgm.hush) return;   /* ★ 2026-12-30 MagiMusic の曲が鳴っているあいだは、BGM だけ鳴らさない（名前は覚えておく） */
     if (!ac()) return;
     B.song = SONGS[name]; if (!B.song) return;
     B.step = 0; B.bar = 0; B.next = AC.currentTime + 0.06;
@@ -169,6 +169,7 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (B.timer) { clearInterval(B.timer); B.timer = 0; B.paused = true; } } else if (B.paused) { B.paused = false; if (B.song && AC) { B.next = AC.currentTime + 0.06; B.timer = setInterval(schedule, 60); } } });
   /* iOS は最初のタップまで音が出ない → 最初のタップで音の箱を起こして、待っていた BGM を流す */
   let wanted = "";
+  X2.bgm.on((h) => { const c = B.cur; if (h) bgmStop(); else if (c && opt.bgm) { B.cur = ""; music(c); } });
   function unlock() {
     ac();
     if (wanted && opt.bgm) { const w = wanted; wanted = ""; B.cur = ""; bgm(w); }

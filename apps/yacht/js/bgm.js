@@ -152,15 +152,16 @@
   function mineDrop() { mineStop(); if (S.auSrc) { try { S.auSrc.disconnect(); } catch (e) { /* なし */ } } S.au = null; S.auSrc = null; if (S.url) { URL.revokeObjectURL(S.url); S.url = ''; } }
 
   /* ══ 鳴らす・止める ══ */
+  /* 鳴らしてよいか（★ 2026-12-30 MagiMusic の曲が鳴っているあいだは、曲だけ消す・効果音は鳴る） */
+  const go = () => S.mode !== 'off' && !document.hidden && S.on && !X2.bgm.hush;
   function apply() {
-    const want = S.mode !== 'off' && !document.hidden && S.on;
-    if (!want) { fade(0, 0.25); setTimeout(() => { if (!(S.mode !== 'off' && !document.hidden && S.on)) { origStop(); mineStop(); } }, 300); return; }
+    if (!go()) { fade(0, 0.25); setTimeout(() => { if (!go()) { origStop(); mineStop(); } }, 300); return; }
     if (S.mode === 'orig') { mineStop(); origStart(); }
     else { origStop(); mineStart(); }
     fade(VOL[S.scene] || VOL.front, 0.6);
   }
-  function kick() { AU.unlock(); if (!S.on) { S.on = true; apply(); } else if (S.mode === 'mine' && S.au && S.au.paused) mineStart(); }
-  function scene(s) { S.scene = s; if (S.on) fade(S.mode === 'off' ? 0 : VOL[s] || VOL.front, 0.8); }
+  function kick() { AU.unlock(); if (!S.on) { S.on = true; apply(); } else if (S.mode === 'mine' && S.au && S.au.paused && go()) mineStart(); }
+  function scene(s) { S.scene = s; if (S.on) fade(go() ? VOL[s] || VOL.front : 0, 0.8); }
   function setMode(m) {
     if (['orig', 'mine', 'off'].indexOf(m) < 0) return;
     if (m === 'mine' && !S.has) return;
@@ -189,6 +190,7 @@
   function next() { setMode(S.mode === 'orig' ? (S.has ? 'mine' : 'off') : S.mode === 'mine' ? 'off' : 'orig'); return S.mode; }
 
   document.addEventListener('visibilitychange', () => { if (S.on) apply(); });
+  X2.bgm.on(() => { if (S.on) apply(); });
   document.addEventListener('pointerdown', kick, true);
   peek();
 

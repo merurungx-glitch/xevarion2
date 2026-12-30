@@ -21,7 +21,7 @@ import * as db from './db.js';
 import * as loud from './loud.js';
 import * as store from '../../../core/store.js';
 import { BANDS, HALL, Q, pre, soft, sig } from './eq.js';
-import { ir } from './hall.js';
+import { ir, kindOf } from './hall.js';
 import { open } from './media.js';
 import { render, canEncode } from './pcm.js';
 
@@ -153,30 +153,33 @@ export function spectrum() {
   W.an.getByteFrequencyData(W.bins);
   return { f: W.bins, hz: W.ctx.sampleRate / W.an.fftSize };
 }
-/** 会場の響き：使うときだけつなぐ（電池）。左右をまぜて ConvolverNode へ → もとの音に足す */
-function room(on, set) {
+/** 会場の響き：使うときだけつなぐ（電池）。左右をまぜて ConvolverNode へ → もとの音に足す。kind＝0 なし・1 ライブ・2 コンサートホール（種類ごとに1つ作り、大きさをいれかえる） */
+function room(kind, set) {
   const X = W, { ctx } = X, last = X.fil[X.fil.length - 1];
-  if (on && !X.rv) {
-    const mono = ctx.createGain(), c = ctx.createConvolver(), wet = ctx.createGain(), r = ir(ctx.sampleRate), b = ctx.createBuffer(2, r.ch[0].length, ctx.sampleRate);
+  X.rv ||= {};
+  if (kind && !X.rv[kind]) {
+    const mono = ctx.createGain(), c = ctx.createConvolver(), wet = ctx.createGain(), r = ir(ctx.sampleRate, kind), b = ctx.createBuffer(2, r.ch[0].length, ctx.sampleRate);
     r.ch.forEach((y, i) => b.getChannelData(i).set(y));
     mono.channelCount = 1; mono.channelCountMode = 'explicit';
     c.normalize = false; c.buffer = b;
     wet.gain.value = 0;
     mono.connect(c); c.connect(wet); wet.connect(X.g);
-    X.rv = { mono, wet, on: false, t: 0 };
+    X.rv[kind] = { mono, wet, on: false, t: 0 };
   }
-  if (!X.rv) return;
-  clearTimeout(X.rv.t);
-  if (on && !X.rv.on) { last.connect(X.rv.mono); X.rv.on = true; }
-  if (!on && X.rv.on) X.rv.t = setTimeout(() => { try { last.disconnect(X.rv.mono); X.rv.on = false; } catch { /* 古い端末：つないだまま（響きは 0） */ } }, 400);
-  set(X.rv.wet.gain, on ? 1 : 0);
+  for (const k in X.rv) {
+    const v = X.rv[k], on = +k === kind;
+    clearTimeout(v.t);
+    if (on && !v.on) { last.connect(v.mono); v.on = true; }
+    if (!on && v.on) v.t = setTimeout(() => { try { last.disconnect(v.mono); v.on = false; } catch { /* 古い端末：つないだまま（響きは 0） */ } }, 400);
+    set(v.wet.gain, on ? 1 : 0);
+  }
 }
 function tune(g, now) {
   if (!W) return;
   const t = W.ctx.currentTime, set = (p, v) => { if (now) p.value = v; else p.setTargetAtTime(v, t, 0.03); };
   W.fil.forEach((f, i) => set(f.gain, g ? g[i] : 0));
   set(W.g.gain, (g ? pre(g) : 1) * lin());
-  room(!!g?.[HALL], set);
+  room(kindOf(g?.[HALL]), set);
 }
 
 // ---------- 曲ごとの音量をそろえる（どれだけ動かすかは loud.js が決める） ----------

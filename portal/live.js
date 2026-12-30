@@ -48,7 +48,7 @@ for (const id of ['takina', 'chihiro', 'mana-xmas', 'yuduki-xmas', 'yuduki']) RI
 const IDLE_MS = 3 * 60000;   // さわらないで動かしつづける長さ（★ 2026-11-30 1分 → 3分）
 const reduced = () => { try { return power.shortFx() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
-// ★ 2026-12-28 全画面の演出（新春のごあいさつ）のあいだ、下にいる動くキャラを休ませる。返す関数でもどす
+// ★ 2026-12-28 全画面の演出（新春のごあいさつ）のあいだ、下にいる動くキャラを休ませる。返す関数でもどす（その画面の上のキャラは opts.free か opts.over を付ける）
 let covers = 0;
 export function cover() { covers++; let on = true; return () => { if (on) { on = false; covers--; } }; }
 
@@ -448,7 +448,7 @@ class Live {
 
   // ★ 2026-11-30 ご報告「ホームのパートナーの動くキャラが表示されないことがある」：さわらずに見ているだけで1分たつと止まる（止めた絵）のも
   //   「動かない」と見えていた → 止まるまでを3分に（電池のための決まりは残す・押せばすぐ動き出す）
-  canRun() { return !this.dead && this.on && this.visible && !document.hidden && power.idleMs() < IDLE_MS && (!covers || !!this.opts.free); }
+  canRun() { return !this.dead && this.on && this.visible && !document.hidden && power.idleMs() < IDLE_MS && (!covers || !!this.opts.free || !!this.opts.over); }
 
   /** ★ 2026-12-01 ③：裏に回った・画面の外に出た → すぐ止めた絵にもどす（もどったときは、確かめてから canvas を見せる） */
   toStill() { this.showLive(false); this.needProbe = true; }

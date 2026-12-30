@@ -359,7 +359,7 @@ html.xv-lite .mclrt::after{display:none}
     bgmStop();
     if (!soundOn() || !bgmOn() || !actx()) return;
     bgmT = setInterval(() => {
-      if (!AC || AC.state !== "running" || document.hidden) return;
+      if (!AC || AC.state !== "running" || document.hidden || X2.bgm.hush) return;   /* ★ 2026-12-30 MagiMusic の曲が鳴っているあいだは、曲だけ鳴らさない */
       const i = bgmStep % LEAD.length, t = AC.currentTime + 0.02;
       if (LEAD[i]) note(HZ(LEAD[i]), t, 0.1, "square", 0.013);
       if (i % 2 === 0) note(HZ(BASS[Math.floor(i / 16)] + (i % 8 === 4 ? 12 : 0)), t, 0.11, "triangle", 0.034);

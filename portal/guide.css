@@ -1,0 +1,91 @@
+/* XEVARION II — ホームの「はじめのご案内」（★ 2026-12-30・portal/guide.js）。パートナーが大きく立ち、下（PC・iPad 横は右）のカードで1つずつ聞く */
+@layer portal {
+  .gd { --c: var(--sky); position: fixed; inset: 0; z-index: 952; overflow: hidden; color: var(--text); opacity: 0; transition: opacity .32s; user-select: none; -webkit-user-select: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 58%, #fff) 0, color-mix(in srgb, var(--c) 26%, #fff) 34%, #f3f0ff 66%, #fff4fa 100%); }
+  .gd.in { opacity: 1; }
+  html.x2-full .gd { position: absolute; }
+  .gd.flare { --c: var(--flare); } .gd.tide { --c: var(--tide); } .gd.terra { --c: var(--terra); } .gd.nova { --c: var(--nova); } .gd.void { --c: var(--void); }
+  /* うしろ：光の輪と、ななめの帯 */
+  .gd-bg { position: absolute; inset: 0; background: radial-gradient(circle at 56% 27%, rgba(255, 255, 255, .95) 0, rgba(255, 255, 255, .5) 24%, rgba(255, 255, 255, 0) 52%), linear-gradient(118deg, transparent 43%, rgba(255, 255, 255, .5) 43% 51%, transparent 51% 55%, rgba(255, 255, 255, .34) 55% 57%, transparent 57%); }
+  .gd-wd { position: absolute; left: 0; right: 0; top: calc(var(--st) + 66px); text-align: center; white-space: nowrap; font: 900 min(23vw, 190px)/.9 var(--font-disp); font-stretch: condensed; letter-spacing: .01em; color: transparent; -webkit-text-stroke: 2px color-mix(in srgb, var(--c) 46%, #fff); opacity: 0; pointer-events: none; }
+  .gd-wd.on { opacity: .8; animation: gd-wd .9s var(--ease) both; }
+  @keyframes gd-wd { from { opacity: 0; transform: translateX(9%); letter-spacing: .12em; } }
+  .gd-st { position: absolute; left: -6%; right: -6%; top: calc(var(--st) + 46px); bottom: 292px; }
+  .gd-st .still { position: absolute; left: 50%; top: 0; height: 190%; width: auto; max-width: none; transform: translateX(-50%); }
+  .gd-st.lv-on .still { visibility: hidden; }
+
+  .gd-h { position: absolute; left: 16px; right: 10px; top: calc(var(--st) + 10px); z-index: 3; display: flex; align-items: center; gap: 12px; }
+  .gd-h b { font-size: 15px; font-weight: 900; letter-spacing: .06em; }
+  .gd-dots { flex: 1; display: flex; gap: 6px; }
+  .gd-dots i { width: 26px; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(60, 60, 120, .08); }
+  .gd-dots i.on { background: var(--grad-btn); }
+  .gd-h button { min-height: 40px; padding: 0 14px; border-radius: 99px; font-size: 13px; font-weight: 800; background: rgba(255, 255, 255, .72); }
+
+  .gd-lo { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: stretch; }
+  .gd-say { align-self: flex-start; margin: 0 16px 14px 14px; max-width: min(340px, 88%); font-size: 15px; --say-bg: rgba(255, 255, 255, .95); opacity: 0; }
+  .gd-say.on { opacity: 1; animation: gd-say .42s cubic-bezier(.2, 1.3, .3, 1) both; }
+  @keyframes gd-say { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+  .gd-card { min-height: 278px; padding: 20px 20px calc(var(--sb) + 10px); border-radius: 28px 28px 0 0; background: var(--surface); box-shadow: 0 -10px 40px rgba(50, 50, 120, .2); }
+  .gd-in { display: grid; gap: 13px; max-width: 520px; margin: 0 auto; }
+  .gd.in .gd-in { animation: gd-in .42s var(--ease) both; }
+  .gd-card[data-k="t"] .gd-in { animation: none; }
+  @keyframes gd-in { from { opacity: 0; transform: translateX(26px); } }
+  .gd-card h2 { margin: 0; font-size: 21px; line-height: 1.3; font-weight: 900; letter-spacing: .03em; text-align: center; }
+  .gd-p { margin: 0; font-size: 13px; line-height: 1.7; font-weight: 600; color: var(--text-2); text-align: center; text-wrap: pretty; }
+  .gd-p.top { padding: 14px 4px 8px; font-size: 14.5px; }
+  .gd-p b { color: var(--text); font-weight: 900; } .gd-p .x-cur { margin: 0 3px -3px 1px; } .gd-p small { display: inline-block; font-size: 11.5px; }
+  .gd-card .x-btn { height: 52px; font-size: 16px; }
+  .gd-sub { min-height: 40px; margin-top: -6px; font-size: 13.5px; font-weight: 800; color: var(--text-3); }
+
+  /* ① 誕生日 */
+  .gd-bd { display: flex; justify-content: center; gap: 14px; }
+  .gd-num { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 4px; width: 128px; height: 78px; padding-top: 11px; border-radius: 20px; background: var(--surface-2); box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s, background .2s; }
+  .gd-num b { min-width: 48px; text-align: center; font: 900 46px/1.1 var(--font-en); font-variant-numeric: tabular-nums; color: var(--text-3); }
+  .gd-num span { font-size: 15px; font-weight: 900; color: var(--text-2); }
+  .gd-num.on { background: color-mix(in srgb, var(--c) 10%, var(--surface)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 60%, #fff); } .gd-num.on b { color: var(--c); }
+  .gd-num select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+  .gd-num:focus-within { box-shadow: inset 0 0 0 2.5px var(--c); }
+  .gd-bd.hit .gd-num { animation: gd-hit .6s cubic-bezier(.2, 1.4, .3, 1); }
+  @keyframes gd-hit { 40% { transform: scale(1.1); box-shadow: inset 0 0 0 2px var(--c), 0 0 0 10px color-mix(in srgb, var(--c) 18%, transparent); } }
+
+  /* ② お知らせ */
+  .gd-ks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gd-k { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 10px 0 12px; border-radius: 15px; text-align: left; font-size: 13px; font-weight: 800; color: var(--text-3); background: var(--surface-2); box-shadow: inset 0 0 0 1.5px transparent; transition: background .18s, color .18s, box-shadow .18s; }
+  .gd-k .x-i { width: 20px; height: 20px; } .gd-k span { flex: 1; min-width: 0; line-height: 1.3; }
+  .gd-k > i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: transparent; box-shadow: inset 0 0 0 1.8px var(--line); } .gd-k > i .x-i { width: 13px; height: 13px; stroke-width: 3; }
+  .gd-k.on { color: var(--text); background: color-mix(in srgb, var(--c) 10%, var(--surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 48%, #fff); } .gd-k.on > .x-i { color: var(--c); }
+  .gd-k.on > i { color: #fff; background: var(--c); box-shadow: none; }
+
+  /* ③ ボタンの音 */
+  .gd-ts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .gd-t { position: relative; display: grid; justify-items: center; gap: 5px; padding: 11px 2px 9px; border-radius: 18px; background: var(--surface-2); box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .18s, background .18s; }
+  .gd-t svg { width: 46px; height: 46px; } .gd-t b { font-size: 11.5px; font-weight: 900; letter-spacing: -.01em; color: var(--text-2); }
+  .gd-t.on { background: color-mix(in srgb, var(--c) 9%, var(--surface)); box-shadow: inset 0 0 0 2px var(--c); } .gd-t.on b { color: var(--text); }
+  .gd-t .rg { position: absolute; left: 50%; top: 34px; width: 46px; height: 46px; margin: -23px; border-radius: 50%; border: 2.5px solid var(--c); opacity: 0; }
+  .gd-t.hit svg { animation: gd-pop .42s cubic-bezier(.2, 1.5, .3, 1); } .gd-t.hit .rg { animation: gd-rg .62s ease-out; }
+  @keyframes gd-pop { 35% { transform: scale(1.22); } } @keyframes gd-rg { from { opacity: .9; transform: scale(.7); } to { opacity: 0; transform: scale(1.7); } }
+
+  /* おわり */
+  .gd-ok { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+  .gd-ok li { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 14px; border-radius: 14px; background: var(--surface-2); font-size: 13.5px; font-weight: 800; color: var(--text-3); }
+  .gd-ok .x-i { width: 20px; height: 20px; } .gd-ok span { flex: 1; } .gd-ok b { font-weight: 900; }
+  .gd-ok li.ok { color: var(--text); } .gd-ok li.ok .x-i, .gd-ok li.ok b { color: var(--c); }
+
+  :root[data-theme="dark"] .gd { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 46%, #141a33), #171c3a 60%, #1b1737); }
+  :root[data-theme="dark"] .gd-bg { opacity: .16; } :root[data-theme="dark"] .gd-h { color: #fff; } :root[data-theme="dark"] .gd-h button { background: rgba(255, 255, 255, .16); }
+
+  /* iPad の縦 */
+  @media (min-width: 700px) { .gd-st { bottom: 330px; } .gd-say { margin-left: 12%; font-size: 19px; max-width: 460px; } .gd-card { padding-top: 26px; min-height: 330px; } .gd-card h2 { font-size: 25px; } .gd-p { font-size: 15px; } .gd-h b { font-size: 18px; } }
+  /* PC・iPad の横：左にキャラ・右にカード */
+  @media (min-width: 900px) and (orientation: landscape) {
+    .gd-st { left: 2%; right: 46%; top: 20px; bottom: -60px; }
+    .gd-wd { right: 44%; top: 12%; font-size: min(15vw, 260px); }
+    .gd-bg { background: radial-gradient(circle at 28% 42%, rgba(255, 255, 255, .95) 0, rgba(255, 255, 255, .5) 24%, rgba(255, 255, 255, 0) 50%), linear-gradient(118deg, transparent 43%, rgba(255, 255, 255, .5) 43% 51%, transparent 51% 55%, rgba(255, 255, 255, .34) 55% 57%, transparent 57%); }
+    .gd-lo { left: auto; right: 6%; top: 0; bottom: 0; width: min(480px, 42%); justify-content: center; }
+    .gd-say { margin: 0 0 18px -40px; font-size: 18px; max-width: 440px; }
+    .gd-card { min-height: 0; padding: 28px 28px 18px; border-radius: 28px; box-shadow: 0 20px 60px rgba(50, 50, 120, .26); }
+    .gd-h { left: 28px; right: 24px; }
+  }
+  @media (max-height: 640px) and (orientation: portrait) { .gd-st { bottom: 230px; } .gd-card { padding-top: 14px; min-height: 0; } .gd-in { gap: 9px; } .gd-num { height: 64px; padding-top: 6px; } .gd-num b { font-size: 38px; } }
+  .gd.calm *, .gd.calm { animation: none !important; }
+}

@@ -315,6 +315,11 @@ input.rg::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; back
 .cd h3 + .ls { margin-top: 10px; }
 .cd .ls > button { box-shadow: none; padding-left: 4px; padding-right: 4px; background: none; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 8px 0 0; padding: 4px; border-radius: 15px; background: #e6ecfb; }
+.seg.c3 { grid-template-columns: 2fr 3fr 5fr; }
+.hall { margin-top: 14px; }
+.hall h4 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; }
+.hall h4 svg { width: 21px; height: 21px; color: var(--b); }
+.hall .tip { margin-top: 7px; min-height: 3.4em; }
 .seg button { min-height: 38px; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: var(--ink2); text-align: center; }
 .seg .on { background: #fff; color: var(--b); box-shadow: 0 2px 6px rgba(30, 60, 160, .14); }
 .seg button:disabled { opacity: .45; }

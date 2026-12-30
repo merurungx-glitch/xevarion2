@@ -20,7 +20,7 @@
     if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {});
     return ctx;
   }
-  const sOn = () => MB.Save.get().snd, bOn = () => MB.Save.get().bgm;
+  const sOn = () => MB.Save.get().snd, bSet = () => MB.Save.get().bgm, bOn = () => bSet() && !X2.bgm.hush;   // ★ 2026-12-30 MagiMusic の曲が鳴っているあいだは、BGM だけ鳴らさない（bSet＝このゲームの設定）
   const NI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const midi = (s) => { const m = /^([A-G])([#b]?)(\d)$/.exec(s); return 12 * (+m[3] + 1) + NI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -298,10 +298,12 @@
     /** 先に作っておく（編成の画面から） */
     prep(n) { if (bOn() && TR[n]) get(n); },
     stop(s) { BG.want = null; halt(s); },
-    toggle() { const s = MB.Save.get(); s.bgm = !s.bgm; MB.Save.write(); if (s.bgm) { ctxGet(); if (BG.want) start(BG.want); } else { const w = BG.want; halt(0.2); BG.want = w; } return s.bgm; },
-    on: bOn,
+    toggle() { const s = MB.Save.get(); s.bgm = !s.bgm; MB.Save.write(); if (s.bgm) { ctxGet(); if (BG.want && bOn()) start(BG.want); } else { const w = BG.want; halt(0.2); BG.want = w; } return s.bgm; },
+    on: bSet,
     _render: render, _names: Object.keys(TR),
   };
+
+  X2.bgm.on((h) => { if (h) { const w = BG.want; halt(0.8); BG.want = w; } else if (bOn() && BG.want && ctx) start(BG.want); });
 
   // ── 効果音 ──
   let lastT = {}, rise = 0;

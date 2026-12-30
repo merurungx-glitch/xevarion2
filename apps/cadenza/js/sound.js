@@ -252,7 +252,7 @@
     clearInterval(BG.timer); BG.timer = 0;
     if (ctx && BG.bus) busTo(ctx, 0.0001, sec == null ? 0.4 : sec);
   }
-  const bgmOn = () => MC.Save.get().bgm !== false;
+  const bgmSet = () => MC.Save.get().bgm !== false, bgmOn = () => bgmSet() && !X2.bgm.hush;   // ★ 2026-12-30 MagiMusic の曲が鳴っているあいだは、BGM だけ鳴らさない（bgmSet＝このゲームの設定）
   /** 勝ち・負けの短い曲（BGM を止めてから） */
   function jingle(win) {
     const c = ctxGet();
@@ -306,17 +306,18 @@
     measure() { if (BG.name) BG.crash = true; },
     tension(on) { BG.tension = !!on; },
     stop(sec) { BG.want = null; halt(sec); },
-    on: bgmOn,
+    on: bgmSet,
     toggle() {
       const s = MC.Save.get();
-      s.bgm = !bgmOn();
+      s.bgm = !bgmSet();
       MC.Save.write();
-      if (s.bgm) { const w = BG.want; ctxGet(); if (w) start(w); }
+      if (s.bgm) { const w = BG.want; ctxGet(); if (w && bgmOn()) start(w); }
       else { const w = BG.want; halt(0.2); BG.want = w; }
       return s.bgm;
     },
     jingle,
   };
+  X2.bgm.on((h) => { if (h) { const w = BG.want; if (BG.name) halt(0.8); BG.want = w; } else if (bgmOn() && BG.want && ctx) start(BG.want); });
 
   // はじいて当たる音：いま流れている曲の音階（ペンタトニック）で、C5 から上へ 11音
   const scaleCache = {};

@@ -169,7 +169,7 @@ export async function render(src, { t0 = 0, t1 = Infinity, g = null, fi = 0, fo 
       error: (e) => { err = e; },
     });
     en.configure(cfg);
-    if (!flat) { k = pre(g); st = BANDS.map((f, i) => (g[i] ? { c: coef(f, g[i], rate), z: Array.from({ length: ch }, () => [0, 0]) } : null)).filter(Boolean); if (g[HALL]) { rv = hall.make(rate); rk = hall.ir(rate).k; } }
+    if (!flat) { k = pre(g); st = BANDS.map((f, i) => (g[i] ? { c: coef(f, g[i], rate), z: Array.from({ length: ch }, () => [0, 0]) } : null)).filter(Boolean); if (g[HALL]) { const h = hall.kindOf(g[HALL]); rv = hall.make(rate, h); rk = hall.ir(rate, h).k; } }
   };
   const work = async (ch, rate) => {
     const n = ch[0].length;

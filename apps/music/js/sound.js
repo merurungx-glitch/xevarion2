@@ -17,7 +17,7 @@ export function paint(pane, force) {
       <div class="seg" role="group" aria-label="どの曲に"><button type="button" data-a="tgt" data-k="all">みんなの曲</button><button type="button" data-a="tgt" data-k="song">この曲だけ</button></div><div class="who"></div>
       <div class="chips scr eqp"></div>
       <div class="eqb"><svg class="cv" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar"/><path class="li" vector-effect="non-scaling-stroke"/></svg>${E.BANDS.map((f, i) => `<div class="bd" data-b="${i}"><em></em><div class="tk"><i role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="-12" aria-valuemax="12" aria-label="${f >= 1000 ? f / 1000 + 'キロ' : f}ヘルツ"></i></div><small>${hz(f)}</small></div>`).join('')}</div>
-      <div class="ls">${sw(false, 'hall', 'ライブの響き', '会場で聴いているような響きを付けます', 'live')}</div>
+      <div class="hall"><h4>${ic('live')}会場の響き</h4><div class="seg c3" role="group" aria-label="会場の響き">${['なし', 'ライブ', 'コンサートホール'].map((n, i) => `<button type="button" data-a="hall" data-k="${i}">${n}</button>`).join('')}</div><p class="tip hl" aria-live="polite"></p></div>
       <div class="b2"><button type="button" class="bt s" data-a="eqSave">${ic('plus')}この形をしまう</button><button type="button" class="bt s" data-a="eqFlat">${ic('undo')}<span>そのままに</span></button></div></section>
       <section class="cd"><h3>${ic('speed')}速さ</h3><div class="chips scr sp">${SPEEDS.map((r) => `<button type="button" data-a="rate" data-k="${r}">${rateT(r)}</button>`).join('')}</div><p class="tip">音の高さは変わりません。</p></section>
       ${P.volOk ? `<section class="cd"><h3>${ic('vol')}音量</h3><input type="range" class="rg" data-v min="0" max="100" aria-label="音量"></section>` : ''}
@@ -40,7 +40,7 @@ function sync() {
   if (!s) tgt = 'all';
   $('[data-a="eqOn"]', box).setAttribute('aria-checked', on);
   $('.eq', box).classList.toggle('off', !on);
-  $$('.seg button', box).forEach((b) => { b.classList.toggle('on', b.dataset.k === tgt); b.setAttribute('aria-pressed', b.dataset.k === tgt); });
+  $$('[data-a="tgt"]', box).forEach((b) => { b.classList.toggle('on', b.dataset.k === tgt); b.setAttribute('aria-pressed', b.dataset.k === tgt); });
   $('.seg [data-k="song"]', box).disabled = !s;
   $('.who', box).innerHTML = tgt === 'song' ? `<div class="mh">${img(s)}<span><b>${esc(s.title)}</b><small>${s.eq ? 'この曲だけの形で鳴らします' : 'いまは「みんなの曲」と同じ。動かすと、この曲だけの形になります'}</small></span></div>` : s?.eq ? `<p class="tip">いまの曲「${esc(s.title)}」には、この曲だけの形が付いています。直すときは「この曲だけ」へ。</p>` : '';
   $('[data-a="pop"]', box).setAttribute('aria-checked', M.popOn());
@@ -49,7 +49,9 @@ function sync() {
   const c = $('.eqp', box);
   if (c.innerHTML !== ch && c.dataset.h !== ch) { const x = c.scrollLeft; c.innerHTML = ch; c.dataset.h = ch; c.scrollLeft = x; }
   curve(g);
-  $('[data-a="hall"]', box).setAttribute('aria-checked', !!g[E.HALL]);
+  const h = g[E.HALL] || 0;
+  $$('[data-a="hall"]', box).forEach((b) => { b.classList.toggle('on', +b.dataset.k === h); b.setAttribute('aria-pressed', +b.dataset.k === h); });
+  $('.hl', box).textContent = ['曲の音に、会場の響きを足せます。', 'ライブ会場で聴いているような、近くて力のある響きです。', '大きなホールで聴いているような、広がりのある長い響きです。クラシックやサントラに。'][h];
   $('[data-a="eqFlat"] span', box).textContent = tgt === 'song' && s?.eq ? 'みんなと同じに' : 'そのままに';
   $$('.sp button', box).forEach((b) => b.classList.toggle('on', +b.dataset.k === S.set.rate));
   const v = $('[data-v]', box);
@@ -119,7 +121,7 @@ export const ACT = {
   eqPick: (b) => { const p = M.presets().find((x) => x.id === b.dataset.k); if (p) put(p.g.slice(), true); },
   async eqSave() { const n = await M.prompt({ title: 'この形をしまう', hint: '名前（16文字まで）', max: 16, ok: 'しまう' }); if (!n) return; try { const g = G().slice(), was = S.set.g; await M.eqSave(n, g); if (tgt === 'song') M.set({ g: was }); sync(); M.toast(`「${n}」をしまいました`); } catch (e) { oops(e); } },
   soft() { M.set({ soft: !M.gentle() }); if (P.on) M.wake(); sync(); },
-  hall() { const g = G().slice(0, E.HALL); if (!G()[E.HALL]) g.push(1); put(g, true); },
+  hall: (b) => { const g = G().slice(0, E.HALL), k = +b.dataset.k; if (k) g.push(k); put(g, true); },
   eqFlat() { const s = one(); if (s?.eq) M.edit([s.id], { eq: null }).then(sync).catch(oops); else put(E.FLAT.slice(), true); },
   eqMine: (b) => menu(b, S.eqs.map((x) => ({ t: `「${x.name}」を消す`, i: 'bin', bad: true, f: () => M.eqDel(x.id).then(sync).catch(oops) }))),
   rate: (b) => { M.set({ rate: +b.dataset.k }); sync(); }, sleep: () => sleepPick().then(sync),

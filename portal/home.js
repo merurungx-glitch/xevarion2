@@ -32,6 +32,7 @@ import * as store from '../core/store.js';
 import { serverNow } from '../core/clock.js';
 import { openSheet } from '../ui/sheet.js';
 import { sayHTML } from '../ui/say.js';   // セリフの吹き出し（<x-say>）
+import { nextDebut } from './debut-data.js';   // ★ 2026-12-30 新キャラの登場の演出
 
 /* ★ 2026-12-10 ご指定「ホームの表示されている5つのアプリで MagiChainParty の場所を MagiYacht と交換」：
    ホームのアプリの列だけの並び（アプリの画面などの並びは routes.js の APPS のまま）。ここに無いアプリ（あとで足したもの）は後ろに APPS の順で */
@@ -380,18 +381,27 @@ export async function mount(el, { go, params }) {
     try { const m = await import('./newyear.js'); if (gone) return false; await m.play(); return true; } catch (e) { console.warn('newyear', e); return false; } finally { nyOn = false; }
   };
   const nyLate = () => {
-    if (gone || !first || nyOn || document.hidden || !nyDue() || document.querySelector('.x-sheet, .fx-intro, .dn-ov, .fx-get, dialog[open]')) return;
+    if (gone || !first || nyOn || document.hidden || !nyDue() || document.querySelector('.x-sheet, .fx-intro, .dn-ov, .fx-get, .gd, .dbt, dialog[open]')) return;
     paintBg();
     newYear().then((ok) => { if (ok && !gone) go('home'); });
+  };
+  // ★ 2026-12-30 ご依頼「新キャラを実装したときに、ホームに豪華な演出を」（portal/debut.js・1回の登場につき、アカウントで1回）
+  const debut = async () => {
+    const d = nextDebut();
+    if (!d) return false;
+    try { const m = await import('./debut.js'); return gone ? false : await m.play(d, { go }); } catch (e) { console.warn('debut', e); return false; }
   };
   const nyLeft = NY[0] - serverNow(), nyT = nyLeft > 0 && nyLeft < 2e9 ? setTimeout(nyLate, nyLeft + 40) : 0;
   let first = false;   // はじめの流れ（下の lbT）が始まった
 
   // ログインボーナス：その日はじめてホームを開いたとき（画面が出てから少しして）
   // → そのあと（受け取った GET! のカードも終わってから）、まだ読んでいないデベロッパーノートがあれば手紙をひらく（★ 第7回 DN1：更新のあとに1回）
+  // ★ 2026-12-30 ごあいさつ → 新キャラの登場 → ログインボーナス → 大きなレースの告知 → はじめのご案内（1回）→ 新しい手紙。長くならないように、大きな演出を見た回は、ご案内と手紙をつぎの回にまわす
+  let shows = 0;
   const lbT = setTimeout(() => {
     first = true;
     newYear()
+      .then(async (ny) => { if (ny) shows++; if (!gone && await debut()) shows++; })
       .then(async () => {
         const lb = gone ? null : openLogbo({ auto: true });
         if (lb) { await lb.done; await new Promise((r) => setTimeout(r, 420)); }
@@ -402,7 +412,13 @@ export async function mount(el, { go, params }) {
         if (params[0] === 'mail') import('./mail.js').then((m) => m.openMail()); else openMissions();
         return true;
       })
-      .then(async (hit) => { if (gone || hit) return null; await gp?.announce(); return gone ? null : import('./devnotes.js'); })   // announce＝★ 2026-12-24 大きなレースの告知（1つのレースに1回）
+      .then(async (hit) => {
+        if (gone || hit) return null;
+        await gp?.announce();   // ★ 2026-12-24 大きなレースの告知（1つのレースに1回）
+        if (gone || shows) return null;
+        if (!prefs.guide()) { await import('./guide.js').then((G) => (gone ? null : G.play())); return null; }   // ★ 2026-12-30 誕生日・お知らせ・ボタンの音
+        return import('./devnotes.js');
+      })
       .then((D) => { if (D && !gone) D.autoOpen(); })
       .catch((e) => console.warn('devnotes', e));
   }, 700);

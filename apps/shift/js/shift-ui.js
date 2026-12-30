@@ -123,7 +123,7 @@
     clearInterval(BG.timer); BG = null;
   }
   function bgmStart() {
-    if (BG || !opt.bgm) return;
+    if (BG || !opt.bgm || X2.bgm.hush) return;   /* ★ 2026-12-30 MagiMusic の曲が鳴っているあいだは、BGM だけ鳴らさない */
     const c = ac(); if (!c) return;
     try {
       const gain = c.createGain();
@@ -136,6 +136,8 @@
       BG = { gain, oscs, timer };
     } catch (e) { BG = null; }
   }
+
+  X2.bgm.on((h) => { if (h) bgmStop(); else if (opt.bgm && $("#game").classList.contains("on")) bgmStart(); });
 
   function toast(t, ms) {
     const el = $("#toast");

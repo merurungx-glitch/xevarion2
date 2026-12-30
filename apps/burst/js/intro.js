@@ -12,7 +12,8 @@
   const off = () => { try { return X2.power.short() || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
   const KEY = 'x2a.burst.titleSnd';
   const SND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z"/><path class="w" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
-  const want = () => { let k = null; try { k = localStorage.getItem(KEY); } catch (e) { /* 使えない端末 */ } return k == null ? MB.Save.get().bgm : k === '1'; };
+  const want = () => { let k = null; if (X2.bgm.hush) return false;   // MagiMusic で曲を聞いているあいだは、音なしで始める
+     try { k = localStorage.getItem(KEY); } catch (e) { /* 使えない端末 */ } return k == null ? MB.Save.get().bgm : k === '1'; };
   const later = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
 
   /** 再生を始める。絵が動き出したら true */
