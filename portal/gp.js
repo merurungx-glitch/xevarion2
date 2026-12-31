@@ -3,6 +3,7 @@
 // ・告知：馬券を買えるようになってはじめてホームをひらいたとき、MagiDerby のレース名の演出（apps/derby/js/md-intro.js）を1回だけ
 // ・★ 2026-12-28 ご指定「GⅠ の旗と、はじめに流れる演出を、現在のまま今後も継続」→ 一覧にある GⅠ すべてで出す（前は有馬記念と東京大賞典だけだった）
 //   レースの前の水曜 0:00 から、次の日の終わりまで。重なるときは、きょうのレース → 大きいほう（big）→ 日の近いほう
+// ・★ 2026-12-30 ご依頼「今後 GⅡ の発売も」→ GⅡ の旗（銀のふち）。表は apps/derby/js/md-g2.js（GⅡ を出すときだけ読む）。GⅠ があるときは GⅠ が先・告知は GⅠ と GⅡ をそれぞれ週に1回まで
 import * as store from '../core/store.js';
 import * as chara from '../core/chara.js';
 import { serverNow } from '../core/clock.js';
@@ -21,10 +22,13 @@ const GP = {   // [幕の色（1つなら、下の2つの色は作る）, 英語
   朝日杯フューチュリティステークス: ['#2a5db4', 'ASAHI HAI FUTURITY', 78], ホープフルステークス: ['#1c7d9e', 'HOPEFUL STAKES', 43],
   有馬記念: [['#a3122f', '#6b0619', '#2c020b'], 'THE GRAND PRIX', 71, 1], 東京大賞典: [['#1f3a9a', '#101f63', '#050a2b'], 'TOKYO DAISHOTEN', 72],
 };
-/** そのレースの飾り → { c（幕の色3つ）, en, no（第◯回・わからなければ 0）, big, cell（たて書きのマス。英字は1マスに） }。表に無い GⅠ は MagiDerby の緑で、回と英語は出さない */
+const G2 = (r) => (r.gr === 'G2' ? globalThis.MD_G2?.[r.nm] : null);
+/** GⅡ の表を読む（GⅡ のときだけ・1回） */
+const table = (r) => (r?.gr === 'G2' && !globalThis.MD_G2 ? import('../apps/derby/js/md-g2.js').catch(() => {}) : null);
+/** そのレースの飾り → { c（幕の色3つ）, en, no（第◯回・わからなければ 0）, big, cell（たて書きのマス。英字は1マスに） }。表に無いレースは MagiDerby の緑で、回と英語は出さない */
 function look(r) {
-  const [c, en, no, big] = GP[r.nm] || ['#0f6b45', '', 0], dark = (k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
-  return { c: Array.isArray(c) ? c : [c, dark(.62), dark(.26)], en, big: big || 0, cell: (SHORT[r.nm] || r.nm).match(/[A-Z]+|./gu).slice(0, 9), no: no ? no + (r.date.slice(0, 4) - 2026) * (/^天皇賞/.test(r.nm) ? 2 : 1) : 0 };
+  const g = G2(r), [c, en, no, big] = g ? [g[3], g[1], g[2]] : GP[r.nm] || ['#0f6b45', '', 0], dark = (k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  return { c: Array.isArray(c) ? c : [c, dark(.62), dark(.26)], en, big: big || 0, cell: (r.sn || SHORT[r.nm] || r.nm).match(/[A-Z]+|./gu).slice(0, 9), no: no ? no + (r.date.slice(0, 4) - 2026) * (/^天皇賞/.test(r.nm) ? 2 : 1) : 0 };
 }
 const JST = 9 * 36e5, DAY = 864e5;
 const day0 = (date) => { const d = String(date).split('-').map(Number); return Date.UTC(d[0], d[1] - 1, d[2]) - JST; };
@@ -33,22 +37,29 @@ const postAt = (r) => { const p = String(r.post || '15:40').split(':').map(Numbe
 
 /** いま出すレース → { r, st:'soon'|'sale'|'today'|'run'|'done', left } か null */
 export function pick(idx, t) {
-  const L = [...((idx && idx.races) || []), ...((idx && idx.old) || [])].filter((r) => r && r.nm && r.date).sort((a, b) => (a.date < b.date ? -1 : 1));   // GⅠ だけ（注目馬の新馬戦などは入れない）
-  const open = (r) => { const wd = wdOf(r.date); return day0(r.date) - (((wd - 3 + 7) % 7) || 7) * DAY; };
-  const now = L.filter((x) => t >= open(x) && t < day0(x.date) + DAY);
-  const r = now.find((x) => t >= day0(x.date)) || now.sort((a, b) => look(b).big - look(a).big)[0] || L.filter((x) => t >= day0(x.date) + DAY && t < day0(x.date) + 2 * DAY).pop();
-  if (!r) return null;
+  const now = onSale(idx, t);
+  // きょうの GⅠ → きょうの GⅡ（結果が出るまで）→ これからのレース（GⅠ → 大きいほう → 日の近いほう）→ 結果の出たきょうの GⅡ → きのうのレース（GⅠ が先）
+  const rank = (x) => { const g = x.gr ? 1 : 0; return t >= day0(x.date) ? (!g ? 0 : x.st === 'result' ? 9 : 1) : 2 + g * 2 + (look(x).big ? 0 : 1); };
+  const r = now.sort((a, b) => rank(a) - rank(b))[0] || graded(idx).filter((x) => t >= day0(x.date) + DAY && t < day0(x.date) + 2 * DAY).sort((a, b) => (b.gr ? 1 : 0) - (a.gr ? 1 : 0)).pop();
+  return r ? stateOf(r, t) : null;
+}
+/** GⅠ と GⅡ を日付の順に（注目馬の新馬戦などは入れない） */
+const graded = (idx) => ['races', 'g2', 'old'].flatMap((k) => (idx && idx[k]) || []).filter((r) => r && r.nm && r.date && (!r.gr || r.gr === 'G2')).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+/** レースの前の水曜 0:00 から、レースの日の終わりまでのレース */
+const onSale = (idx, t) => graded(idx).filter((r) => { const wd = wdOf(r.date); return t >= day0(r.date) - (((wd - 3 + 7) % 7) || 7) * DAY && t < day0(r.date) + DAY; });
+function stateOf(r, t) {
   const left = Math.round((day0(r.date) - Math.floor((t + JST) / DAY) * DAY + JST) / DAY);
   const can = r.rid && (r.st === 'entry' || r.st === 'draw');
   const st = r.st === 'result' && r.win ? 'done' : t >= postAt(r) ? 'run' : t >= postAt(r) - 12e4 ? 'close' : !can ? 'soon' : left <= 0 ? 'today' : 'sale';
   return { r, st, left, close: postAt(r) - 12e4 };
 }
 
-function font() {   // 縦書きの金の字（明朝）。使う字だけ読む。読めないときは端末の明朝
-  if (document.getElementById('gp-font')) return;
-  const l = document.createElement('link');
-  l.id = 'gp-font'; l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&display=swap&text=' + encodeURIComponent([...new Set(Object.keys(GP).map((k) => SHORT[k] || k).join('') + '第回0123456789GI')].join(''));
+function font(r) {   // 縦書きの金の字（明朝）。使う字だけ読む。読めないときは端末の明朝
+  const g2 = r.gr === 'G2', id = g2 ? 'gp-font2' : 'gp-font';
+  if (document.getElementById(id)) return;
+  const l = document.createElement('link'), names = g2 ? Object.entries(globalThis.MD_G2 || { [r.nm]: [] }).map(([k, v]) => k + (v[0] || '')) : Object.keys(GP).map((k) => SHORT[k] || k);
+  l.id = id; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&display=swap&text=' + encodeURIComponent([...new Set(names.join('') + '第回0123456789GI')].join(''));
   document.head.appendChild(l);
 }
 
@@ -58,7 +69,7 @@ export function mountGp(hud, { go }) {
   el.className = 'gp';
   el.hidden = true;
   hud.appendChild(el);
-  let sig = '', now = null, dead = false;
+  let sig = '', now = null, dead = false, tab = 0;   // tab＝GⅡ の表：0 まだ・1 読んでいる・2 読みおわった（読めなくても）
   // 大きさ：名前（PC は下のアプリの列）までの空いた高さに入れる。入りきらない小さな画面は、横書きの小さな札（.mini）
   // ★ 2026-12-24 ご指摘「開いたばかりのとき、たまに名前にかかったまま」：「LIVE β」の札は、動く絵が読めてから出る（1〜3秒あと）→ 名前が上に伸びるのに、
   //   旗は先に決めた大きさのままだった → 名前の高さが変わるたびに決めなおす。札が出る子は、はじめからその分をあけておく（あとで旗が縮んで見えないように）
@@ -93,11 +104,13 @@ export function mountGp(hud, { go }) {
   const paint = () => {
     const p = now = pick(index(), serverNow());
     if (!p) { show(false); sig = ''; return; }
-    const { r, st, left } = p, g = look(r), d = r.date.split('-').map(Number);
+    if (p.r.gr === 'G2' && !globalThis.MD_G2 && tab < 2) { if (!tab) { tab = 1; table(p.r).then(() => { tab = 2; if (!dead) paint(); }); } return; }   // 表が読めなくても、旗は出す（色と回だけ、ふつうのもの）
+    const { r, st, left } = p, g = look(r), d = r.date.split('-').map(Number), g2 = r.gr === 'G2';
     const s = [r.nm, st, left, r.win && r.win.nm, r.post].join();
     if (s === sig) return;
     sig = s;
-    font();
+    font(r);
+    el.classList.toggle('g2', g2);
     loadCSS('portal/gp.css').then(() => { if (!dead && now) show(true); });
     ['--g1', '--g2', '--g3'].forEach((k, i) => el.style.setProperty(k, g.c[i]));
     el.style.setProperty('--n', Math.max(3, g.cell.length));
@@ -113,10 +126,10 @@ export function mountGp(hud, { go }) {
     el.classList.toggle('done', st === 'done');
     el.setAttribute('aria-label', `${r.nm} ${d[1]}月${d[2]}日 ${tag}。MagiDerby をひらく`);
     el.innerHTML = `<span class="gp-rod"></span><span class="gp-cl"><span class="gp-in">
-        <span class="gp-em"><svg viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="gpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffd86b"/><stop offset=".6" stop-color="#b87d0c"/><stop offset="1" stop-color="#ffe9a8"/></linearGradient></defs>
+        <span class="gp-em"><svg viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="gpG" x1="0" y1="0" x2="1" y2="1">${(g2 ? ['#fff', '#d3dcee', '#76829d', '#eef2fb'] : ['#fffbe6', '#ffd86b', '#b87d0c', '#ffe9a8']).map((x, i) => `<stop offset="${[0, .35, .6, 1][i]}" stop-color="${x}"/>`).join('')}</linearGradient></defs>
           <path d="M14 15 21 6l6 8 5-12 5 12 6-8 7 9-3 11H17Z" fill="url(#gpG)"/><circle cx="32" cy="2.6" r="2.4" fill="#fff6cf"/><circle cx="21" cy="6" r="2" fill="#fff6cf"/><circle cx="43" cy="6" r="2" fill="#fff6cf"/>
           <path d="M9 18c-5 8-2 18 8 23M55 18c5 8 2 18-8 23" fill="none" stroke="url(#gpG)" stroke-width="2"/><path d="M8 21c-5 0-6-4-6-6 4 0 6 2 6 6ZM7 28c-5 1-7-2-7-4 4-1 6 1 7 4ZM10 35c-5 2-8 0-9-2 4-2 7-1 9 2ZM56 21c5 0 6-4 6-6-4 0-6 2-6 6ZM57 28c5 1 7-2 7-4-4-1-6 1-7 4ZM54 35c5 2 8 0 9-2-4-2-7-1-9 2Z" fill="url(#gpG)"/>
-          <text x="32" y="41" text-anchor="middle" fill="url(#gpG)" font-size="15" font-weight="800">GI</text></svg></span>
+          <text x="32" y="41" text-anchor="middle" fill="url(#gpG)" font-size="15" font-weight="800">${g2 ? 'GII' : 'GI'}</text></svg></span>
         ${g.no > 0 ? `<small class="gp-no">第${g.no}回</small>` : ''}
         <b class="gp-nm">${g.cell.map((c, i) => `<i${/[A-Z]/.test(c) ? ` class="az" style="--l:${c.length};` : /[ァ-ヶー・]/.test(c) ? ' class="kn" style="' : ' style="'}--i:${i}">${esc(c)}</i>`).join('')}</b>
         ${g.en ? `<small class="gp-en"${g.en.length > 14 ? ' style="letter-spacing:.01em"' : ''}>${g.en}</small>` : ''}
@@ -134,19 +147,21 @@ export function mountGp(hud, { go }) {
     /** 馬券を買えるようになってはじめてホームをひらいたとき（1つのレースに1回）。閉じるまで待つ */
     async announce() {
       for (let i = 0; i < 12 && !dead && !index(); i++) await new Promise((r) => setTimeout(r, 250));   // 一覧が届くまで（3秒まで）
-      const p = pick(index(), serverNow());
-      if (dead || !p || (p.st !== 'sale' && p.st !== 'today')) return;
-      const key = p.r.nm + p.r.date.slice(0, 4), seen = store.get('gpSeen') || [];
-      if (seen.includes(key) || document.querySelector('.x-sheet, dialog[open]')) return;
-      font();
+      // まだ見せていないレース（GⅠ が先）。★ 2026-12-30 GⅡ は、同じ週のものは1つだけ見せて、ほかも見たことにする（つづけて何回も出さない）
+      const T0 = serverNow(), keyOf = (r) => r.nm + r.date.slice(0, 4), seen = store.get('gpSeen') || [];
+      const list = onSale(index(), T0).map((r) => stateOf(r, T0)).filter((p) => (p.st === 'sale' || p.st === 'today') && !seen.includes(keyOf(p.r))).sort((a, b) => (a.r.gr ? 1 : 0) - (b.r.gr ? 1 : 0));
+      const p = list[0];
+      if (dead || !p || document.querySelector('.x-sheet, dialog[open]')) return;
+      await table(p.r);
+      font(p.r);
       if (!window.MD_INTRO) {
-        await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'apps/derby/js/md-intro.js?v=6'; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }).catch(() => {});
+        await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'apps/derby/js/md-intro.js?v=7'; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }).catch(() => {});
       }
       if (dead || !window.MD_INTRO) return;
-      await Promise.race([window.MD_INTRO.warm(), new Promise((r) => setTimeout(r, 6000))]);   // 3D の用意（できなければ、いままでの演出になる）
+      await Promise.race([window.MD_INTRO.warm(p.r), new Promise((r) => setTimeout(r, 6000))]);   // 3D の用意（できなければ、いままでの演出になる）
       if (dead) return;
-      store.set('gpSeen', [...seen.slice(-9), key]);
-      await window.MD_INTRO.play(p.r, null, { sale: { close: p.close }, onGo: open });
+      store.set('gpSeen', [...seen.slice(-12), ...(p.r.gr ? list.filter((x) => x.r.gr) : [p]).map((x) => keyOf(x.r))]);
+      await window.MD_INTRO.play(p.r, null, { sale: { close: p.close }, onGo: () => go('app/derby/' + p.r.rid) });
       setTimeout(() => { if (!window.MD_INTRO.isOpen()) window.MD_INTRO.drop(); }, 2500);   // もう使わないので手ばなす
     },
   };

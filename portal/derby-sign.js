@@ -11,26 +11,49 @@ import * as store from '../core/store.js';
 import * as power from '../core/power.js';
 import { serverNow } from '../core/clock.js';
 
-const IDX_URL = 'https://raw.githubusercontent.com/merurungx-glitch/xevarion/magiscope-data/derby/index.json';
-const CACHE = 'x2a.derby.c:index.json';
+const OLD_URL = 'https://raw.githubusercontent.com/merurungx-glitch/xevarion/magiscope-data/derby/';   // 前のPCの置き場
 // ★ 2026-12-24 ご指定「東京大賞典も買えるように」：地方競馬の大きなレース（tools/nar.py）。md-net.js の N.withNar・N.isNar と同じ決まり
 const NAR_URL = 'https://raw.githubusercontent.com/merurungx-glitch/xevarion2/derby-nar/';
-const NAR_CACHE = 'x2a.derby.c:nar.json';
-const narBase = () => { try { const o = localStorage.getItem('x2a.derby.nar'); if (o) return String(o).replace(/\/?$/, '/'); } catch {} return NAR_URL; };
+const at = (k, url) => { try { const o = localStorage.getItem('x2a.derby.' + k); if (o) return String(o).replace(/\/?$/, '/'); } catch {} return url; };
+const narBase = () => at('nar', NAR_URL);
+const oldBase = () => at('base', OLD_URL);
 const isNar = (rid) => Number(String(rid || '').slice(4, 6)) > 10;
 export function withNar(j, n) {
-  if (n && n.full) return n;   // ★ 2026-12-28 開発のPCの一覧に JRA のぶんもそろっている（取るPCを切りかえたあと）→ それだけを使う（md-net.js の N.full と同じ）
+  if (n && n.full) return mix(n, j);   // ★ 2026-12-28 開発のPCの一覧に JRA のぶんもそろっている（取るPCを切りかえたあと・md-net.js の N.full と同じ）
   const L = ((n && n.races) || []).filter((r) => r && r.nm && r.date);
   if (!j || !L.length) return j;
   const y = (r) => String(r.date).slice(0, 4) === String(j.year);
   return { ...j, races: [...j.races, ...L.filter(y)].sort((a, b) => String(a.date).localeCompare(String(b.date))), old: L.filter((r) => !y(r)) };
 }
-async function fetchNar() {
+// ★ 2026-12-31 切りかえたあとも、前のPCの一覧のほうが進んでいるレースは、そちらの行を使う（どちらかのPCが動いていれば届く。md-net.js の N.mix と同じ決まり）
+const viaOld = new Set();
+function mix(n, j) {
+  viaOld.clear();
+  if (!j || j.year !== n.year) return n;
+  const rk = (r) => ({ entry: 1, draw: 2, result: 4 }[r.st] || 0) - (r.part ? 1 : 0);
+  const pick = (L, M) => (L || []).map((r) => {
+    const q = (M || []).find((x) => x.rid && (r.rid ? x.rid === r.rid : x.nm === r.nm && x.date === r.date));
+    return q && rk(q) > rk(r) ? (viaOld.add(q.rid), q) : r;
+  });
+  const o = { ...n, races: pick(n.races, j.races), follow: pick(n.follow, j.follow) };
+  const have = new Set(allRaces(o).map((r) => r.rid));
+  for (const q of j.follow || []) if (q.rid && !have.has(q.rid) && Date.now() < dayAt(q.date) + 3 * DAY) { viaOld.add(q.rid); o.follow.push(q); }   // 前のPCだけが見つけた注目馬のレース
+  return o;
+}
+async function fetchIdx(base) {
   try {
-    const r = await fetch(narBase() + 'index.json?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' });
-    if (r.ok) return await r.json();
+    const r = await fetch(base + 'index.json?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' });
+    const j = r.ok && await r.json();
+    if (Array.isArray(j?.races)) return j;
   } catch {}
   return null;
+}
+/** 2つの置き場の一覧を読んで、手元に控えて、合わせる（どちらも読めなければ null） */
+async function load() {
+  const [j, n] = await Promise.all([fetchIdx(oldBase()), fetchIdx(narBase())]);
+  if (n) cset('nar.json', n);
+  if (j) cset((n || cget('nar.json')?.data)?.full ? 'old.json' : 'index.json', j);
+  return j || n ? withNar(j, n || cget('nar.json')?.data) : null;
 }
 const SOON = 6 * 3600000;      // 締切まで6時間を切ったら「締切間近」
 const EVERY = 10 * 60000;      // 一覧を読みなおす間（10分）
@@ -50,29 +73,23 @@ let offs = [];
 const subs = new Set();
 
 function fromCache() {
-  try {
-    const c = JSON.parse(localStorage.getItem(CACHE) || 'null');
-    const n = JSON.parse(localStorage.getItem(NAR_CACHE) || 'null');
-    if (c && c.data && Array.isArray(c.data.races)) idx = withNar(c.data, n && n.data);
-  } catch {}
+  const n = cget('nar.json')?.data;
+  const j = withNar((n?.full && cget('old.json') || cget('index.json'))?.data, n);
+  if (Array.isArray(j?.races)) idx = j;
 }
 
 async function refresh(force) {
   if (!force && Date.now() - lastFetch < EVERY - 5000) return;
   if (navigator.onLine === false || document.hidden) return;
   lastFetch = Date.now();
-  try {
-    const [r, n] = await Promise.all([fetch(IDX_URL + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' }).catch(() => null), fetchNar()]);
-    if (n && n.full) { idx = n; cset('nar.json', n); } else if (r && r.ok) {
-      const j = await r.json();
-      if (j && Array.isArray(j.races)) idx = withNar(j, n || cget('nar.json')?.data);
-    }
-  } catch {}
+  idx = await load() || idx;
   emit();
 }
 
-/** GⅠ（races）と注目馬のレース（follow・★ 2026-11-30 ご指定「レジューノワールが出場するレースも購入できるように」） */
-export const allRaces = (index) => [...((index && index.races) || []), ...((index && index.follow) || []), ...((index && index.old) || [])];
+/** GⅠ（races）・GⅡ（g2・★ 2026-12-30）・注目馬のレース（follow・★ 2026-11-30 ご指定「レジューノワールが出場するレースも購入できるように」） */
+export const allRaces = (index) => ['races', 'g2', 'follow', 'old'].flatMap((k) => (index && index[k]) || []);
+/** 注目馬で選んだ、GⅠ・GⅡ ではないレースか */
+export const starRace = (r) => !!(r.gr && r.gr !== 'G2' && r.fh?.length);
 /** いま手元にある一覧（ホームの大きなレースの飾り＝portal/gp.js が使う） */
 export const index = () => { if (!idx) fromCache(); return idx; };
 
@@ -86,7 +103,7 @@ export function saleOf(index, t) {
     const close = day0 + (p[0] * 60 + p[1]) * 60000 - 120000;                          // 締切＝発走の2分前
     const wd = new Date(Date.UTC(d[0], d[1] - 1, d[2])).getUTCDay();
     const back = ((wd - 3 + 7) % 7) || 7;                                               // レースの前の水曜 0:00 から
-    if (t >= day0 - back * 86400000 && t < close) return { nm: r.nm, short: r.gr && r.fh && r.fh.length ? `⭐${r.fh[0]}` : SHORT[r.nm] || r.nm, soon: close - t <= SOON, left: close - t };
+    if (t >= day0 - back * 86400000 && t < close) return { nm: r.nm, short: starRace(r) ? `⭐${r.fh[0]}` : r.sn || SHORT[r.nm] || r.nm, soon: close - t <= SOON, left: close - t };
   }
   return null;
 }
@@ -172,10 +189,7 @@ let pfBusy = false;
 let pfLast = 0;
 let pfStarted = false;
 
-const base = () => {
-  try { const o = localStorage.getItem('x2a.derby.base'); if (o) return String(o).replace(/\/?$/, '/'); } catch {}
-  return cget('nar.json')?.data?.full ? narBase() : IDX_URL.replace(/index\.json$/, '');   // full＝JRA のぶんも開発のPCの置き場から
-};
+const base = (rid) => (isNar(rid) || (!viaOld.has(rid) && cget('nar.json')?.data?.full) ? narBase() : oldBase());   // full＝JRA のぶんも開発のPCの置き場から
 function cget(k) { try { const r = localStorage.getItem(CK + k); return r ? JSON.parse(r) : null; } catch { return null; } }
 function cMake(need, keep) {
   const L = [];
@@ -218,9 +232,8 @@ function wanted(index, tk, t) {
   return out;
 }
 
-async function getJSON(name) {
-  const m = /\/(\d{12})\.json$/.exec(name);
-  const r = await fetch((m && isNar(m[1]) ? narBase() : base()) + name + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' });
+async function getRace(rid) {
+  const r = await fetch(base(rid) + 'race/' + rid + '.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
@@ -232,12 +245,9 @@ export async function prefetch({ force = false } = {}) {
   pfBusy = true;
   pfLast = Date.now();
   try {
-    const j0 = await getJSON('index.json');
-    if (!j0 || !Array.isArray(j0.races)) return false;
-    cset('index.json', j0);
-    const n = await fetchNar();
-    if (n) cset('nar.json', n);
-    const j = idx = withNar(j0, n || cget('nar.json')?.data);
+    const j = await load();
+    if (!j) return false;
+    idx = j;
     emit();
     const tk = tickets();
     const now = serverNow();
@@ -245,7 +255,7 @@ export async function prefetch({ force = false } = {}) {
       const c = cget('race/' + rid + '.json');
       if (c && c.data && (fin ? c.data.result && !partial(c.data) : Date.now() - (c.at || 0) < 3600000)) continue;   // 確定した控え・1時間以内の控えはそのまま
       try {
-        const d = await getJSON('race/' + rid + '.json');
+        const d = await getRace(rid);
         if (d) cset('race/' + rid + '.json', d);
       } catch { /* 出馬表がまだ（404）など：次の回に */ }
       if (navigator.onLine === false) break;

@@ -26,18 +26,18 @@
   const DRAFT = "x2a.derby.draft", SORT = "x2a.derby.sort";
   let S = null;
 
-  /* 券種の色・図（1着・2着・3着の箱。f＝その着順・h＝どれか）・ひとこと */
+  /* 券種の図（1着・2着・3着の箱。色は md-data.js の D.TC。f＝その着順・h＝どれか）・ひとこと */
   const TY = {
-    win: { c: "#d23a2f", s: "1着になる馬", b: "f", lv: 2 },
-    place: { c: "#2b6fd6", s: "3着までに入る馬", b: "hhh", lv: 1 },
-    waku: { c: "#8a5a12", s: "1・2着の枠", b: "ff", j: "⇄", lv: 2 },
-    quin: { c: "#12884a", s: "1・2着の2頭", b: "ff", j: "⇄", lv: 3 },
-    wide: { c: "#6a3fd0", s: "3着までに入る2頭", b: "hhh", lv: 2 },
-    exa: { c: "#e0700f", s: "1着と2着を順番どおり", b: "ff", j: "→", lv: 4 },
-    trio: { c: "#0e8a9e", s: "1〜3着の3頭", b: "fff", j: "⇄", lv: 4 },
-    tri: { c: "#c2185b", s: "1〜3着を順番どおり", b: "fff", j: "→", lv: 5 },
+    win: { s: "1着になる馬", b: "f", lv: 2 },
+    place: { s: "3着までに入る馬", b: "hhh", lv: 1 },
+    waku: { s: "1・2着の枠", b: "ff", j: "⇄", lv: 2 },
+    quin: { s: "1・2着の2頭", b: "ff", j: "⇄", lv: 3 },
+    wide: { s: "3着までに入る2頭", b: "hhh", lv: 2 },
+    exa: { s: "1着と2着を順番どおり", b: "ff", j: "→", lv: 4 },
+    trio: { s: "1〜3着の3頭", b: "fff", j: "⇄", lv: 4 },
+    tri: { s: "1〜3着を順番どおり", b: "fff", j: "→", lv: 5 },
   };
-  const col = (k) => (TY[k] || { c: "#0f5a35" }).c;
+  const col = (k) => D.TC[k] || "#0f5a35";
   const tag = (k, x) => '<i class="bp-tag" style="--tc:' + col(k) + '">' + esc(B.TYPE[k].nm) + (x ? "<small>" + esc(x) + "</small>" : "") + "</i>";
   const HOW = {
     one: { nm: "えらぶだけ", d: "えらんだ馬の、全部の組み合わせを買います" },
@@ -152,7 +152,7 @@
     if (d.sig !== sig(S.race)) { if ((d.cart || []).length || hasSel(d)) UI.toast("出走馬や枠順が変わったので、作りかけの買い目を消しました"); return; }
     if (Array.isArray(d.cart)) S.cart = d.cart;
     const soon = Date.now() - (d.t || 0) < SOON, sel = hasSel(d);
-    if (soon && (sel || S.cart.length)) { if (sel) Object.assign(S, selOf(d)); S.step = d.step === 3 ? 3 : sel ? 2 : 1; S.cont = sel || S.step === 3; }   /* さっき閉じたばかり＝同じ所から */
+    if (soon && (sel || S.cart.length)) { if (sel) Object.assign(S, selOf(d)); S.step = d.step === 3 ? 3 : sel ? 2 : 1; S.cont = sel || S.step === 3; S.by = d.by || ""; }   /* さっき閉じたばかり＝同じ所から */
     else if (sel) { S.hold = selOf(d); S.holdT = d.t || 0; }
   }
   const SOON = 15 * 60000;
@@ -179,7 +179,7 @@
     let sort = "pop"; try { sort = localStorage.getItem(SORT) || "pop"; } catch (e) {}
     S = { rid: rid, race: race, ex: UI.U.rid === rid && !race.pre ? UI.U.ex : null, type: null, how: "one", cols: [[], [], []], view: "horse", combos: [], hf: 0, sort: sort, det: {}, zoro: false, u: 0, cart: [], step: 1, hold: null, holdT: 0, cont: false, dtk: null, more: 40, busy: false };
     restore();
-    UI.openSheet('<div class="bp" id="bp"><header class="bp-hd" id="bpHd"></header><nav class="bp-st" id="bpSt" aria-label="買う手順"></nav><div class="bp-ct" id="bpRs" hidden><span>さっきの続きです</span><button data-b="fresh">はじめから</button></div><div class="bp-main"><div class="bp-l" id="bpL"><section id="bp1"></section><section id="bp2"></section></div><div class="bp-r" id="bpR"><section id="bp3"></section></div></div><footer class="bp-ft" id="bpFt"></footer><div class="bp-cf" id="bpCf" hidden></div></div>', "buy");
+    UI.openSheet('<div class="bp" id="bp"><header class="bp-hd" id="bpHd"></header><nav class="bp-st" id="bpSt" aria-label="買う手順"></nav><div class="bp-ct" id="bpRs" hidden><span>' + (S.by === "xevynar" ? "XEVYNAR の買い目を入れました" : "さっきの続きです") + '</span><button data-b="fresh">はじめから</button></div><div class="bp-main"><div class="bp-l" id="bpL"><section id="bp1"></section><section id="bp2"></section></div><div class="bp-r" id="bpR"><section id="bp3"></section></div></div><footer class="bp-ft" id="bpFt"></footer><div class="bp-cf" id="bpCf" hidden></div></div>', "buy");
     $("#bp").addEventListener("click", onClick);
     paint();
     if (!race.pre) N.odds(rid).then((ex) => { if (S && S.rid === rid) { S.ex = ex; UI.auto("buy", repaint); } }).catch(() => {});

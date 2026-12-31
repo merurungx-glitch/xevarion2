@@ -128,7 +128,7 @@ const R = {
   syncNow: { p: 'state', t: 'いま同期する', s: 'ほかの端末との記録を、いま合わせます', kw: 'どうき 引きつぎ クラウド 保存', v: syncText, act: 'syncNow' },
   analytics: { p: 'state', t: '利用状況の送信', kw: 'アナリティクス 分析 プライバシー', sw: () => !!store.get('analytics'), act: 'analytics', hide: () => IS_DEV },
   // 通知の中（くわしい画面は notify.js。さがす欄のための名前だけ）
-  ...Object.fromEntries([['n-link', 'MagiLink の通知', 'メッセージ 友だち フォロー'], ['n-daily', '毎日の受け取り忘れの通知', 'ログボ ミッション 時刻 リマインダー'], ['n-event', 'イベントとガチャの通知', '始まり 終わり 期間'], ['n-gift', 'プレゼントの通知', 'メール 配布 受け取り'], ['n-bday', '誕生日の通知', 'キャラ'], ['n-ver', '新しい版の通知', 'アップデート 更新'], ['n-derby', 'MagiDerby の通知', '発売 締切 GⅠ レース 馬券'], ['n-lex', 'MagiLex の復習の通知', '勉強'], ['n-hour', '通知の時刻', '何時 時間 リマインダー'], ['n-night', '夜は鳴らさない', '通知 時間 深夜 おやすみ']].map(([k, tt, kw]) => [k, { p: 'notify', t: tt, kw: '通知 ' + kw }])),
+  ...Object.fromEntries([['n-link', 'MagiLink の通知', 'メッセージ 友だち フォロー'], ['n-daily', '毎日の受け取り忘れの通知', 'ログボ ミッション 時刻 リマインダー'], ['n-event', 'イベントとガチャの通知', '始まり 終わり 期間'], ['n-gift', 'プレゼントの通知', 'メール 配布 受け取り'], ['n-bday', '誕生日の通知', 'キャラ'], ['n-ver', '新しい版の通知', 'アップデート 更新'], ['n-derby', 'MagiDerby の通知', '発売 締切 GⅠ GⅡ 重賞 レース 馬券'], ['n-lex', 'MagiLex の復習の通知', '勉強'], ['n-hour', '通知の時刻', '何時 時間 リマインダー'], ['n-night', '夜は鳴らさない', '通知 時間 深夜 おやすみ']].map(([k, tt, kw]) => [k, { p: 'notify', t: tt, kw: '通知 ' + kw }])),
   devGive: { p: 'dev', t: 'XEVA +10,000・ジェム +100', act: 'devGive', find: false },
   devAdmin: { p: 'dev', t: 'このアカウントを運営にする／やめる', act: 'devAdmin', find: false },
   devReset: { p: 'dev', t: 'このアカウントの試験データを消す', act: 'devReset', find: false, red: true },
@@ -215,7 +215,7 @@ let W = null;   // wallet-sheet.js（お財布をひらいたとき）
 
 // ---- さがす ----
 const norm = (s) => String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\sー・\-（）()「」]/g, '');
-const APP_KW = { lex: 'べんきょう 勉強 問題 英語 化学 数学 地理 学習 マギレックス', quiz: 'はやおし 早押し クイズ マギクイズ', derby: 'けいば 競馬 馬券 レース GⅠ マギダービー', shift: 'ボードゲーム 対戦 マギシフト', chain: '陣取り パーティー チェインパーティー', gura: 'バランス おはじき マギグラプレート', yacht: 'サイコロ ヨット マギヨット', cadenza: '音楽 リズム RPG マギカデンツァ', burst: 'はじく ボス クエスト マルチ マギバースト', link: 'ともだち メッセージ トーク 友だち チャット マギリンク', music: 'おんがく 音楽 きょく 曲 プレイリスト 再生 マギミュージック' };
+const APP_KW = { lex: 'べんきょう 勉強 問題 英語 化学 数学 地理 学習 マギレックス', quiz: 'はやおし 早押し クイズ マギクイズ', derby: 'けいば 競馬 馬券 レース GⅠ GⅡ 重賞 マギダービー', shift: 'ボードゲーム 対戦 マギシフト', chain: '陣取り パーティー チェインパーティー', gura: 'バランス おはじき マギグラプレート', yacht: 'サイコロ ヨット マギヨット', cadenza: '音楽 リズム RPG マギカデンツァ', burst: 'はじく ボス クエスト マルチ マギバースト', link: 'ともだち メッセージ トーク 友だち チャット マギリンク', music: 'おんがく 音楽 きょく 曲 プレイリスト 再生 マギミュージック', xevynar: 'けいば 競馬 予想 よそう AI 人工知能 当たる 印 重賞' };
 const PLACES = [['chara', 'キャラ図鑑', 'キャラクター 一覧 なかよし 育成 レベル', 'chara'], ['gacha', 'ガチャ', '召喚 10連 ピックアップ チケット', 'gacha'], ['event', 'イベント', '期間限定 コイン 交換', 'star'], ['apps', 'アプリの一覧', 'ゲーム', 'apps'], ['lobby', 'ロビー', 'パートナーと話す', 'heart']];
 function findAll(q) {
   const ws = q.split(/\s+/).map(norm).filter(Boolean);

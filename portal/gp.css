@@ -38,6 +38,15 @@
   .gp-sp i:nth-child(5) { left: 2%; animation-delay: -2.9s; } .gp-sp i:nth-child(6) { left: 98%; animation-delay: -3.5s; width: 7px; height: 7px; } .gp-sp i:nth-child(7) { left: 50%; animation-delay: -3.1s; }
   @keyframes gp-dust { 0% { transform: translateY(0) scale(.5); opacity: 0; } 18% { opacity: 1; } 100% { transform: translateY(-190px) translateX(6px) scale(1); opacity: 0; } }
 
+  /* ★ 2026-12-30 GⅡ：銀のふち */
+  .gp.g2 { color: #eef3ff; }
+  .gp.g2 .gp-rod { background: linear-gradient(180deg, #fff, #c9d3e6 38%, #66708a 78%, #d8e0ee); }
+  .gp.g2 .gp-rod::before, .gp.g2 .gp-rod::after { background: radial-gradient(circle at 34% 30%, #fff, #c3cde0 45%, #5a6580); }
+  .gp.g2 .gp-cl { background: linear-gradient(120deg, #fff, #98a4bd 24%, #fff 42%, #6b7690 62%, #e6ecf8 82%, #8792ab); }
+  .gp.g2 .gp-nm i { background-image: linear-gradient(160deg, #fff 8%, #dfe7f6 34%, #8f9bb6 58%, #f4f7ff 80%); }
+  .gp.g2 .gp-no, .gp.g2 .gp-ft small { color: #dfe7f7; } .gp.g2 .gp-en { color: #cfd9ee; } .gp.g2 .gp-dt { border-top-color: rgba(220, 230, 250, .55); }
+  .gp.g2 .gp-sp i { background: radial-gradient(circle, #fff 0 22%, #cfdcf5 46%, transparent 72%); }
+
   /* キャラのセリフは、のぼり旗の右から */
   .hm-hud.gp-on .hm-say { left: 94px; max-width: min(248px, 100% - 156px); }
   /* 小さな画面：横書きの小さな札 */

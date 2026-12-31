@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- ★ XEVARION II のアプリ：II の中（#/app/xevynar の iframe）でだけ動く。II の機能は親の window.X2（src/portal/bridge.js）だけを使う -->
+<script>
+(function () {
+  var P = null;
+  try { P = window.parent !== window ? window.parent.X2 : null; } catch (e) { P = null; }
+  if (!P) {
+    if (window.parent === window) location.replace('../../index.html#/app/xevynar');
+    throw new Error('XEVYNAR は XEVARION II の中で開いてください');
+  }
+  window.X2 = P;
+  P.attach(window);
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>XEVYNAR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/xevynar.css?v=1">
+</head>
+<body>
+<!-- XEVYNAR（★ 2026-12-31 II の新作・名前は初代の学習AI から）：いろいろな予想や答えを出す入れ物。
+     ・できることは js/features.js の一覧に1行足すだけで増える（1つ目＝競馬予想 keiba/）
+     ・js：ui.js＝共通の道具・main.js＝入口の画面
+     ・レースのデータの読みかたは MagiDerby と同じもの（../derby/js の md-data・md-net）を使う -->
+<div id="root"></div>
+<script src="../derby/js/md-g2.js?v=1"></script>
+<script src="../derby/js/md-data.js?v=6"></script>
+<script src="../derby/js/md-net.js?v=7"></script>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

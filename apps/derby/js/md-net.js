@@ -16,10 +16,12 @@
   const D = window.MD_DATA;
   const N = (window.MD_NET = {});
 
-  N.base = function () {
+  /* 前のPCの置き場 */
+  N.oldBase = function () {
     try { const o = localStorage.getItem("x2a.derby.base"); if (o) return String(o).replace(/\/?$/, "/"); } catch (e) {}
-    return N.full() ? N.narBase() : D.DATA_DEFAULT;
+    return D.DATA_DEFAULT;
   };
+  N.base = () => (N.full() ? N.narBase() : N.oldBase());
   /* ★ 2026-12-28 ご要望「ほかの GⅠ のデータ取得も、開発のPCへ移したい」：開発のPCの置き場（DATA_NAR）の index.json に full（JRA のぶんも全部そろった印）があれば、
      一覧・レース・オッズ・勝負服・過去の年を、ぜんぶそちらから読む。印が無いあいだは、いままでどおり → 取るPCを切りかえるときに、アプリの版を上げなくてよい（portal/derby-sign.js も同じ） */
   let fullOn = null;
@@ -30,8 +32,24 @@
     return D.DATA_NAR;
   };
   N.isNar = (rid) => Number(String(rid || "").slice(4, 6)) > 10;
-  const urlOf = (name) => { const m = /\/(\d{12})\.json$/.exec(name); return name === "nar.json" ? N.narBase() + "index.json" : (m && N.isNar(m[1]) ? N.narBase() : N.base()) + name; };
+  /* ★ 2026-12-31 切りかえたあと（full）も、前のPCが動いているあいだは、その一覧（old.json）も読む → GⅠ と注目馬のレースは「進んでいるほう」を使う（N.mix）。
+     どちらかのPCが動いていれば届く。前のPCを止めたら（古いまま・無い）、開発のPCのものだけになる。GⅡ と東京大賞典は、開発のPCだけ */
+  let viaOld = {};   /* 前のPCの置き場から読むレース（race_id） */
+  const urlOf = (name) => { const m = /\/(\d{12})\.json$/.exec(name); return name === "nar.json" ? N.narBase() + "index.json" : name === "old.json" ? N.oldBase() + "index.json" : (m && viaOld[m[1]] ? N.oldBase() : m && N.isNar(m[1]) ? N.narBase() : N.base()) + name; };
   N.silk = (oid) => (oid ? N.base() + "silks/" + oid + ".gif" : "");
+  N.silk2 = (oid) => (oid && N.full() ? N.oldBase() + "silks/" + oid + ".gif" : "");   /* 上に無かったとき */
+  /* 2つの一覧を合わせる：n＝開発のPC（full）・j＝前のPC。進みぐあい（予定＜登録＜枠順＜結果）が先のほう、同じなら10分より新しいほう（結果どうしは開発のPC） */
+  N.mix = function (n, j) {
+    viaOld = {};
+    if (!j || !j.races || j.year !== n.year) return n;
+    const RK = { entry: 1, draw: 2, result: 4 }, rk = (r) => (RK[r.st] || 0) - (r.part ? 1 : 0), take = (q) => { viaOld[q.rid] = 1; return q; };
+    const pick = (L, M) => (L || []).map((r) => { const q = (M || []).find((x) => x.rid && (r.rid ? x.rid === r.rid : x.nm === r.nm && x.date === r.date)), d = q ? rk(q) - rk(r) : -1; return d > 0 || (d === 0 && r.st !== "result" && (q.upd || 0) - (r.upd || 0) > 6e5) ? take(q) : r; });
+    const o = Object.assign({}, n, { races: pick(n.races, j.races), follow: pick(n.follow, j.follow) });
+    const have = {}; o.races.concat(o.follow, n.g2 || [], n.old || []).forEach((r) => { if (r.rid) have[r.rid] = 1; });
+    (j.follow || []).forEach((q) => { if (q.rid && !have[q.rid] && Date.now() < N.dayAt(q.date, 3)) o.follow.push(take(q)); });   /* 前のPCだけが見つけた注目馬のレース */
+    if (Object.keys(viaOld).length) o.sig = (n.sig || n.at) + "/" + j.at;
+    return o;
+  };
 
   /* ── 端末の控え（localStorage）── */
   const CK = "x2a.derby.c:";
@@ -85,7 +103,7 @@
         N.online = true;
         return j;
       } catch (e) {
-        if (e.code !== "nodata") N.online = false;
+        if (e.code !== "nodata" && name !== "old.json") N.online = false;
         if (m) { m.at = Date.now() - ttl + 30000; return m.data; }
         const c = persist ? cget(name) : null;
         if (c && c.data) { mem.set(name, { at: Date.now() - ttl + 30000, data: c.data, stale: true }); return c.data; }
@@ -100,7 +118,7 @@
   /* ★ 2026-12-24 JRA の GⅠ の一覧に、地方競馬の一覧（nar.json＝derby-nar の index.json）を日付の順に入れる。
      読めない・まだ無いときは JRA だけ。前の年のレースは old（一覧には出さない・馬券の精算で探すとき＝N.allRaces にだけ入る） */
   N.withNar = function (j, n) {
-    if (n && n.full) return Object.assign({}, n, { sig: "f/" + n.at });   /* 開発のPCの一覧だけで足りる */
+    if (n && n.full) return N.mix(Object.assign({}, n, { sig: "f/" + n.at }), j);   /* JRA のぶんも開発のPCの一覧にある（j＝前のPCの一覧。無くてよい） */
     const L = ((n && n.races) || []).filter((r) => r && r.nm && r.date);
     if (!j || !j.races || !L.length) return j;
     const y = (r) => String(r.date).slice(0, 4) === String(j.year);
@@ -111,7 +129,7 @@
   N.index = async function (force) {
     const t = force ? 0 : 60000;
     const n = getJSON("nar.json", t, true).catch(() => null);
-    if (N.full()) { const f = await n; if (f && f.full) return N.withNar(null, f); }
+    if (N.full()) { const o = getJSON("old.json", 3 * 60000, true).catch(() => null), f = await n; if (f && f.full) return N.withNar(await o, f); }
     const j = await getJSON("index.json", t, true);
     return N.withNar(j, await n);
   };
@@ -121,12 +139,14 @@
   N.peekRace = (rid) => N.peek("race/" + rid + ".json");
   /* ★★ 2026-11-02 過去の GⅠ（derby.py の archive/<年>.json）。確定したものなので6時間は取り直さない */
   N.archive = (y, force) => getJSON("archive/" + y + ".json", force ? 0 : 6 * 3600000, true);
-  N.peekIndex = () => N.withNar(N.peek("index.json"), N.peek("nar.json"));
+  N.peekIndex = () => N.withNar((N.full() && N.peek("old.json")) || N.peek("index.json"), N.peek("nar.json"));   /* 切りかえたあとの最初の1回は、前のPCの一覧が index.json の名前で入っている */
   /* ══ ★★ 2026-11-30 ご指定「GⅠ レースの他に、レジューノワールが出場するレースも購入できるように」══
      derby.py が index.json に "follow"（注目馬の出るレース・GⅠ 以外）と "followH"（注目馬の一覧）を置く。
-     GⅠ（races）といっしょに探すとき（精算・枠順の差し替え・レースを開く）は N.allRaces。GⅠ に出るときは races 側に fh（注目馬の名前） */
+     GⅠ（races）といっしょに探すとき（精算・枠順の差し替え・レースを開く）は N.allRaces。GⅠ に出るときは races 側に fh（注目馬の名前）
+     ★ 2026-12-30 GⅡ は idx.g2（1行の形は GⅠ と同じで gr:"G2"）。GⅠ と GⅡ を日付の順にならべたものは N.graded */
+  N.graded = (idx) => ((idx && idx.races) || []).concat((idx && idx.g2) || []).sort((a, b) => N.postAt(a) - N.postAt(b) || (a.gr ? 1 : 0) - (b.gr ? 1 : 0));
   N.allRaces = function (idx) {
-    const a = (idx && idx.races) || [], f = ((idx && idx.follow) || []).concat((idx && idx.old) || []);
+    const a = ((idx && idx.races) || []).concat((idx && idx.g2) || []), f = ((idx && idx.follow) || []).concat((idx && idx.old) || []);
     if (!f.length) return a;
     const have = {}; a.forEach((r) => { if (r.rid) have[r.rid] = 1; });
     return a.concat(f.filter((r) => r && r.rid && !have[r.rid]));
@@ -217,7 +237,8 @@
   /* いちばん大事なレース（走っている・結果待ち → 次に発走する → 最後に確定したもの） */
   N.focusRace = function (races, now) {
     const list = races || [];
-    const live = list.find((r) => { const s = N.status(r, now); return s === "run" || s === "wait"; });
+    /* ★ 2026-12-31 結果待ちは、発走から2日まで（結果が届かないレースが1つ残っても、発売中のレースが先に出るように） */
+    const live = list.find((r) => { const s = N.status(r, now); return (s === "run" || s === "wait") && now - N.postAt(r) < 2 * 864e5; });
     if (live) return live;
     const next = list.find((r) => N.postAt(r) > now);
     if (next) return next;
@@ -225,13 +246,13 @@
     return list[list.length - 1] || null;
   };
   /* ★ 2026-12-22 ご指定「ホープフルS と有馬記念の両方を大きく」：同じ週末（前後1日）に GⅠ が続くときは、ぜんぶ大きく出す。
-     いちばん大事なレースが先・まだのものは発走の順・確定したものはうしろ */
+     いちばん大事なレースが先・まだのものは発走の順・確定したものはうしろ
+     ★ 2026-12-30 GⅡ も入れた：走っている・結果待ち → まだのもの（GⅠ が先） → 確定したもの（GⅠ が先）。その中は発走の順 */
   N.focusRaces = function (races, now) {
     const f = N.focusRace(races, now);
     if (!f) return [];
-    const near = (races || []).filter((r) => r !== f && Math.abs(N.dayAt(r.date) - N.dayAt(f.date)) <= 864e5);
-    const done = (r) => (r.st === "result" ? 1 : 0);
-    return [f].concat(near.sort((a, b) => done(a) - done(b) || N.postAt(a) - N.postAt(b)));
+    const rank = (r) => { const s = N.status(r, now); return (s === "run" || s === "wait" ? 0 : s === "final" ? 4 : 2) + (r.gr ? 1 : 0); };
+    return (races || []).filter((r) => Math.abs(N.dayAt(r.date) - N.dayAt(f.date)) <= 864e5).sort((a, b) => rank(a) - rank(b) || N.postAt(a) - N.postAt(b));
   };
 
   /* ══════════ 出馬表・結果の読みかえ ══════════ */

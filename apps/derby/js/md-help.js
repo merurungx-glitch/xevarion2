@@ -4,7 +4,8 @@
    ・MD_HELP.open("howto" | "types" | "rules")。画面の上の「？」・馬券を買う画面の「？ くわしく」から開く。
    ・使い方＝スマホの画面の絵の上を指が動いて、①レースを選ぶ → ②券種 → ③馬 → ④金額（足していく）→ ⑤購入 → ⑥結果の確認 を順に見せる
      （1場面 4〜5秒・自動で次へ。もどる／すすむ／もう一度）。動きを減らす設定では指を動かさず、場面だけ切りかえる。
-   ・見た目は md.css の .mdh-*。数字（締切・1点の額など）は md-data.js の値を使う。
+   ・見た目は md.css の .mdh-*。数字（締切・1点の額など）と券種の色は md-data.js の値を使う。
+   ・★ 2026-12-31 見本の画面を、作り直したレースのタブ・馬券のタブに合わせた。
    ============================================================ */
 (function () {
   "use strict";
@@ -19,15 +20,15 @@
   const SCENES = [
     { cap: "① 発売中のレースの<b>「馬券を買う」</b>を押します",
       sub: "発売は<b>" + D.SALE_TXT + "</b> から。締切は発走の<b>" + D.CLOSE_BEFORE / 60 + "分前</b>（サーバーの時刻）",
-      html: '<div class="mk-hd"><b>MagiDerby</b><i>G1 レース</i></div>' +
-        '<div class="mk-sale" data-k="sale"><span><b>天皇賞・秋 発売中！</b><small>締切 15:38・あと 2日 06:12</small></span><em>馬券を買う ›</em></div>' +
-        '<div class="mk-hero"><span class="g1">G1</span><b>天皇賞（秋）</b><small>東京 芝2000m</small><div class="mk-cd"><small>締切まで</small><b>2日 06:12:30</b></div></div>',
+      html: '<div class="mk-tabs"><i class="on">レース</i><i>カレンダー</i><i>馬券</i><i>データ</i></div><p class="mk-h">発売中の重賞</p>' +
+        '<div class="mk-card"><div class="mk-ph"><span><i class="gp a">G1</i><em>発売中</em></span><b>天皇賞（秋）</b><small>東京 芝2000m</small></div>' +
+        '<div class="mk-cd"><small>締切まで</small><b>2日 06:12:30</b></div><div class="mk-2"><i class="y" data-k="sale">馬券を買う</i><i>出馬表</i></div></div>',
       steps: [["sale", 1300]] },
     /* ★★ 2026-12-22 ②〜⑤は、作り直した「買う画面」（js/md-buy.js）に合わせた */
     { cap: "② <b>券種</b>を押します",
       sub: "札の数字の箱が、当てる着順です。押すとすぐ馬の画面へ進みます",
       html: '<div class="mk-hd2"><b>① 券種をえらぶ</b></div><div class="mk-ty2">' +
-        [["単勝", "1着になる馬", "#d23a2f"], ["複勝", "3着までに入る馬", "#2b6fd6"], ["馬連", "1・2着の2頭", "#12884a"], ["ワイド", "3着までに入る2頭", "#6a3fd0"], ["3連複", "1〜3着の3頭", "#0e8a9e"], ["3連単", "順番どおり", "#c2185b"]].map((t, i) => '<i data-k="ty' + i + '" style="--c:' + t[2] + '"><b>' + t[0] + "</b><small>" + t[1] + "</small></i>").join("") + "</div>",
+        [["単勝", "1着になる馬", "win"], ["複勝", "3着までに入る馬", "place"], ["馬連", "1・2着の2頭", "quin"], ["ワイド", "3着までに入る2頭", "wide"], ["3連複", "1〜3着の3頭", "trio"], ["3連単", "順番どおり", "tri"]].map((t, i) => '<i data-k="ty' + i + '" style="--c:' + D.TC[t[2]] + '"><b>' + t[0] + "</b><small>" + t[1] + "</small></i>").join("") + "</div>",
       steps: [["ty2", 1200, (sc) => { sc.querySelector('[data-k="ty2"]').classList.add("on"); }]] },
     { cap: "③ 人気やオッズを見ながら、<b>馬に印</b>を付けます",
       sub: "「くわしく」で近走や血統も見られます。「人気の組み合わせ」からえらぶこともできます",
@@ -48,11 +49,11 @@
       steps: [["buy", 1300, (sc) => { sc.querySelector('[data-k="toast"]').hidden = false; }]] },
     { cap: "⑥ 結果が届いたら、<b>「馬券」タブで券を押して確認</b>",
       sub: "確認したときに払い戻し。結果は<b>この端末がデータを受け取りしだい</b>（反映の時刻は前後します）",
-      html: '<div class="mk-tabs"><i>G1 レース</i><i class="on">馬券<em>1</em></i><i>データ</i></div>' +
+      html: '<div class="mk-tabs"><i>レース</i><i>カレンダー</i><i class="on">馬券<em>1</em></i><i>データ</i></div>' +
         '<div class="mk-tk" data-k="tk"><div class="mk-tk-l"><small>2026年4回8日</small><b>東京</b><span>11 レース</span><small>天皇賞・秋</small></div><i class="mk-band"></i>' +
         '<div class="mk-tk-ty">馬<br>連</div><div class="mk-tk-r"><span><i>3</i>−<i>7</i></span><b>☆1,600<small>XEVA</small></b></div>' +
         '<div class="mk-rdy" data-k="rdy">結果が出ました！ タップして確認</div><div class="mk-stamp" data-k="stamp" hidden><b>的中</b><small>12,480</small></div></div>' +
-        '<div class="mk-win" data-k="win" hidden>🎯 的中！ ＋12,480 XEVA</div>',
+        '<div class="mk-win" data-k="win" hidden>的中！ ＋12,480 XEVA</div>',
       steps: [["tk", 1300, (sc) => { sc.querySelector('[data-k="rdy"]').hidden = true; sc.querySelector('[data-k="stamp"]').hidden = false; sc.querySelector('[data-k="win"]').hidden = false; }]] },
   ];
   function setAmt(sc, v) {
@@ -63,14 +64,14 @@
 
   /* ══════════ 馬券の種類 ══════════ */
   const TYPES = [
-    { nm: "単勝", en: "WIN", lv: 1, d: "<b>1着</b>になる馬を当てる", ex: "⑥ を買う → ⑥ が1着なら的中", pt: "1頭＝1点" },
-    { nm: "複勝", en: "PLACE", lv: 0, d: "<b>3着まで</b>に入る馬を当てる（出走が7頭以下は2着まで）", ex: "⑥ を買う → ⑥ が1〜3着なら的中", pt: "1頭＝1点・いちばん当たりやすい" },
-    { nm: "枠連", en: "BRACKET", lv: 2, d: "1着と2着の<b>枠番</b>の組み合わせ（順番は問わない）", ex: "3枠−5枠 → 1・2着が3枠と5枠の馬なら的中（同じ枠どうしの「ゾロ目」もある）", pt: "枠順の発表前は買えません" },
-    { nm: "馬連", en: "QUINELLA", lv: 2, d: "1着と2着の<b>馬番</b>の組み合わせ（順番は問わない）", ex: "3−7 → ③と⑦が1・2着なら、どちらが1着でも的中", pt: "2頭の組み合わせ1つ＝1点" },
-    { nm: "ワイド", en: "WIDE", lv: 1, d: "<b>3着まで</b>に入る2頭の組み合わせ（順番は問わない）", ex: "3−7 → ③と⑦がどちらも3着までなら的中", pt: "当たりやすいぶん配当は控えめ" },
-    { nm: "馬単", en: "EXACTA", lv: 3, d: "1着と2着を<b>着順どおり</b>に当てる", ex: "3→7 → ③が1着・⑦が2着のときだけ的中", pt: "馬連より難しく、配当は高め" },
-    { nm: "3連複", en: "TRIO", lv: 3, d: "1〜3着の<b>3頭の組み合わせ</b>（順番は問わない）", ex: "3−5−7 → 1〜3着が③⑤⑦なら、どの順でも的中", pt: "3頭の組み合わせ1つ＝1点" },
-    { nm: "3連単", en: "TRIFECTA", lv: 4, d: "1〜3着を<b>着順どおり</b>に当てる", ex: "3→5→7 → ③が1着・⑤が2着・⑦が3着のときだけ", pt: "いちばん難しく、いちばん高配当" },
+    { nm: "単勝", k: "win", en: "WIN", lv: 1, d: "<b>1着</b>になる馬を当てる", ex: "⑥ を買う → ⑥ が1着なら的中", pt: "1頭＝1点" },
+    { nm: "複勝", k: "place", en: "PLACE", lv: 0, d: "<b>3着まで</b>に入る馬を当てる（出走が7頭以下は2着まで）", ex: "⑥ を買う → ⑥ が1〜3着なら的中", pt: "1頭＝1点・いちばん当たりやすい" },
+    { nm: "枠連", k: "waku", en: "BRACKET", lv: 2, d: "1着と2着の<b>枠番</b>の組み合わせ（順番は問わない）", ex: "3枠−5枠 → 1・2着が3枠と5枠の馬なら的中（同じ枠どうしの「ゾロ目」もある）", pt: "枠順の発表前は買えません" },
+    { nm: "馬連", k: "quin", en: "QUINELLA", lv: 2, d: "1着と2着の<b>馬番</b>の組み合わせ（順番は問わない）", ex: "3−7 → ③と⑦が1・2着なら、どちらが1着でも的中", pt: "2頭の組み合わせ1つ＝1点" },
+    { nm: "ワイド", k: "wide", en: "WIDE", lv: 1, d: "<b>3着まで</b>に入る2頭の組み合わせ（順番は問わない）", ex: "3−7 → ③と⑦がどちらも3着までなら的中", pt: "当たりやすいぶん配当は控えめ" },
+    { nm: "馬単", k: "exa", en: "EXACTA", lv: 3, d: "1着と2着を<b>着順どおり</b>に当てる", ex: "3→7 → ③が1着・⑦が2着のときだけ的中", pt: "馬連より難しく、配当は高め" },
+    { nm: "3連複", k: "trio", en: "TRIO", lv: 3, d: "1〜3着の<b>3頭の組み合わせ</b>（順番は問わない）", ex: "3−5−7 → 1〜3着が③⑤⑦なら、どの順でも的中", pt: "3頭の組み合わせ1つ＝1点" },
+    { nm: "3連単", k: "tri", en: "TRIFECTA", lv: 4, d: "1〜3着を<b>着順どおり</b>に当てる", ex: "3→5→7 → ③が1着・⑤が2着・⑦が3着のときだけ", pt: "いちばん難しく、いちばん高配当" },
   ];
   const MODES = [
     { nm: "えらぶだけ（ボックス）", d: "えらんだ馬の<b>すべての組み合わせ</b>", ex: "馬連 2頭 → 1点・3頭（3・5・7）→ 3点／3連単 4頭 → 24点" },
@@ -114,7 +115,7 @@
   function typesHTML() {
     const stars = (n) => "★".repeat(n + 1) + "☆".repeat(4 - n);
     return '<p class="mdh-lead">当たる条件がちがう<b>8つの券種</b>があります。むずかしい券種ほど、当たったときの払い戻し（配当）が大きくなります。</p>' +
-      '<div class="mdh-types">' + TYPES.map((t) => '<div class="mdh-t"><div class="mdh-th"><b>' + t.nm + "</b><small>" + t.en + '</small><span class="lv" title="むずかしさ">' + stars(t.lv) + "</span></div>" +
+      '<div class="mdh-types">' + TYPES.map((t) => '<div class="mdh-t" style="--c:' + D.TC[t.k] + '"><div class="mdh-th"><b>' + t.nm + "</b><small>" + t.en + '</small><span class="lv" title="むずかしさ">' + stars(t.lv) + "</span></div>" +
         '<p class="d">' + t.d + '</p><p class="ex"><i>例</i>' + esc(t.ex) + '</p><p class="pt">' + esc(t.pt) + "</p></div>").join("") + "</div>" +
       '<h4 class="mdh-h">買い方（2頭・3頭の券種）</h4><div class="mdh-modes">' + MODES.map((m) => '<div class="mdh-m"><b>' + m.nm + '</b><p>' + m.d + '</p><p class="ex"><i>例</i>' + esc(m.ex) + "</p></div>").join("") + "</div>" +
       '<p class="mdh-note">「点数」＝買い目（組み合わせ）の数。金額は<b>1点あたり</b>なので、合計は「点数 × 1点の金額」です。</p>';
@@ -122,6 +123,7 @@
   function rulesHTML() {
     const li = (h, b) => "<li><b>" + h + "</b><span>" + b + "</span></li>";
     return '<ul class="mdh-rules">' +
+      li("買えるレース", "JRA の <b>GⅠ</b>（障害レースをのぞく）、年末の東京大賞典、それと注目馬の出るレース。同じ週末にいくつあっても、それぞれ買えます") +
       li("賭けるもの", "XEVA（1 XEVA ＝ 1円）。1点 <b>" + fmt(D.UNIT) + " XEVA</b> から " + fmt(D.UNIT) + " XEVA 単位・1レース <b>" + fmt(D.MAX_PER_RACE) + " XEVA</b> まで") +
       li("馬券チケット", "1枚で <b>" + fmt(D.DTK) + " XEVA 分</b>の馬券が買えます（XEVA と合わせて使えます・おつりは出ません）。当たったときの払い戻しは、XEVA で買ったときと同じです") +
       li("払い戻し", "<b>実際の払戻金</b>（100円あたり）をそのまま 100 XEVA あたりで。例：単勝 530円 → 100 XEVA が 530 XEVA に") +

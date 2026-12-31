@@ -18,7 +18,7 @@ addWords({
   'first.gift': 'リリース記念として<br>恒常ガチャチケット10枚 をプレゼント！',
   'first.lead': '最初の10連では、{name} がかならず出ます。<br>{name} があなたのパートナーになります。',
   'first.pull': '最初の10連をひく',
-  'first.partner': '{name} があなたのパートナーになりました',
+  'first.partner': '{name} が あなたの<br>パートナーになりました',
   'first.toHome': 'ホームへ',
   'first.toFriend': '友だちを追加する',
   'first.receive': '受け取る',
@@ -76,7 +76,7 @@ export async function mount(el, { go }) {
       ${decoHTML()}
       <div class="fs-in">
         <div class="fs-kick">PARTNER</div>
-        <h1>${esc(t('first.partner', { name: p ? p.name : '' }))}</h1>
+        <h1>${t('first.partner', { name: p ? esc(p.name) : '' })}</h1>
         <div class="fs-partner">${p ? `<img src="${art(p.id, 'banner-940')}" alt="">` : ''}</div>
         <button type="button" class="x-btn primary fs-go" data-home>${t(to === 'home' ? 'first.toHome' : 'first.toFriend')}</button>
       </div>`;

@@ -35,6 +35,7 @@ export const APPS = [
   { id: 'burst', name: 'MagiBurst II', short: 'MagiBurst', path: 'apps/burst/index.html', bg: '#14123f', roomMax: 4 },   // ★ 2026-12-18 docs/magiburst2-plan.md（★ 12-26 ご指定で「試用版」の札を外した）
   { id: 'link', name: 'MagiLink', path: 'apps/link/index.html', bg: '#fff', tool: true },   // ★ 12-24 友だちとのメッセージ
   { id: 'music', name: 'MagiMusic', path: 'apps/music/index.html', bg: '#fff', tool: true },
+  { id: 'xevynar', name: 'XEVYNAR', path: 'apps/xevynar/index.html', bg: '#070a2a', tool: true },
 ];
 export const appById = (id) => APPS.find((a) => a.id === id) || null;
 /** 公式サイト（src/sites/<id>/・2026-11-24）。サイトはサインインなしでも見られるふつうのページ

@@ -1,7 +1,7 @@
 /* ============================================================
    MagiDerby — 台帳（★★ 2026-10-21 ご指定「実際の G1 の結果を使う形に」で作り直し）
    ------------------------------------------------------------
-   ・レースは<b>実際の JRA 平地 GⅠ</b>。出馬表・オッズ・結果・払戻金はすべて本物
+   ・レースは<b>実際の JRA 平地 GⅠ と GⅡ</b>（GⅡ は 2027 年から・表は md-g2.js）。出馬表・オッズ・結果・払戻金はすべて本物
      （PC の自動取得 MagiDerby/collector/derby.py が netkeiba の公開ページから読み、
        GitHub の magiscope-data ブランチの derby/ に置く。アプリはそれを読むだけ）。
    ・馬券は XEVA で買う（1 XEVA ＝ 1円 として、<b>実際の払戻金そのまま</b>を XEVA で受け取る）。
@@ -81,8 +81,11 @@
     "有馬記念": { short: "有馬記念", tag: "暮れのグランプリ。ファン投票で選ばれた馬たちの夢の対決" },
     "東京大賞典": { short: "東京大賞典", tag: "1年をしめくくる、ダートの頂上決戦。年末の大井で行われる地方競馬の大一番" },
   };
-  D.info = function (nm) { return D.G1INFO[nm] || { short: nm, tag: "" }; };
-  D.shortName = function (nm) { return (D.G1INFO[nm] && D.G1INFO[nm].short) || nm; };
+  /* 券種の色（購入の画面・オッズ・払戻金・マイページで同じ色） */
+  D.TC = { win: "#d23a2f", place: "#2b6fd6", waku: "#8a5a12", quin: "#12884a", wide: "#6a3fd0", exa: "#c25a06", trio: "#0c7f92", tri: "#c2185b" };
+  /* ★ 2026-12-30 ご依頼「今後 GⅡ の発売も」：GⅡ の表は md-g2.js（window.MD_G2・ホームの旗と演出も同じ表を使う） */
+  D.info = function (nm) { const g = (window.MD_G2 || {})[nm]; return D.G1INFO[nm] || (g ? { short: g[0], en: g[1], tag: g[5] } : { short: nm, tag: "" }); };
+  D.shortName = function (nm) { return D.info(nm).short || nm; };
 
   /* ── 枠の色（1〜8枠：白・黒・赤・青・黄・緑・橙・桃）＝JRA と同じ ── */
   D.WAKU = [

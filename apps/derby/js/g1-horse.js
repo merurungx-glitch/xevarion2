@@ -55,6 +55,8 @@ const H = {   // 後ろ脚
   d: [[0, 0.12], [0.11, 0.58], [0.22, -0.05], [0.33, -0.88], [0.45, -1.1], [0.57, -0.92], [0.70, -0.6], [0.82, -0.25], [0.92, 0]],
 };
 const LEAP = { F: [0.42, 1.12, -1.78, -0.8], F2: [0.34, 0.78, -1.98, -0.9], H: [-0.34, 0.12, -0.42, -0.30], H2: [-0.20, 0.02, -0.34, -0.22] };   // 踏みきって跳ぶ形
+/** ★ 2026-12-30 立ち上がる形（星座の馬＝g1-star.js）：後ろ脚で立って、前脚をたたむ。F・F2＝前脚2本・H・H2＝後ろ脚2本・hoof＝後ろのひづめを置く場所 */
+const REAR = { F: [0.62, 0.95, -1.62, -0.7], F2: [0.30, 1.05, -1.95, -0.9], H: [-0.52, 0.10, -0.06, 0.10], H2: [-0.30, -0.16, 0.10, 0.06], pit: 0.92, neck: [0.02, -0.12, -0.42], hoof: -0.60 };
 /** くり返す表を、なめらかに読む */
 function at(tb, x) {
   x -= Math.floor(x);
@@ -67,7 +69,7 @@ function at(tb, x) {
 const PV = { pelvis: [-0.15, 1.42], neck1: [0.55, 1.38], neck2: [0.99, 1.60], head: [1.35, 1.84], fA: [0.50, 1.32], fB: [0.425, 0.965], fC: [0.476, 0.545], fD: [0.466, 0.225], hA: [-0.62, 1.30], hB: [-0.43, 0.985], hC: [-0.715, 0.585], hD: [-0.683, 0.225], tail: [-0.93, 1.45],
   jT: [-0.06, 1.82], jH: [0.47, 2.02], jU: [0.388, 1.958], jF: [0.460, 1.714], hand: [0.695, 1.70], jK: [-0.06, 1.815], jS: [0.296, 1.594], foot: [0.03, 1.27] };
 const TOE = [[0.60, 0], [0.50, 0]], TOEH = [[-0.545, 0], [-0.65, 0]];   // ひづめの底（先とかかと）
-const PH = [0.36, 0.48, 0, 0.115];   // 脚が着く順番：前（右・左）・後ろ（右・左）
+export const PH = [0.36, 0.48, 0, 0.115];   // 脚が着く順番：前（右・左）・後ろ（右・左）
 const mix = (a, b, t) => a + (b - a) * t;
 
 export class Rig {
@@ -92,14 +94,15 @@ export class Rig {
     set(i, a - Math.atan2(b0[1] - a0[1], b0[0] - a0[0]), a0, A);
     set(j, Math.atan2(A[1] + dy - K[1], A[0] + dx - K[0]) - Math.atan2(c0[1] - b0[1], c0[0] - b0[0]), b0, K);
   }
-  #legs(p, leap = 0) {
+  #legs(p, leap = 0, rear = 0) {
     for (let k = 0; k < 4; k++) {
       const f = k < 2, i = (f ? FA : HA) + (k % 2) * 4, T = f ? F : H, x = p - PH[k], par = f ? BODY : PELVIS, L = f ? (k ? LEAP.F2 : LEAP.F) : (k === 3 ? LEAP.H2 : LEAP.H);
       const a = mix(at(T.a, x), L[0], leap); let b = at(T.b, x);
       if (f) b -= a + this.th[BODY] * 0.7;   // うでの角度は、地面に対して
       b = mix(b, f ? L[1] - a : L[1], leap);
       const v = f ? ['fA', 'fB', 'fC', 'fD'] : ['hA', 'hB', 'hC', 'hD'];
-      this.#put(i, par, PV[v[0]], a); this.#put(i + 1, i, PV[v[1]], b); this.#put(i + 2, i + 1, PV[v[2]], mix(at(T.c, x), L[2], leap)); this.#put(i + 3, i + 2, PV[v[3]], mix(at(T.d, x), L[3], leap));
+      const R = f ? (k ? REAR.F2 : REAR.F) : (k === 3 ? REAR.H2 : REAR.H), r = (v0, j) => (rear ? mix(v0, R[j], rear) : v0);
+      this.#put(i, par, PV[v[0]], r(a, 0)); this.#put(i + 1, i, PV[v[1]], r(b, 1)); this.#put(i + 2, i + 1, PV[v[2]], r(mix(at(T.c, x), L[2], leap), 2)); this.#put(i + 3, i + 2, PV[v[3]], r(mix(at(T.d, x), L[3], leap), 3));
     }
   }
   /** 1まわりの、体の高さと かたむき（着いているひづめが地面にのるように） */
@@ -119,14 +122,15 @@ export class Rig {
     return { N, f: fill(fr, 0.05), r: fill(re, 0.05) };
   }
   #flex(p) { return 0.045 + 0.11 * Math.cos((p - 0.90) * TAU); }   // 腰の曲がり：4本がまとまる時に丸まる
-  /** g＝馬の時間（秒）・leap＝0〜1：踏みきって跳ぶ形 → this.u（骨の値） */
-  pose(g, leap = 0) {
+  /** g＝馬の時間（秒）・leap＝0〜1：踏みきって跳ぶ形・rear＝0〜1：後ろ脚で立ち上がる形 → this.u（骨の値） */
+  pose(g, leap = 0, rear = 0) {
     const p0 = g / STRIDE + this.off, p = p0 - Math.floor(p0), { N, f, r } = this.base, q = p * N, i = Math.floor(q) % N, t = q - Math.floor(q), yf = mix(f[i], f[(i + 1) % N], t), yr = mix(r[i], r[(i + 1) % N], t);
-    const pit = mix(Math.atan2(yf - yr, 1.12), 0.30, leap), h0 = mix(yr + ((yf - yr) * 0.62) / 1.12, 0.30, leap);
+    const pit = mix(mix(Math.atan2(yf - yr, 1.12), 0.30, leap), REAR.pit, rear), h0 = mix(yr + ((yf - yr) * 0.62) / 1.12, 0.30, leap);
     this.th[BODY] = pit; this.tx[BODY] = 0; this.ty[BODY] = 0; { const c = Math.cos(pit), s = Math.sin(pit); this.tx[BODY] = s * 1.2; this.ty[BODY] = h0 + 1.2 - c * 1.2; }
-    this.#put(PELVIS, BODY, PV.pelvis, mix(this.#flex(p), -0.10, leap)); this.#legs(p, leap);
+    this.#put(PELVIS, BODY, PV.pelvis, mix(this.#flex(p), -0.10, leap)); this.#legs(p, leap, rear);
     const nk = Math.cos((p - 0.06) * TAU);   // 首のふり：前脚が着くときに下がる
-    this.#put(NECK1, BODY, PV.neck1, mix(-0.09 + 0.11 * nk, 0.06, leap) - pit * 0.35); this.#put(NECK2, NECK1, PV.neck2, mix(-0.05 + 0.06 * nk, 0.08, leap)); this.#put(HEAD, NECK2, PV.head, mix(0.17 - 0.08 * nk, -0.16, leap));
+    const rn = (v, j) => (rear ? mix(v, REAR.neck[j], rear) : v);
+    this.#put(NECK1, BODY, PV.neck1, rn(mix(-0.09 + 0.11 * nk, 0.06, leap) - pit * 0.35, 0)); this.#put(NECK2, NECK1, PV.neck2, rn(mix(-0.05 + 0.06 * nk, 0.08, leap), 1)); this.#put(HEAD, NECK2, PV.head, rn(mix(0.17 - 0.08 * nk, -0.16, leap), 2));
     this.#put(TAIL, PELVIS, PV.tail, mix(0.10 + 0.10 * Math.sin((p - 0.1) * TAU), 0.16, leap));
     // 騎手：腰は、馬のゆれをやわらげて、あまり動かない。足はあぶみ・手は馬の首
     const hip = this.at(BODY, PV.jT), mean = this.mean ??= f.reduce((a, b) => a + b, 0) / N * 0.45 + r.reduce((a, b) => a + b, 0) / N * 0.55, k = 0.55 * (1 - leap);
@@ -135,6 +139,10 @@ export class Rig {
     this.#put(JH, JT, PV.jH, -ja * 0.8 + mix(0.02, 0.06, leap));
     this.#ik(JK, JS, this.at(JT, PV.jK), this.at(BODY, PV.foot), PV.jK, PV.jS, PV.foot, 1);
     const hd = this.at(NECK1, PV.hand); this.#ik(JU, JF, this.at(JT, PV.jU), [hd[0] + 0.012 * nk, hd[1]], PV.jU, PV.jF, PV.hand, -1);
+    if (rear) {   // 後ろのひづめを、水面の決まった場所に置く
+      const pt = [HA + 3, HA + 7].map((i) => TOEH.map((c) => this.at(i, c)).sort((a, b) => a[1] - b[1])[0]), lo = pt[0][1] < pt[1][1] ? pt[0] : pt[1];
+      for (let b = 0; b < NB; b++) { this.tx[b] += (REAR.hoof - lo[0]) * rear; this.ty[b] -= lo[1] * rear; }
+    }
     for (let b = 0; b < NB; b++) { const c = Math.cos(this.th[b] / 2), s = Math.sin(this.th[b] / 2), x = this.tx[b], y = this.ty[b]; this.u[b * 4] = c; this.u[b * 4 + 1] = s; this.u[b * 4 + 2] = (x * c + y * s) / 2; this.u[b * 4 + 3] = (y * c - x * s) / 2; }
     return this.u;
   }

@@ -21,7 +21,7 @@ import { LEX_KEYS, lexDay } from '../core/appdata.js';
 import { BDAY } from '../core/lines-data.js';
 import { serverNow } from '../core/clock.js';
 import { BUILD } from '../core/config.js';
-import { index as raceIndex, allRaces, tickets } from './derby-sign.js';
+import { index as raceIndex, allRaces, starRace, tickets } from './derby-sign.js';
 import { NOTE } from './note-lines.js';
 
 store.define('notePref', { sync: false, def: null });   // { k: { 種類: 1 }, h: 知らせる時刻, q: 夜は鳴らさない }
@@ -69,7 +69,7 @@ function nextDate(now, m, d) {
   return f(y0) >= day0(now) ? f(y0) : f(y0 + 1);
 }
 const raceAt = (r) => { const d = String(r.date).split('-').map(Number), p = String(r.post || '15:40').split(':').map(Number); return Date.UTC(d[0], d[1] - 1, d[2]) - JST + (p[0] * 60 + p[1]) * MIN; };
-const raceName = (r) => (r.gr && r.fh?.length ? `${r.fh[0]}のレース` : r.nm);
+const raceName = (r) => (starRace(r) ? `${r.fh[0]}のレース` : r.nm);
 
 /** これから知らせるもの → { items: [{ t 時刻, k 種類, n 見出し, b 文, g ひらく画面, i 絵の子, x すんだ印 }], done: [すんだ印] } */
 export function build(now = serverNow()) {
@@ -135,7 +135,7 @@ export function build(now = serverNow()) {
     if (b) put(nextDate(now, b.m, b.d) + 8 * HR, 'mybd', L.pb, 'home');
   }
 
-  // MagiDerby：前の日の19時・締切の30分ほど前（まだ買っていないレース）／発走の30分あと（買ったレース）
+  // MagiDerby：前の日の19時・締切の30分ほど前（まだ買っていないレース）／発走の30分あと（買ったレース）。GⅡ は数が多いので、締切の前は知らせない
   const mine = new Set(Object.values(tickets() || {}).filter((k) => k && k.st !== 'void').map((k) => k.rid));
   for (const r of allRaces(raceIndex())) {
     if (!r || !r.date || !r.nm || r.st === 'result') continue;
@@ -147,7 +147,7 @@ export function build(now = serverNow()) {
     } else if (on('derby')) {
       const x = r.rid ? 'R' + r.rid : '';
       put(day0(at) - DAY + 19 * HR, 'derby', L.race.replace('{x}', raceName(r)), 'app/derby', { x });
-      if (r.post) put(at - 32 * MIN, 'derby', L.last.replace('{x}', raceName(r)), 'app/derby', { x });
+      if (r.post && r.gr !== 'G2') put(at - 32 * MIN, 'derby', L.last.replace('{x}', raceName(r)), 'app/derby', { x });
     }
   }
   out.sort((a, b) => a.t - b.t);
